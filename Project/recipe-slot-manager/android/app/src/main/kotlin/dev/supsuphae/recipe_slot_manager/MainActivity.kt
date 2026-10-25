@@ -16,8 +16,9 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val channel = PtpChannel(applicationContext)
         ptpChannel = channel
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PtpChannel.CHANNEL)
-            .setMethodCallHandler(channel)
+        val ptpMethods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PtpChannel.CHANNEL)
+        ptpMethods.setMethodCallHandler(channel)
+        channel.onDetached = { ptpMethods.invokeMethod("detached", null) }
         val ocr = OcrChannel()
         ocrChannel = ocr
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OcrChannel.CHANNEL)

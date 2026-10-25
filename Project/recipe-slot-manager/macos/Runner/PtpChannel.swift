@@ -10,6 +10,8 @@ final class PtpChannel: NSObject {
   private static let sendTimeout: TimeInterval = 5
 
   private let browser = ICDeviceBrowser()
+  /// 연결된 카메라가 빠지면 Dart 에 `detached` 를 보낸다.
+  private var channel: FlutterMethodChannel?
   private var camera: ICCameraDevice?
   private var isReady = false
   private var sendInFlight = false
@@ -20,6 +22,7 @@ final class PtpChannel: NSObject {
     let channel = FlutterMethodChannel(
       name: "recipe_slot_manager/ptp", binaryMessenger: registrar.messenger)
     let instance = PtpChannel()
+    instance.channel = channel
     channel.setMethodCallHandler(instance.handle)
   }
 
@@ -188,6 +191,7 @@ extension PtpChannel: ICCameraDeviceDelegate {
 
   func didRemove(_ device: ICDevice) {
     guard device === camera else { return }
+    if isReady { channel?.invokeMethod("detached", arguments: nil) }
     failConnect("카메라가 분리됐다")
   }
 

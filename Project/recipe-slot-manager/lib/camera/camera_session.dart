@@ -27,7 +27,8 @@ class CameraSession extends ChangeNotifier {
   CameraLog get log => camera.log;
 
   /// [action] 을 실행한다. 카메라·백업 파일·형식 오류는 `'<label> 실패: …'` 로 로그에 남기고
-  /// 그 문구를 돌려준다. 성공하면 null.
+  /// 그 문구를 돌려준다. 성공하면 null. 카메라에 닿지 못했으면 연결 안 됨으로 돌아가 다시 연결할 수
+  /// 있게 한다.
   Future<String?> run(String label, Future<void> Function() action) async {
     _busy = true;
     notifyListeners();
@@ -36,6 +37,7 @@ class CameraSession extends ChangeNotifier {
       await action();
     } on PtpTransportException catch (e) {
       failure = e.message;
+      _model = null;
     } on SlotWriteException catch (e) {
       failure = e.message;
     } on FileSystemException catch (e) {
@@ -50,6 +52,14 @@ class CameraSession extends ChangeNotifier {
       notifyListeners();
     }
     return failure;
+  }
+
+  /// 플랫폼이 카메라가 빠졌다고 알리면 부른다. 연결 버튼을 다시 쓸 수 있게 된다.
+  void markDisconnected() {
+    if (_model == null) return;
+    _model = null;
+    log.add('카메라 연결이 끊겼습니다');
+    notifyListeners();
   }
 
   Future<void> connect() => run('연결', () async {

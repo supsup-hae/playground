@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/camera/camera_log.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/camera/macos_ptp_transport.dart';
+import 'package:recipe_slot_manager/camera/ptp_channel.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -46,6 +47,10 @@ Future<void> main() async {
     ),
     SlotBackupStore(Directory(p.join(support.path, 'backups'))),
   );
+  // 플랫폼이 연결된 카메라가 빠졌다고 알리면 다시 연결할 수 있게 한다.
+  ptpChannel.setMethodCallHandler((call) async {
+    if (call.method == 'detached') session.markDisconnected();
+  });
   final library = LibraryStore(Directory(p.join(support.path, 'library')));
   await library.load();
   library.loadErrors.forEach(session.log.add);
