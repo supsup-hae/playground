@@ -25,6 +25,26 @@ void main() {
     });
   });
 
+  test('importedRecipe 는 카메라 슬롯이 받는 25자까지만 이름으로 쓴다', () {
+    final imported = importedRecipe(
+      name: 'IMG_2026-10-26 Clear Blue recipe card',
+      values: const {},
+      source: ImportSource.text,
+    );
+
+    expect(imported.recipe.name, 'IMG_2026-10-26 Clear Blue');
+  });
+
+  test('importedRecipe 는 25자 경계에 걸친 이모지를 반으로 자르지 않는다', () {
+    final imported = importedRecipe(
+      name: '${'A' * 24}😀B',
+      values: const {},
+      source: ImportSource.text,
+    );
+
+    expect(imported.recipe.name, 'A' * 24);
+  });
+
   test('importedRecipe 는 걸러낸 값으로 새 레시피를 만들고 읽은 항목 수를 안내한다', () {
     final imported = importedRecipe(
       name: 'Kodak',

@@ -1,3 +1,4 @@
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
@@ -38,17 +39,28 @@ Map<String, double> acceptedValues(Map<String, double> values) {
 typedef ImportedRecipe = ({Recipe recipe, String note});
 
 /// 가져온 값으로 [ImportedRecipe] 를 만든다.
+/// UTF-16 단위로 [FujiProp.presetNameMaxLength] 까지 자른다. 서로게이트 쌍은 가르지 않는다.
+String _fitPresetName(String name) {
+  var end = FujiProp.presetNameMaxLength;
+  if (name.length <= end) return name;
+  final last = name.codeUnitAt(end - 1);
+  if (last >= 0xD800 && last <= 0xDBFF) end--;
+  return name.substring(0, end).trimRight();
+}
+
 ImportedRecipe importedRecipe({
   required String name,
   required Map<String, double> values,
   required ImportSource source,
 }) {
   final accepted = acceptedValues(values);
+  // 카메라 슬롯이 받는 길이까지만 쓴다. 파일 이름은 이보다 긴 경우가 많다.
   final trimmed = name.trim();
+  final fitted = _fitPresetName(trimmed);
   return (
     recipe: Recipe(
       id: newRecipeId(),
-      name: trimmed.isEmpty ? '가져온 레시피 (${source.label})' : trimmed,
+      name: fitted.isEmpty ? '가져온 레시피 (${source.label})' : fitted,
       values: accepted,
       updatedAt: DateTime.now().toUtc(),
     ),

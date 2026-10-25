@@ -50,6 +50,20 @@ void main() {
     expect(find.text('B&W'), findsOneWidget, reason: '목록으로 돌아온다');
   });
 
+  testWidgets('레시피 이름은 카메라 슬롯이 받는 25자까지만 들어간다', (tester) async {
+    await app.pumpShell(tester);
+    await tester.tap(find.text('새 레시피'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('recipe-name')),
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123',
+    );
+    await TestApp.tapAndWait(tester, find.text('저장'));
+
+    expect(app.library.recipes.single.name, 'ABCDEFGHIJKLMNOPQRSTUVWXY');
+  });
+
   testWidgets('새 세트에서 C2 에 레시피를 고르고 저장한다', (tester) async {
     final kodak = (await tester.runAsync(
       () => app.library.saveRecipe(
