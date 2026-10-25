@@ -75,12 +75,21 @@ class CameraSession extends ChangeNotifier {
     return slots;
   }
 
-  void logWriteResult(SlotWriteResult result) {
-    for (final warning in result.warnings) {
-      log.add('C${result.slot} $warning');
-    }
-    for (final code in result.mismatched) {
-      log.add('C${result.slot} ${propLabel(code)}: 저장 확인 불일치');
+  /// 쓰기 결과를 저장 뒤 다시 읽은 [after] 와 맞춰 보고 거부·불일치를 로그에 남긴다.
+  void logWriteResults(
+    List<SlotWriteResult> results,
+    List<SlotSnapshot> after,
+  ) {
+    final bySlot = {for (final slot in after) slot.slot: slot};
+    for (final result in results) {
+      for (final warning in result.warnings) {
+        log.add('C${result.slot} $warning');
+      }
+      final read = bySlot[result.slot];
+      if (read == null) continue;
+      for (final code in result.mismatchesIn(read)) {
+        log.add('C${result.slot} ${propLabel(code)}: 저장 확인 불일치');
+      }
     }
   }
 }

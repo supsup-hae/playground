@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/camera/fuji_camera.dart';
+import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 
 import '../support/test_app.dart';
@@ -34,6 +38,29 @@ void main() {
 
     expect(failure, '카메라가 연결되지 않았다');
     expect(app.session.connected, isFalse);
+  });
+
+  test('저장 뒤 다시 읽은 값이 쓴 값과 다르면 속성마다 불일치를 로그에 남긴다', () {
+    final result = SlotWriteResult(
+      slot: 7,
+      written: const [0xD19D],
+      values: {
+        0xD19D: Uint8List.fromList([15, 0]),
+      },
+      warnings: const [],
+      elapsed: Duration.zero,
+    );
+    final after = SlotSnapshot(
+      slot: 7,
+      name: 'C7',
+      props: {
+        0xD19D: Uint8List.fromList([99, 0]),
+      },
+    );
+
+    app.session.logWriteResults([result], [after]);
+
+    expect(app.session.log.entries.last.$2, 'C7 D19D: 저장 확인 불일치');
   });
 
   test('연결 전에는 알림을 받아도 로그를 남기지 않는다', () {
