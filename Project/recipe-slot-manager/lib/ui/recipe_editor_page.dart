@@ -3,7 +3,7 @@ import 'package:recipe_slot_manager/design/dial_scale.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
-import 'package:recipe_slot_manager/ptp/ptp_string.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/util/step_value.dart';
@@ -99,7 +99,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
           TextFormField(
             key: const ValueKey('recipe-name'),
             initialValue: _name,
-            maxLength: maxPtpStringLength,
+            maxLength: FujiProp.presetNameMaxLength,
             decoration: const InputDecoration(labelText: '이름'),
             onChanged: (v) => _name = v,
           ),

@@ -1,3 +1,4 @@
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
@@ -44,11 +45,15 @@ ImportedRecipe importedRecipe({
   required ImportSource source,
 }) {
   final accepted = acceptedValues(values);
+  // 카메라 슬롯이 받는 길이까지만 쓴다. 파일 이름은 이보다 긴 경우가 많다.
   final trimmed = name.trim();
+  final fitted = trimmed.length > FujiProp.presetNameMaxLength
+      ? trimmed.substring(0, FujiProp.presetNameMaxLength).trimRight()
+      : trimmed;
   return (
     recipe: Recipe(
       id: newRecipeId(),
-      name: trimmed.isEmpty ? '가져온 레시피 (${source.label})' : trimmed,
+      name: fitted.isEmpty ? '가져온 레시피 (${source.label})' : fitted,
       values: accepted,
       updatedAt: DateTime.now().toUtc(),
     ),

@@ -38,6 +38,9 @@ abstract final class FujiProp {
   /// 1–7을 쓰면 해당 커스텀 슬롯이 선택된다.
   static const presetSlot = 0xD18C;
   static const presetName = 0xD18D;
+
+  /// X-T5 가 [presetName] 에 받는 최대 글자 수. 26자부터 0x201C 로 거부한다.
+  static const presetNameMaxLength = 25;
   static const presetFirst = 0xD18E;
 
   /// RAW 현상 프로필. RAF 를 보낸 뒤에 읽고 쓸 수 있다.
