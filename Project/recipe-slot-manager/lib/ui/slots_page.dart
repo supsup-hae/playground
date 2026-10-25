@@ -52,9 +52,10 @@ class _SlotsPageState extends State<SlotsPage> {
     final target = current.copyWith(
       props: {...current.props, ...?_edits[slot]},
     );
-    final result = await _session.camera.writeSlot(target, current: current);
+    final results = [await _session.camera.writeSlot(target, current: current)];
     _edits.remove(slot);
-    _session.logWriteResults([result], await _reload());
+    _session.logWriteWarnings(results);
+    _session.logMismatches(results, await _reload());
   }, clearSlotsOnError: true);
 
   Future<void> _restore() async {
@@ -93,7 +94,8 @@ class _SlotsPageState extends State<SlotsPage> {
       await _session.backupFromCamera();
       final results = await _session.camera.restore(backup.slots);
       _edits.clear();
-      _session.logWriteResults(results, await _reload());
+      _session.logWriteWarnings(results);
+      _session.logMismatches(results, await _reload());
     }, clearSlotsOnError: true);
   }
 

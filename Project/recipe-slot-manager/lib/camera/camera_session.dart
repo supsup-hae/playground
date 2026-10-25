@@ -75,16 +75,19 @@ class CameraSession extends ChangeNotifier {
     return slots;
   }
 
-  /// 쓰기 결과를 저장 뒤 다시 읽은 [after] 와 맞춰 보고 거부·불일치를 로그에 남긴다.
-  void logWriteResults(
-    List<SlotWriteResult> results,
-    List<SlotSnapshot> after,
-  ) {
-    final bySlot = {for (final slot in after) slot.slot: slot};
+  /// 카메라가 거부한 속성을 로그에 남긴다. 다시 읽기가 실패해도 남도록 쓴 직후에 부른다.
+  void logWriteWarnings(List<SlotWriteResult> results) {
     for (final result in results) {
       for (final warning in result.warnings) {
         log.add('C${result.slot} $warning');
       }
+    }
+  }
+
+  /// 저장 뒤 다시 읽은 [after] 에서 쓴 값과 다른 속성을 로그에 남긴다.
+  void logMismatches(List<SlotWriteResult> results, List<SlotSnapshot> after) {
+    final bySlot = {for (final slot in after) slot.slot: slot};
+    for (final result in results) {
       final read = bySlot[result.slot];
       if (read == null) continue;
       for (final code in result.mismatchesIn(read)) {

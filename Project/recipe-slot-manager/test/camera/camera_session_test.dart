@@ -58,9 +58,23 @@ void main() {
       },
     );
 
-    app.session.logWriteResults([result], [after]);
+    app.session.logMismatches([result], [after]);
 
     expect(app.session.log.entries.last.$2, 'C7 D19D: 저장 확인 불일치');
+  });
+
+  test('카메라가 거부한 속성은 다시 읽기 전에 로그에 남긴다', () {
+    const result = SlotWriteResult(
+      slot: 7,
+      written: [],
+      values: {},
+      warnings: ['D19C: 거부 (0x201d)'],
+      elapsed: Duration.zero,
+    );
+
+    app.session.logWriteWarnings([result]);
+
+    expect(app.session.log.entries.last.$2, 'C7 D19C: 거부 (0x201d)');
   });
 
   test('연결 전에는 알림을 받아도 로그를 남기지 않는다', () {
