@@ -54,6 +54,8 @@ final class PtpChannel: NSObject {
     browser.browsedDeviceTypeMask = ICDeviceTypeMask(
       rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)!
     browser.start()
+    // 이미 찾아 둔 카메라에는 didAdd 가 다시 오지 않는다.
+    browser.devices?.forEach(adopt)
   }
 
   /// 대기 중인 connect 에 결과를 한 번만 돌려주고 그 연결의 시간 제한을 취소한다.
@@ -87,7 +89,7 @@ final class PtpChannel: NSObject {
       return
     }
     isReady = true
-    browser.stop()
+    // 브라우저를 멈추면 ImageCaptureCore 가 찾은 카메라를 지우므로 연결된 동안에는 멈추지 않는다.
     completeConnect(camera.name ?? "Fujifilm")
   }
 
@@ -151,7 +153,11 @@ final class PtpChannel: NSObject {
 
 extension PtpChannel: ICDeviceBrowserDelegate {
   func deviceBrowser(_ browser: ICDeviceBrowser, didAdd device: ICDevice, moreComing: Bool) {
-    // connect 를 기다리는 동안에만 카메라를 잡는다. 다시 꽂힌 카메라에 몰래 연결하지 않는다.
+    adopt(device)
+  }
+
+  /// connect 를 기다리는 동안에만 카메라를 잡는다. 다시 꽂힌 카메라에 몰래 연결하지 않는다.
+  private func adopt(_ device: ICDevice) {
     guard pendingConnect != nil, camera == nil, let found = device as? ICCameraDevice,
       found.usbVendorID == Self.fujifilmVendorID
     else { return }
