@@ -96,11 +96,13 @@ class RawDeveloper {
       throw const RawDevelopException('RAF 를 먼저 보내세요');
     }
     final watch = Stopwatch()..start();
-    final shotDr = shotDynamicRange(base);
-    final wantedDr = values['dynamicRange']?.toInt();
-    if (shotDr != null && wantedDr != null && wantedDr > shotDr) {
+    final wantedDr = values['dynamicRange'];
+    if ((wantedDr, loweredDynamicRange(base, wantedDr)) case (
+      final wanted?,
+      final dr?,
+    )) {
       camera.log.add(
-        '다이내믹 레인지: RAF 를 DR$shotDr 으로 찍어 DR$wantedDr 대신 DR$shotDr 으로 현상',
+        '다이내믹 레인지: RAF 를 DR$dr 으로 찍어 DR${wanted.toInt()} 대신 DR$dr 으로 현상',
       );
     }
     await _expectOk(
