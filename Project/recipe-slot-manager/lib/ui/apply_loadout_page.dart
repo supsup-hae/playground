@@ -81,8 +81,9 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       final watch = Stopwatch()..start();
       final results = await _session.camera.writeSlots(targets, current: fresh);
       watch.stop();
-      results.forEach(_session.logWriteResult);
+      _session.logWriteWarnings(results);
       final after = await _session.camera.readAllSlots();
+      _session.logMismatches(results, after);
       if (mounted) {
         setState(() {
           _elapsed = watch.elapsed;

@@ -16,8 +16,18 @@ Map<String, double> parseRecipeText(List<String> lines) {
       }
     }
   }
-  return {...loose, ...explicit};
+  final values = {...loose, ...explicit};
+  // 크기를 따로 적은 줄("Grain Size: Large")은 세기에 합친다. 끔이면 크기는 뜻이 없다.
+  final large = values.remove(_grainSize) == 1;
+  if (values['grain'] case final grain?
+      when large && (grain == 2 || grain == 3)) {
+    values['grain'] = grain + 2;
+  }
+  return values;
 }
+
+/// 필드가 아니라 그레인 세기와 합쳐지는 크기 항목. 크게 1, 작게 0.
+const _grainSize = 'grainSize';
 
 /// 항목 이름 별칭 → 필드 id. `wbShift`·`mono` 는 두 필드를 함께 읽는 이름이다.
 const _labels = {
@@ -30,6 +40,7 @@ const _labels = {
     '필름 시뮬',
   ],
   'grain': ['grain effect', 'grain', '그레인 효과', '그레인'],
+  _grainSize: ['grain size', '그레인 크기', '그레인 사이즈'],
   'colorChromeFxBlue': [
     'color chrome fx blue',
     'colour chrome fx blue',
@@ -158,6 +169,7 @@ bool _labelAt(String text, int start, String alias) {
 Map<String, double> _readValue(String key, String text) => switch (key) {
   'filmSimulation' => {key: ?_pick(text, _filmSimulations)},
   'grain' => {key: ?_grain(text)},
+  _grainSize => {key: ?_grainSizeValue(text)},
   'colorChrome' || 'colorChromeFxBlue' || 'smoothSkin' => {key: ?_effect(text)},
   'dynamicRange' => {key: ?_dynamicRange(text)},
   'whiteBalance' => {..._whiteBalance(text), ..._wbShift(text)},
@@ -270,6 +282,12 @@ double? _grain(String text) {
   if (strong == weak) return null;
   final large = _hasAny(text, ['large', 'big', '대', '크게']);
   return (strong ? 3 : 2) + (large ? 2 : 0);
+}
+
+double? _grainSizeValue(String text) {
+  if (_hasAny(text, ['large', 'big', '대', '크게'])) return 1;
+  if (_hasAny(text, ['small', '소', '작게'])) return 0;
+  return null;
 }
 
 double? _dynamicRange(String text) {

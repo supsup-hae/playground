@@ -111,6 +111,22 @@ void main() {
       expect(transport.slots[7]![highlight], u16(15));
     });
 
+    test('속성마다 쓰기 시간을 슬롯별 로그 한 줄에 남긴다', () async {
+      final target = current.copyWith(
+        props: {...current.props, highlight: u16(15), shadow: u16(5)},
+      );
+
+      await camera.writeSlot(target, current: current);
+
+      final messages = camera.log.entries.map((e) => e.$2);
+      expect(
+        messages,
+        contains(
+          allOf(startsWith('C7 쓰기 시간: '), contains('D19D '), contains('D19E ')),
+        ),
+      );
+    });
+
     test('이름이 같으면 이름을 쓰지 않고, 다르면 쓴다', () async {
       await camera.writeSlot(current, current: current);
       expect(transport.propWrites, isEmpty);
@@ -134,16 +150,45 @@ void main() {
       expect(result.written, [highlight]);
     });
 
-    test('다시 읽은 값이 다르면 불일치로 기록한다', () async {
-      transport.readbackOverride[highlight] = u16(99);
+    test('쓴 값을 하나씩 다시 읽지 않는다', () async {
       final target = current.copyWith(
         props: {...current.props, highlight: u16(15)},
       );
 
-      final result = await camera.writeSlot(target, current: current);
+      await camera.writeSlot(target, current: current);
 
-      expect(result.mismatched, [highlight]);
-      expect(result.isClean, isFalse);
+      final reads = transport.sent.where(
+        (c) =>
+            c.$1 == PtpOp.getDevicePropValue &&
+            c.$2.first != FujiProp.presetSlot,
+      );
+      expect(reads, isEmpty);
+    });
+
+    test('저장 뒤 다시 읽은 슬롯에서 쓴 값과 다른 속성을 찾는다', () async {
+      final target = current.copyWith(
+        name: '야간',
+        props: {...current.props, highlight: u16(15), shadow: u16(5)},
+      );
+      final result = await camera.writeSlot(target, current: current);
+      transport.readbackOverride[highlight] = u16(99);
+
+      final after = (await camera.readAllSlots())[6];
+
+      expect(result.mismatchesIn(after), [highlight]);
+    });
+
+    test('다시 읽지 못한 속성과 이름은 불일치로 치지 않는다', () async {
+      final target = current.copyWith(
+        name: '야간',
+        props: {...current.props, highlight: u16(15)},
+      );
+      final result = await camera.writeSlot(target, current: current);
+      transport.unsupported.addAll([highlight, FujiProp.presetName]);
+
+      final after = (await camera.readAllSlots())[6];
+
+      expect(result.mismatchesIn(after), isEmpty);
     });
 
     test('슬롯 선택이 거부되면 SlotWriteException 을 던진다', () async {
@@ -206,7 +251,7 @@ void main() {
     final results = await camera.restore(backup);
 
     expect(results.length, 7);
-    expect(results.every((r) => r.isClean), isTrue);
+    expect(results.every((r) => r.warnings.isEmpty), isTrue);
     expect(transport.propWrites.length, 7 * 25);
     expect(transport.slots[2]![highlight], backup[1].props[highlight]);
   });

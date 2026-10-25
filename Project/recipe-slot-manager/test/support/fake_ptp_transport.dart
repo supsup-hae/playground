@@ -79,8 +79,10 @@ class FakePtpTransport implements PtpTransport {
   @override
   Future<String> connect() async => 'X-T5';
 
+  var disconnects = 0;
+
   @override
-  Future<void> disconnect() async {}
+  Future<void> disconnect() async => disconnects++;
 
   @override
   Future<PtpReply> send(

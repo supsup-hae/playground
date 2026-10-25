@@ -12,7 +12,7 @@ import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 class FujiCamera {
   FujiCamera(
     this._transport, {
-    this.slotSwitchDelay = const Duration(milliseconds: 100),
+    this.slotSwitchDelay = const Duration(milliseconds: 20),
     CameraLog? log,
   }) : log = log ?? CameraLog();
 
@@ -53,7 +53,8 @@ class FujiCamera {
     return slots;
   });
 
-  /// [target] 슬롯에 이름과 속성을 쓰고 다시 읽어 검증한다.
+  /// [target] 슬롯에 이름과 속성을 쓴다. 다시 읽지 않으므로, 저장을 확인하려면
+  /// 쓴 뒤 슬롯을 읽어 [SlotWriteResult.mismatchesIn] 에 넘긴다.
   /// [current] 가 있으면 그와 바이트가 다른 값만 쓴다.
   Future<SlotWriteResult> writeSlot(
     SlotSnapshot target, {
@@ -125,35 +126,35 @@ class FujiCamera {
       return SlotWriteResult(
         slot: target.slot,
         written: const [],
+        values: const {},
         warnings: const [],
-        mismatched: const [],
         elapsed: Duration.zero,
       );
     }
+    final watch = Stopwatch()..start();
     await _selectSlot(target.slot);
+    final durations = ['선택 ${watch.elapsedMilliseconds}ms'];
 
     final written = <int>[];
     final warnings = <String>[];
     for (final MapEntry(:key, :value) in values.entries) {
+      watch.reset();
       final code = await _setProp(key, value);
+      durations.add('${propLabel(key)} ${watch.elapsedMilliseconds}ms');
       if (code == PtpResponse.ok) {
         written.add(key);
       } else {
         warnings.add('${propLabel(key)}: 거부 (0x${code.toRadixString(16)})');
       }
     }
-
-    final mismatched = <int>[
-      for (final key in written)
-        if (!listEquals(await _getProp(key), values[key])) key,
-    ];
+    log.add('C${target.slot} 쓰기 시간: ${durations.join(', ')}');
 
     final elapsed = _logTiming('C${target.slot} 저장 ${written.length}개', timing);
     return SlotWriteResult(
       slot: target.slot,
       written: written,
+      values: values,
       warnings: warnings,
-      mismatched: mismatched,
       elapsed: elapsed,
     );
   }
@@ -230,8 +231,8 @@ final class SlotWriteResult {
   const SlotWriteResult({
     required this.slot,
     required this.written,
+    required this.values,
     required this.warnings,
-    required this.mismatched,
     required this.elapsed,
   });
 
@@ -240,14 +241,24 @@ final class SlotWriteResult {
   /// 카메라가 받아들인 속성 코드. 이름은 [FujiProp.presetName].
   final List<int> written;
 
+  /// 쓰려고 보낸 값. 거부된 속성도 들어 있다.
+  final Map<int, Uint8List> values;
+
   /// 카메라가 거부한 속성 설명.
   final List<String> warnings;
-
-  /// 받아들였지만 다시 읽은 값이 다른 속성 코드.
-  final List<int> mismatched;
   final Duration elapsed;
 
-  bool get isClean => warnings.isEmpty && mismatched.isEmpty;
+  /// 저장 뒤 다시 읽은 [after] 에서 받아들인 값과 다른 속성 코드.
+  /// 이름은 바이트가 아니라 글자로 비교한다. 다시 읽지 못한 속성(없는 값, 빈 이름)은
+  /// 읽기 실패 로그가 따로 남으므로 넣지 않는다.
+  List<int> mismatchesIn(SlotSnapshot after) => [
+    for (final key in written)
+      if (key == FujiProp.presetName
+          ? after.name.isNotEmpty && decodePtpString(values[key]!) != after.name
+          : after.props.containsKey(key) &&
+                !listEquals(after.props[key], values[key]))
+        key,
+  ];
 }
 
 /// 슬롯을 선택하지 못해 쓰기를 시작할 수 없는 경우.

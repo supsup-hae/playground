@@ -40,9 +40,10 @@ class _SlotsPageState extends State<SlotsPage> {
 
   Future<void> _readAll() => _run('불러오기', _reload);
 
-  Future<void> _reload() async {
+  Future<List<SlotSnapshot>> _reload() async {
     final slots = await _session.camera.readAllSlots();
     if (mounted) setState(() => _slots = slots);
+    return slots;
   }
 
   Future<void> _writeSlot(int slot) => _run('C$slot에 저장', () async {
@@ -51,11 +52,10 @@ class _SlotsPageState extends State<SlotsPage> {
     final target = current.copyWith(
       props: {...current.props, ...?_edits[slot]},
     );
-    _session.logWriteResult(
-      await _session.camera.writeSlot(target, current: current),
-    );
+    final results = [await _session.camera.writeSlot(target, current: current)];
     _edits.remove(slot);
-    await _reload();
+    _session.logWriteWarnings(results);
+    _session.logMismatches(results, await _reload());
   }, clearSlotsOnError: true);
 
   Future<void> _restore() async {
@@ -92,10 +92,10 @@ class _SlotsPageState extends State<SlotsPage> {
         return;
       }
       await _session.backupFromCamera();
-      (await _session.camera.restore(backup.slots))
-          .forEach(_session.logWriteResult);
+      final results = await _session.camera.restore(backup.slots);
       _edits.clear();
-      await _reload();
+      _session.logWriteWarnings(results);
+      _session.logMismatches(results, await _reload());
     }, clearSlotsOnError: true);
   }
 

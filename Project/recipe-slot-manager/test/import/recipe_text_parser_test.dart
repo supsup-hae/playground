@@ -111,6 +111,21 @@ void main() {
     expect(parseRecipeText(['Grain: Strong']), {'grain': 3});
   });
 
+  test('그레인 크기를 따로 적은 줄을 세기와 합친다', () {
+    expect(parseRecipeText(['Grain Effect: Strong', 'Grain Size: Large']), {
+      'grain': 5,
+    });
+    expect(parseRecipeText(['Grain Size: Large', 'Grain Effect: Weak']), {
+      'grain': 4,
+    });
+    expect(parseRecipeText(['Grain Effect: Strong', 'Grain Size: Small']), {
+      'grain': 3,
+    });
+    expect(parseRecipeText(['Grain Effect: Off', 'Grain Size: Large']), {
+      'grain': 1,
+    });
+  });
+
   test('레시피 항목이 없는 줄과 읽을 수 없는 값은 건너뛴다', () {
     expect(
       parseRecipeText(['Sunrise in Seoul', 'Highlight: maybe', 'nr: ']),

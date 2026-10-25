@@ -27,7 +27,8 @@ class CameraSession extends ChangeNotifier {
   CameraLog get log => camera.log;
 
   /// [action] 을 실행한다. 카메라·백업 파일·형식 오류는 `'<label> 실패: …'` 로 로그에 남기고
-  /// 그 문구를 돌려준다. 성공하면 null.
+  /// 그 문구를 돌려준다. 성공하면 null. 카메라에 닿지 못했으면 연결 안 됨으로 돌아가 다시 연결할 수
+  /// 있게 한다.
   Future<String?> run(String label, Future<void> Function() action) async {
     _busy = true;
     notifyListeners();
@@ -36,6 +37,13 @@ class CameraSession extends ChangeNotifier {
       await action();
     } on PtpTransportException catch (e) {
       failure = e.message;
+      _model = null;
+      // 플랫폼 쪽 세션이 열린 채 남으면 다음 연결이 그 세션을 그대로 돌려받는다.
+      try {
+        await camera.disconnect();
+      } on PtpTransportException {
+        // 이미 닫혔다.
+      }
     } on SlotWriteException catch (e) {
       failure = e.message;
     } on FileSystemException catch (e) {
@@ -52,6 +60,14 @@ class CameraSession extends ChangeNotifier {
     return failure;
   }
 
+  /// 플랫폼이 카메라가 빠졌다고 알리면 부른다. 연결 버튼을 다시 쓸 수 있게 된다.
+  void markDisconnected() {
+    if (_model == null) return;
+    _model = null;
+    log.add('카메라 연결이 끊겼습니다');
+    notifyListeners();
+  }
+
   Future<void> connect() => run('연결', () async {
     _model = await camera.connect();
   });
@@ -65,12 +81,24 @@ class CameraSession extends ChangeNotifier {
     return slots;
   }
 
-  void logWriteResult(SlotWriteResult result) {
-    for (final warning in result.warnings) {
-      log.add('C${result.slot} $warning');
+  /// 카메라가 거부한 속성을 로그에 남긴다. 다시 읽기가 실패해도 남도록 쓴 직후에 부른다.
+  void logWriteWarnings(List<SlotWriteResult> results) {
+    for (final result in results) {
+      for (final warning in result.warnings) {
+        log.add('C${result.slot} $warning');
+      }
     }
-    for (final code in result.mismatched) {
-      log.add('C${result.slot} ${propLabel(code)}: 저장 확인 불일치');
+  }
+
+  /// 저장 뒤 다시 읽은 [after] 에서 쓴 값과 다른 속성을 로그에 남긴다.
+  void logMismatches(List<SlotWriteResult> results, List<SlotSnapshot> after) {
+    final bySlot = {for (final slot in after) slot.slot: slot};
+    for (final result in results) {
+      final read = bySlot[result.slot];
+      if (read == null) continue;
+      for (final code in result.mismatchesIn(read)) {
+        log.add('C${result.slot} ${propLabel(code)}: 저장 확인 불일치');
+      }
     }
   }
 }

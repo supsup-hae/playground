@@ -53,12 +53,18 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
     /** 작업 스레드에서만 읽고 쓴다. */
     private var link: Link? = null
 
-    /** 지금 연결한 카메라가 빠지면 연결을 정리한다. 다음 명령은 disconnected 로 끝난다. */
+    /** 연결된 카메라가 빠졌을 때 메인 스레드에서 부른다. [MainActivity] 가 Dart 에 `detached` 를 보낸다. */
+    var onDetached: (() -> Unit)? = null
+
+    /** 지금 연결한 카메라가 빠지면 연결을 정리하고 [onDetached] 를 부른다. 다음 명령은 disconnected 로 끝난다. */
     private val detachReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val detached = detachedDevice(intent) ?: return
             worker.execute {
-                if (detached.deviceName == link?.device?.deviceName) close()
+                if (detached.deviceName == link?.device?.deviceName) {
+                    close()
+                    main.post { onDetached?.invoke() }
+                }
             }
         }
     }

@@ -10,6 +10,8 @@ final class PtpChannel: NSObject {
   private static let sendTimeout: TimeInterval = 5
 
   private let browser = ICDeviceBrowser()
+  /// 연결된 카메라가 빠지면 Dart 에 `detached` 를 보낸다.
+  private var channel: FlutterMethodChannel?
   private var camera: ICCameraDevice?
   private var isReady = false
   private var sendInFlight = false
@@ -20,6 +22,7 @@ final class PtpChannel: NSObject {
     let channel = FlutterMethodChannel(
       name: "recipe_slot_manager/ptp", binaryMessenger: registrar.messenger)
     let instance = PtpChannel()
+    instance.channel = channel
     channel.setMethodCallHandler(instance.handle)
   }
 
@@ -50,10 +53,14 @@ final class PtpChannel: NSObject {
     pendingConnectTimeout = timeout
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.connectTimeout, execute: timeout)
 
-    browser.delegate = self
-    browser.browsedDeviceTypeMask = ICDeviceTypeMask(
-      rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)!
-    browser.start()
+    // 브라우저를 멈췄다 다시 켜면 이미 빠진 카메라가 devices 에 남아 있다가 뒤늦게 didRemove 가 온다.
+    // 그래서 한 번 켠 브라우저는 앱이 끝날 때까지 멈추지 않는다.
+    if !browser.isBrowsing {
+      browser.delegate = self
+      browser.browsedDeviceTypeMask = ICDeviceTypeMask(
+        rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)!
+      browser.start()
+    }
     // 이미 찾아 둔 카메라에는 didAdd 가 다시 오지 않는다.
     browser.devices?.forEach(adopt)
   }
@@ -74,7 +81,6 @@ final class PtpChannel: NSObject {
   }
 
   private func resetSession() {
-    browser.stop()
     camera?.requestCloseSession(options: nil) { _ in }
     camera = nil
     isReady = false
@@ -89,7 +95,6 @@ final class PtpChannel: NSObject {
       return
     }
     isReady = true
-    // 브라우저를 멈추면 ImageCaptureCore 가 찾은 카메라를 지우므로 연결된 동안에는 멈추지 않는다.
     completeConnect(camera.name ?? "Fujifilm")
   }
 
@@ -188,6 +193,7 @@ extension PtpChannel: ICCameraDeviceDelegate {
 
   func didRemove(_ device: ICDevice) {
     guard device === camera else { return }
+    if isReady { channel?.invokeMethod("detached", arguments: nil) }
     failConnect("카메라가 분리됐다")
   }
 
