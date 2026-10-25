@@ -38,6 +38,7 @@ void main() {
 
     expect(failure, '카메라가 연결되지 않았다');
     expect(app.session.connected, isFalse);
+    expect(app.transport.disconnects, 1, reason: '플랫폼 쪽 세션도 닫는다');
   });
 
   test('저장 뒤 다시 읽은 값이 쓴 값과 다르면 속성마다 불일치를 로그에 남긴다', () {

@@ -38,6 +38,12 @@ class CameraSession extends ChangeNotifier {
     } on PtpTransportException catch (e) {
       failure = e.message;
       _model = null;
+      // 플랫폼 쪽 세션이 열린 채 남으면 다음 연결이 그 세션을 그대로 돌려받는다.
+      try {
+        await camera.disconnect();
+      } on PtpTransportException {
+        // 이미 닫혔다.
+      }
     } on SlotWriteException catch (e) {
       failure = e.message;
     } on FileSystemException catch (e) {

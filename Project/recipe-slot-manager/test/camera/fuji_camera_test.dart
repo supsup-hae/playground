@@ -178,6 +178,19 @@ void main() {
       expect(result.mismatchesIn(after), [highlight]);
     });
 
+    test('다시 읽지 못한 속성과 이름은 불일치로 치지 않는다', () async {
+      final target = current.copyWith(
+        name: '야간',
+        props: {...current.props, highlight: u16(15)},
+      );
+      final result = await camera.writeSlot(target, current: current);
+      transport.unsupported.addAll([highlight, FujiProp.presetName]);
+
+      final after = (await camera.readAllSlots())[6];
+
+      expect(result.mismatchesIn(after), isEmpty);
+    });
+
     test('슬롯 선택이 거부되면 SlotWriteException 을 던진다', () async {
       transport.rejectSet[FujiProp.presetSlot] = PtpResponse.invalidParameter;
       final target = current.copyWith(
