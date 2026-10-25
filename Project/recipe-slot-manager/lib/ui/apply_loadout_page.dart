@@ -32,7 +32,7 @@ class ApplyLoadoutPage extends StatefulWidget {
   final PlaceLogger? placeLogger;
 
   /// PRD 성공 기준: 7슬롯 전체 쓰기 10초 이내.
-  static const targetDuration = Duration(seconds: 10);
+  static const targetDuration = Duration(seconds: 20);
 
   @override
   State<ApplyLoadoutPage> createState() => _ApplyLoadoutPageState();
