@@ -82,6 +82,11 @@ class RawDeveloper {
       'RAF 보내기: ${(raf.length / (1024 * 1024)).toStringAsFixed(1)} MB, '
       '${watch.elapsedMilliseconds}ms',
     );
+    final params = readD185(profile.data);
+    camera.log.add(
+      '현상 설정 ${params.length}칸: '
+      '${[for (var i = 0; i < params.length; i++) '$i=${params[i]}'].join(' ')}',
+    );
   }
 
   /// [values] 를 적용해 현상한 JPEG 바이트.
@@ -91,6 +96,13 @@ class RawDeveloper {
       throw const RawDevelopException('RAF 를 먼저 보내세요');
     }
     final watch = Stopwatch()..start();
+    final shotDr = shotDynamicRange(base);
+    final wantedDr = values['dynamicRange']?.toInt();
+    if (shotDr != null && wantedDr != null && wantedDr > shotDr) {
+      camera.log.add(
+        '다이내믹 레인지: RAF 를 DR$shotDr 으로 찍어 DR$wantedDr 대신 DR$shotDr 으로 현상',
+      );
+    }
     await _expectOk(
       '현상 설정 쓰기',
       camera.command(

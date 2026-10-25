@@ -43,6 +43,43 @@ void main() {
       expect(developer.rafLoaded, isTrue);
     });
 
+    test('카메라가 RAF 에서 읽은 현상 설정 칸 값을 로그에 남긴다', () async {
+      final profile = baseProfile();
+      final start = profile.length - 30 * 4;
+      ByteData.sublistView(profile)
+        ..setInt32(start + 6 * 4, 200, Endian.little)
+        ..setInt32(start + 16 * 4, -20, Endian.little);
+      transport.rawBaseProfile = profile;
+
+      await developer.loadRaf(raf);
+
+      expect(
+        developer.camera.log.entries.map((e) => e.$2),
+        contains(
+          allOf(
+            startsWith('현상 설정 30칸: '),
+            contains('6=200'),
+            contains('16=-20'),
+          ),
+        ),
+      );
+    });
+
+    test('레시피 DR 이 RAF 를 찍을 때보다 높으면 낮춰 현상했다고 로그에 남긴다', () async {
+      final profile = baseProfile();
+      ByteData.sublistView(profile)
+          .setInt32(profile.length - 30 * 4 + 6 * 4, 200, Endian.little);
+      transport.rawBaseProfile = profile;
+      await developer.loadRaf(raf);
+
+      await developer.develop({'dynamicRange': 400});
+
+      expect(
+        developer.camera.log.entries.map((e) => e.$2),
+        contains('다이내믹 레인지: RAF 를 DR200 으로 찍어 DR400 대신 DR200 으로 현상'),
+      );
+    });
+
     test('ObjectInfo 는 RAF 형식 0xF802, 크기, 파일 이름 FUP_FILE.dat 이다', () async {
       await developer.loadRaf(raf);
 

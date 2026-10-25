@@ -40,14 +40,40 @@ Uint8List patchD185(Uint8List base, Map<String, double> values) {
   if (start < 2) {
     throw FormatException('D185 프로필 길이 ${base.length}: 매개변수 $count개보다 짧음');
   }
+  final shotDr = shotDynamicRange(base);
   for (final MapEntry(:key, :value) in values.entries) {
     final slot = d185Slots[key];
     final field = fieldById[key];
     if (slot == null || field == null || slot >= count) continue;
     if (!field.accepts(value) || !isApplicable(field, values)) continue;
-    view.setInt32(start + slot * 4, _native(field, value), Endian.little);
+    // 찍을 때보다 높은 DR 로 현상하면 X-T5 는 초록색으로 깨진 결과를 낸다.
+    final native = key == 'dynamicRange' && shotDr != null && value > shotDr
+        ? shotDr
+        : _native(field, value);
+    view.setInt32(start + slot * 4, native, Endian.little);
   }
   return patched;
+}
+
+/// RAF 를 찍을 때의 다이내믹 레인지(100·200·400). 자동(800 등)이거나 칸이 없으면 null.
+int? shotDynamicRange(Uint8List profile) {
+  final params = readD185(profile);
+  final slot = d185Slots['dynamicRange']!;
+  if (slot >= params.length) return null;
+  final value = params[slot];
+  return const {100, 200, 400}.contains(value) ? value : null;
+}
+
+/// [profile] 의 매개변수 칸 값. 형식은 [patchD185] 와 같다.
+List<int> readD185(Uint8List profile) {
+  if (profile.length < 2) return const [];
+  final view = ByteData.sublistView(profile);
+  final count = view.getUint16(0, Endian.little);
+  final start = profile.length - count * 4;
+  if (start < 2) return const [];
+  return [
+    for (var i = 0; i < count; i++) view.getInt32(start + i * 4, Endian.little),
+  ];
 }
 
 /// 눈금 필드는 부호 있는 정수(×배율), 나머지는 슬롯 속성 값 그대로.
