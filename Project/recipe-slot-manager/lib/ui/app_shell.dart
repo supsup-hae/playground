@@ -3,6 +3,7 @@ import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
 import 'package:recipe_slot_manager/ui/design_gallery_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
@@ -23,6 +24,9 @@ const _destinations = [
   // 개발용 화면이라 휴대폰 아래 탭(5개)에서는 뺀다.
   (icon: Icons.palette_outlined, label: '디자인', onPhone: false),
 ];
+
+/// 사진 탭의 [_destinations] 번호.
+const _photosIndex = 4;
 
 /// 휴대폰 아래 탭에 보이는 목적지의 [_destinations] 번호.
 final _phoneIndexes = [
@@ -68,6 +72,12 @@ class _AppShellState extends State<AppShell> {
 
   void _select(int index) => setState(() => _index = index);
 
+  /// 사진 탭으로 가서 [recipeId] 레시피로 찍은 사진만 보인다.
+  void _showRecipePhotos(String recipeId) {
+    widget.photos.filter.value = PhotoFilter(recipes: {recipeId});
+    _select(_photosIndex);
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -77,7 +87,12 @@ class _AppShellState extends State<AppShell> {
     // 휴대폰 아래 탭에 없는 화면을 보던 중 창이 좁아지면 첫 탭을 보인다. 넓어지면 돌아간다.
     final shown = compact && !_phoneIndexes.contains(_index) ? 0 : _index;
     final page = switch (shown) {
-      0 => RecipeListPage(library: widget.library, session: widget.session),
+      0 => RecipeListPage(
+        library: widget.library,
+        session: widget.session,
+        photos: widget.photos,
+        onShowPhotos: _showRecipePhotos,
+      ),
       1 => LoadoutListPage(
         library: widget.library,
         session: widget.session,
@@ -89,7 +104,7 @@ class _AppShellState extends State<AppShell> {
         library: widget.library,
         developer: _developer,
       ),
-      4 => PhotosPage(setup: widget.photos, library: widget.library),
+      _photosIndex => PhotosPage(setup: widget.photos, library: widget.library),
       _ => const DesignGalleryPage(),
     };
     final content = Column(
