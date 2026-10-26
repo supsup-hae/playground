@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/ui/app_shell.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/design_gallery_page.dart';
 import 'package:recipe_slot_manager/ui/sync_bar.dart';
@@ -33,6 +35,14 @@ void main() {
 
         expect(find.byType(NavigationBar), findsOneWidget);
         expect(find.byType(NavigationRail), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(CameraBar),
+            matching: find.byType(BrandMark),
+          ),
+          findsOneWidget,
+          reason: '레일이 없으니 마크는 위쪽 막대에',
+        );
         expect(
           find.descendant(
             of: find.byType(NavigationBar),
@@ -178,5 +188,19 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.byType(BrandMark),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(CameraBar),
+        matching: find.byType(BrandMark),
+      ),
+      findsNothing,
+    );
   });
 }

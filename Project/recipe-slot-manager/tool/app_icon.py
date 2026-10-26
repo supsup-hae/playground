@@ -23,8 +23,8 @@ LIGHT = "#ECE9E4"
 R, CX, CY, SEAM = 104.0, 128.0, 128.0, 112.0
 
 # 큰 판(64px 이상)과 작은 판(32px 이하)
-FULL = dict(half=10.0, end=138.0, dots=[(40.0 + 16 * i, 4.5, i == 0) for i in range(7)], scale=0.74)
-SMALL = dict(half=18.0, end=132.0, dots=[(50.0, 12.0, True)], scale=0.84)
+FULL = dict(half=10.0, end=138.0, dots=[(40.0 + 16 * i, 4.5, i == 0) for i in range(7)], scale=0.95)
+SMALL = dict(half=18.0, end=132.0, dots=[(50.0, 12.0, True)], scale=0.95)
 
 
 def _f(v):
@@ -95,7 +95,7 @@ def _vector(paths):
             '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
             '    android:width="108dp" android:height="108dp"\n'
             '    android:viewportWidth="256" android:viewportHeight="256">\n'
-            '    <group android:pivotX="128" android:pivotY="128" android:scaleX="0.62" android:scaleY="0.62" android:translateY="-3">'
+            '    <group android:pivotX="128" android:pivotY="128" android:scaleX="0.76" android:scaleY="0.76" android:translateY="-3">'
             f'{body}\n    </group>\n</vector>\n')
 
 

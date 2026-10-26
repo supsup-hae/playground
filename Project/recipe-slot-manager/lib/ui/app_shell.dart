@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
+import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -109,7 +110,11 @@ class _AppShellState extends State<AppShell> {
     };
     final content = Column(
       children: [
-        CameraBar(session: widget.session, actions: widget.headerActions),
+        CameraBar(
+          session: widget.session,
+          actions: widget.headerActions,
+          showMark: compact,
+        ),
         const Divider(height: 1),
         Expanded(child: page),
         LogPanel(log: widget.session.log, compact: compact),
@@ -125,6 +130,10 @@ class _AppShellState extends State<AppShell> {
           children: [
             if (!compact) ...[
               NavigationRail(
+                leading: const Padding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: BrandMark(size: 40),
+                ),
                 selectedIndex: _index,
                 labelType: NavigationRailLabelType.all,
                 onDestinationSelected: _select,
@@ -160,11 +169,18 @@ class _AppShellState extends State<AppShell> {
 }
 
 /// 카메라 모델과 연결 버튼. 작업 중이면 진행 표시를 보인다.
+/// [showMark] 면 맨 앞에 브랜드 마크를 둔다(레일이 없는 휴대폰 배치).
 class CameraBar extends StatelessWidget {
-  const CameraBar({super.key, required this.session, this.actions = const []});
+  const CameraBar({
+    super.key,
+    required this.session,
+    this.actions = const [],
+    this.showMark = false,
+  });
 
   final CameraSession session;
   final List<Widget> actions;
+  final bool showMark;
 
   @override
   Widget build(BuildContext context) {
@@ -177,9 +193,13 @@ class CameraBar extends StatelessWidget {
         ),
         child: Row(
           children: [
+            if (showMark) ...[
+              const BrandMark(size: 28),
+              const SizedBox(width: AppSpacing.md),
+            ],
             Icon(
               Icons.camera_alt_outlined,
-              color: session.connected ? AppColors.accent : AppColors.textMuted,
+              color: session.connected ? AppColors.text : AppColors.textMuted,
             ),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
