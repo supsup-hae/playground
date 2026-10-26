@@ -6,6 +6,7 @@ import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/place.dart';
 import 'package:recipe_slot_manager/photo/place_log.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
@@ -285,6 +286,35 @@ void main() {
 
     expect(countText('1장 · 위치 없음 0장'), findsOneWidget);
     expect(app.photoFilter.value.films, {classicNeg});
+  });
+
+  testWidgets('레시피 칩은 그 레시피로 찍은 사진 수를 보이고, 누르면 거른다', (tester) async {
+    await tester.runAsync(() async {
+      await app.library.saveRecipe(
+        Recipe(
+          id: 'r1',
+          name: 'Eterna 밤',
+          values: {'filmSimulation': eterna.toDouble(), 'highlight': -2},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await app.library.saveRecipe(
+        Recipe(
+          id: 'r2',
+          name: '쓰지 않은 레시피',
+          values: {'filmSimulation': eterna.toDouble(), 'highlight': 3},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+    });
+    await pumpPhotos(tester);
+
+    expect(find.widgetWithText(FilterChip, '쓰지 않은 레시피 0'), findsNothing);
+    await tester.tap(find.widgetWithText(FilterChip, 'Eterna 밤 3'));
+    await tester.pumpAndSettle();
+
+    expect(countText('3장 · 위치 없음 1장'), findsOneWidget);
+    expect(app.photoFilter.value.recipes, {'r1'});
   });
 
   testWidgets('연도를 고른다', (tester) async {

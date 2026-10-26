@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
+import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photo_list_view.dart';
 import 'package:recipe_slot_manager/ui/photo_map_view.dart';
@@ -11,7 +12,7 @@ import 'package:recipe_slot_manager/ui/place_log_list_view.dart';
 
 enum _View { list, map, logs }
 
-/// 사진 찾기: 목록·지도·기록 전환, 검색어, 연도·지역·위치 없음·필름 시뮬레이션 필터.
+/// 사진 찾기: 목록·지도·기록 전환, 검색어, 연도·지역·위치 없음·레시피·필름 시뮬레이션 필터.
 /// 기록은 세트 저장 기록이며 연도·지역·검색어만 쓴다. 지도에는 기록 점을 겹칠 수 있다.
 /// 출처 관리는 오른쪽 위 버튼의 시트에 있다.
 class PhotosPage extends StatefulWidget {
@@ -71,6 +72,7 @@ class _PhotosPageState extends State<PhotosPage> {
         _setup.places,
         _setup.indexer,
         _setup.logs,
+        widget.library,
         _filter,
       ]),
       builder: (context, _) {
@@ -78,7 +80,13 @@ class _PhotosPageState extends State<PhotosPage> {
         final photos = _setup.store.photos;
         final logs = _setup.logs.logs;
         final showLogs = _view == _View.logs;
-        final entries = queryPhotos(photos, _setup.places, filter);
+        final recipes = widget.library.recipes;
+        final entries = queryPhotos(
+          photos,
+          _setup.places,
+          filter,
+          recipes: recipes,
+        );
         final logEntries = queryPlaceLogs(logs, _setup.places, filter);
         final facets = showLogs
             ? placeLogFacets(logs, _setup.places, filter)
@@ -93,7 +101,13 @@ class _PhotosPageState extends State<PhotosPage> {
             _toolbar(),
             if (progress != null) ..._progress(progress),
             _searchField(showLogs),
-            _filterRow(filter, facets, logEntries, noLocation),
+            _filterRow(
+              filter,
+              facets,
+              showLogs ? const [] : recipeHub(photos, recipes).recipes,
+              logEntries,
+              noLocation,
+            ),
             _countLine(entries, logEntries),
             Expanded(child: _body(entries, logEntries)),
           ],
@@ -174,9 +188,11 @@ class _PhotosPageState extends State<PhotosPage> {
   );
 
   /// 연도·지역 메뉴와 칩. 지도에서는 기록 겹치기 칩, 기록 보기에서는 사진 전용 칩을 숨긴다.
+  /// 레시피 칩은 그 레시피로 찍은 사진이 있는 것만 보인다.
   Widget _filterRow(
     PhotoFilter filter,
     PhotoFacets facets,
+    List<RecipeUsage> recipes,
     List<PlaceLogEntry> logs,
     int noLocation,
   ) => SizedBox(
@@ -209,6 +225,21 @@ class _PhotosPageState extends State<PhotosPage> {
             onSelected: (on) => _update((f) => f.copyWith(noLocationOnly: on)),
           ),
         ],
+        for (final (:recipe, :photos) in recipes)
+          if (photos.isNotEmpty) ...[
+            const SizedBox(width: AppSpacing.sm),
+            FilterChip(
+              label: Text('${recipe.name} ${photos.length}'),
+              selected: filter.recipes.contains(recipe.id),
+              onSelected: (on) => _update(
+                (f) => f.copyWith(
+                  recipes: on
+                      ? {...f.recipes, recipe.id}
+                      : ({...f.recipes}..remove(recipe.id)),
+                ),
+              ),
+            ),
+          ],
         for (final MapEntry(key: code, value: count)
             in facets.films.entries) ...[
           const SizedBox(width: AppSpacing.sm),

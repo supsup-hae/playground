@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/place.dart';
 import 'package:recipe_slot_manager/photo/place_log.dart';
 import 'package:recipe_slot_manager/photo/place_store.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
 
 const eterna = 0x10;
 const classicNeg = 0x11;
@@ -127,6 +128,29 @@ void main() {
       'a.jpg',
       'd.jpg',
     ]);
+  });
+
+  test('레시피는 사진을 찍은 레시피(맞대기 결과)로 거르고, 여러 개를 고를 수 있다', () {
+    Recipe recipe(String id, int film) => Recipe(
+      id: id,
+      name: id,
+      values: {'filmSimulation': film.toDouble()},
+      updatedAt: DateTime.utc(2026),
+    );
+    final library = [recipe('밤', eterna), recipe('낮', classicNeg)];
+    List<String> byRecipe(Set<String> ids) => [
+      for (final entry in queryPhotos(
+        photos,
+        places,
+        PhotoFilter(recipes: ids),
+        recipes: library,
+      ))
+        entry.photo.file.name,
+    ];
+
+    expect(byRecipe({'밤'}), ['c.jpg', 'a.jpg', 'd.jpg']);
+    expect(byRecipe({'밤', '낮'}), ['c.jpg', 'b.jpg', 'a.jpg', 'd.jpg']);
+    expect(byRecipe({'없는 레시피'}), isEmpty);
   });
 
   test('위치 없음만', () {
