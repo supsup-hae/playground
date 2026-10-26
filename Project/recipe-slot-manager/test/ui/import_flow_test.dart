@@ -29,6 +29,8 @@ void main() {
       body: RecipeListPage(
         library: app.library,
         session: app.session,
+        photos: app.photos(),
+        onShowPhotos: (_) {},
         importTools: ImportTools(
           pickJpeg: () async => picked,
           pickImage: () async => picked,

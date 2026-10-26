@@ -2,6 +2,8 @@ import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/place.dart';
 import 'package:recipe_slot_manager/photo/place_log.dart';
 import 'package:recipe_slot_manager/photo/place_store.dart';
+import 'package:recipe_slot_manager/photo/recipe_match.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
 /// 사진 찾기 조건. 비어 있는 칸은 조건이 아니다.
@@ -12,6 +14,7 @@ final class PhotoFilter {
     this.admin,
     this.locality,
     this.films = const {},
+    this.recipes = const {},
     this.noLocationOnly = false,
     this.text = '',
   });
@@ -24,6 +27,9 @@ final class PhotoFilter {
 
   /// 필름 시뮬레이션 코드. 하나라도 맞으면 된다.
   final Set<int> films;
+
+  /// 레시피 id. 사진을 찍은 레시피([assignRecipe])가 하나라도 맞으면 된다.
+  final Set<String> recipes;
 
   /// 위치가 없는 사진만.
   final bool noLocationOnly;
@@ -38,6 +44,7 @@ final class PhotoFilter {
     String? Function()? admin,
     String? Function()? locality,
     Set<int>? films,
+    Set<String>? recipes,
     bool? noLocationOnly,
     String? text,
   }) => PhotoFilter(
@@ -46,6 +53,7 @@ final class PhotoFilter {
     admin: admin == null ? this.admin : admin(),
     locality: locality == null ? this.locality : locality(),
     films: films ?? this.films,
+    recipes: recipes ?? this.recipes,
     noLocationOnly: noLocationOnly ?? this.noLocationOnly,
     text: text ?? this.text,
   );
@@ -55,11 +63,13 @@ final class PhotoFilter {
 typedef PhotoEntry = ({IndexedPhoto photo, Place? place});
 
 /// 조건에 맞는 사진(읽지 못한 사진은 뺀다), 촬영 시각 최신순. 시각이 없는 사진은 맨 뒤.
+/// 레시피 조건은 [recipes] 와 맞대어 본다.
 List<PhotoEntry> queryPhotos(
   Iterable<IndexedPhoto> photos,
   PlaceStore places,
-  PhotoFilter filter,
-) {
+  PhotoFilter filter, {
+  List<Recipe> recipes = const [],
+}) {
   final words = _words(filter.text);
   final entries = <PhotoEntry>[];
   for (final photo in photos) {
@@ -71,6 +81,10 @@ List<PhotoEntry> queryPhotos(
     if (!_inRegion(place, filter)) continue;
     final film = info.recipe['filmSimulation']?.toInt();
     if (filter.films.isNotEmpty && !filter.films.contains(film)) continue;
+    if (filter.recipes.isNotEmpty &&
+        !filter.recipes.contains(assignRecipe(info.recipe, recipes)?.id)) {
+      continue;
+    }
     final haystack = [
       ...?place?.parts,
       photo.file.name,
@@ -91,7 +105,7 @@ List<PhotoEntry> queryPhotos(
 typedef PlaceLogEntry = ({PlaceLog log, Place? place});
 
 /// 조건에 맞는 세트 저장 기록, 최신순. [PhotoFilter] 의 연도(그때 기기의 현지 시각)·지역·검색어만
-/// 쓰고, 필름 시뮬레이션·위치 없음 조건은 사진에만 쓴다. 검색어는 장소·세트 이름·레시피 이름에서 찾는다.
+/// 쓰고, 필름 시뮬레이션·레시피·위치 없음 조건은 사진에만 쓴다. 검색어는 장소·세트 이름·레시피 이름에서 찾는다.
 List<PlaceLogEntry> queryPlaceLogs(
   Iterable<PlaceLog> logs,
   PlaceStore places,

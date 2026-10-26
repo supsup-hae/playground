@@ -127,6 +127,7 @@ When 예전 여행 사진의 장소와 설정을 떠올리고 싶으면, I want 
 | 4 | 찾기 화면 | 사진 탭: 목록·지도 전환, 기간·지역·시뮬레이션 필터와 검색, 위치 없음 묶음, 사진 상세 | complete (실기기 미확인) | - | 2, 3 | [plans/photo-log-3-4-places-browse.plan.md](plans/photo-log-3-4-places-browse.plan.md) |
 | 5 | 위치 기록 | 묶음 쓰기 때 휴대폰 위치 기록, 기록 목록, 지도 겹쳐 보기 | complete (실기기 미확인) | - | 3, 4 | [plans/photo-log-5-place-log.plan.md](plans/photo-log-5-place-log.plan.md) |
 | 6 | 동기화 | Supabase 테이블·RLS, 색인·기록 동기화, 같은 사진 합치기 | complete (실서버·실기기 미확인) | - | 2, 5 | [plans/photo-log-6-sync.plan.md](plans/photo-log-6-sync.plan.md) |
+| 7 | 레시피 허브 | 사진 값으로 레시피 맞대기, 레시피 탭 허브(레시피별 사진 줄, 이름 없는 설정), 사진 탭 레시피 필터 | complete (macOS 실제 사진 확인, Android 미확인) | - | 4 | [plans/photo-log-7-recipe-hub.plan.md](plans/photo-log-7-recipe-hub.plan.md) |
 
 ### Phase Details
 
@@ -159,6 +160,11 @@ When 예전 여행 사진의 장소와 설정을 떠올리고 싶으면, I want 
 - **Goal**: 휴대폰과 Mac 이 같은 색인과 기록을 본다
 - **Scope**: `photos`·`place_logs` 테이블, 본인 행만 허용하는 RLS, 기존 동기화 흐름에 추가, 같은 사진 합치기
 - **Success signal**: 한 기기에서 색인한 사진이 다른 기기의 목록에 보이고(썸네일 없이), 같은 사진은 한 항목이다
+
+**Phase 7: 레시피 허브**
+- **Goal**: 내 사용자 설정(레시피)별로 찍은 사진을 예시로 모아 본다
+- **Scope**: 카메라가 설정 번호를 기록하지 않으므로 MakerNote 레시피 값으로 보관함 레시피와 맞댄다. 레시피 탭을 허브로, 사진 탭에 레시피 필터
+- **Success signal**: 레시피 카드마다 그 레시피로 찍은 사진이 가로 줄로 보이고, 보관함에 없는 설정은 "이름 없는 설정"으로 모여 레시피로 저장할 수 있다
 
 ### Parallelism Notes
 
