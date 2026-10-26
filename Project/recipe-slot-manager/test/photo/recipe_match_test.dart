@@ -55,7 +55,7 @@ void main() {
       expect(matchesRecipe(night, r), isTrue);
     });
 
-    test('스무스 스킨은 사진 값에 없으므로 비교하지 않는다', () {
+    test('스무스 스킨은 예전에 색인한 사진 값에 없으므로 비교하지 않는다', () {
       final r = recipe('밤', {'filmSimulation': eterna, 'smoothSkin': 2});
 
       expect(matchesRecipe(night, r), isTrue);

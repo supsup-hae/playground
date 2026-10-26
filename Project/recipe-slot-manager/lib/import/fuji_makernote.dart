@@ -141,6 +141,7 @@ Map<String, double> decodeFujiRecipe(Map<int, List<int>> tags) {
     'grain': ?grain,
     'colorChrome': ?lookup(_effects, tag(0x1048)),
     'colorChromeFxBlue': ?lookup(_effects, tag(0x104E)),
+    'smoothSkin': ?lookup(_effects, tag(0x104A)),
     'whiteBalance': ?whiteBalance,
     if (whiteBalance == 0x8007) 'colorTemperature': ?tag(0x1005)?.toDouble(),
     'wbShiftRed': ?_divided(tag(0x100A, 0), _wbShiftUnit),

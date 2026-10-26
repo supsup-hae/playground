@@ -3,7 +3,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
 /// 맞대기에서 비교하지 않는 필드. DR 오토면 장면마다 기록 값이 바뀌고, 스무스 스킨은
-/// MakerNote 해석기(`fuji_makernote.dart`)가 읽지 않아 사진 값에 없다.
+/// 해석기가 0x104A 를 읽기 전에 색인한 사진 값에 없다(사진은 크기·수정 시각이 바뀌어야 다시 읽는다).
 const _ignored = {'dynamicRange', 'smoothSkin'};
 
 /// [recipe] 가 정한 값 중 비교할 것: [_ignored] 가 아니고, 그 레시피의 필름 시뮬레이션·WB 에서
