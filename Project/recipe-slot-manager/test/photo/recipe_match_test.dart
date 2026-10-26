@@ -135,6 +135,36 @@ void main() {
       expect(hub.unnamed.single.photos, hasLength(1));
     });
 
+    test('사진 5,000장과 레시피 30개를 맞대는 데 0.5초가 걸리지 않는다', () {
+      // 실제 레시피처럼 필드 13개. 하이라이트·섀도로 레시피와 사진을 나눈다.
+      Map<String, double> values(int i) => {
+        'filmSimulation': [eterna, classicNeg][i % 2],
+        'grain': 5,
+        'colorChrome': 3,
+        'colorChromeFxBlue': 2,
+        'whiteBalance': 2,
+        'wbShiftRed': 3,
+        'wbShiftBlue': -4,
+        'highlight': (i % 5 - 2).toDouble(),
+        'shadow': (i % 7 - 2).toDouble(),
+        'color': 2,
+        'sharpness': -1,
+        'noiseReduction': -4,
+        'clarity': -2,
+      };
+      final recipes = [for (var i = 0; i < 30; i++) recipe('r$i', values(i))];
+      final photos = [
+        for (var i = 0; i < 5000; i++)
+          photo(values(i * 7), shotAt: DateTime.utc(2026, 1, 1, 0, i)),
+      ];
+      final watch = Stopwatch()..start();
+
+      final hub = recipeHub(photos, recipes);
+
+      expect(hub.recipes.where((u) => u.photos.isNotEmpty), isNotEmpty);
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
+    });
+
     test('사진이 없는 레시피도 빈 목록으로 남는다', () {
       final hub = recipeHub([], [
         recipe('Eterna', {'filmSimulation': eterna}),
