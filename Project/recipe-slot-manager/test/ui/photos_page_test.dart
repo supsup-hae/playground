@@ -317,6 +317,26 @@ void main() {
     expect(app.photoFilter.value.recipes, {'r1'});
   });
 
+  testWidgets('고른 레시피로 찍은 사진이 없어져도 칩이 남아 해제할 수 있다', (tester) async {
+    await tester.runAsync(
+      () => app.library.saveRecipe(
+        Recipe(
+          id: 'r1',
+          name: '바꾼 레시피',
+          values: {'filmSimulation': eterna.toDouble(), 'highlight': 3},
+          updatedAt: DateTime.utc(2026),
+        ),
+      ),
+    );
+    app.photoFilter.value = const PhotoFilter(recipes: {'r1'});
+    await pumpPhotos(tester);
+
+    await tester.tap(find.widgetWithText(FilterChip, '바꾼 레시피 0'));
+    await tester.pumpAndSettle();
+
+    expect(app.photoFilter.value.recipes, isEmpty);
+  });
+
   testWidgets('연도를 고른다', (tester) async {
     await pumpPhotos(tester);
 

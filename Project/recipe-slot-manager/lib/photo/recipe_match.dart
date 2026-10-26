@@ -6,8 +6,8 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 /// MakerNote 해석기(`fuji_makernote.dart`)가 읽지 않아 사진 값에 없다.
 const _ignored = {'dynamicRange', 'smoothSkin'};
 
-/// [recipe] 가 정한 값 중 비교할 것: 다이내믹 레인지가 아니고, 그 레시피의 필름 시뮬레이션·WB
-/// 에서 의미 있는 값.
+/// [recipe] 가 정한 값 중 비교할 것: [_ignored] 가 아니고, 그 레시피의 필름 시뮬레이션·WB 에서
+/// 의미 있는 값.
 Map<String, double> _comparedValues(Recipe recipe) => {
   for (final MapEntry(:key, :value) in recipe.values.entries)
     if (fieldById[key] case final field?

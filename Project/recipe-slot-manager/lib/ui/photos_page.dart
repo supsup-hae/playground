@@ -188,7 +188,7 @@ class _PhotosPageState extends State<PhotosPage> {
   );
 
   /// 연도·지역 메뉴와 칩. 지도에서는 기록 겹치기 칩, 기록 보기에서는 사진 전용 칩을 숨긴다.
-  /// 레시피 칩은 그 레시피로 찍은 사진이 있는 것만 보인다.
+  /// 레시피 칩은 그 레시피로 찍은 사진이 있거나 고른 것만 보인다(사진이 없어져도 해제할 수 있게).
   Widget _filterRow(
     PhotoFilter filter,
     PhotoFacets facets,
@@ -226,7 +226,7 @@ class _PhotosPageState extends State<PhotosPage> {
           ),
         ],
         for (final (:recipe, :photos) in recipes)
-          if (photos.isNotEmpty) ...[
+          if (photos.isNotEmpty || filter.recipes.contains(recipe.id)) ...[
             const SizedBox(width: AppSpacing.sm),
             FilterChip(
               label: Text('${recipe.name} ${photos.length}'),
