@@ -61,8 +61,8 @@ class ChangeRow extends StatelessWidget {
                 value(
                   after,
                   AppType.numeric.copyWith(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w600,
+                    color: AppColors.plate,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ] else

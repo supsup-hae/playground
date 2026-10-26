@@ -116,13 +116,13 @@ class _Segment extends StatelessWidget {
             color: selected ? AppColors.surfaceRaised : AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
-              color: selected ? AppColors.accent : AppColors.line,
+              color: selected ? AppColors.plate : AppColors.line,
             ),
           ),
           child: Text(
             name,
             style: TextStyle(
-              color: selected ? AppColors.accent : AppColors.text,
+              color: selected ? AppColors.plate : AppColors.text,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
