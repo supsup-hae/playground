@@ -43,7 +43,7 @@ We'll know we're right when 7슬롯 전체 덮어쓰기가 20초 안에 끝나�
 - [x] 슬롯 선택 `0xD18C`이 카메라의 현재 촬영 설정까지 바꾸는가 - 2026-10-26 바꾸지 않는다. 읽은 뒤 선택 슬롯도 원래대로 돌아온다
 - [ ] Android에서 USB PTP 연결 시 권한·전원 조건 (USB OTG, 카메라 연결 모드) - 3단계에서 권한 요청, 꽂힘 시 앱 열기, 인터페이스 강제 점유를 구현. 휴대폰 전원으로 카메라가 연결 모드에 들어가는지와 삼성 기본 앱이 카메라를 먼저 잡는지는 실기기 미확인
 - [ ] 블루투스로 슬롯을 쓰는 방법 - 슬롯 값 하나를 쓰는 명령은 공개 자료에 없다. 전체 설정 백업(`backup.dat`)을 읽고 고쳐 복원하는 길이 있으며, X-T5 의 슬롯 위치와 전송 절차는 실기기 관찰이 필요하다 (`bluetooth-research.md`)
-- [ ] 후지 JPEG EXIF(MakerNote)에 레시피 값이 어디까지 기록되는가 (DR, 클래리티, WB 시프트 등)
+- [x] 후지 JPEG EXIF(MakerNote)에 레시피 값이 어디까지 기록되는가 (DR, 클래리티, WB 시프트 등) - 2026-10-26: X-T5 원본 사진으로 컬러 레시피의 슬롯 값이 모두 기록됨을 확인했다(사진 값이 카메라 슬롯 값과 같다). DR `0x1403`, WB 시프트 `0x100A`(한 칸 20), 스무스 스킨 `0x104A`. 모노 WC·MG 는 흑백 사진이 없어 미확인(`unverified.md` 4단계)
 - [x] 다이내믹 레인지(ISO 의존), 클래리티(드라이브 모드 의존)를 카메라가 거부할 때의 처리 방식 - 2026-10-26: ISO 125 에서 DR200 은 거부(0x201C)되고, 앱은 경고를 남긴 채 나머지 값을 쓴다. 클래리티는 연사에서도 거부되지 않았다. 슬롯 이름은 26자부터 거부되므로 앱이 25자로 제한한다
 
 ---
@@ -128,11 +128,11 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | 카메라 연결 기반 (macOS) | X-T5 USB 연결, C1–C7 읽기·쓰기·검증, 백업·복원, 왕복 시간 측정 | complete (실기기 미확인) | - | - | [plans/phase-1-camera-link.plan.md](plans/phase-1-camera-link.plan.md) |
-| 2 | 보관함·묶음·비교 | 디자인 시스템, Supabase 로그인·저장·동기화, 레시피 편집, 상황별 묶음, 비교 화면, 일괄 덮어쓰기 | complete (Supabase 연결·실기기 미확인) | - | 1 | [plans/phase-2-library.plan.md](plans/phase-2-library.plan.md) |
+| 1 | 카메라 연결 기반 (macOS) | X-T5 USB 연결, C1–C7 읽기·쓰기·검증, 백업·복원, 왕복 시간 측정 | complete (macOS·X-T5 실기기 확인 2026-10-25–26) | - | - | [plans/phase-1-camera-link.plan.md](plans/phase-1-camera-link.plan.md) |
+| 2 | 보관함·묶음·비교 | 디자인 시스템, Supabase 로그인·저장·동기화, 레시피 편집, 상황별 묶음, 비교 화면, 일괄 덮어쓰기 | complete (Supabase·macOS 실기기 확인. 5슬롯 세트 12–13초, 성공 지표를 20초로 바꿈) | - | 1 | [plans/phase-2-library.plan.md](plans/phase-2-library.plan.md) |
 | 3 | Android | 같은 기능을 Android에서 USB로 | complete (실기기 미확인) | - | 2 | [plans/phase-3-android.plan.md](plans/phase-3-android.plan.md) |
-| 4 | 가져오기 | 카메라 슬롯 가져오기, JPEG EXIF 추출, OCR | complete (실기기·표본 미확인) | with 5 | 2 | [plans/phase-4-import.plan.md](plans/phase-4-import.plan.md) |
-| 5 | RAW 미리보기 | RAF 업로드 → 카메라 내부 현상 → 좌우 비교 | complete (실기기 미확인) | with 4 | 2 | [plans/phase-5-raw-preview.plan.md](plans/phase-5-raw-preview.plan.md) |
+| 4 | 가져오기 | 카메라 슬롯 가져오기, JPEG EXIF 추출, OCR | complete (macOS 실기기·실제 사진 확인. Android 글자 인식·모노 WC·MG 미확인) | with 5 | 2 | [plans/phase-4-import.plan.md](plans/phase-4-import.plan.md) |
+| 5 | RAW 미리보기 | RAF 업로드 → 카메라 내부 현상 → 좌우 비교 | complete (macOS·X-T5 실기기 확인 2026-10-26. Android 미확인) | with 4 | 2 | [plans/phase-5-raw-preview.plan.md](plans/phase-5-raw-preview.plan.md) |
 | 6 | 블루투스 조사 | 본인 카메라와 공식 앱의 BLE 통신 관찰, 슬롯 쓰기 가능 여부 판단 | in-progress (공개 자료 조사 완료, 실기기 관찰 대기): 부분 가능 | with 2–5 | 1 | [bluetooth-research.md](bluetooth-research.md) |
 | 7 | 블루투스 연결 | 6단계 결과가 가능으로 나오면 구현 | pending (계획 승인됨, 실기기 관찰 기록 대기) | - | 3, 6 | [plans/phase-7-bluetooth.plan.md](plans/phase-7-bluetooth.plan.md) |
 
@@ -195,6 +195,10 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 | 범위 | 커뮤니티·동영상 제외 | 포함 | 본인용 앱 |
 | Android USB 처리 위치 | Kotlin 은 bulk 바이트만 옮기고 PTP 컨테이너는 Dart 가 조립·해석 | Kotlin 에서 PTP 처리, 범용 USB 플러그인 | 실기기 없이 가짜 채널로 PTP 처리 전부를 시험할 수 있다 (2026-10-17) |
 | 휴대폰 화면 | 폭 600 미만 또는 높이 500 미만이면 아래 탭·접힌 로그, 임시 틀 | 휴대폰 전용 디자인 | 디자인 시스템 개편 때 다시 짠다. 기준 기기 갤럭시 S26 울트라 (2026-10-17) |
+| 쓴 뒤 확인 | 세트를 다 쓴 뒤 7슬롯을 한 번 읽어 비교, 슬롯 선택 뒤 대기 20ms (위 "쓰기 방식" 의 검증을 바꿈) | 값마다 다시 읽기, 대기 100ms | X-T5 실측에서 왕복 111회 → 58회, 저장 뒤 읽은 값이 모두 같았다 (2026-10-26, PR #17) |
+| 7슬롯 쓰기 목표 | 20초 | 10초 | 카메라가 값 하나에 90–120ms 를 쓰므로 USB 로 10초에 닿을 수 없다 (2026-10-26, PR #18) |
+| 레시피 이름 | 25자로 제한 | 제한 없음 | X-T5 가 26자부터 거부(0x201C) (2026-10-26, PR #18) |
+| RAW 현상 DR | RAF 를 찍을 때의 DR 보다 높이지 않는다 | 레시피 값 그대로 | 찍을 때보다 높은 DR 로 현상하면 결과가 초록색으로 깨진다 (2026-10-26, PR #19) |
 
 ---
 
@@ -208,9 +212,9 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 **Technical Context**
 - 프로토콜: FilmKit `QUICK_REFERENCE.md`, `src/ptp/constants.ts`, `src/profile/enums.ts`. 근거 프로젝트는 rawji, fudge, libgphoto2
 - 카메라 설정: `PC 연결 모드 → USB RAW 변환/백업 복원`. USB vendor ID `0x04CB`
-- 코드베이스 없음 (신규 프로젝트)
+- 코드베이스 없음 (작성 당시 신규 프로젝트)
 
 ---
 
 *Generated: 2026-10-16*
-*Status: DRAFT - needs validation*
+*Status: 1–5단계 구현, macOS 실기기 확인 (2026-10-26). Android 실기기와 블루투스는 미확인 — `unverified.md`*

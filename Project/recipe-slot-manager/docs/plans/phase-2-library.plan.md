@@ -353,27 +353,27 @@ flutter build macos --debug --dart-define-from-file=supabase.example.json
 ```
 
 ### Manual Validation (사용자)
-- [ ] supabase.com 에서 프로젝트 생성, SQL 편집기에서 `supabase/migrations/0001_library.sql` 실행
-- [ ] Authentication → Providers → Email 이 켜져 있는지 확인 (기본값)
-- [ ] `supabase.example.json` 을 `supabase.json` 으로 복사하고 URL·anon key 입력
+- [x] supabase.com 에서 프로젝트 생성, SQL 편집기에서 `supabase/migrations/0001_library.sql` 실행 (지금 파일은 `supabase/setup.sql`)
+- [x] Authentication → Providers → Email 이 켜져 있는지 확인 (기본값)
+- [x] `supabase.example.json` 을 `supabase.json` 으로 복사하고 URL·anon key 입력
 - [ ] `flutter run -d macos --dart-define-from-file=supabase.json` → 이메일 코드 로그인 → 레시피 저장 → 동기화 → Supabase 표에 행이 생김
 - [ ] 레시피 편집 화면에서 다이얼·노브 조작감 확인
-- [ ] (카메라를 쓸 수 있을 때) 묶음 적용 → 카메라 메뉴에서 7슬롯 확인, 전체 시간 10초 이내
+- [x] (카메라를 쓸 수 있을 때) 묶음 적용 → 카메라 메뉴에서 7슬롯 확인, 전체 시간 10초 이내 — 2026-10-26: 5슬롯 세트 12–13초로 10초를 넘어 목표를 20초로 바꿈(`unverified.md` 2단계)
 
 ---
 
 ## Acceptance Criteria
-- [ ] 묶음 A–F 완료, 묶음마다 커밋
-- [ ] 위 검증 명령 통과
-- [ ] 가짜 카메라로 "묶음 고르기 → 비교 → 7슬롯 쓰기" 흐름이 위젯 시험으로 확인됨
-- [ ] Supabase 설정 없이도 앱이 동작함
+- [x] 묶음 A–F 완료, 묶음마다 커밋 (PR #2)
+- [x] 위 검증 명령 통과
+- [x] 가짜 카메라로 "묶음 고르기 → 비교 → 7슬롯 쓰기" 흐름이 위젯 시험으로 확인됨
+- [x] Supabase 설정 없이도 앱이 동작함
 
 ## Completion Checklist
-- [ ] 외부 JSON 은 패턴 매칭 검증 + FormatException
-- [ ] 화면 작업은 `runGuarded`
-- [ ] 범위·인코딩은 `recipe_fields.dart` 한 곳
-- [ ] 색·간격은 토큰만 사용 (화면 코드에 색 값 직접 쓰지 않음)
-- [ ] 비밀 값 없음 (`supabase.json` 은 .gitignore)
+- [x] 외부 JSON 은 패턴 매칭 검증 + FormatException
+- [x] 화면 작업은 `runGuarded` (구현에서 `CameraSession.run` 으로 바뀜, 아래 노트)
+- [x] 범위·인코딩은 `recipe_fields.dart` 한 곳
+- [ ] 색·간격은 토큰만 사용 (화면 코드에 색 값 직접 쓰지 않음) — 2026-10-26: 사진 기록 4단계의 지도 저작권 상자(`photo_map_view.dart`)가 색 값을 직접 쓴다
+- [x] 비밀 값 없음 (`supabase.json` 은 .gitignore)
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |

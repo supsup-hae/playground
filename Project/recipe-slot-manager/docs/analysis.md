@@ -54,7 +54,7 @@
 
 ## X-T5 카메라 슬롯 프로토콜 (공개 자료 기준)
 
-출처: [eggricesoy/filmkit](https://github.com/eggricesoy/filmkit) (MIT, X100VI에서 확인, X-T5는 미확인). rawji, fudge, libgphoto2와 X RAW Studio의 USB 캡처를 바탕으로 정리된 자료다.
+출처: [eggricesoy/filmkit](https://github.com/eggricesoy/filmkit) (MIT, X100VI에서 확인). rawji, fudge, libgphoto2와 X RAW Studio의 USB 캡처를 바탕으로 정리된 자료다. 2026-10-25 X-T5 실기기로 C1–C7 을 읽어 속성 코드와 값 인코딩이 이 표와 같음을 확인했다(`unverified.md` 1단계).
 
 - 연결: USB 케이블. 카메라 메뉴 `PC 연결 모드 → USB RAW 변환/백업 복원`. USB vendor ID `0x04CB`.
 - 명령: 표준 PTP만 쓴다. `OpenSession 0x1002`, `GetDevicePropValue 0x1015`, `SetDevicePropValue 0x1016`, `CloseSession 0x1003`.
@@ -73,7 +73,7 @@
 | D198 | 스무스 스킨 | D1A1 | 고감도 NR (비선형 인코딩) |
 | D18E / D18F | 이미지 크기 / 화질 | D1A2 | 클래리티 ×10 |
 
-- 필름 시뮬레이션 값: Provia 0x01 … Classic Chrome 0x0B, Eterna 0x10, Classic Neg 0x11, Nostalgic Neg 0x13, Reala Ace 0x14 (X-T5에서 값 확인 필요)
+- 필름 시뮬레이션 값: Provia 0x01 … Classic Chrome 0x0B, Eterna 0x10, Classic Neg 0x11, Nostalgic Neg 0x13, Reala Ace 0x14 (2026-10-25 X-T5 에서 같음)
 - 제약: 색온도는 WB가 색온도 모드일 때만 쓰인다. 흑백 시뮬레이션은 컬러 값을 거부한다.
 - RAF 현상(darkroom)도 같은 연결에서 가능하다: RAF 업로드 → `0xD185` 프로필 수정 → `0xD183`로 변환 → JPEG 회수. 현상은 카메라 프로세서가 한다.
 

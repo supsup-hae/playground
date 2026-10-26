@@ -244,9 +244,9 @@ flutter build apk --debug
 ```
 
 ## Acceptance Criteria
-- [ ] Testing Strategy 시험 통과, 기존 시험 통과(목적지 변경 반영)
-- [ ] macOS·Android 디버그 빌드 성공
-- [ ] 같은 출처를 두 번 색인하면 두 번째는 파일을 읽지 않는다
+- [x] Testing Strategy 시험 통과, 기존 시험 통과(목적지 변경 반영) (PR #8)
+- [x] macOS·Android 디버그 빌드 성공
+- [x] 같은 출처를 두 번 색인하면 두 번째는 파일을 읽지 않는다 (시험, 2026-10-26 실제 567장 두 번째 색인 0.1초)
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |
