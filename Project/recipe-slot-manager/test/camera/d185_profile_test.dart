@@ -89,4 +89,30 @@ void main() {
 
     expect(() => patchD185(broken, {'highlight': 1}), throwsFormatException);
   });
+
+  group('다이내믹 레인지는 RAF 를 찍을 때의 값보다 높이지 않는다', () {
+    Uint8List shotWith(int dr) {
+      final profile = baseProfile();
+      ByteData.sublistView(profile)
+          .setInt32(profile.length - paramCount * 4 + 6 * 4, dr, Endian.little);
+      return profile;
+    }
+
+    test('DR200 으로 찍은 RAF 에 DR400 을 주면 DR200 으로 쓴다', () {
+      final patched = patchD185(shotWith(200), {'dynamicRange': 400});
+
+      expect(slot(patched, 6), 200);
+      expect(shotDynamicRange(shotWith(200)), 200);
+    });
+
+    test('찍을 때 값 이하면 그대로 쓴다', () {
+      expect(slot(patchD185(shotWith(400), {'dynamicRange': 200}), 6), 200);
+      expect(slot(patchD185(shotWith(400), {'dynamicRange': 400}), 6), 400);
+    });
+
+    test('찍을 때 값이 100·200·400 이 아니면(자동 800 등) 제한하지 않는다', () {
+      expect(slot(patchD185(shotWith(800), {'dynamicRange': 400}), 6), 400);
+      expect(shotDynamicRange(shotWith(800)), isNull);
+    });
+  });
 }
