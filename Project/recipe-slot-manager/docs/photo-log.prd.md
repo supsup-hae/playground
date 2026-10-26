@@ -9,6 +9,7 @@ X-T5 사진의 EXIF 에는 필름 시뮬레이션과 (XApp 위치 동기화를 �
 - 사용자 본인의 요구: 어떤 사진을 어디서 어떤 시뮬레이션으로 찍었는지 추적하고 싶다. 지금은 따로 기록하지 않는다
 - XApp 으로 받은 표본 2장(2026-10-11, 3840×2560): MakerNote 73개 태그가 남아 있고 필름 시뮬레이션 Eterna(FilmMode `0x700`)와 레시피 값이 4단계 해석기로 읽힌다
 - 같은 표본의 GPS IFD(`0x8825`)는 항목만 있고 값이 모두 0 이다. 위치 동기화가 꺼진 상태로 찍힌 것으로 보인다. 위치가 들어간 표본은 아직 없다
+- 2026-10-26: 카메라 원본(7728×5152) 552장 중 63장에 GPS 값이 있다. XApp 위치 동기화로 원본에 위치가 들어온다
 - 표본의 `DateTime`(15:36:13)과 `DateTimeOriginal`(15:26:10)이 다르다. 촬영 시각은 `DateTimeOriginal` 과 `OffsetTimeOriginal`(+09:00)로 정한다
 
 ## Proposed Solution
@@ -39,10 +40,10 @@ We'll know we're right when "1년 전 일본에서 어떤 골목에서 어떤 �
 
 ## Open Questions
 
-- [ ] XApp 위치 동기화를 켜고 찍은 사진에 GPS 가 실제로 들어오는가, XApp 으로 받을 때 지워지지 않는가 - 사용자가 지금 시험할 수 없다. 가짜 EXIF 로 시험하고 `docs/unverified.md` 에 남긴다
+- [ ] XApp 위치 동기화를 켜고 찍은 사진에 GPS 가 실제로 들어오는가, XApp 으로 받을 때 지워지지 않는가 - 2026-10-26: 카메라 원본에는 들어온다(63장). XApp 으로 휴대폰에 받은 사진에 남는지는 미확인(`docs/unverified.md`)
 - [x] Android 에서 XApp 이 사진을 저장하는 폴더 경로 - 시스템 폴더 선택 창에서 사용자가 고르게 해 경로에 기대지 않는다 (2단계)
 - [x] 휴대폰과 Mac 에 있는 같은 사진을 무엇으로 판별하나 - 화면에서는 파일 이름(대소문자 무시)과 촬영 시각이 같으면 한 장으로 본다 (사용자 결정, 2026-10-20). 6단계 동기화의 키는 기종·촬영 시각·시간대·촬영 번호(`PhotoInfo.key`)
-- [ ] macOS·Android 주소 변환의 호출 제한과 한국어로 받은 일본 주소의 형태 - 3단계에서 좌표 캐시로 호출 수를 줄인다
+- [ ] macOS·Android 주소 변환의 호출 제한과 한국어로 받은 일본 주소의 형태 - 3단계에서 좌표 캐시로 호출 수를 줄인다. 2026-10-26 macOS: 일본 주소가 "일본 · 도쿄 · 시부야구 · 진난" 처럼 나라 · 광역 · 도시 · 동네 칸으로 온다. 서울은 광역·도시가 같은 이름으로 와서 한 번만 보이게 했다(PR #20). 호출 제한과 Android 는 미확인
 - [x] Mac 에서 묶음을 쓸 때도 위치를 기록할지 - 기록은 남기고 위치 칸만 비운다 (5단계 계획 D2)
 
 ---
@@ -121,11 +122,11 @@ When 예전 여행 사진의 장소와 설정을 떠올리고 싶으면, I want 
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | 촬영 정보 읽기 | GPS IFD(RATIONAL), 촬영 시각·시간대, 필름 시뮬레이션 → 사진 정보 | complete (위치 든 실제 사진 미확인) | - | - | [plans/photo-log-1-photo-info.plan.md](plans/photo-log-1-photo-info.plan.md) |
-| 2 | 사진 색인 | Mac·Android 폴더 고르기(하위 폴더 포함), 자동 색인, 권한, 바뀐 사진만 읽기, 기기 저장 | complete (실기기 미확인) | with 3 | 1 | [plans/photo-log-2-photo-index.plan.md](plans/photo-log-2-photo-index.plan.md) |
-| 3 | 장소 이름 | 주소 변환 채널(macOS·Android), 좌표 캐시 | complete (실기기 미확인) | - | 1 | [plans/photo-log-3-4-places-browse.plan.md](plans/photo-log-3-4-places-browse.plan.md) |
-| 4 | 찾기 화면 | 사진 탭: 목록·지도 전환, 기간·지역·시뮬레이션 필터와 검색, 위치 없음 묶음, 사진 상세 | complete (실기기 미확인) | - | 2, 3 | [plans/photo-log-3-4-places-browse.plan.md](plans/photo-log-3-4-places-browse.plan.md) |
-| 5 | 위치 기록 | 묶음 쓰기 때 휴대폰 위치 기록, 기록 목록, 지도 겹쳐 보기 | complete (실기기 미확인) | - | 3, 4 | [plans/photo-log-5-place-log.plan.md](plans/photo-log-5-place-log.plan.md) |
+| 1 | 촬영 정보 읽기 | GPS IFD(RATIONAL), 촬영 시각·시간대, 필름 시뮬레이션 → 사진 정보 | complete (위치 든 X-T5 원본 확인. XApp 으로 받은 사진의 위치 미확인) | - | - | [plans/photo-log-1-photo-info.plan.md](plans/photo-log-1-photo-info.plan.md) |
+| 2 | 사진 색인 | Mac·Android 폴더 고르기(하위 폴더 포함), 자동 색인, 권한, 바뀐 사진만 읽기, 기기 저장 | complete (macOS 실제 폴더 확인 2026-10-26. Android 미확인) | with 3 | 1 | [plans/photo-log-2-photo-index.plan.md](plans/photo-log-2-photo-index.plan.md) |
+| 3 | 장소 이름 | 주소 변환 채널(macOS·Android), 좌표 캐시 | complete (macOS 확인. Android·호출 제한 미확인) | - | 1 | [plans/photo-log-3-4-places-browse.plan.md](plans/photo-log-3-4-places-browse.plan.md) |
+| 4 | 찾기 화면 | 사진 탭: 목록·지도 전환, 기간·지역·시뮬레이션 필터와 검색, 위치 없음 묶음, 사진 상세 | complete (macOS 실제 사진으로 확인. Android·30초 성공 기준 미확인) | - | 2, 3 | [plans/photo-log-3-4-places-browse.plan.md](plans/photo-log-3-4-places-browse.plan.md) |
+| 5 | 위치 기록 | 묶음 쓰기 때 휴대폰 위치 기록, 기록 목록, 지도 겹쳐 보기 | complete (macOS 의 "위치 없음" 기록 확인. Android 실기기 미확인) | - | 3, 4 | [plans/photo-log-5-place-log.plan.md](plans/photo-log-5-place-log.plan.md) |
 | 6 | 동기화 | Supabase 테이블·RLS, 색인·기록 동기화, 같은 사진 합치기 | complete (실서버·실기기 미확인) | - | 2, 5 | [plans/photo-log-6-sync.plan.md](plans/photo-log-6-sync.plan.md) |
 | 7 | 레시피 허브 | 사진 값으로 레시피 맞대기, 레시피 탭 허브(레시피별 사진 줄, 이름 없는 설정), 사진 탭 레시피 필터 | complete (macOS 실제 사진 확인, Android 미확인) | - | 4 | [plans/photo-log-7-recipe-hub.plan.md](plans/photo-log-7-recipe-hub.plan.md) |
 
@@ -188,6 +189,8 @@ When 예전 여행 사진의 장소와 설정을 떠올리고 싶으면, I want 
 | 위치 기록 범위 | 세트 저장(C1–C7)만, Mac 은 위치 없이 기록, 권한은 저장 직전에 묻는다 | 슬롯 하나 저장도 기록, Mac 미기록 | 5단계 계획 D1–D3 (2026-10-20) |
 | 같은 사진 | 파일 이름 + 촬영 시각이 같으면 한 장, 위치가 든 쪽을 보인다. 출처별 색인은 그대로 둔다 | 파일 이름만, 촬영 번호 키 | 사용자 결정 (2026-10-20). 파일 번호는 9999 다음에 다시 쓰이므로 시각을 함께 본다 |
 | 기록 보기 | 사진 탭의 세 번째 보기 "기록", 지도에 "세트 저장 위치" 칩 | 세트 탭의 "저장 기록" 화면 | 사용자 결정 (2026-10-20) |
+| 레시피 맞대기 | 레시피가 정한 값이 사진 값과 모두 같으면 그 레시피, DR·스무스 스킨은 비교하지 않는다 | 가장 가까운 레시피, 카메라 설정 번호 | 카메라가 설정 번호를 기록하지 않는다. DR 오토는 장면마다 값이 바뀌고, 스무스 스킨은 예전에 색인한 사진에 없다 (7단계 계획 D1, 2026-10-26 PR #21·#22) |
+| 레시피 허브 자리 | 레시피 탭을 허브로, 보관함에 없는 설정은 "이름 없는 설정" 에서 레시피로 저장 | 새 탭, 자동 레시피 생성 | 7단계 계획 D2·D3 (2026-10-23 사용자 승인) |
 
 ---
 
@@ -205,4 +208,4 @@ When 예전 여행 사진의 장소와 설정을 떠올리고 싶으면, I want 
 ---
 
 *Generated: 2026-10-19*
-*Status: DRAFT - needs validation*
+*Status: 1–7단계 구현, macOS 실제 사진 확인 (2026-10-26). Android·동기화 실서버는 미확인 — `unverified.md`*
