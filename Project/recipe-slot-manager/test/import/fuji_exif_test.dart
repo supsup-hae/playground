@@ -7,7 +7,7 @@ import 'package:recipe_slot_manager/import/recipe_import.dart';
 
 import '../support/exif_builder.dart';
 
-/// 컬러 레시피 하나: Classic Neg., 그레인 약·대, CC 강, FX 블루 끔, 색온도 5600K
+/// 컬러 레시피 하나: Classic Neg., 그레인 약·대, CC 강, FX 블루 끔, 피부 보정 약, 색온도 5600K
 /// R+2 B-4, DR400, H -1.5, S +0.5, 컬러 +3, 샤프니스 -1, NR -4, 클래리티 -3.
 final colorTags = <int, (int, List<int>)>{
   0x1401: (tiffShort, [0x800]),
@@ -21,6 +21,7 @@ final colorTags = <int, (int, List<int>)>{
   0x104C: (tiffSLong, [32]),
   0x1048: (tiffSLong, [64]),
   0x104E: (tiffSLong, [0]),
+  0x104A: (tiffSLong, [32]),
   0x1002: (tiffShort, [0xFF0]),
   0x1005: (tiffShort, [5600]),
   0x100A: (tiffSLong, [40, -80]),
@@ -112,6 +113,7 @@ void main() {
       'grain': 4,
       'colorChrome': 3,
       'colorChromeFxBlue': 1,
+      'smoothSkin': 2,
       'whiteBalance': 0x8007,
       'colorTemperature': 5600,
       'wbShiftRed': 2,
