@@ -58,11 +58,12 @@ final class Place {
   /// 길 이름.
   final String? thoroughfare;
 
-  /// 나라부터 길까지 비지 않은 칸.
-  List<String> get parts => [
+  /// 나라부터 길까지 비지 않은 칸. 같은 이름은 한 번만 담는다
+  /// (macOS 주소 변환은 서울을 광역·도시 모두 서울특별시로, 길을 동네 이름으로 준다).
+  List<String> get parts => {
     for (final part in [country, admin, locality, subLocality, thoroughfare])
       if (part != null && part.isNotEmpty) part,
-  ];
+  }.toList();
 
   bool get isEmpty => parts.isEmpty;
 

@@ -50,6 +50,19 @@ void main() {
       expect(shibuya.parts, ['일본', '도쿄도', '시부야구', '진난', '공원 거리']);
     });
 
+    test('parts 는 앞 칸과 같은 이름을 한 번만 담는다', () {
+      // macOS 주소 변환이 서울에 주는 값: 광역과 도시, 동네와 길이 같다.
+      const noryangjin = Place(
+        country: '대한민국',
+        admin: '서울특별시',
+        locality: '서울특별시',
+        subLocality: '노량진동',
+        thoroughfare: '노량진동',
+      );
+
+      expect(noryangjin.parts, ['대한민국', '서울특별시', '노량진동']);
+    });
+
     test('JSON 왕복, 빈 칸은 키를 뺀다', () {
       expect(Place.fromJson(shibuya.toJson()).parts, shibuya.parts);
       expect(const Place(country: '일본').toJson(), {'country': '일본'});
