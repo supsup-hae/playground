@@ -217,10 +217,10 @@ flutter test
 EXPECT: 문제 없음, 바뀐 파일 없음, 전체 통과 (Skipped 0). 빌드는 Dart 코드만 바뀌므로 `flutter build macos --debug` 한 번.
 
 ## Acceptance Criteria
-- [ ] 기존 237개 시험이 그대로 통과한다
-- [ ] Testing Strategy 의 시험이 모두 있고 통과한다
-- [ ] 시험 자료에 일련번호·썸네일·GPS 값이 없다
-- [ ] `flutter analyze` 문제 없음
+- [x] 기존 237개 시험이 그대로 통과한다 (PR #7)
+- [x] Testing Strategy 의 시험이 모두 있고 통과한다
+- [x] 시험 자료에 일련번호·썸네일·GPS 값이 없다 (`test/fixtures/x_t5_eterna.jpg` 는 `tool/make_exif_fixture.dart` 로 만들어 일련번호·썸네일을 0 으로 채웠고, 이 도구는 위치가 든 사진을 거부한다)
+- [x] `flutter analyze` 문제 없음
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |

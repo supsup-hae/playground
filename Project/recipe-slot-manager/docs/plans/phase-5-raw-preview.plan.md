@@ -188,10 +188,10 @@ flutter build apk --debug --dart-define-from-file=supabase.example.json
 ```
 
 ## Acceptance Criteria
-- [ ] 가짜 카메라에서 RAF 한 장에 레시피 둘을 적용한 결과 두 장이 화면에 나란히 보인다
-- [ ] 명령 순서·인자·프로필 칸이 FilmKit 자료와 같다
-- [ ] 큰 파일 전송 경로(시간 제한, Android 모으기)가 시험으로 덮인다
-- [ ] 검증 명령 전부 통과
+- [x] 가짜 카메라에서 RAF 한 장에 레시피 둘을 적용한 결과 두 장이 화면에 나란히 보인다 (PR #6)
+- [x] 명령 순서·인자·프로필 칸이 FilmKit 자료와 같다 (2026-10-26 X-T5 실기기로 확인, `unverified.md` 5단계)
+- [x] 큰 파일 전송 경로(시간 제한, Android 모으기)가 시험으로 덮인다 (`android_ptp_transport_test`, `raw_developer_test`)
+- [x] 검증 명령 전부 통과
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |

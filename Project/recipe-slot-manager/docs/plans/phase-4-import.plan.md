@@ -251,11 +251,11 @@ flutter build apk --debug --dart-define-from-file=supabase.example.json
 ```
 
 ## Acceptance Criteria
-- [ ] 세 경로 각각 레시피 1개가 편집 화면으로 들어오고 저장된다
-- [ ] 읽지 못한 값은 빈칸, 범위 밖 값은 들어오지 않는다
-- [ ] 표본 JPEG 해석이 사용자가 적은 값과 같다
-- [ ] 시험 표본에 GPS·일련번호가 없다
-- [ ] 검증 명령 전부 통과
+- [x] 세 경로 각각 레시피 1개가 편집 화면으로 들어오고 저장된다 (PR #5, 2026-10-25–26 macOS 실기기·실제 캡처로 확인)
+- [x] 읽지 못한 값은 빈칸, 범위 밖 값은 들어오지 않는다
+- [x] 표본 JPEG 해석이 사용자가 적은 값과 같다 (2026-10-25 CAFE-ETERNA 사진 값이 카메라 C5 와 같음)
+- [x] 시험 표본에 GPS·일련번호가 없다 (`test/fixtures/x_t5_eterna.jpg` 는 `tool/make_exif_fixture.dart` 로 만들어 일련번호·썸네일을 0 으로 채웠고, 이 도구는 위치가 든 사진을 거부한다)
+- [x] 검증 명령 전부 통과
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |
