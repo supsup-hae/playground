@@ -99,7 +99,7 @@ void main() {
 
       expect(find.text('-1'), findsOneWidget);
       final after = tester.widget<Text>(find.text('+0.5'));
-      expect(after.style?.color, AppColors.accent);
+      expect(after.style?.color, AppColors.plate);
     });
 
     testWidgets('값이 같으면 하나만 보이고 강조하지 않는다', (tester) async {

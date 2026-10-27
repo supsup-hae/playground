@@ -4,10 +4,10 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 /// 앱 전체 테마. 색과 모서리는 [AppColors]·[AppRadius] 에서만 가져온다.
 ThemeData buildAppTheme() {
   const scheme = ColorScheme.dark(
-    primary: AppColors.accent,
-    onPrimary: AppColors.background,
-    secondary: AppColors.accent,
-    onSecondary: AppColors.background,
+    primary: AppColors.plate,
+    onPrimary: AppColors.plateText,
+    secondary: AppColors.plate,
+    onSecondary: AppColors.plateText,
     surface: AppColors.surface,
     onSurface: AppColors.text,
     surfaceContainerHighest: AppColors.surfaceRaised,
@@ -56,9 +56,12 @@ ThemeData buildAppTheme() {
     navigationRailTheme: const NavigationRailThemeData(
       backgroundColor: AppColors.background,
       indicatorColor: AppColors.surfaceRaised,
-      selectedIconTheme: IconThemeData(color: AppColors.accent),
+      selectedIconTheme: IconThemeData(color: AppColors.text),
       unselectedIconTheme: IconThemeData(color: AppColors.textMuted),
-      selectedLabelTextStyle: TextStyle(color: AppColors.accent),
+      selectedLabelTextStyle: TextStyle(
+        color: AppColors.text,
+        fontWeight: FontWeight.w600,
+      ),
       unselectedLabelTextStyle: TextStyle(color: AppColors.textMuted),
     ),
   );

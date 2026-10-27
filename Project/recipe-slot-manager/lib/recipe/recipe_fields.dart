@@ -8,6 +8,7 @@ sealed class RecipeField {
   const RecipeField({
     required this.id,
     required this.label,
+    required this.englishLabel,
     required this.prop,
   });
 
@@ -16,6 +17,9 @@ sealed class RecipeField {
 
   /// 화면에 보이는 이름 (`하이라이트`).
   final String label;
+
+  /// 카메라 영문 메뉴 이름 (`Highlight`). 다이얼에 새긴다.
+  final String englishLabel;
 
   /// 슬롯 속성 코드 (0xD19D).
   final int prop;
@@ -36,6 +40,7 @@ final class ChoiceField extends RecipeField {
   const ChoiceField({
     required super.id,
     required super.label,
+    required super.englishLabel,
     required super.prop,
     required this.choices,
   });
@@ -64,6 +69,7 @@ final class ScaleField extends RecipeField {
   const ScaleField({
     required super.id,
     required super.label,
+    required super.englishLabel,
     required super.prop,
     required this.min,
     required this.max,
@@ -110,6 +116,7 @@ final class TableField extends RecipeField {
   const TableField({
     required super.id,
     required super.label,
+    required super.englishLabel,
     required super.prop,
     required this.table,
   });
@@ -160,6 +167,7 @@ const recipeFields = <RecipeField>[
   ChoiceField(
     id: 'filmSimulation',
     label: '필름 시뮬레이션',
+    englishLabel: 'Film Simulation',
     prop: 0xD192,
     choices: [
       (0x01, 'Provia'),
@@ -187,6 +195,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'monoWarmCool',
     label: '모노크롬 색상 WC',
+    englishLabel: 'Mono WC',
     prop: 0xD193,
     min: -18,
     max: 18,
@@ -196,6 +205,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'monoMagentaGreen',
     label: '모노크롬 색상 MG',
+    englishLabel: 'Mono MG',
     prop: 0xD194,
     min: -18,
     max: 18,
@@ -205,30 +215,35 @@ const recipeFields = <RecipeField>[
   ChoiceField(
     id: 'grain',
     label: '그레인 효과',
+    englishLabel: 'Grain Effect',
     prop: 0xD195,
     choices: [(1, '끔'), (2, '약·소'), (3, '강·소'), (4, '약·대'), (5, '강·대')],
   ),
   ChoiceField(
     id: 'colorChrome',
     label: '컬러 크롬 효과',
+    englishLabel: 'Color Chrome',
     prop: 0xD196,
     choices: _effects,
   ),
   ChoiceField(
     id: 'colorChromeFxBlue',
     label: '컬러크롬 FX 블루',
+    englishLabel: 'Color Chrome FX Blue',
     prop: 0xD197,
     choices: _effects,
   ),
   ChoiceField(
     id: 'smoothSkin',
     label: '피부 보정 효과',
+    englishLabel: 'Smooth Skin',
     prop: 0xD198,
     choices: _effects,
   ),
   ChoiceField(
     id: 'whiteBalance',
     label: '화이트밸런스',
+    englishLabel: 'White Balance',
     prop: 0xD199,
     choices: [
       (0x0002, '오토'),
@@ -246,6 +261,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'colorTemperature',
     label: '색온도',
+    englishLabel: 'Color Temp',
     prop: 0xD19C,
     min: 2500,
     max: 10000,
@@ -255,6 +271,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'wbShiftRed',
     label: 'WB 시프트 R',
+    englishLabel: 'WB Shift R',
     prop: 0xD19A,
     min: -9,
     max: 9,
@@ -263,6 +280,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'wbShiftBlue',
     label: 'WB 시프트 B',
+    englishLabel: 'WB Shift B',
     prop: 0xD19B,
     min: -9,
     max: 9,
@@ -271,12 +289,14 @@ const recipeFields = <RecipeField>[
   ChoiceField(
     id: 'dynamicRange',
     label: '다이내믹 레인지',
+    englishLabel: 'Dynamic Range',
     prop: 0xD190,
     choices: [(100, 'DR100'), (200, 'DR200'), (400, 'DR400')],
   ),
   ScaleField(
     id: 'highlight',
     label: '하이라이트',
+    englishLabel: 'Highlight',
     prop: 0xD19D,
     min: -2,
     max: 4,
@@ -286,6 +306,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'shadow',
     label: '섀도우',
+    englishLabel: 'Shadow',
     prop: 0xD19E,
     min: -2,
     max: 4,
@@ -295,6 +316,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'color',
     label: '색농도',
+    englishLabel: 'Color',
     prop: 0xD19F,
     min: -4,
     max: 4,
@@ -304,6 +326,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'sharpness',
     label: '샤프니스',
+    englishLabel: 'Sharpness',
     prop: 0xD1A0,
     min: -4,
     max: 4,
@@ -313,6 +336,7 @@ const recipeFields = <RecipeField>[
   TableField(
     id: 'noiseReduction',
     label: '고감도 노이즈 감소',
+    englishLabel: 'High ISO NR',
     prop: 0xD1A1,
     table: {
       0x8000: -4,
@@ -329,6 +353,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'clarity',
     label: '선명도',
+    englishLabel: 'Clarity',
     prop: 0xD1A2,
     min: -5,
     max: 5,

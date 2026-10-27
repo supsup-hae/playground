@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/dial_knob.dart';
+import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -109,18 +111,150 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             onChanged: (v) => _tags = v,
           ),
           const SizedBox(height: AppSpacing.xl),
-          for (final field in recipeFields)
-            if (isApplicable(field, _values))
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                child: _FieldEditor(
-                  field: field,
-                  value: _values[field.id],
-                  onChanged: (v) => _set(field, v),
-                ),
-              ),
+          ..._fieldEditors(),
         ],
       ),
+    );
+  }
+
+  /// 필드 표 순서대로 편집기를 놓는다. 이어지는 다이얼 필드는 카드 묶음 하나로 모은다.
+  List<Widget> _fieldEditors() {
+    final editors = <Widget>[];
+    var dials = <Widget>[];
+    void flushDials() {
+      if (dials.isEmpty) return;
+      editors.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          child: Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.md,
+            children: dials,
+          ),
+        ),
+      );
+      dials = [];
+    }
+
+    for (final field in recipeFields) {
+      if (!isApplicable(field, _values)) continue;
+      if (_usesDial(field)) {
+        dials.add(
+          _DialCard(
+            key: ValueKey('dial-${field.id}'),
+            field: field,
+            value: _values[field.id],
+            glintDelay: Duration(milliseconds: 700 * dials.length),
+            onChanged: (v) => _set(field, v),
+          ),
+        );
+        continue;
+      }
+      flushDials();
+      editors.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          child: _FieldEditor(
+            field: field,
+            value: _values[field.id],
+            onChanged: (v) => _set(field, v),
+          ),
+        ),
+      );
+    }
+    flushDials();
+    return editors;
+  }
+
+  /// 칸 수가 노브에 맞는 눈금 값. 색온도(K, 751칸)는 눈금자로 둔다.
+  static bool _usesDial(RecipeField field) => switch (field) {
+    ScaleField(unit: '') || TableField() => true,
+    _ => false,
+  };
+}
+
+/// 다이얼 필드 하나. 값을 정하지 않았으면 "카메라 설정 유지" 와 설정 단추를 보인다.
+class _DialCard extends StatelessWidget {
+  const _DialCard({
+    super.key,
+    required this.field,
+    required this.value,
+    required this.glintDelay,
+    required this.onChanged,
+  });
+
+  /// 360px 휴대폰에서도 한 줄에 두 장이 들어가는 폭.
+  static const width = 150.0;
+
+  final RecipeField field;
+  final double? value;
+  final Duration glintDelay;
+  final ValueChanged<double?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = this.value;
+    final (min, max, step) = switch (field) {
+      ScaleField(:final min, :final max, :final step) => (min, max, step),
+      TableField(:final min, :final max, :final step) => (min, max, step),
+      ChoiceField() => throw StateError('선택지는 다이얼이 아니다'),
+    };
+    return Container(
+      width: width,
+      padding: const EdgeInsets.fromLTRB(4, AppSpacing.md, 4, AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.line),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: value == null
+          ? Column(
+              children: [
+                Text(
+                  field.englishLabel.toUpperCase(),
+                  style: AppType.dialLabel,
+                ),
+                SizedBox(
+                  height: DialKnobMetrics.boxSize.height,
+                  child: const Center(
+                    child: Text(
+                      '카메라 설정 유지',
+                      style: TextStyle(color: AppColors.textMuted),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: ValueKey('set-${field.id}'),
+                  onPressed: () => onChanged(_FieldEditor._initialValue(field)),
+                  child: const Text('설정'),
+                ),
+              ],
+            )
+          : Stack(
+              children: [
+                DialKnob(
+                  label: field.englishLabel,
+                  value: value,
+                  min: min,
+                  max: max,
+                  step: step,
+                  format: field.display,
+                  resetValue: _FieldEditor._initialValue(field),
+                  glintDelay: glintDelay,
+                  onChanged: onChanged,
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: IconButton(
+                    tooltip: '카메라 설정 유지',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => onChanged(null),
+                    icon: const Icon(Icons.close, size: 16),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

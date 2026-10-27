@@ -29,16 +29,16 @@ void main() {
     await tester.tap(find.text('새 레시피'));
     await tester.pumpAndSettle();
 
-    expect(find.text('색농도'), findsOneWidget);
-    expect(find.text('모노크롬 색상 WC'), findsNothing);
+    expect(find.text('COLOR'), findsOneWidget);
+    expect(find.text('MONO WC'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('set-filmSimulation')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Acros'));
     await tester.pumpAndSettle();
 
-    expect(find.text('색농도'), findsNothing);
-    expect(find.text('모노크롬 색상 WC'), findsOneWidget);
+    expect(find.text('COLOR'), findsNothing);
+    expect(find.text('MONO WC'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'B&W');
     await TestApp.tapAndWait(tester, find.text('저장'));

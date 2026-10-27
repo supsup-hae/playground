@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:recipe_slot_manager/design/slot_badge.dart';
+import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -26,6 +26,9 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   late final _slots = [
     for (final id in widget.loadout.slots) widget.library.recipeById(id)?.id,
   ];
+
+  /// 마지막으로 고른 슬롯(1부터). 세로 슬롯 줄에 빨간 점으로 보인다.
+  int? _selected;
 
   Future<void> _save() async {
     final name = _name.trim();
@@ -72,35 +75,38 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             onChanged: (v) => _name = v,
           ),
           const SizedBox(height: AppSpacing.xl),
-          for (var i = 0; i < _slots.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Row(
-                children: [
-                  SlotBadge(slot: i + 1, active: _slots[i] != null),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: DropdownButton<String?>(
-                      key: ValueKey('slot-${i + 1}'),
-                      isExpanded: true,
-                      value: _slots[i],
-                      onChanged: (id) => setState(() => _slots[i] = id),
-                      items: [
-                        const DropdownMenuItem(
-                          value: null,
-                          child: Text('변경 없음 (비움)'),
+          SlotColumn(
+            selected: _selected,
+            onSelect: (slot) => setState(() => _selected = slot),
+            slots: [
+              for (var i = 0; i < _slots.length; i++)
+                (
+                  filled: _slots[i] != null,
+                  child: DropdownButton<String?>(
+                    key: ValueKey('slot-${i + 1}'),
+                    isExpanded: true,
+                    underline: const SizedBox.shrink(),
+                    value: _slots[i],
+                    onTap: () => setState(() => _selected = i + 1),
+                    onChanged: (id) => setState(() {
+                      _slots[i] = id;
+                      _selected = i + 1;
+                    }),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('변경 없음 (비움)'),
+                      ),
+                      for (final recipe in recipes)
+                        DropdownMenuItem(
+                          value: recipe.id,
+                          child: Text(recipe.name),
                         ),
-                        for (final recipe in recipes)
-                          DropdownMenuItem(
-                            value: recipe.id,
-                            child: Text(recipe.name),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+            ],
+          ),
         ],
       ),
     );

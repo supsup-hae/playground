@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/change_row.dart';
+import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/slot_badge.dart';
+import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 디자인 토큰과 컴포넌트를 한 화면에 놓고 조작해 보는 화면.
@@ -17,6 +20,7 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
   var _highlight = 1.5;
   var _kelvin = 5500.0;
   var _grain = 'weak-small';
+  int? _slot = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +58,25 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
             ],
           ),
         ]),
+        _section('브랜드 마크', const [
+          Row(
+            children: [
+              BrandMark(size: 40),
+              SizedBox(width: AppSpacing.lg),
+              BrandMark(size: 28),
+            ],
+          ),
+        ]),
         _section('다이얼', [
+          DialKnob(
+            label: 'Highlight',
+            value: _highlight,
+            min: -2,
+            max: 4,
+            step: 0.5,
+            onChanged: (v) => setState(() => _highlight = v),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           DialScale(
             label: '하이라이트',
             value: _highlight,
@@ -94,6 +116,15 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
             children: [
               for (var slot = 1; slot <= 7; slot++)
                 SlotBadge(slot: slot, active: slot == 3),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          SlotColumn(
+            selected: _slot,
+            onSelect: (slot) => setState(() => _slot = slot),
+            slots: [
+              for (var i = 1; i <= 7; i++)
+                (filled: i <= 5, child: Text(i <= 5 ? '레시피 $i' : '변경 없음')),
             ],
           ),
         ]),

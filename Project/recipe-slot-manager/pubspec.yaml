@@ -62,6 +62,15 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 다이얼 이름·눈금·값에 쓰는 좁은 각인 글꼴 (SIL OFL 1.1, assets/fonts/OFL.txt)
+  fonts:
+    - family: BarlowCondensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
