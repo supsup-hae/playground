@@ -64,4 +64,35 @@ void main() {
       1,
     );
   });
+
+  testWidgets('글자 크기를 1.5배로 키워도 두 줄 칸이 넘치지 않고 칸 높이도 1.5배가 된다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: Scaffold(
+              body: SlotColumn(
+                slots: [
+                  for (var i = 0; i < 7; i++)
+                    (
+                      filled: i < 5,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [Text('이름 ${i + 1}'), Text('필름 ${i + 1}')],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(InkWell).first).height, 52 * 1.5);
+  });
 }
