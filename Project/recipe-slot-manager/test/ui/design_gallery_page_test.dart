@@ -26,7 +26,7 @@ void main() {
     // 노브와 눈금이 같은 하이라이트 값을 나눠 보인다.
     expect(find.text('+1.5'), findsNWidgets(2));
 
-    await tester.tap(find.text('강·대'));
+    await tester.tap(find.text('Strong, Large'));
     await tester.pump();
 
     expect(tester.takeException(), isNull);

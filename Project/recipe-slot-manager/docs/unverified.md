@@ -148,3 +148,9 @@
 - [ ] 갤럭시 S26 울트라: 다이얼 카드가 여러 개 보일 때 빛줄기 애니메이션으로 스크롤이 끊기지 않는가, 동작 줄이기를 켜면 빛줄기가 꺼지는가
 - [ ] 휴대폰 위쪽 막대 브랜드 마크(28px)와 세로 슬롯 줄이 잘리지 않는가
 - [ ] Android APK 빌드 — 클라우드 환경에서 Android SDK 를 받을 수 없어(dl.google.com 차단) 빌드하지 못했다
+
+## 값 영어 표기·OCR 표기 변형
+
+- [ ] 화이트밸런스 영어 표기(Auto, Ambience Priority, Daylight, Shade, Fluorescent Light-1/2/3, Incandescent Light, Underwater, Color Temperature)가 X-T5 영문 메뉴와 같은가 — 2026-10-27: 공식 사양 페이지 문구는 검색 결과로만 확인(설명서 사이트는 클라우드에서 열리지 않음)
+- [ ] 형광등 1·2·3 이 Daylight·Warm White·Cool White 순서인가 (OCR 은 이 순서로 읽는다)
+- [ ] 실제 레시피 사진(Fuji X Weekly 카드, SNS 캡처)에서 필름 시뮬레이션 표기 변형을 읽는가 — 시험은 글자 줄 단위로만 했다

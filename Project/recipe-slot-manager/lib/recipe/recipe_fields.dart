@@ -159,7 +159,8 @@ const monochromeSimulations = {
   0x0F,
 };
 
-const _effects = [(1, '끔'), (2, '약'), (3, '강')];
+/// 값 이름은 카메라 영문 메뉴 표기를 따른다.
+const _effects = [(1, 'Off'), (2, 'Weak'), (3, 'Strong')];
 
 /// 레시피 필드 표. 편집 화면과 비교 목록은 이 순서를 따른다.
 /// 값과 인코딩은 FilmKit(MIT) 자료 기준이며 X-T5 에서 확인되지 않았다.
@@ -217,7 +218,13 @@ const recipeFields = <RecipeField>[
     label: '그레인 효과',
     englishLabel: 'Grain Effect',
     prop: 0xD195,
-    choices: [(1, '끔'), (2, '약·소'), (3, '강·소'), (4, '약·대'), (5, '강·대')],
+    choices: [
+      (1, 'Off'),
+      (2, 'Weak, Small'),
+      (3, 'Strong, Small'),
+      (4, 'Weak, Large'),
+      (5, 'Strong, Large'),
+    ],
   ),
   ChoiceField(
     id: 'colorChrome',
@@ -246,16 +253,19 @@ const recipeFields = <RecipeField>[
     englishLabel: 'White Balance',
     prop: 0xD199,
     choices: [
-      (0x0002, '오토'),
-      (0x8021, '주변광 우선'),
-      (0x0004, '맑음'),
-      (0x8006, '그늘'),
-      (0x8001, '형광등 1'),
-      (0x8002, '형광등 2'),
-      (0x8003, '형광등 3'),
-      (0x0006, '백열등'),
-      (0x0008, '수중'),
-      (wbColorTemperature, '색온도'),
+      // 공식 사양 표기: Auto, Ambience Priority, Daylight, Shade, Fluorescent Light,
+      // Incandescent Light, Underwater, Color Temperature. 형광등 1·2·3 이 Daylight·Warm White·
+      // Cool White 중 어느 것인지는 확인하지 못해 번호로 적는다.
+      (0x0002, 'Auto'),
+      (0x8021, 'Ambience Priority'),
+      (0x0004, 'Daylight'),
+      (0x8006, 'Shade'),
+      (0x8001, 'Fluorescent Light-1'),
+      (0x8002, 'Fluorescent Light-2'),
+      (0x8003, 'Fluorescent Light-3'),
+      (0x0006, 'Incandescent Light'),
+      (0x0008, 'Underwater'),
+      (wbColorTemperature, 'Color Temperature'),
     ],
   ),
   ScaleField(
