@@ -16,6 +16,11 @@ class SlotColumn extends StatelessWidget {
   });
 
   static const rowHeight = 52.0;
+
+  /// 시스템 글자 크기를 키우면 칸 내용(두 줄)이 넘치지 않도록 칸도 같은 비율로 키운다.
+  /// 점 줄과 칸 줄이 같은 값을 써야 점이 칸에 맞는다.
+  static double rowHeightOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(rowHeight);
   static const _trackWidth = 26.0;
 
   /// 슬롯 번호(1부터)의 빨간 점. 시험에서 찾는다.
@@ -114,7 +119,7 @@ class _SlotDotState extends State<_SlotDot>
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: SlotColumn.rowHeight,
+      height: SlotColumn.rowHeightOf(context),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -196,7 +201,7 @@ class _SlotRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
-          height: SlotColumn.rowHeight,
+          height: SlotColumn.rowHeightOf(context),
           decoration: BoxDecoration(
             border: first
                 ? null
