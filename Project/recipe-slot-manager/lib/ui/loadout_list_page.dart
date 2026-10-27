@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
-import 'package:recipe_slot_manager/design/slot_badge.dart';
+import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 
@@ -118,50 +119,96 @@ class _LoadoutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final recipes = library.slotRecipes(loadout);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    loadout.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                OutlinedButton(onPressed: onEdit, child: const Text('편집')),
-                const SizedBox(width: AppSpacing.sm),
-                FilledButton(onPressed: onApply, child: const Text('비교·저장')),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (var i = 0; i < recipes.length; i++)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SlotBadge(slot: i + 1, active: recipes[i] != null),
-                      const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        recipes[i]?.name ?? '변경 없음',
-                        style: TextStyle(
-                          color: recipes[i] == null
-                              ? AppColors.textMuted
-                              : AppColors.text,
-                        ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 실버 상판 머리: 세트 이름과 단추.
+          ColoredBox(
+            color: AppColors.plate,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.sm,
+                AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      loadout.name,
+                      style: const TextStyle(
+                        color: AppColors.plateText,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
+                    ),
                   ),
+                  TextButton(
+                    onPressed: onEdit,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.plateText,
+                    ),
+                    child: const Text('편집'),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  FilledButton(
+                    onPressed: onApply,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.plateText,
+                      foregroundColor: AppColors.plate,
+                    ),
+                    child: const Text('비교·저장'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: SlotColumn(
+              slots: [
+                for (final recipe in recipes)
+                  (filled: recipe != null, child: _SlotRecipe(recipe)),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// 세트 카드의 슬롯 칸: 레시피 이름과 필름 시뮬레이션. 비었으면 "변경 없음".
+class _SlotRecipe extends StatelessWidget {
+  const _SlotRecipe(this.recipe);
+
+  final Recipe? recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final recipe = this.recipe;
+    if (recipe == null) {
+      return const Text('변경 없음', style: TextStyle(color: AppColors.faint));
+    }
+    final film = recipe.values['filmSimulation'];
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          recipe.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        if (film != null)
+          Text(
+            fieldById['filmSimulation']!.display(film),
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+      ],
     );
   }
 }
