@@ -190,7 +190,7 @@ class _SlotRecipe extends StatelessWidget {
   Widget build(BuildContext context) {
     final recipe = this.recipe;
     if (recipe == null) {
-      return const Text('변경 없음', style: TextStyle(color: AppColors.faint));
+      return const Text('변경 없음', style: TextStyle(color: AppColors.textMuted));
     }
     final film = recipe.values['filmSimulation'];
     return Column(
