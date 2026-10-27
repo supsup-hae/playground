@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -17,10 +19,20 @@ class SlotColumn extends StatelessWidget {
 
   static const rowHeight = 52.0;
 
-  /// 시스템 글자 크기를 키우면 칸 내용(두 줄)이 넘치지 않도록 칸도 같은 비율로 키운다.
-  /// 점 줄과 칸 줄이 같은 값을 써야 점이 칸에 맞는다.
-  static double rowHeightOf(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(rowHeight);
+  /// 칸 안 본문 글자 크기(이름 14, 필름 12).
+  static const _contentFontSizes = [12.0, 14.0];
+
+  /// 시스템 글자 크기를 키우면 칸 내용(두 줄)이 넘치지 않도록 칸도 키운다. Android 14 의
+  /// 비선형 배율은 큰 크기를 덜 키우므로 52 자체를 배율에 넣으면 안 되고, 칸 안 글자 크기가
+  /// 실제로 커지는 비율 가운데 큰 쪽을 쓴다. 점 줄과 칸 줄이 같은 값을 써야 점이 칸에 맞는다.
+  static double rowHeightOf(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final factor = _contentFontSizes
+        .map((size) => scaler.scale(size) / size)
+        .reduce(math.max);
+    return rowHeight * math.max(1, factor);
+  }
+
   static const _trackWidth = 26.0;
 
   /// 슬롯 번호(1부터)의 빨간 점. 시험에서 찾는다.
