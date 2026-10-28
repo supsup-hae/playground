@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>초기 로딩 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+button:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+@keyframes fadeInA{0%{opacity:0}100%{opacity:1}}
+@keyframes fadeInB{0%{opacity:0}100%{opacity:1}}
+@keyframes topInA{0%{opacity:0;transform:translateY(-16px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes topInB{0%{opacity:0;transform:translateY(-16px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes bottomInA{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes bottomInB{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes slotDrawA{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@keyframes slotDrawB{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@keyframes unfoldA{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@keyframes unfoldB{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@keyframes spinA{0%{opacity:0;transform:rotate(-150deg)}25%{opacity:1}100%{opacity:1;transform:rotate(0deg)}}
+@keyframes spinB{0%{opacity:0;transform:rotate(-150deg)}25%{opacity:1}100%{opacity:1;transform:rotate(0deg)}}
+@keyframes ticksA{0%{opacity:0;transform:rotate(80deg)}30%{opacity:1}80%{opacity:1}100%{opacity:0;transform:rotate(0deg)}}
+@keyframes ticksB{0%{opacity:0;transform:rotate(80deg)}30%{opacity:1}80%{opacity:1}100%{opacity:0;transform:rotate(0deg)}}
+@keyframes guideOut{0%{opacity:1}100%{opacity:0}}
+@keyframes sheenA{0%{transform:translateX(0)}100%{transform:translateX(300px)}}
+@keyframes sheenB{0%{transform:translateX(0)}100%{transform:translateX(300px)}}
+@keyframes dotScanA{0%{opacity:0}1%{opacity:1}35%{fill:#E85A47;transform:scale(1.8)}}
+@keyframes dotScanB{0%{opacity:0}1%{opacity:1}35%{fill:#E85A47;transform:scale(1.8)}}
+@keyframes dotWait{0%{transform:scale(1)}10%{fill:#E85A47;transform:scale(1.8)}26%{transform:scale(1)}}
+@keyframes labelOnA{0%{color:#5E5C59}100%{color:#EDEDEB}}
+@keyframes labelOnB{0%{color:#5E5C59}100%{color:#EDEDEB}}
+@keyframes labelWait{0%{color:#5E5C59}10%{color:#EDEDEB}26%{color:#5E5C59}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+@media (max-width: 600px){button:not([style*="position: absolute"]){position:relative}button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+body{word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
+[style*="Barlow"]{font-variant-numeric:tabular-nums}
+button{transition-property:transform,filter,background-color,color,box-shadow;transition-duration:300ms;transition-timing-function:cubic-bezier(0.22,1,0.36,1)}
+button:not(:disabled):hover{filter:brightness(1.15)}
+button:not(:disabled):active{transform:scale(0.98)}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-height: 100%; height: 100vh; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div role="img" aria-label="{{aria}}" style="display: flex; flex-direction: column; align-items: center; gap: 24px">
+    <svg aria-hidden="true" width="144" height="144" viewBox="24 24 208 208" style="overflow: visible">
+      <defs>
+        <clipPath id="loading-top"><path d="M25.24 112 A104 104 0 0 1 230.76 112 Z"></path></clipPath>
+        <linearGradient id="loading-sheen" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"></stop>
+          <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.95"></stop>
+          <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"></stop>
+        </linearGradient>
+      </defs>
+      <g style="{{mark.group}}">
+        <circle cx="128" cy="128" r="116" fill="none" stroke="#6E6B66" stroke-width="4" stroke-dasharray="1.5 7" style="{{mark.ticks}}"></circle>
+        <path d="M25.24 112 A104 104 0 0 1 230.76 112 Z" fill="#EDEDEB" style="{{mark.top}}"></path>
+        <path d="M25.24 112 A104 104 0 1 0 230.76 112 Z" fill="#34373C" style="{{mark.bottom}}"></path>
+        <g clip-path="url(#loading-top)"><rect x="-40" y="0" width="56" height="120" fill="url(#loading-sheen)" style="{{mark.sheen}}"></rect></g>
+        <path d="M0 102 H138 A10 10 0 0 1 138 122 H0 Z" fill="#131210" style="{{mark.slot}}"></path>
+        <path d="M24 102 H138 A10 10 0 0 1 138 122 H24" fill="none" stroke="#5E5C59" stroke-width="2" stroke-linecap="round" style="{{mark.guide}}"></path>
+        <circle cx="40" cy="112" r="4.5" style="{{mark.d1}}"></circle>
+        <circle cx="56" cy="112" r="4.5" style="{{mark.d2}}"></circle>
+        <circle cx="72" cy="112" r="4.5" style="{{mark.d3}}"></circle>
+        <circle cx="88" cy="112" r="4.5" style="{{mark.d4}}"></circle>
+        <circle cx="104" cy="112" r="4.5" style="{{mark.d5}}"></circle>
+        <circle cx="120" cy="112" r="4.5" style="{{mark.d6}}"></circle>
+        <circle cx="136" cy="112" r="4.5" style="{{mark.d7}}"></circle>
+      </g>
+    </svg>
+    <div aria-hidden="true" style="display: flex; gap: 16px">
+      <sc-for list="{{labels}}" as="l" hint-placeholder-count="7">
+        <span style="{{l.style}}">{{l.text}}</span>
+      </sc-for>
+    </div>
+    <span style="{{camera.style}}">{{camera.text}}</span>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+    <div role="group" aria-label="방식" style="display: flex; flex-wrap: wrap; padding: 4px; gap: 4px; border-radius: 12px; background: #1A1917; border: 1px solid #2F2D2B">
+      <sc-for list="{{variants}}" as="m" hint-placeholder-count="4">
+        <button type="button" aria-pressed="{{m.on}}" onClick="{{m.pick}}" style="{{m.style}}">{{m.label}}</button>
+      </sc-for>
+    </div>
+    <div role="group" aria-label="카메라" style="display: flex; padding: 4px; gap: 4px; border-radius: 12px; background: #1A1917; border: 1px solid #2F2D2B">
+      <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+        <button type="button" aria-pressed="{{m.on}}" onClick="{{m.pick}}" style="{{m.style}}">{{m.label}}</button>
+      </sc-for>
+    </div>
+    <button type="button" onClick="{{replay}}" aria-label="다시 재생" style="width: 40px; height: 40px; border-radius: 8px; border: 1px solid #2F2D2B; background: transparent; color: #EDEDEB; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z"></path></svg></button>
+    <span style="flex: 1 1 260px; min-width: 0; font-size: 12px; color: #9C9A96">{{note}}</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { variant: 'spin', mode: 'read', tick: 1 };
+  }
+
+  renderVals() {
+    // 앱을 열면 카메라에서 C1–C7 을 읽는다. 마크의 점 7개가 그 박자로 하나씩 켜졌다 잦아든다.
+    // 마크가 나타나는 방식은 넷 중에서 고른다. 카메라가 없으면 점이 C1부터 C7까지 천천히 계속 돈다.
+    const read = this.state.mode === 'read';
+    const variant = this.state.variant;
+    const k = this.state.tick % 2 ? 'A' : 'B';
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const spring = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+    const WAIT = 1600;
+    const hidden = 'opacity: 0';
+
+    // 방식마다 점이 켜지는 때(ms). 빛 지나감은 빛 띠가 점 위를 지나는 때에 맞춘다.
+    const SWEEP_START = 300;
+    const SWEEP_MS = 1100;
+    const dotAt = (i) => ({
+      close: 520 + i * 170,
+      unfold: 260 + i * 120,
+      spin: 900 + i * 120,
+      sweep: SWEEP_START + Math.round(((40 + i * 16) + 10) / 300 * SWEEP_MS),
+    }[variant]);
+    const lastDot = dotAt(6);
+
+    const parts = {
+      // 지금 방식: 위아래 판이 닫히듯 맞물린다.
+      close: {
+        top: 'transform-box: fill-box; animation: topIn' + k + ' 460ms ' + ease + ' both',
+        bottom: 'transform-box: fill-box; animation: bottomIn' + k + ' 460ms ' + ease + ' both',
+        slot: 'animation: fadeIn' + k + ' 240ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both',
+        group: '', ticks: hidden, sheen: hidden, guide: hidden, done: lastDot + 200,
+      },
+      // 슬롯에서 펼침: 홈이 먼저 그어지고 점(C1–C7)을 읽은 뒤, 그 홈에서 실버 상판은 위로, 블랙 바디는 아래로 펼쳐진다.
+      unfold: {
+        slot: 'transform-box: fill-box; transform-origin: 0 50%; animation: slotDraw' + k + ' 320ms ' + ease + ' both',
+        guide: 'transform-box: fill-box; transform-origin: 0 50%; animation: slotDraw' + k + ' 320ms ' + ease + ' both, guideOut 260ms cubic-bezier(0.22, 1, 0.36, 1) ' + (lastDot + 420) + 'ms forwards',
+        top: 'transform-box: fill-box; transform-origin: 50% 100%; animation: unfold' + k + ' 460ms ' + spring + ' ' + (lastDot + 160) + 'ms both',
+        bottom: 'transform-box: fill-box; transform-origin: 50% 0%; animation: unfold' + k + ' 460ms ' + spring + ' ' + (lastDot + 220) + 'ms both',
+        group: '', ticks: hidden, sheen: hidden, done: lastDot + 600,
+      },
+      // 다이얼 회전: 다이얼을 돌려 맞추듯 마크가 돌아 들어와 눈금에서 멈춘 뒤 점을 읽는다.
+      spin: {
+        group: 'transform-origin: 128px 128px; animation: spin' + k + ' 860ms cubic-bezier(0.2, 0.85, 0.25, 1.12) both',
+        ticks: 'transform-origin: 128px 128px; animation: ticks' + k + ' 1100ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        top: '', bottom: '', slot: '', sheen: hidden, guide: hidden, done: lastDot + 200,
+      },
+      // 빛 지나감: 실버 상판 위로 금속 반사가 한 번 지나가고, 빛이 지나는 자리의 점이 차례로 켜진다.
+      sweep: {
+        top: 'animation: fadeIn' + k + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        bottom: 'animation: fadeIn' + k + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        slot: '',
+        sheen: 'animation: sheen' + k + ' ' + SWEEP_MS + 'ms cubic-bezier(0.45, 0, 0.55, 1) ' + SWEEP_START + 'ms both',
+        group: '', ticks: hidden, guide: hidden, done: lastDot + 300,
+      },
+    }[variant];
+
+    const mark = read ? { ...parts } : { group: '', ticks: hidden, top: '', bottom: '', slot: '', sheen: hidden, guide: hidden };
+    for (let i = 0; i < 7; i++) {
+      const base = 'transform-box: fill-box; transform-origin: center; fill: ' + (i === 0 ? '#E85A47' : '#EDEDEB') + '; ';
+      mark['d' + (i + 1)] = base + (read
+        ? 'animation: dotScan' + k + ' 520ms ' + ease + ' ' + dotAt(i) + 'ms both'
+        : 'animation: dotWait ' + WAIT + 'ms cubic-bezier(0.65, 0, 0.35, 1) ' + (i * (WAIT / 8)) + 'ms infinite');
+    }
+
+    const labels = Array.from({ length: 7 }, (_, i) => ({
+      text: 'C' + (i + 1),
+      style: "width: 22px; text-align: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.4px; color: #5E5C59; " +
+        (read
+          ? 'animation: labelOn' + k + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) ' + (dotAt(i) + 120) + 'ms both'
+          : 'animation: labelWait ' + WAIT + 'ms cubic-bezier(0.65, 0, 0.35, 1) ' + (i * (WAIT / 8)) + 'ms infinite'),
+    }));
+
+    const segment = (on) => 'height: 32px; padding: 0 12px; border-radius: 8px; border: none; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' +
+      (on ? 'background: #B8331F; color: #FFFFFF' : 'background: transparent; color: #9C9A96');
+    const variantList = [
+      ['spin', '다이얼 회전', '채택. 다이얼을 돌려 맞추듯 마크가 돌아 들어와 멈춘 뒤 C1–C7 을 읽는다. 약 1.9초'],
+      ['unfold', '슬롯에서 펼침', '홈이 그어지고 C1–C7 을 읽은 뒤, 홈에서 위아래로 다이얼이 펼쳐진다. 약 1.6초'],
+      ['sweep', '빛 지나감', '실버 상판에 금속 반사가 지나가며 그 자리의 점이 켜진다. 가장 짧다, 약 1.2초'],
+      ['close', '맞물림', '지금 방식. 위아래 판이 닫히듯 맞물린 뒤 점을 읽는다. 약 1.9초'],
+    ];
+    const variants = variantList.map(([key, label]) => ({
+      label, on: variant === key ? 'true' : 'false',
+      pick: () => this.setState({ variant: key, mode: 'read', tick: this.state.tick + 1 }),
+      style: segment(variant === key),
+    }));
+    const modes = [['read', '카메라 있음'], ['wait', '카메라 없음']].map(([key, label]) => ({
+      label, on: this.state.mode === key ? 'true' : 'false',
+      pick: () => this.setState({ mode: key, tick: this.state.tick + 1 }),
+      style: segment(this.state.mode === key),
+    }));
+
+    return {
+      mark, labels, variants, modes,
+      note: read ? variantList.find(([key]) => key === variant)[2] : '점이 C1부터 C7까지 천천히 계속 돈다',
+      aria: read ? 'X-T5 에서 C1–C7 읽는 중' : '카메라 연결 대기',
+      camera: {
+        text: read ? 'X-T5' : 'USB',
+        style: "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: 1px; color: #9C9A96; " +
+          (read ? 'animation: fadeIn' + k + ' 300ms cubic-bezier(0.22, 1, 0.36, 1) ' + parts.done + 'ms both' : 'opacity: 0.6'),
+      },
+      replay: () => this.setState({ tick: this.state.tick + 1 }),
+    };
+  }
+}
+</script>
+</body>
+</html>

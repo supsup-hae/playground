@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>로고 크기와 앱 안 자리</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#ECE9E4}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 1280px; height: 760px; box-sizing: border-box; padding: 56px 64px; background: #0F1012; color: #ECE9E4; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <p style="margin: 0; font-size: 12px; letter-spacing: 1.4px; font-weight: 600; color: #9A9690">로고</p>
+    <h1 style="margin: 0; font-size: 32px; font-weight: 700">마크를 키우고, 앱 안에도 둔다</h1>
+    <p style="margin: 0; font-size: 15px; color: #9A9690; max-width: 760px; line-height: 1.6">아이콘은 흰 타일 위 마크를 74%에서 95%로 키운다. 앱 안에는 넓은 창의 왼쪽 레일 맨 위와 휴대폰의 위쪽 막대에 마크를 둔다. 32px 이하에서는 점 하나짜리 작은 판을 쓴다.</p>
+  </div>
+
+  <div style="display: flex; gap: 48px; align-items: flex-start">
+    <section style="display: flex; flex-direction: column; gap: 20px; flex: 0 0 auto">
+      <h2 style="margin: 0; font-size: 13px; letter-spacing: 1.2px; font-weight: 600; color: #9A9690">앱 아이콘</h2>
+      <div style="display: flex; gap: 32px; align-items: flex-end">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; align-items: center">
+          <svg width="200" height="200" viewBox="0 0 256 256" role="img" aria-label="지금 아이콘, 마크 74%">
+            <rect width="256" height="256" rx="57" fill="#FFFFFF"></rect>
+            <g transform="translate(128 124) scale(0.74) translate(-128 -128)">
+              <path fill="#CFCBC4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"></path>
+              <path fill="#17191C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"></path>
+              <circle cx="40" cy="112" r="4.5" fill="#D7282F"></circle><circle cx="56" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="72" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="88" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="104" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="120" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="136" cy="112" r="4.5" fill="#CFCBC4"></circle>
+            </g>
+          </svg>
+          <figcaption style="font-size: 13px; color: #9A9690">지금 · 74%</figcaption>
+        </figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px; align-items: center">
+          <svg width="200" height="200" viewBox="0 0 256 256" role="img" aria-label="제안 아이콘, 마크를 키움">
+            <rect width="256" height="256" rx="57" fill="#FFFFFF"></rect>
+            <g transform="translate(128 126) scale({{scale}}) translate(-128 -128)">
+              <path fill="#CFCBC4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"></path>
+              <path fill="#17191C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"></path>
+              <circle cx="40" cy="112" r="4.5" fill="#D7282F"></circle><circle cx="56" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="72" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="88" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="104" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="120" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="136" cy="112" r="4.5" fill="#CFCBC4"></circle>
+            </g>
+          </svg>
+          <figcaption style="font-size: 13px; color: #ECE9E4; font-weight: 600">제안 · {{scaleLabel}}</figcaption>
+        </figure>
+        <div style="display: flex; flex-direction: column; gap: 16px; align-items: center; padding-bottom: 30px">
+          <svg width="64" height="64" viewBox="0 0 256 256" role="img" aria-label="제안 아이콘 64px">
+            <rect width="256" height="256" rx="57" fill="#FFFFFF"></rect>
+            <g transform="translate(128 126) scale({{scale}}) translate(-128 -128)">
+              <path fill="#CFCBC4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"></path>
+              <path fill="#17191C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"></path>
+              <circle cx="40" cy="112" r="4.5" fill="#D7282F"></circle><circle cx="56" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="72" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="88" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="104" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="120" cy="112" r="4.5" fill="#CFCBC4"></circle><circle cx="136" cy="112" r="4.5" fill="#CFCBC4"></circle>
+            </g>
+          </svg>
+          <svg width="32" height="32" viewBox="0 0 256 256" role="img" aria-label="작은 판 32px">
+            <rect width="256" height="256" rx="57" fill="#FFFFFF"></rect>
+            <g transform="translate(128 126) scale(0.9) translate(-128 -128)">
+              <path fill="#CFCBC4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"></path>
+              <path fill="#17191C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"></path>
+              <circle cx="50" cy="112" r="12" fill="#D7282F"></circle>
+            </g>
+          </svg>
+          <span style="font-size: 12px; color: #9A9690">64 · 32px</span>
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 20px; flex: 1 1 auto; min-width: 0">
+      <h2 style="margin: 0; font-size: 13px; letter-spacing: 1.2px; font-weight: 600; color: #9A9690">앱 안 자리</h2>
+      <div style="display: flex; gap: 24px; align-items: flex-start">
+        <div style="width: 220px; height: 300px; border: 1px solid #2A2D31; border-radius: 12px; overflow: hidden; display: flex; background: #0F1012">
+          <nav aria-label="넓은 창 레일" style="width: 84px; border-right: 1px solid #2A2D31; display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 16px">
+            <svg width="40" height="40" viewBox="20 20 216 216" role="img" aria-label="Recipe Slot Manager">
+              <path fill="#ECE9E4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"></path>
+              <path fill="#34373C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"></path>
+              <circle cx="40" cy="112" r="4.5" fill="#EA4A35"></circle><circle cx="56" cy="112" r="4.5" fill="#ECE9E4"></circle><circle cx="72" cy="112" r="4.5" fill="#ECE9E4"></circle><circle cx="88" cy="112" r="4.5" fill="#ECE9E4"></circle><circle cx="104" cy="112" r="4.5" fill="#ECE9E4"></circle><circle cx="120" cy="112" r="4.5" fill="#ECE9E4"></circle><circle cx="136" cy="112" r="4.5" fill="#ECE9E4"></circle>
+            </svg>
+            <div style="width: 40px; height: 1px; background: #2A2D31"></div>
+            <span style="font-size: 11px; color: #ECE9E4; font-weight: 600">레시피</span>
+            <span style="font-size: 11px; color: #9A9690">세트</span>
+            <span style="font-size: 11px; color: #9A9690">사용자 설정</span>
+            <span style="font-size: 11px; color: #9A9690">사진</span>
+          </nav>
+          <div style="flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px">
+            <div style="height: 10px; width: 70%; background: #1F2226; border-radius: 4px"></div>
+            <div style="height: 48px; background: #17191C; border: 1px solid #2A2D31; border-radius: 8px"></div>
+            <div style="height: 48px; background: #17191C; border: 1px solid #2A2D31; border-radius: 8px"></div>
+          </div>
+        </div>
+
+        <div style="width: 300px; display: flex; flex-direction: column; gap: 16px">
+          <div style="border: 1px solid #2A2D31; border-radius: 12px; overflow: hidden; background: #0F1012">
+            <div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #2A2D31">
+              <svg width="28" height="28" viewBox="20 20 216 216" role="img" aria-label="Recipe Slot Manager">
+                <path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"></path>
+                <path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"></path>
+                <circle cx="50" cy="112" r="12" fill="#EA4A35"></circle>
+              </svg>
+              <span style="font-size: 14px; font-weight: 600">X-T5</span>
+              <span style="font-size: 12px; color: #9A9690">연결됨</span>
+              <span style="margin-left: auto; font-size: 12px; color: #0F1012; background: #ECE9E4; border-radius: 999px; padding: 6px 12px; font-weight: 600">동기화</span>
+            </div>
+            <div style="padding: 14px; display: flex; flex-direction: column; gap: 8px">
+              <div style="height: 40px; background: #17191C; border: 1px solid #2A2D31; border-radius: 8px"></div>
+              <div style="height: 40px; background: #17191C; border: 1px solid #2A2D31; border-radius: 8px"></div>
+            </div>
+          </div>
+          <p style="margin: 0; font-size: 13px; color: #9A9690; line-height: 1.6">휴대폰 위쪽 막대는 28px 라 점 하나짜리 작은 판을 쓴다. 레일의 40px 는 점 7개 큰 판.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"iconScale":{"editor":"range","default":0.95,"min":0.74,"max":0.98,"step":0.01,"section":"아이콘"},"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const scale = this.props.iconScale ?? 0.95;
+    return { scale: scale, scaleLabel: Math.round(scale * 100) + '%' };
+  }
+}
+</script>
+</body>
+</html>

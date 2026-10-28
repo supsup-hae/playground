@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>내비게이션 시안</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121212}
+button:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+.nv-btn{border:none;background:transparent;font:inherit;cursor:pointer;padding:0}
+@keyframes sheetIn{0%{transform:translateY(100%)}100%{transform:translateY(0)}}
+@keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+@keyframes pageIn{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; box-sizing: border-box; background: #121212; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr)); gap: 12px">
+
+    <!-- A. 슬롯 홈 -->
+    <section aria-label="시안 A" style="background: #181818; border: 1px solid #2E2E2E; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #141414; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.8px"><span style="color: #EA4A35">A</span>SLOT GROOVE<span style="margin-left: auto; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; letter-spacing: 0; color: #5C5954">슬롯 홈</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px">
+        <div style="flex: 1 1 340px; min-width: 0; height: 320px; display: flex; background: #121212; border: 1px solid #2E2E2E; border-radius: 10px; overflow: hidden">
+          <div style="flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 0; background: #161616; border-right: 1px solid #2E2E2E">
+            <svg aria-hidden="true" width="32" height="32" viewBox="24 24 208 208"><path d="M25.24 112 A104 104 0 0 1 230.76 112 Z" fill="#EDEDEB"></path><path d="M25.24 112 A104 104 0 1 0 230.76 112 Z" fill="#34373C"></path><path d="M0 102 H138 A10 10 0 0 1 138 122 H0 Z" fill="#161616"></path><circle cx="40" cy="112" r="4.5" fill="#EA4A35"></circle></svg>
+            <div style="align-self: stretch; display: flex; gap: 8px; padding-left: 12px">
+              <div aria-hidden="true" style="position: relative; flex: 0 0 18px; border-radius: 9px; background: #0B0B0B; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 0 1px #2A2A2A; display: flex; flex-direction: column">
+                <sc-for list="{{a.items}}" as="d" hint-placeholder-count="5">
+                  <div style="height: 40px; display: flex; align-items: center; justify-content: center"><span style="width: 6px; height: 6px; border-radius: 3px; background: #5E5C59"></span></div>
+                </sc-for>
+                <span style="{{a.railDot}}"></span>
+              </div>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                <sc-for list="{{a.items}}" as="d" hint-placeholder-count="5">
+                  <button type="button" class="nv-btn" onClick="{{d.pick}}" aria-current="{{d.current}}" style="{{d.railLabel}}">{{d.label}}</button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <div style="height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #2E2E2E; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #9C9A96">X-T5<span style="margin-left: auto; height: 22px; padding: 0 10px; border-radius: 6px; background: #E6E3DD; color: #141414; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 11px; font-weight: 700; line-height: 22px">연결</span></div>
+            <div style="{{a.page}}"><span style="font-size: 16px; font-weight: 700">{{a.title}}</span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 96px; border-radius: 8px; background: #1A1A1A"></span></div>
+          </div>
+        </div>
+        <div style="flex: 0 0 172px; height: 320px; position: relative; background: #121212; border: 1px solid #2E2E2E; border-radius: 22px; overflow: hidden">
+          <div style="{{a.phonePage}}"><span style="font-size: 14px; font-weight: 700">{{a.title}}</span><span style="height: 44px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 44px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 80px; border-radius: 8px; background: #1A1A1A"></span></div>
+          <div style="position: absolute; left: 8px; right: 8px; bottom: 10px; height: 50px; border-radius: 25px; background: #0B0B0B; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px #2E2E2E; display: flex">
+            <span style="{{a.barDot}}"></span>
+            <sc-for list="{{a.items}}" as="d" hint-placeholder-count="5">
+              <button type="button" class="nv-btn" onClick="{{d.pick}}" aria-current="{{d.current}}" aria-label="{{d.label}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding-top: 14px">
+                <span style="width: 6px; height: 6px; border-radius: 3px; background: #5E5C59"></span>
+                <span style="{{d.barLabel}}">{{d.label}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <ul style="margin: 0; padding: 0 12px 12px 30px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9C9A96; line-height: 1.5">
+        <li>앱 마크의 슬롯 홈과 점을 그대로 내비게이션으로. 고른 곳은 빨간 점이 미끄러져 와서 빛난다</li>
+        <li>휴대폰: 아래 홈 막대 5칸 / 넓은 창: 왼쪽 세로 홈(사용자 설정의 슬롯 레일과 같은 모양)</li>
+        <li>한 번 눌러 이동. NavigationBar·NavigationRail 과 같은 동작이라 바꿔 끼우기 쉽다</li>
+      </ul>
+    </section>
+
+    <!-- B. 실버 상판 -->
+    <section aria-label="시안 B" style="background: #181818; border: 1px solid #2E2E2E; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #141414; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.8px"><span style="color: #EA4A35">B</span>TOP PLATE<span style="margin-left: auto; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; letter-spacing: 0; color: #5C5954">실버 상판과 인덱스</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px">
+        <div style="flex: 1 1 340px; min-width: 0; height: 320px; display: flex; background: #121212; border: 1px solid #2E2E2E; border-radius: 10px; overflow: hidden">
+          <div style="position: relative; flex: 0 0 84px; display: flex; flex-direction: column; padding-top: 8px; background: linear-gradient(90deg, #F4F2ED 0%, #D6D3CC 100%); box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.25)">
+            <sc-for list="{{b.items}}" as="d" hint-placeholder-count="5">
+              <button type="button" class="nv-btn" onClick="{{d.pick}}" aria-current="{{d.current}}" style="{{d.railItem}}">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{d.icon}}"></path></svg>
+                <span>{{d.en}}</span>
+              </button>
+            </sc-for>
+            <span style="{{b.railIndex}}"></span>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <div style="height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #2E2E2E; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #9C9A96">X-T5<span style="margin-left: auto; height: 22px; padding: 0 10px; border-radius: 6px; background: #E6E3DD; color: #141414; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 11px; font-weight: 700; line-height: 22px">연결</span></div>
+            <div style="{{b.page}}"><span style="font-size: 16px; font-weight: 700">{{b.title}}</span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 96px; border-radius: 8px; background: #1A1A1A"></span></div>
+          </div>
+        </div>
+        <div style="flex: 0 0 172px; height: 320px; position: relative; background: #121212; border: 1px solid #2E2E2E; border-radius: 22px; overflow: hidden">
+          <div style="{{b.phonePage}}"><span style="font-size: 14px; font-weight: 700">{{b.title}}</span><span style="height: 44px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 44px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 80px; border-radius: 8px; background: #1A1A1A"></span></div>
+          <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding-bottom: 6px; box-sizing: border-box; display: flex; background: linear-gradient(180deg, #F4F2ED 0%, #D6D3CC 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 -1px 0 rgba(0, 0, 0, 0.5)">
+            <span style="{{b.barIndex}}"></span>
+            <sc-for list="{{b.items}}" as="d" hint-placeholder-count="5">
+              <button type="button" class="nv-btn" onClick="{{d.pick}}" aria-current="{{d.current}}" aria-label="{{d.label}}" style="{{d.barItem}}">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{d.icon}}"></path></svg>
+                <span>{{d.en}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <ul style="margin: 0; padding: 0 12px 12px 30px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9C9A96; line-height: 1.5">
+        <li>카메라 윗판처럼 실버 판에 글자를 새기고, 고른 곳은 빨간 인덱스 삼각형이 가리킨다</li>
+        <li>휴대폰: 아래 실버 판 5칸 / 넓은 창: 왼쪽 세로 실버 판, 인덱스가 본문 쪽을 가리킴</li>
+        <li>대분류 = 실버 판 규칙과 같은 재질. 밝은 판이라 화면에서 가장 눈에 띈다</li>
+      </ul>
+    </section>
+
+    <!-- C. 다이얼 -->
+    <section aria-label="시안 C" style="background: #181818; border: 1px solid #2E2E2E; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #141414; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.8px"><span style="color: #EA4A35">C</span>MODE DIAL<span style="margin-left: auto; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; letter-spacing: 0; color: #5C5954">모드 다이얼</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px">
+        <div style="flex: 1 1 340px; min-width: 0; height: 320px; display: flex; background: #121212; border: 1px solid #2E2E2E; border-radius: 10px; overflow: hidden">
+          <div style="flex: 0 0 150px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 14px; background: #161616; border-right: 1px solid #2E2E2E">
+            <div style="position: relative; width: 140px; height: 140px">
+              <div aria-hidden="true" style="position: absolute; left: 26px; top: 26px; width: 88px; height: 88px; border-radius: 44px; background: repeating-conic-gradient(#3A3A3A 0deg 3deg, #1E1E1E 3deg 6deg); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6)"></div>
+              <div aria-hidden="true" style="position: absolute; left: 34px; top: 34px; width: 72px; height: 72px; border-radius: 36px; background: radial-gradient(circle at 40% 35%, #3A3B3E 0%, #1C1D1F 70%)"></div>
+              <div style="{{c.deskRing}}">
+                <sc-for list="{{c.items}}" as="d" hint-placeholder-count="5">
+                  <button type="button" class="nv-btn" onClick="{{d.pick}}" aria-current="{{d.current}}" style="{{d.deskLabel}}">{{d.label}}</button>
+                </sc-for>
+              </div>
+              <span aria-hidden="true" style="position: absolute; left: 66px; top: 20px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 7px solid #EA4A35"></span>
+            </div>
+            <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.6px; color: #9C9A96">{{c.en}}</span>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <div style="height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #2E2E2E; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #9C9A96">X-T5<span style="margin-left: auto; height: 22px; padding: 0 10px; border-radius: 6px; background: #E6E3DD; color: #141414; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 11px; font-weight: 700; line-height: 22px">연결</span></div>
+            <div style="{{c.page}}"><span style="font-size: 16px; font-weight: 700">{{c.title}}</span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 96px; border-radius: 8px; background: #1A1A1A"></span></div>
+          </div>
+        </div>
+        <div style="flex: 0 0 172px; height: 320px; position: relative; background: #121212; border: 1px solid #2E2E2E; border-radius: 22px; overflow: hidden">
+          <div style="{{c.phonePage}}"><span style="font-size: 14px; font-weight: 700">{{c.title}}</span><span style="height: 44px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 60px; border-radius: 8px; background: #1A1A1A"></span></div>
+          <div aria-hidden="true" style="position: absolute; left: 50%; bottom: -176px; width: 266px; height: 266px; margin-left: -133px; border-radius: 133px; background: repeating-conic-gradient(#3A3A3A 0deg 1.5deg, #1E1E1E 1.5deg 3deg); box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.6)"></div>
+          <div aria-hidden="true" style="position: absolute; left: 50%; bottom: -168px; width: 250px; height: 250px; margin-left: -125px; border-radius: 125px; background: radial-gradient(circle at 50% 20%, #343538 0%, #18191B 60%)"></div>
+          <div style="{{c.phoneRing}}">
+            <sc-for list="{{c.items}}" as="d" hint-placeholder-count="5">
+              <button type="button" class="nv-btn" onClick="{{d.pick}}" aria-current="{{d.current}}" style="{{d.phoneLabel}}">{{d.label}}</button>
+            </sc-for>
+          </div>
+          <span aria-hidden="true" style="position: absolute; left: 50%; bottom: 92px; margin-left: -5px; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid #EA4A35"></span>
+        </div>
+      </div>
+      <ul style="margin: 0; padding: 0 12px 12px 30px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9C9A96; line-height: 1.5">
+        <li>카메라 모드 다이얼처럼 판이 돌아 고른 화면이 빨간 인덱스 아래로 온다</li>
+        <li>휴대폰: 아래 가운데 반쯤 보이는 다이얼 / 넓은 창: 왼쪽 위 작은 다이얼</li>
+        <li>누르기만(끌어서 돌리기 없음). 안드로이드 아래 제스처 영역과 부딪히지 않게. 양 끝 화면은 덜 보인다</li>
+      </ul>
+    </section>
+
+    <!-- D. Q 메뉴 -->
+    <section aria-label="시안 D" style="background: #181818; border: 1px solid #2E2E2E; border-radius: 12px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #141414; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.8px"><span style="color: #EA4A35">D</span>Q MENU<span style="margin-left: auto; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; letter-spacing: 0; color: #5C5954">Q 버튼과 칸 메뉴</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px">
+        <div style="flex: 1 1 340px; min-width: 0; height: 320px; display: flex; background: #121212; border: 1px solid #2E2E2E; border-radius: 10px; overflow: hidden">
+          <div style="flex: 0 0 132px; display: flex; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; background: #161616; border-right: 1px solid #2E2E2E">
+            <span style="align-self: flex-start; width: 26px; height: 26px; border-radius: 13px; background: linear-gradient(180deg, #F4F2ED 0%, #D6D3CC 100%); color: #141414; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 700; line-height: 26px; text-align: center">Q</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px">
+              <sc-for list="{{d.items}}" as="x" hint-placeholder-count="6">
+                <button type="button" class="nv-btn" onClick="{{x.pick}}" aria-current="{{x.current}}" style="{{x.tile}}">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{x.icon}}"></path></svg>
+                  <span>{{x.label}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <div style="height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #2E2E2E; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #9C9A96">X-T5<span style="margin-left: auto; height: 22px; padding: 0 10px; border-radius: 6px; background: #E6E3DD; color: #141414; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 11px; font-weight: 700; line-height: 22px">연결</span></div>
+            <div style="{{d.page}}"><span style="font-size: 16px; font-weight: 700">{{d.title}}</span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 52px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 96px; border-radius: 8px; background: #1A1A1A"></span></div>
+          </div>
+        </div>
+        <div style="flex: 0 0 172px; height: 320px; position: relative; background: #121212; border: 1px solid #2E2E2E; border-radius: 22px; overflow: hidden">
+          <div style="{{d.phonePage}}"><span style="font-size: 14px; font-weight: 700">{{d.title}}</span><span style="height: 44px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 44px; border-radius: 8px; background: #1F1F1F"></span><span style="height: 120px; border-radius: 8px; background: #1A1A1A"></span></div>
+          <sc-if value="{{d.open}}" hint-placeholder-val="{{false}}">
+            <div onClick="{{d.close}}" style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); animation: fadeIn 160ms ease-out both"></div>
+            <div role="menu" aria-label="화면" style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px 64px; background: #1F1F1F; border-top: 1px solid #3A3A3A; border-radius: 16px 16px 0 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; animation: sheetIn 240ms cubic-bezier(0.2, 0.9, 0.3, 1) both">
+              <sc-for list="{{d.items}}" as="x" hint-placeholder-count="6">
+                <button type="button" role="menuitem" class="nv-btn" onClick="{{x.pick}}" aria-current="{{x.current}}" style="{{x.tile}}">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{x.icon}}"></path></svg>
+                  <span>{{x.label}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <button type="button" class="nv-btn" onClick="{{d.toggle}}" aria-expanded="{{d.openAttr}}" aria-label="화면 메뉴" style="{{d.qButton}}">Q</button>
+        </div>
+      </div>
+      <ul style="margin: 0; padding: 0 12px 12px 30px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9C9A96; line-height: 1.5">
+        <li>후지 카메라의 Q 버튼처럼, 누르면 칸 메뉴가 올라온다. 6번째 칸은 작업 기록</li>
+        <li>휴대폰: 오른쪽 아래 Q 하나, 본문이 가장 넓다 / 넓은 창: 왼쪽에 칸 메뉴를 늘 펼쳐 둠</li>
+        <li>이동이 두 번 누름이라 화면을 자주 오가면 느리다</li>
+      </ul>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { a: 2, b: 2, c: 2, d: 2, qOpen: false };
+  }
+
+  renderVals() {
+    const red = '#EA4A35';
+    const spring = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+    const plate = "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; ";
+    // 앱의 목적지 5개(app_shell.dart 의 휴대폰 탭과 같다). 사용자 설정은 C1–C7 로 부른다.
+    const dests = [
+      { label: '레시피', en: 'RECIPE', icon: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0' },
+      { label: '세트', en: 'SET', icon: 'M5 5h14v4H5zM5 13h14v4H5zM8 21h8' },
+      { label: 'C1–C7', en: 'C1–C7', icon: 'M7 9h10a3 3 0 0 1 0 6H7a3 3 0 0 1 0-6zM8.5 12h.01M12 12h.01M15.5 12h.01' },
+      { label: 'RAW', en: 'RAW', icon: 'M4 6h16v12H4zM8 6v12M16 6v12' },
+      { label: '사진', en: 'PHOTO', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
+    ];
+    // 화면을 바꿀 때마다 본문이 살짝 올라오며 바뀐다(두 키프레임을 번갈아 써서 매번 다시 재생).
+    const pageStyle = (key) => 'flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; animation: ' + (this.state[key] % 2 ? 'pageIn' : 'fadeIn') + ' 240ms ease-out both';
+    const phonePage = (key) => 'position: absolute; left: 0; right: 0; top: 0; bottom: 70px; display: flex; flex-direction: column; gap: 8px; padding: 18px 12px 12px; animation: ' + (this.state[key] % 2 ? 'pageIn' : 'fadeIn') + ' 240ms ease-out both';
+    const pick = (key, i) => () => this.setState({ [key]: i, qOpen: false });
+
+    // A. 슬롯 홈: 고른 곳에 빨간 점이 미끄러져 와서 빛난다.
+    const a = this.state.a;
+    const glowDot = 'position: absolute; width: 12px; height: 12px; border-radius: 6px; background: ' + red + '; box-shadow: 0 0 10px 2px rgba(234, 74, 53, 0.8), 0 0 0 3px #0B0B0B; ';
+    const A = {
+      title: dests[a].label,
+      page: pageStyle('a'), phonePage: phonePage('a'),
+      railDot: glowDot + 'left: 3px; top: ' + (a * 40 + 14) + 'px; transition: top 420ms ' + spring,
+      barDot: glowDot + 'top: 11px; left: calc(' + (a * 20 + 10) + '% - 6px); transition: left 420ms ' + spring,
+      items: dests.map((d, i) => ({
+        ...d, current: i === a ? 'page' : 'false', pick: pick('a', i),
+        railLabel: 'height: 40px; text-align: left; font-size: 13px; font-weight: ' + (i === a ? 700 : 600) + '; color: ' + (i === a ? '#FFFFFF' : '#9C9A96') + '; transition: color 200ms ease-out',
+        barLabel: 'font-size: 10px; font-weight: ' + (i === a ? 700 : 600) + '; color: ' + (i === a ? '#FFFFFF' : '#8A8784') + '; white-space: nowrap; transition: color 200ms ease-out',
+      })),
+    };
+
+    // B. 실버 상판: 새긴 글자, 고른 곳을 빨간 인덱스 삼각형이 가리킨다.
+    const b = this.state.b;
+    const B = {
+      title: dests[b].label,
+      page: pageStyle('b'), phonePage: phonePage('b'),
+      railIndex: 'position: absolute; right: 0; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-right: 9px solid ' + red + '; top: ' + (8 + b * 58 + 29 - 7) + 'px; transition: top 420ms ' + spring,
+      barIndex: 'position: absolute; top: 0; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid ' + red + '; left: calc(' + (b * 20 + 10) + '% - 6px); transition: left 420ms ' + spring,
+      items: dests.map((d, i) => ({
+        ...d, current: i === b ? 'page' : 'false', pick: pick('b', i),
+        railItem: plate + 'height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; letter-spacing: 0.8px; font-weight: 700; color: ' + (i === b ? '#141414' : '#77736C') + '; transition: color 200ms ease-out',
+        barItem: plate + 'flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; letter-spacing: 0.2px; white-space: nowrap; font-weight: 700; color: ' + (i === b ? '#141414' : '#77736C') + '; transition: color 200ms ease-out',
+      })),
+    };
+
+    // C. 모드 다이얼: 판이 돌아 고른 화면이 인덱스(위 가운데) 아래로 온다.
+    const c = this.state.c;
+    const STEP_PHONE = 20;
+    const STEP_DESK = 72;
+    const C = {
+      title: dests[c].label, en: dests[c].en,
+      page: pageStyle('c'), phonePage: phonePage('c'),
+      phoneRing: 'position: absolute; left: 50%; bottom: -43px; width: 0; height: 0; transition: transform 520ms ' + spring + '; transform: rotate(' + (-(c - 2) * STEP_PHONE) + 'deg)',
+      deskRing: 'position: absolute; left: 70px; top: 70px; width: 0; height: 0; transition: transform 520ms ' + spring + '; transform: rotate(' + (-c * STEP_DESK) + 'deg)',
+      items: dests.map((d, i) => ({
+        ...d, current: i === c ? 'page' : 'false', pick: pick('c', i),
+        // 휴대폰: 글자가 다이얼 둘레를 따라 눕는다(실제 다이얼처럼).
+        phoneLabel: plate + 'position: absolute; left: -24px; top: -9px; width: 48px; height: 18px; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap; transform-origin: 24px 9px; transform: rotate(' + ((i - 2) * STEP_PHONE) + 'deg) translateY(-112px); color: ' + (i === c ? '#FFFFFF' : '#8A8784') + '; transition: color 200ms ease-out',
+        // 넓은 창: 둘레에 놓되 글자는 늘 바로 서 있게 되돌린다.
+        deskLabel: plate + 'position: absolute; left: -24px; top: -9px; width: 48px; height: 18px; text-align: center; font-size: 12px; font-weight: 700; white-space: nowrap; transform-origin: 24px 9px; transition: transform 520ms ' + spring + ', color 200ms ease-out; transform: rotate(' + (i * STEP_DESK) + 'deg) translateY(-58px) rotate(' + (-(i * STEP_DESK) + c * STEP_DESK) + 'deg); color: ' + (i === c ? '#FFFFFF' : '#8A8784'),
+      })),
+    };
+
+    // D. Q 메뉴: 칸 메뉴. 고른 칸은 빨간빛 바탕과 위쪽 빨간 막대.
+    const dd = this.state.d;
+    const open = this.state.qOpen;
+    const tiles = [...dests, { label: '기록', en: 'LOG', icon: 'M6 5h12M6 9h12M6 13h8M6 17h10' }];
+    const D = {
+      title: tiles[dd].label,
+      page: pageStyle('d'), phonePage: phonePage('d'),
+      open, openAttr: open ? 'true' : 'false',
+      toggle: () => this.setState({ qOpen: !open }),
+      close: () => this.setState({ qOpen: false }),
+      qButton: plate + 'position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 46px; height: 46px; border-radius: 23px; background: linear-gradient(180deg, #F4F2ED 0%, #D6D3CC 100%); box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(0, 0, 0, 0.6)' + (open ? ', 0 0 0 2px ' + red : '') + '; color: #141414; font-size: 22px; font-weight: 700',
+      items: tiles.map((d, i) => ({
+        ...d, current: i === dd ? 'page' : 'false', pick: pick('d', i),
+        tile: 'height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 8px; font-size: 11px; font-weight: 600; ' +
+          (i === dd ? 'background: #3B1E1A; color: #FFFFFF; box-shadow: inset 0 3px 0 ' + red : 'background: #121212; color: #9C9A96; box-shadow: inset 0 0 0 1px #2A2A2A'),
+      })),
+    };
+
+    return { a: A, b: B, c: C, d: D };
+  }
+}
+</script>
+</body>
+</html>

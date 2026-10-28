@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사용자 설정 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+a{color:#E85A47}a:hover{color:#FF6A55}
+button:focus-visible,[role=slider]:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+.knob-reset{cursor:pointer}
+.knob-reset .cap{transition:transform 200ms cubic-bezier(0.22, 1, 0.36, 1)}
+.knob-reset:active .cap{transform:scale(0.85)}
+@keyframes slotDotPop{0%{transform:translateY(10px) scale(0)}55%{transform:translateY(-2px) scale(1.45)}100%{transform:translateY(0) scale(1)}}
+@keyframes slotDotPopB{0%{transform:translateY(10px) scale(0)}55%{transform:translateY(-2px) scale(1.45)}100%{transform:translateY(0) scale(1)}}
+@keyframes slotRingB{0%{transform:scale(0.6);opacity:0.75}100%{transform:scale(2.8);opacity:0}}
+@keyframes tabInB{0%{opacity:0;transform:translateX(-8px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes swapInA{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes swapInB{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes readInA{0%{opacity:0;transform:translateX(-6px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes readInB{0%{opacity:0;transform:translateX(-6px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes toastFadeA{0%{opacity:0}100%{opacity:1}}
+@keyframes toastFadeB{0%{opacity:0}100%{opacity:1}}
+@keyframes toastFadeOut{0%{opacity:1}100%{opacity:0}}
+@keyframes toastCardInA{0%{opacity:0;transform:scale(0.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastCardInB{0%{opacity:0;transform:scale(0.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastCardOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(0.96)}}
+@keyframes plateDownA{0%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+@keyframes plateDownB{0%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+@keyframes plateUpA{0%{transform:translateY(18px)}100%{transform:translateY(0)}}
+@keyframes plateUpB{0%{transform:translateY(18px)}100%{transform:translateY(0)}}
+@keyframes toastDotA{0%{background:#4A4845;transform:scale(1);box-shadow:none}40%{background:#E85A47;transform:scale(2.1);box-shadow:0 0 14px 3px rgba(232, 90, 71,0.9)}100%{background:#E85A47;transform:scale(1.35);box-shadow:0 0 10px 2px rgba(232, 90, 71,0.85)}}
+@keyframes toastDotB{0%{background:#4A4845;transform:scale(1);box-shadow:none}40%{background:#E85A47;transform:scale(2.1);box-shadow:0 0 14px 3px rgba(232, 90, 71,0.9)}100%{background:#E85A47;transform:scale(1.35);box-shadow:0 0 10px 2px rgba(232, 90, 71,0.85)}}
+@keyframes checkPopA{0%{opacity:0;transform:scale(0.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes checkPopB{0%{opacity:0;transform:scale(0.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastTextA{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes toastTextB{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes slotRing{0%{transform:scale(0.6);opacity:0.75}100%{transform:scale(2.8);opacity:0}}
+@keyframes tabIn{0%{opacity:0;transform:translateX(-8px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes fillIn{0%{opacity:0.6}100%{opacity:1}}
+@keyframes chipIn{0%{transform:scale(0.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes menuIn{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes rowIn{from{box-shadow:inset 0 0 0 #E85A47;background-color:rgba(59,30,26,0)}}
+@keyframes markPopA{0%{transform:scale(1)}40%{transform:scale(1.6)}100%{transform:scale(1)}}
+@keyframes markPopB{0%{transform:scale(1)}40%{transform:scale(1.6)}100%{transform:scale(1)}}
+@keyframes valueIn{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+.rs-page{container-type:inline-size}
+.rs-shell{display:flex;align-items:stretch}
+.rs-nav{flex:0 0 300px}
+.rs-panel{flex:1 1 0}
+.rs-save{margin-left:auto}
+@container (max-width:1000px){.rs-nav{flex-basis:244px}}
+@container (max-width:720px){
+.rs-shell{flex-direction:column}
+.rs-nav{flex:0 0 auto;border-right:1px solid #2F2D2B!important;border-bottom:none!important;border-radius:12px 12px 0 0!important;padding:8px 0 0!important}
+.rs-rail{display:none!important}
+.rs-rows{flex-direction:row!important;padding:0 8px!important;box-shadow:inset 0 -1px 0 #2F2D2B}
+.rs-row{position:relative;flex:1 1 0;width:auto!important;min-width:0;justify-content:center;margin:0!important;padding:0!important;border-radius:12px 12px 0 0!important}
+.rs-row[aria-current="true"]{box-shadow:inset 1px 0 0 #2F2D2B,inset -1px 0 0 #2F2D2B,inset 0 1px 0 #2F2D2B!important}
+.rs-row>.rs-rowtext{display:none!important}
+.rs-row>span:not(.rs-bar):not(.rs-rowtext):last-child{position:absolute;top:8px;right:6px;width:6px;height:6px;padding:0!important;font-size:0!important;border-radius:999px!important}
+.rs-row>span:nth-child(2){width:auto!important;text-align:center}
+.rs-bar{left:10px!important;right:10px!important;top:0!important;bottom:auto!important;width:auto!important;height:3px!important}
+.rs-foot{order:-1;flex-direction:row!important;flex-wrap:wrap;align-items:center;margin:0!important;padding:0 8px 8px!important;gap:8px 8px!important}
+.rs-foot>*{flex:1 1 auto}
+.rs-foot>p{flex-basis:100%}
+.rs-panel{border-top:none!important;border-radius:0 0 12px 12px!important}
+.rs-name{flex:1 1 0!important}
+.rs-changes{order:3;flex-basis:100%!important;border-left:none!important;padding-left:0!important}
+}
+.rs-film{container:film/inline-size}.rs-wb{container:wb/inline-size}.rs-tone{container:tone/inline-size}
+.rs-main,.rs-side{box-sizing:border-box}
+@container film (max-width:600px){.rs-film .rs-main{flex-basis:100%!important;max-width:none!important}.rs-film .rs-side{flex-basis:100%!important;border-left:none!important;border-top:1px solid #2F2D2B}}
+@container wb (max-width:440px){.rs-wb .rs-main{flex-basis:100%!important}.rs-wb .rs-side{flex-basis:100%!important;border-left:none!important;border-top:1px solid #2F2D2B}}
+@container tone (max-width:400px){.rs-tone .rs-main{flex-basis:100%!important}.rs-tone .rs-side{flex-basis:100%!important;border-left:none!important;border-top:1px solid #2F2D2B}}
+@keyframes panelSwap{0%{opacity:0.4}100%{opacity:1}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+@media (max-width: 600px){button:not([style*="position: absolute"]){position:relative}button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+body{word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
+[style*="Barlow"]{font-variant-numeric:tabular-nums}
+button{transition-property:transform,filter,background-color,color,box-shadow;transition-duration:300ms;transition-timing-function:cubic-bezier(0.22,1,0.36,1)}
+button:not(:disabled):hover{filter:brightness(1.15)}
+button:not(:disabled):active{transform:scale(0.98)}
+</style>
+</helmet>
+<div class="rs-page" style="width: 100%; min-height: 100%; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 32px">
+      <h1 style="margin: 0; flex: 1 1 240px; font-size: 20px; font-weight: 700">사용자 설정 <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: 0.6px; color: #9C9A96">X-T5</span></h1>
+    </header>
+
+    <div class="rs-shell">
+      <nav aria-label="슬롯" class="rs-nav" style="min-width: 0; display: flex; flex-direction: column; background: #1A1917; border: 1px solid #2F2D2B; border-right: none; border-radius: 12px 0 0 12px; padding: 12px 0 12px 12px">
+       <div style="display: flex; min-width: 0">
+        <div aria-hidden="true" class="rs-rail" style="position: relative; flex: 0 0 26px; align-self: flex-start; display: flex; flex-direction: column; border: 1px solid #2F2D2B; border-top: none; border-radius: 0 0 13px 13px; background: #131210">
+          <sc-for list="{{slots}}" as="s" hint-placeholder-count="7">
+            <div style="position: relative; height: 48px; display: flex; align-items: center; justify-content: center">
+              <div style="width: 10px; height: 10px; border-radius: 999px; background: #EDEDEB"></div>
+              <div style="{{s.ring}}"></div>
+              <div style="{{s.redDot}}"></div>
+            </div>
+          </sc-for>
+        </div>
+        <div class="rs-rows" style="flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: 8px">
+          <sc-for list="{{slots}}" as="s" hint-placeholder-count="7">
+            <button type="button" class="rs-row" onClick="{{s.pick}}" aria-current="{{s.current}}" style="{{s.row}}">
+              <span class="rs-bar" style="{{s.bar}}" aria-hidden="true"></span>
+              <span style="{{s.badge}}">{{s.slot}}</span>
+              <span class="rs-rowtext" style="{{s.textStyle}}">
+                <span style="{{s.nameStyle}}">{{s.name}}</span>
+                <span style="font-size: 12px; color: #9C9A96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.film}}</span>
+              </span>
+              <span style="{{s.tagStyle}}" title="{{s.tag}}"></span>
+            </button>
+          </sc-for>
+        </div>
+       </div>
+        <div class="rs-foot" style="margin-top: auto; padding: 12px 12px 0 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; gap: 8px">
+            <button type="button" style="flex: 1; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #2F2D2B; background: transparent; color: #EDEDEB; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer" onClick="{{reread}}">다시 읽기</button>
+            <button type="button" style="flex: 1; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #2F2D2B; background: transparent; color: #EDEDEB; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">백업에서 복원</button>
+          </div>
+        </div>
+      </nav>
+
+      <section aria-label="고른 슬롯의 값" class="rs-panel" style="min-width: 0; background: #201F1D; border: 1px solid #2F2D2B; border-radius: 0 12px 12px 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; padding: 0 4px">
+          <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 30px; line-height: 32px; font-weight: 700; color: #E85A47">{{sel.slot}}</span>
+          <div class="rs-name" style="position: relative; flex: 0 1 300px; min-width: 0">
+            <button type="button" onClick="{{menu.toggle}}" aria-haspopup="listbox" aria-expanded="{{menu.open}}" style="{{menu.trigger}}">
+              <span aria-hidden="true" style="{{menu.dot}}"></span>
+              <span style="{{menu.text}}">
+                <span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sel.name}}</span>
+                <span style="font-size: 12px; color: #9C9A96; white-space: nowrap">{{sel.film}}</span>
+              </span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" color="#EDEDEB" style="{{menu.chevron}}"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+            </button>
+            <sc-if value="{{menu.open}}" hint-placeholder-val="{{false}}">
+              <div role="listbox" aria-label="{{sel.slot}}에 넣을 레시피" style="position: absolute; z-index: 5; left: 0; width: max(100%, 320px); top: 56px; max-height: 320px; overflow: auto; box-sizing: border-box; padding: 4px; background: #201F1D; border: 1px solid #3B3936; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); animation: menuIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both">
+                <sc-for list="{{menu.options}}" as="o" hint-placeholder-count="5">
+                  <button type="button" role="option" aria-selected="{{o.on}}" onClick="{{o.choose}}" style="{{o.style}}">
+                    <span style="flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{o.name}}</span>
+                    <span style="font-size: 12px; color: #9C9A96; white-space: nowrap">{{o.note}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+          <div aria-label="바꾼 값" class="rs-changes" style="flex: 1 1 240px; min-width: 0; min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 16px; border-left: 1px solid #2F2D2B">
+            <sc-for list="{{sel.shownChanges}}" as="c" hint-placeholder-count="1">
+              <button type="button" onClick="{{c.go}}" style="{{c.style}}"><span style="font-weight: 600; letter-spacing: 1px; color: #5C5954">{{c.label}}</span> {{c.before}} → <b>{{c.after}}</b></button>
+            </sc-for>
+            <sc-if value="{{sel.more}}" hint-placeholder-val="{{false}}">
+              <button type="button" onClick="{{sel.toggleMore}}" aria-expanded="{{sel.expanded}}" style="height: 30px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px #3B3936; color: #EDEDEB; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer">{{sel.more}}</button>
+            </sc-if>
+          </div>
+          <button type="button" onClick="{{sel.save}}" disabled="{{sel.clean}}" class="rs-save" style="{{sel.saveStyle}}">{{sel.slot}}에 저장</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 8px">
+          <div class="rs-film" style="grid-column: 1 / -1; box-sizing: border-box; display: flex; flex-wrap: wrap; align-content: flex-start; background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px; overflow: hidden">
+            <div style="flex: 0 0 100%; display: flex; align-items: center; height: 32px; padding: 0 12px; box-sizing: border-box; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px">FILM</div>
+            <div class="rs-main" style="flex: 1 1 280px; max-width: 360px; display: flex; flex-direction: column; padding-bottom: 4px">
+              
+              <sc-for list="{{film.rows}}" as="r" hint-placeholder-count="5">
+                <button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.row}}">
+                  <span style="{{r.labelStyle}}">{{r.label}}</span>
+                  <span style="{{r.valueStyle}}">{{r.value}}</span>
+                </button>
+              </sc-for>
+            </div>
+            <div class="rs-side" style="flex: 999 1 300px; min-width: 0; border-left: 1px solid #2F2D2B; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+                <sc-for list="{{film.segments}}" as="sg" hint-placeholder-count="1">
+                  <div style="display: flex; flex-direction: column; gap: 4px">
+                    <span style="{{sg.titleStyle}}">{{sg.title}}</span>
+                    <div role="group" aria-label="{{sg.aria}}" style="{{sg.box}}">
+                      <sc-for list="{{sg.options}}" as="o" hint-placeholder-count="3">
+                        <button type="button" onClick="{{o.choose}}" aria-pressed="{{o.on}}" disabled="{{o.disabled}}" style="{{o.style}}">{{o.text}}</button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-for>
+            </div>
+          </div>
+
+          <div class="rs-wb" style="box-sizing: border-box; display: flex; flex-wrap: wrap; align-content: flex-start; background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px; overflow: hidden">
+            <div style="flex: 0 0 100%; display: flex; align-items: center; height: 32px; padding: 0 12px; box-sizing: border-box; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px">WHITE BALANCE</div>
+            <div class="rs-main" style="flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 12px 0">
+              
+              <div style="padding-left: 12px; display: flex; flex-direction: column; gap: 8px">
+                <sc-for list="{{wb.segments}}" as="sg" hint-placeholder-count="1">
+                  <div style="display: flex; flex-direction: column; gap: 4px">
+                    <span style="{{sg.titleStyle}}">{{sg.title}}</span>
+                    <div role="group" aria-label="{{sg.aria}}" style="{{sg.box}}">
+                      <sc-for list="{{sg.options}}" as="o" hint-placeholder-count="3">
+                        <button type="button" onClick="{{o.choose}}" aria-pressed="{{o.on}}" disabled="{{o.disabled}}" style="{{o.style}}">{{o.text}}</button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div class="rs-side" style="flex: 0 0 auto; border-left: 1px solid #2F2D2B; padding: 8px 12px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+              <div style="align-self: stretch; display: flex; justify-content: space-between; align-items: baseline">
+                <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: #9C9A96">WB SHIFT</span>
+                <span style="{{wb.readoutStyle}}">R {{wb.r}}  B {{wb.b}}</span>
+              </div>
+              <div style="display: grid; grid-template-columns: 36px 192px; grid-template-rows: 192px 32px; gap: 8px; align-items: center; justify-items: center">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+                  <button type="button" onClick="{{wb.up1}}" aria-label="B 올리기" style="width: 36px; height: 32px; border: 1px solid #2F2D2B; border-radius: 8px; background: transparent; color: #EDEDEB; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 256 256" fill="currentColor"><path d="M215.39,163.06A8,8,0,0,1,208,168H48a8,8,0,0,1-5.66-13.66l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,215.39,163.06Z"></path></svg></button>
+                  <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; color: #9C9A96">B</span>
+                  <button type="button" onClick="{{wb.down1}}" aria-label="B 내리기" style="width: 36px; height: 32px; border: 1px solid #2F2D2B; border-radius: 8px; background: transparent; color: #EDEDEB; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,48,88H208a8,8,0,0,1,5.66,13.66Z"></path></svg></button>
+                </div>
+                <div role="slider" tabIndex="0" aria-label="WB shift, 가로 R 세로 B" aria-valuetext="R {{wb.r}}, B {{wb.b}}" onPointerDown="{{wb.press}}" onPointerMove="{{wb.drag}}" onPointerUp="{{wb.release}}" onPointerCancel="{{wb.release}}" onKeyDown="{{wb.key}}" style="position: relative; width: 192px; height: 192px; box-sizing: border-box; touch-action: none; cursor: pointer; background: #131210; border: 1px solid #2F2D2B; border-radius: 8px">
+                  <div aria-hidden="true" style="position: absolute; left: 94.5px; top: 6px; bottom: 6px; width: 1px; background: #262523"></div>
+                  <div aria-hidden="true" style="position: absolute; top: 94.5px; left: 6px; right: 6px; height: 1px; background: #262523"></div>
+                  <div aria-hidden="true" style="{{wb.guideV}}"></div>
+                  <div aria-hidden="true" style="{{wb.guideH}}"></div>
+                  <sc-for list="{{wb.dots}}" as="d" hint-placeholder-count="0">
+                    <div aria-hidden="true" style="{{d}}"></div>
+                  </sc-for>
+                  <div aria-hidden="true" style="{{wb.marker}}"></div>
+                </div>
+                <span></span>
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <button type="button" onClick="{{wb.left1}}" aria-label="R 내리기" style="width: 36px; height: 32px; border: 1px solid #2F2D2B; border-radius: 8px; background: transparent; color: #EDEDEB; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 256 256" fill="currentColor"><path d="M168,48V208a8,8,0,0,1-13.66,5.66l-80-80a8,8,0,0,1,0-11.32l80-80A8,8,0,0,1,168,48Z"></path></svg></button>
+                  <span style="width: 24px; text-align: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; color: #9C9A96">R</span>
+                  <button type="button" onClick="{{wb.right1}}" aria-label="R 올리기" style="width: 36px; height: 32px; border: 1px solid #2F2D2B; border-radius: 8px; background: transparent; color: #EDEDEB; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80A8,8,0,0,1,88,208V48a8,8,0,0,1,13.66-5.66l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rs-tone" style="box-sizing: border-box; display: flex; flex-wrap: wrap; align-content: flex-start; background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px; overflow: hidden">
+            <div style="flex: 0 0 100%; display: flex; align-items: center; height: 32px; padding: 0 12px; box-sizing: border-box; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px">TONE</div>
+            <div class="rs-main" style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; padding-bottom: 4px">
+              
+              <sc-for list="{{tone.rows}}" as="r" hint-placeholder-count="6">
+                <button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.row}}">
+                  <span style="{{r.labelStyle}}">{{r.label}}</span>
+                  <span style="{{r.valueStyle}}">{{r.value}}</span>
+                </button>
+              </sc-for>
+            </div>
+            <div class="rs-side" style="flex: 0 0 184px; border-left: 1px solid #2F2D2B; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+              <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: #9C9A96">{{tone.dial.label}}</span>
+              <sc-if value="{{tone.dialOn}}" hint-placeholder-val="{{true}}">
+                <div role="slider" tabIndex="0" aria-label="{{tone.dial.label}}" aria-valuemin="{{tone.dial.min}}" aria-valuemax="{{tone.dial.max}}" aria-valuenow="{{tone.dial.value}}" onPointerDown="{{tone.dial.down}}" onPointerMove="{{tone.dial.move}}" onPointerUp="{{tone.dial.up}}" onPointerCancel="{{tone.dial.up}}" onWheel="{{tone.dial.wheel}}" onKeyDown="{{tone.dial.key}}" style="{{tone.dial.knob}}">
+                  <div style="{{tone.dial.disc}}"></div>
+                  <div style="position: absolute; left: 19px; top: 9px; width: 118px; height: 118px; border-radius: 999px; background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 22%), conic-gradient(from 35deg, #FFFFFF 0deg, #C6C7C8 40deg, #F1F2F2 80deg, #ABADAF 135deg, #FFFFFF 180deg, #C6C7C8 220deg, #F1F2F2 260deg, #ABADAF 315deg, #FFFFFF 360deg); box-shadow: inset 0 0 0 1px #9C9EA0, inset 0 -6px 10px rgba(0, 0, 0, 0.18), inset 0 6px 10px rgba(255, 255, 255, 0.9)"></div>
+                  <div style="{{tone.dial.marks}}">
+                    <sc-for list="{{tone.dial.ticks}}" as="t" hint-placeholder-count="13">
+                      <div style="{{t}}"></div>
+                    </sc-for>
+                    <sc-for list="{{tone.dial.numbers}}" as="n" hint-placeholder-count="7">
+                      <span style="{{n.style}}">{{n.text}}</span>
+                    </sc-for>
+                  </div>
+                  <button type="button" class="knob-reset" onPointerDown="{{tone.dial.hold}}" onClick="{{tone.dial.reset}}" aria-label="{{tone.dial.label}} 0 으로 되돌리기" title="0 으로 되돌리기" style="position: absolute; left: 62px; top: 52px; width: 32px; height: 32px; padding: 0; border: none; border-radius: 999px; background: transparent; display: flex; align-items: center; justify-content: center">
+                    <span class="cap" style="width: 18px; height: 18px; border-radius: 999px; background: radial-gradient(circle at 50% 65%, #FFFFFF 0%, #DCDDDE 55%, #B9BBBD 100%); box-shadow: 0 0 0 1px #8A8C8E, 0 0 0 2.5px #F4F4F4, inset 0 2px 3px rgba(0, 0, 0, 0.22), inset 0 -1px 1px rgba(255, 255, 255, 0.9)"></span>
+                  </button>
+                  <div style="position: absolute; left: 0; top: 66.5px; width: 11px; height: 3px; background: #E85A47; border-radius: 2px"></div>
+                </div>
+              </sc-if>
+              <span style="{{tone.readoutStyle}}">{{tone.current}}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+    <sc-if value="{{toast.show}}" hint-placeholder-val="{{false}}">
+      <div role="status" aria-live="polite" onClick="{{toast.close}}" style="{{toast.backdrop}}">
+        <div style="{{toast.card}}">
+          <div style="{{toast.top}}">
+            <span style="{{toast.bigStyle}}">{{toast.big}}</span>
+          </div>
+          <div aria-hidden="true" style="position: relative; z-index: 1; height: 18px; margin: 0 16px; border-radius: 999px; background: #131210; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+            <sc-for list="{{toast.dots}}" as="d" hint-placeholder-count="7">
+              <span style="{{d.style}}"></span>
+            </sc-for>
+          </div>
+          <div style="{{toast.bottom}}">
+            <sc-for list="{{toast.names}}" as="n" hint-placeholder-count="1">
+              <div style="{{n.row}}">
+                <span style="{{n.slotStyle}}">{{n.slot}}</span>
+                <span style="min-width: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{n.name}}</span>
+              </div>
+            </sc-for>
+            <div style="{{toast.doneStyle}}">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" color="#E85A47" style="{{toast.check}}"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>
+              <span>{{toast.done}}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      active: 3,
+      pickedFilm: 'FILM SIMULATION',
+      pickedTone: 'HIGHLIGHT',
+      open: false,
+      loaded: {},
+      swapTick: 0,
+      readTick: 1,
+      toast: null,
+      edits: { 'C3|HIGHLIGHT': '+0.5' },
+      saved: {},
+      dragging: false,
+    };
+    this.drag = null;
+    this.pad = null;
+    this.wheelAcc = 0;
+  }
+
+  renderVals() {
+    const red = '#E85A47';
+    const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.abs(v) % 1 ? Math.abs(v).toFixed(1) : String(Math.abs(v)));
+    const num = (s) => parseFloat(String(s).replace('−', '-').replace('+', ''));
+    const labels = ['FILM SIMULATION', 'DYNAMIC RANGE', 'GRAIN EFFECT', 'COLOR CHROME', 'FX BLUE', 'WHITE BALANCE', 'WB SHIFT R', 'WB SHIFT B', 'HIGHLIGHT', 'SHADOW', 'COLOR', 'SHARPNESS', 'HIGH ISO NR', 'CLARITY'];
+    const data = [
+      ['C1', 'Night (Vintage Memory)', ['Classic Neg.', 'DR400', 'Strong, Large', 'Strong', 'Weak', 'Auto', '+2', '−4', '−1', '+1', '+2', '−2', '−4', '−3']],
+      ['C2', 'NIGHT (DREAMSCAPE 400)', ['Classic Neg.', 'DR200', 'Weak, Small', 'Strong', 'Strong', 'Incandescent Light', '+3', '−5', '−2', '+2', '+1', '−1', '−4', '−2']],
+      ['C3', 'CAFE-ETERNA', ['Eterna', 'DR400', 'Weak, Small', 'Weak', 'Off', 'Auto', '0', '−2', '−1', '−0.5', '−2', '−2', '−4', '0']],
+      ['C4', 'DAY (LEICA X)', ['Classic Chrome', 'DR200', 'Strong, Small', 'Strong', 'Weak', 'Daylight', '+1', '−3', '+1', '+1', '0', '+1', '−4', '+2']],
+      ['C5', 'Clear Blue', ['Astia', 'DR100', 'Off', 'Weak', 'Strong', 'Fluorescent Light-2', '−1', '−2', '0', '−1', '+3', '0', '−2', '−1']],
+      ['C6', '이름 없는 설정', ['Provia', 'DR100', 'Off', 'Off', 'Off', 'Auto', '0', '0', '0', '0', '0', '0', '0', '0']],
+      ['C7', '이름 없는 설정', ['Acros + R', 'DR100', 'Off', 'Off', 'Off', 'Auto', '0', '0', '0', '0', '0', '0', '0', '0']],
+    ].map(([slot, name, values]) => [
+      slot,
+      this.state.saved[slot + '|NAME'] ?? name,
+      // 저장한 값은 카메라 값이 된 것으로 본다.
+      values.map((v, j) => this.state.saved[slot + '|' + labels[j]] ?? v),
+    ]);
+    // 슬롯에 바꿔 넣을 수 있는 레시피. 바꿔 넣으면 값 하나하나를 수정으로 보이지 않고, 슬롯 전체가 그 레시피를 고른 것처럼 보인다.
+    const recipes = {
+      'Night (Vintage Memory)': ['Classic Neg.', 'DR400', 'Strong, Large', 'Strong', 'Weak', 'Auto', '+2', '−4', '−1', '+1', '+2', '−2', '−4', '−3'],
+      'NIGHT (DREAMSCAPE 400)': ['Classic Neg.', 'DR200', 'Weak, Small', 'Strong', 'Strong', 'Incandescent Light', '+3', '−5', '−2', '+2', '+1', '−1', '−4', '−2'],
+      'CAFE-ETERNA': ['Eterna', 'DR400', 'Weak, Small', 'Weak', 'Off', 'Auto', '0', '−2', '−1', '−0.5', '−2', '−2', '−4', '0'],
+      'DAY (LEICA X)': ['Classic Chrome', 'DR200', 'Strong, Small', 'Strong', 'Weak', 'Daylight', '+1', '−3', '+1', '+1', '0', '+1', '−4', '+2'],
+      'Clear Blue': ['Astia', 'DR100', 'Off', 'Weak', 'Strong', 'Fluorescent Light-2', '−1', '−2', '0', '−1', '+3', '0', '−2', '−1'],
+      'Kodachrome 64': ['Classic Chrome', 'DR200', 'Weak, Small', 'Strong', 'Weak', 'Daylight', '+2', '−5', '0', '+0.5', '+2', '+1', '−4', '+3'],
+      'Acros Street': ['Acros + R', 'DR400', 'Strong, Large', 'Off', 'Off', 'Auto', '0', '0', '+1', '+2', '0', '+1', '−4', '+2'],
+    };
+    const edits = this.state.edits;
+    const loaded = this.state.loaded;
+    const swap = this.state.swapTick % 2 ? 'B' : 'A';
+    const active = this.state.active;
+    const editCount = (slot) => Object.keys(edits).filter((k) => k.startsWith(slot + '|')).length;
+    // 저장하지 않은 변경이 있는 슬롯에는 실버 점(글자 대신). 마우스를 올리면 내용이 나온다.
+    const slotTag = (slot) => {
+      const count = editCount(slot);
+      if (loaded[slot]) return count ? loaded[slot] + ', 수정 ' + count : loaded[slot];
+      return count ? '수정 ' + count : '';
+    };
+    const read = this.state.readTick % 2 ? 'A' : 'B';
+    // 저장 완료 팝업. 실버 판에 크게(슬롯 번호, 세트 이름, 레시피 버전), 그 아래 홈의 점 7개(C1–C7) 중 해당하는 점에 불을 켜고,
+    // 이름과 함께 완료 문구를 보인다. 점이 여럿이면 C1 쪽부터 차례로 켜진다(sweep 이면 C1–C7 전부).
+    // 2초쯤 뒤 저절로 닫히고, 누르면 바로 닫힌다.
+    const showToast = (slots, names, opts = {}) => {
+      clearTimeout(this.toastTimer);
+      clearTimeout(this.toastOutTimer);
+      const tick = ((this.state.toast && this.state.toast.tick) || 0) + 1;
+      this.setState({ toast: { slots, names, opts, tick, phase: 'in' } });
+      const stay = 2000 + (opts.sweep ? 7 : slots.length) * 120;
+      this.toastTimer = setTimeout(() => this.setState({ toast: { ...this.state.toast, phase: 'out' } }), stay);
+      this.toastOutTimer = setTimeout(() => this.setState({ toast: null }), stay + 220);
+    };
+    const toast = (() => {
+      const t = this.state.toast;
+      if (!t) return { show: false };
+      const k = t.tick % 2 ? 'A' : 'B';
+      const out = t.phase === 'out';
+      const opts = t.opts || {};
+      const lit = opts.sweep ? [1, 2, 3, 4, 5, 6, 7] : t.slots;
+      const single = t.names.length === 1;
+      const DOT_START = 320;
+      const DOT_STEP = 120;
+      const settled = DOT_START + (lit.length - 1) * DOT_STEP + 260;
+      const plate = "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; ";
+      const big = opts.big ?? t.slots.map((n) => 'C' + n).join('  ');
+      return {
+        show: true,
+        close: () => { clearTimeout(this.toastTimer); clearTimeout(this.toastOutTimer); this.setState({ toast: null }); },
+        big,
+        done: opts.done ?? '저장',
+        backdrop: 'position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.5); cursor: pointer; animation: ' +
+          (out ? 'toastFadeOut 200ms cubic-bezier(0.32, 0, 0.67, 0) both' : 'toastFade' + k + ' 200ms cubic-bezier(0.22, 1, 0.36, 1) both'),
+        card: 'width: min(100%, 300px); border-radius: 16px; overflow: hidden; background: #201F1D; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px #2F2D2B; animation: ' +
+          (out ? 'toastCardOut 200ms cubic-bezier(0.32, 0, 0.67, 0) both' : 'toastCardIn' + k + ' 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both'),
+        top: 'height: 96px; margin-bottom: -9px; display: flex; align-items: center; justify-content: center; padding: 0 16px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9); animation: plateDown' + k + ' 420ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        // 세트 이름처럼 한글이면 본문 글꼴, 번호·버전이면 Barlow.
+        bigStyle: (opts.sans
+          ? 'font-size: 24px; font-weight: 700; letter-spacing: -0.2px; '
+          : plate + 'font-size: ' + (big.length <= 4 ? 48 : 30) + 'px; font-weight: 700; letter-spacing: 1px; ') +
+          'line-height: 1; color: #131210; white-space: pre; overflow: hidden; text-overflow: ellipsis; padding-bottom: 8px',
+        dots: Array.from({ length: 7 }, (_, i) => {
+          const order = lit.indexOf(i + 1);
+          return {
+            style: 'width: 7px; height: 7px; border-radius: 999px; ' + (order < 0
+              ? 'background: #4A4845'
+              : 'background: #E85A47; transform: scale(1.35); box-shadow: 0 0 10px 2px rgba(232, 90, 71, 0.85); animation: toastDot' + k + ' 720ms cubic-bezier(0.34, 1.56, 0.64, 1) ' + (DOT_START + order * DOT_STEP) + 'ms both'),
+          };
+        }),
+        bottom: 'margin-top: -9px; padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 8px; background: #201F1D; animation: plateUp' + k + ' 420ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        names: t.names.map((name, i) => {
+          const slot = t.slots[i] ? 'C' + t.slots[i] : '';
+          return {
+            slot, name,
+            row: 'display: flex; align-items: baseline; gap: 12px; min-width: 0; color: #EDEDEB; animation: toastText' + k + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) ' + (DOT_START + i * DOT_STEP) + 'ms both',
+            slotStyle: single || !slot ? 'display: none' : plate + 'flex: 0 0 auto; font-size: 16px; font-weight: 700; color: #E85A47',
+          };
+        }),
+        doneStyle: 'display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #9C9A96; animation: toastText' + k + ' 220ms cubic-bezier(0.22, 1, 0.36, 1) ' + settled + 'ms both',
+        check: 'transform-box: fill-box; transform-origin: center; animation: checkPop' + k + ' 320ms cubic-bezier(0.22, 1, 0.36, 1) ' + settled + 'ms both',
+      };
+    })();
+
+
+    // 색의 뜻: 지금 고른 줄은 빨간빛 바탕, 고른 선택지는 짙은 빨강(흰 글자 대비 6:1), 카메라와 달라진 값은 실버.
+    const pickedFill = '#3B1E1A';
+    const chosenFill = '#B8331F';
+    const silver = '#E6E3DD';
+
+    const slots = data.map(([slot, name, values], i) => {
+      const n = i + 1;
+      const on = n === active;
+      const tag = slotTag(slot);
+      return {
+        slot, name: loaded[slot] ?? name, current: on ? 'true' : 'false',
+        film: edits[slot + '|FILM SIMULATION'] ?? (loaded[slot] ? recipes[loaded[slot]][0] : values[0]),
+        tag,
+        pick: () => this.setState({ active: n, open: false, allChanges: false, swapTick: this.state.swapTick + 1 }),
+        // 고른 슬롯은 오른쪽 패널과 같은 색으로 이어져(탭처럼) 패널의 경계선을 덮는다.
+        row: 'position: relative; height: 48px; width: calc(100% + 1px); margin-right: -1px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; box-sizing: border-box; border: none; font-family: inherit; color: inherit; cursor: pointer; text-align: left; ' +
+          (on
+            ? 'z-index: 1; background: #201F1D; border-radius: 12px 0 0 10px; box-shadow: inset 0 1px 0 #2F2D2B, inset 0 -1px 0 #2F2D2B; animation: ' + (swap === 'B' ? 'tabInB' : 'tabIn') + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) both'
+            : 'background: transparent; border-radius: 0'),
+        bar: 'position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 2px; background: ' + red + '; ' +
+          (on ? 'transform: scaleY(1); transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms' : 'transform: scaleY(0); transition: transform 200ms cubic-bezier(0.32, 0, 0.67, 0)'),
+        badge: "flex: 0 0 auto; width: 30px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; color: " + (on ? red : '#9C9A96'),
+        nameStyle: 'font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: ' + (on ? '700' : '600') + '; color: ' + (on ? '#FFFFFF' : '#EDEDEB') + (on ? '; animation: swapIn' + swap + ' 320ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both' : ''),
+        // 이전 점이 먼저 줄어들어 사라지고(160ms), 그 뒤에 새 칸에서 빨간 점이 아래에서 올라오며 튀어나온다.
+        redDot: 'position: absolute; left: 50%; top: 17px; width: 14px; height: 14px; margin-left: -7px; border-radius: 999px; background: ' + red + '; box-shadow: 0 0 0 3px #131210; ' +
+          (on ? 'transform: scale(1); animation: slotDotPop' + (swap === 'B' ? 'B' : '') + ' 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms both' : 'transform: scale(0); transition: transform 200ms cubic-bezier(0.32, 0, 0.67, 0)'),
+        ring: 'position: absolute; left: 50%; top: 17px; width: 14px; height: 14px; margin-left: -7px; border-radius: 999px; box-sizing: border-box; border: 2px solid ' + red + '; pointer-events: none; ' +
+          (on ? 'animation: slotRing' + (swap === 'B' ? 'B' : '') + ' 700ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both' : 'opacity: 0'),
+        tagStyle: tag ? 'flex: 0 0 auto; width: 8px; height: 8px; border-radius: 999px; background: ' + silver + '; animation: chipIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both' : 'display: none',
+        // 카메라에서 읽을 때는 마크의 점과 같은 박자로 C1부터 차례로 들어선다.
+        textStyle: 'display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; text-align: left; animation: readIn' + read + ' 300ms cubic-bezier(0.22, 1, 0.36, 1) ' + (i * 120) + 'ms both',
+      };
+    });
+
+    const [selSlot, selName, selValues] = data[active - 1];
+    const selCount = editCount(selSlot);
+    const selLoaded = loaded[selSlot];
+    const camera = (label) => (label === 'NAME' ? selName : selValues[labels.indexOf(label)]);
+    const base = (label) => (selLoaded ? (label === 'NAME' ? selLoaded : recipes[selLoaded][labels.indexOf(label)]) : camera(label));
+    const value = (label) => edits[selSlot + '|' + label] ?? base(label);
+    const isEdited = (label) => edits[selSlot + '|' + label] !== undefined;
+    const setValue = (label, text) => {
+      const key = selSlot + '|' + label;
+      const next = { ...this.state.edits };
+      if (text === base(label)) delete next[key];
+      else next[key] = text;
+      this.setState({ edits: next });
+    };
+    // 카드마다 고른 줄이 하나씩 있어 아래 칸이 비지 않는다.
+    const isPicked = (label) => label === this.state.pickedFilm || label === this.state.pickedTone;
+
+    // 값 줄: 바뀐 값은 실버 바탕, 지금 고른 줄은 빨간빛 바탕(바뀐 값이면 실버에 빨간 왼쪽 막대).
+    const rowStyle = (label, extra) => {
+      const on = isPicked(label);
+      const edited = isEdited(label);
+      return extra + ' border: none; font: inherit; cursor: pointer; text-align: left; transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1); ' +
+        (edited
+          ? 'background: ' + silver + '; color: #131210; box-shadow: ' + (on ? 'inset 4px 0 0 ' + red : 'none')
+          : on ? 'background: ' + pickedFill + '; color: #FFFFFF; box-shadow: inset 4px 0 0 ' + red + '; animation: rowIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both' : 'background: transparent; color: #EDEDEB; box-shadow: none');
+    };
+    const labelStyle = (label) =>
+      "flex: 1; min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 1.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: " +
+      (isEdited(label) ? '#5C5954' : isPicked(label) ? '#FFFFFF' : '#9C9A96');
+    const valueStyleAt = (i) => valueStyle + '; animation: swapIn' + swap + ' 280ms cubic-bezier(0.22, 1, 0.36, 1) ' + (60 + i * 30) + 'ms both';
+    const valueStyle = "flex: 0 1 auto; min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis";
+    const pick = (label) => () => this.setState(filmLabels.includes(label) ? { pickedFilm: label } : { pickedTone: label });
+
+    // 한 줄(또는 세로 목록) 선택 묶음. 고른 것은 짙은 빨강으로 채우고 한 번 톡 커졌다 자리 잡는다.
+    const segment = (title, aria, options, current, choose, disabledAll, vertical) => ({
+      title, aria,
+      box: 'display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: #131210; border: 1px solid #2F2D2B' + (vertical ? '; flex-direction: column' : ''),
+      titleStyle: title ? "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 1.2px; color: #9C9A96" : 'display: none',
+      options: options.map((text) => {
+        const on = text === current;
+        return {
+          text, on,
+          disabled: !!disabledAll,
+          choose: () => choose(text),
+          style: (vertical ? 'width: 100%; min-height: 30px; text-align: left; ' : 'flex: 1 1 auto; min-height: 34px; ') +
+            "padding: 0 12px; border: none; border-radius: 8px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap; transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms cubic-bezier(0.22, 1, 0.36, 1); " +
+            (disabledAll ? 'background: transparent; color: #5E5C59; cursor: default' :
+              on ? 'background: ' + chosenFill + '; color: #FFFFFF; cursor: pointer; animation: chipIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both' : 'background: transparent; color: #9C9A96; cursor: pointer'),
+        };
+      }),
+    });
+
+    // FILM
+    const filmLabels = ['FILM SIMULATION', 'DYNAMIC RANGE', 'GRAIN EFFECT', 'COLOR CHROME', 'FX BLUE'];
+    const colorSims = ['Provia', 'Velvia', 'Astia', 'Classic Chrome', 'Reala Ace', 'PRO Neg. Hi', 'PRO Neg. Std', 'Classic Neg.', 'Nostalgic Neg.', 'Eterna', 'Eterna Bleach Bypass'];
+    const filmEditor = (label) => {
+      const v = value(label);
+      const choose = (text) => setValue(label, text);
+      if (label === 'DYNAMIC RANGE') return [segment('', label, ['DR100', 'DR200', 'DR400'], v, choose)];
+      if (label === 'COLOR CHROME' || label === 'FX BLUE') return [segment('', label, ['Off', 'Weak', 'Strong'], v, choose)];
+      if (label === 'GRAIN EFFECT') {
+        const [rough, size] = v === 'Off' ? ['Off', 'Small'] : v.split(', ');
+        return [
+          segment('ROUGHNESS', 'Grain roughness', ['Off', 'Weak', 'Strong'], rough, (r) => choose(r === 'Off' ? 'Off' : r + ', ' + size)),
+          segment('SIZE', 'Grain size', ['Small', 'Large'], v === 'Off' ? '' : size, (s) => choose(rough + ', ' + s), v === 'Off'),
+        ];
+      }
+      if (label === 'FILM SIMULATION') {
+        const mono = /^(Acros|Monochrome|Sepia)/.test(v);
+        const out = [segment('', 'Film type', ['Color', 'B&W'], mono ? 'B&W' : 'Color', (t) => {
+          if (t === 'B&W' && !mono) choose('Acros');
+          if (t === 'Color' && mono) choose('Provia');
+        })];
+        if (!mono) return [...out, segment('', label, colorSims, v, choose)];
+        const [base, filter] = v.includes(' + ') ? v.split(' + ') : [v, 'None'];
+        return [
+          ...out,
+          segment('BASE', 'B&W base', ['Acros', 'Monochrome', 'Sepia'], base, (b) => choose(b === 'Sepia' || filter === 'None' ? b : b + ' + ' + filter)),
+          segment('FILTER', 'Filter', ['None', 'Ye', 'R', 'G'], base === 'Sepia' ? '' : filter, (f) => choose(f === 'None' ? base : base + ' + ' + f), base === 'Sepia'),
+        ];
+      }
+      return [];
+    };
+    const film = {
+      segments: filmEditor(this.state.pickedFilm),
+      rows: filmLabels.map((label, i) => ({
+        label, value: value(label), on: isPicked(label),
+        pick: pick(label),
+        row: rowStyle(label, 'width: 100%; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; box-sizing: border-box; border-top: 1px solid #262523;'),
+        labelStyle: labelStyle(label),
+        valueStyle: valueStyleAt(i),
+      })),
+    };
+
+    // WHITE BALANCE: 모드와 형광등 번호는 선택, 시프트는 R(가로)·B(세로) 판.
+    const wbValue = value('WHITE BALANCE');
+    const fl = wbValue.startsWith('Fluorescent Light-');
+    const r = num(value('WB SHIFT R'));
+    const b = num(value('WB SHIFT B'));
+    const setShift = (nr, nb) => {
+      const cr = Math.max(-9, Math.min(9, Math.round(nr)));
+      const cb = Math.max(-9, Math.min(9, Math.round(nb)));
+      if (cr === r && cb === b) return;
+      const next = { ...this.state.edits };
+      for (const [label, v] of [['WB SHIFT R', fmt(cr)], ['WB SHIFT B', fmt(cb)]]) {
+        const key = selSlot + '|' + label;
+        if (v === base(label)) delete next[key];
+        else next[key] = v;
+      }
+      this.setState({ edits: next, tick: (this.state.tick || 0) + 1 });
+    };
+    // 카메라 WB SHIFT 와 같은 19×19 칸(가로 R, 세로 B). 색은 입히지 않고 고른 자리만 빨강으로 보인다.
+    const CELL = 10;
+    const center = (i) => i * CELL + CELL / 2 - 0.5;
+    const dots = [];
+    for (let row = 0; row < 19; row++) {
+      for (let col = 0; col < 19; col++) {
+        const mid = row === 9 && col === 9;
+        const axis = row === 9 || col === 9;
+        const size = mid ? 5 : 2;
+        dots.push('position: absolute; left: ' + (center(col) - size / 2) + 'px; top: ' + (center(row) - size / 2) + 'px; width: ' + size + 'px; height: ' + size +
+          'px; border-radius: ' + size + 'px; background: ' + (mid ? '#9C9A96' : axis ? '#5E5C59' : '#3B3936'));
+      }
+    }
+    const fromPointer = (e) => {
+      const box = e.currentTarget.getBoundingClientRect();
+      // 테두리 1px 를 뺀 안쪽이 19×11 칸이다.
+      const col = Math.floor((e.clientX - box.left - 1) / CELL);
+      const row = Math.floor((e.clientY - box.top - 1) / CELL);
+      setShift(col - 9, 9 - row);
+    };
+    const shiftEdited = isEdited('WB SHIFT R') || isEdited('WB SHIFT B');
+    const wb = {
+      segments: [
+        segment('', 'White balance', ['Auto', 'Ambience', 'Daylight', 'Shade', 'Fluorescent', 'Incandescent', 'Underwater'],
+          fl ? 'Fluorescent' : { 'Ambience Priority': 'Ambience', 'Incandescent Light': 'Incandescent' }[wbValue] ?? wbValue,
+          (m) => setValue('WHITE BALANCE', { Fluorescent: 'Fluorescent Light-1', Ambience: 'Ambience Priority', Incandescent: 'Incandescent Light' }[m] ?? m), false, true),
+        segment('', 'Fluorescent light', ['FL 1', 'FL 2', 'FL 3'], fl ? 'FL ' + wbValue.slice(-1) : '',
+          (k) => setValue('WHITE BALANCE', 'Fluorescent Light-' + k.slice(-1)), !fl),
+      ],
+      r: fmt(r), b: fmt(b),
+      dots,
+      readoutStyle: "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 0.5px; white-space: pre; border-radius: 8px; padding: 0 8px; " +
+        (shiftEdited ? 'background: ' + silver + '; color: #131210' : 'color: #EDEDEB'),
+      // 고른 자리만 짙은 빨강으로 채우고, 가운데 축까지 옅은 안내선을 긋는다.
+      // 옮기면 탄력 있게 미끄러져 가서 한 번 톡 커졌다 자리 잡는다(두 키프레임을 번갈아 써서 매번 다시 재생).
+      marker: 'position: absolute; width: 10px; height: 10px; border-radius: 4px; background: ' + chosenFill + '; box-shadow: 0 0 0 2px #131210; pointer-events: none; transition: translate 260ms cubic-bezier(0.34, 1.56, 0.64, 1); animation: ' +
+        ((this.state.tick || 0) % 2 ? 'markPopA' : 'markPopB') + ' 360ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; left: 0; top: 0; translate: ' +
+        ((r + 9) * CELL - 0.5) + 'px ' + ((9 - b) * CELL - 0.5) + 'px',
+      guideV: 'position: absolute; width: 1px; background: rgba(232, 90, 71, 0.35); left: ' + (center(r + 9)) + 'px; top: ' +
+        Math.min(center(9 - b), center(9)) + 'px; height: ' + Math.abs(center(9 - b) - center(9)) + 'px',
+      guideH: 'position: absolute; height: 1px; background: rgba(232, 90, 71, 0.35); top: ' + (center(9 - b)) + 'px; left: ' +
+        Math.min(center(r + 9), center(9)) + 'px; width: ' + Math.abs(center(r + 9) - center(9)) + 'px',
+      press: (e) => {
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.pad = true;
+        fromPointer(e);
+      },
+      drag: (e) => { if (this.pad) fromPointer(e); },
+      release: () => { this.pad = null; },
+      key: (e) => {
+        const moves = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+        if (moves[e.key]) setShift(r + moves[e.key][0], b + moves[e.key][1]);
+      },
+      up1: () => setShift(r, b + 1),
+      down1: () => setShift(r, b - 1),
+      left1: () => setShift(r - 1, b),
+      right1: () => setShift(r + 1, b),
+    };
+
+    // TONE: 숫자는 다이얼로 돌린다.
+    const toneSpecs = { HIGHLIGHT: [-2, 4, 0.5], SHADOW: [-2, 4, 0.5], COLOR: [-4, 4, 1], SHARPNESS: [-4, 4, 1], 'HIGH ISO NR': [-4, 4, 1], CLARITY: [-5, 5, 1] };
+    const R = 64;
+    const dialFor = (label) => {
+      const [min, max, step] = toneSpecs[label];
+      const v = num(value(label));
+      const deg = 150 / Math.max(Math.abs(min), Math.abs(max));
+      const set = (x) => {
+        const c = Math.min(max, Math.max(min, Math.round(x / step) * step));
+        setValue(label, fmt(Math.round(c * 10) / 10));
+      };
+      const ticks = [];
+      for (let t = min; t <= max + 1e-9; t += step) {
+        const major = Math.abs(t % 1) < 1e-9;
+        ticks.push('position: absolute; left: ' + (R - 1) + 'px; top: 7px; width: 2px; height: ' + (Math.abs(t) < 1e-9 ? 9 : major ? 7 : 4) +
+          'px; background: #111111; transform-origin: 1px ' + (R - 7) + 'px; transform: rotate(' + (t * deg) + 'deg)');
+      }
+      const numbers = [];
+      for (let t = Math.ceil(min); t <= max; t += 1) {
+        const a = t * deg;
+        const rad = (a * Math.PI) / 180;
+        numbers.push({
+          text: fmt(t),
+          style: 'position: absolute; left: ' + (R + Math.sin(rad) * (R - 28) - 11) + 'px; top: ' + (R - Math.cos(rad) * (R - 28) - 8) +
+            "px; width: 22px; height: 16px; line-height: 16px; text-align: center; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #111111; transform: rotate(" + (a + 90) + 'deg)',
+        });
+      }
+      const spin = 'transform: rotate(' + (-90 - v * deg) + 'deg); transition: transform ' + (this.state.dragging ? 60 : 400) + 'ms cubic-bezier(0.22, 1, 0.36, 1)';
+      return {
+        label, min, max, value: v, ticks, numbers,
+        hold: (e) => e.stopPropagation(),
+        reset: () => set(0),
+        down: (e) => {
+          if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+          const box = e.currentTarget.firstElementChild.getBoundingClientRect();
+          const cx = box.left + box.width / 2;
+          const cy = box.top + box.height / 2;
+          this.drag = { cx, cy, last: (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI, turned: 0, start: v };
+          this.setState({ dragging: true });
+        },
+        move: (e) => {
+          const d = this.drag;
+          if (!d) return;
+          const dx = e.clientX - d.cx;
+          const dy = e.clientY - d.cy;
+          if (Math.hypot(dx, dy) < 10) return;
+          const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+          let delta = angle - d.last;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+          // 끝 값을 넘겨 돈 만큼은 쌓지 않는다.
+          d.turned = Math.min((d.start - min) * deg, Math.max((d.start - max) * deg, d.turned + delta));
+          d.last = angle;
+          set(d.start - d.turned / deg);
+        },
+        up: () => {
+          this.drag = null;
+          this.setState({ dragging: false });
+        },
+        wheel: (e) => {
+          this.wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          const steps = Math.trunc(this.wheelAcc / 8);
+          if (steps !== 0) {
+            set(v + steps * step);
+            this.wheelAcc -= steps * 8;
+          }
+        },
+        key: (e) => {
+          const moves = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+          if (moves[e.key]) set(v + moves[e.key] * step);
+        },
+        knob: 'position: relative; width: 142px; height: 136px; touch-action: none; user-select: none; border-radius: 999px; cursor: ' + (this.state.dragging ? 'grabbing' : 'grab'),
+        disc: 'position: absolute; left: 14px; top: 4px; width: ' + (R * 2) + 'px; height: ' + (R * 2) + 'px; border-radius: ' + R +
+          'px; background: repeating-conic-gradient(#8A8C8E 0deg 2deg, #FAFAFA 2deg 4deg); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); ' + spin,
+        marks: 'position: absolute; left: 14px; top: 4px; width: ' + (R * 2) + 'px; height: ' + (R * 2) + 'px; ' + spin,
+      };
+    };
+    const toneEdited = isEdited(this.state.pickedTone);
+    const tone = {
+      dialOn: true,
+      dial: dialFor(this.state.pickedTone),
+      current: value(this.state.pickedTone),
+      // 다이얼 아래 큰 값. 카메라 값과 다르면 실버.
+      readoutStyle: "min-width: 72px; text-align: center; border-radius: 8px; padding: 0 8px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; " +
+        (toneEdited ? 'background: ' + silver + '; color: #131210' : 'color: #EDEDEB'),
+      rows: Object.keys(toneSpecs).map((label, i) => ({
+        label, value: value(label), on: isPicked(label),
+        pick: pick(label),
+        row: rowStyle(label, 'width: 100%; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; box-sizing: border-box; border-top: 1px solid #262523;'),
+        labelStyle: labelStyle(label),
+        valueStyle: valueStyleAt(i),
+      })),
+    };
+
+    // 저장할 때 바뀌는 값. 누르면 그 값 줄로 간다.
+    const CHIP_LIMIT = 3;
+    const changes = labels
+      .filter((label) => isEdited(label))
+      .map((label) => ({
+        label,
+        before: base(label),
+        after: value(label),
+        go: () => {
+          if (filmLabels.includes(label)) this.setState({ pickedFilm: label });
+          else if (toneSpecs[label]) this.setState({ pickedTone: label });
+        },
+        style: "height: 30px; padding: 0 12px; border: none; border-radius: 999px; background: " + silver + "; color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; white-space: nowrap; cursor: pointer; animation: chipIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both",
+      }));
+    if (selLoaded) {
+      changes.unshift({
+        label: '',
+        before: selName,
+        after: selLoaded,
+        go: () => this.setState({ open: true }),
+        style: changes.length ? changes[0].style : "height: 30px; padding: 0 12px; border: none; border-radius: 999px; background: " + silver + "; color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; white-space: nowrap; cursor: pointer; animation: chipIn 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both",
+      });
+    }
+    const pending = selCount + (selLoaded ? 1 : 0);
+    const sel = {
+      slot: selSlot,
+      name: value('NAME'),
+      // 바뀐 값이 많으면(레시피를 불러오면 열 개가 넘는다) 세 개만 보이고 나머지는 접는다.
+      shownChanges: this.state.allChanges ? changes : changes.slice(0, CHIP_LIMIT),
+      more: changes.length <= CHIP_LIMIT ? '' : this.state.allChanges ? '접기' : '+' + (changes.length - CHIP_LIMIT),
+      expanded: !!this.state.allChanges,
+      toggleMore: () => this.setState({ allChanges: !this.state.allChanges }),
+      clean: pending === 0,
+      film: value('FILM SIMULATION'),
+      // 저장할 것이 있을 때만 실버로 켜진다.
+      saveStyle: 'height: 44px; padding: 0 24px; border-radius: 8px; border: none; font: inherit; font-size: 14px; font-weight: 700; transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms cubic-bezier(0.22, 1, 0.36, 1); ' +
+        (pending ? 'background: ' + silver + '; color: #131210; cursor: pointer' : 'background: #2F2D2B; color: #8A8781; cursor: default'),
+      // 저장하면 그 슬롯의 수정이 카메라 값이 되고 수정 표시가 사라진다.
+      save: () => {
+        const next = {};
+        const saved = { ...this.state.saved };
+        if (selLoaded) {
+          saved[selSlot + '|NAME'] = selLoaded;
+          labels.forEach((label, j) => { saved[selSlot + '|' + label] = recipes[selLoaded][j]; });
+        }
+        Object.keys(this.state.edits).forEach((k) => {
+          if (k.startsWith(selSlot + '|')) saved[k] = this.state.edits[k];
+          else next[k] = this.state.edits[k];
+        });
+        const nextLoaded = { ...this.state.loaded };
+        delete nextLoaded[selSlot];
+        this.setState({ edits: next, saved, loaded: nextLoaded });
+        showToast([active], [selLoaded ?? value('NAME')]);
+      },
+    };
+
+    const open = this.state.open;
+    const inCamera = (recipeName) => recipeName === selName && recipes[recipeName].every((v, j) => v === selValues[j]);
+    const loadRecipe = (recipeName) => () => {
+      const next = {};
+      Object.keys(this.state.edits).forEach((k) => { if (!k.startsWith(selSlot + '|')) next[k] = this.state.edits[k]; });
+      const nextLoaded = { ...this.state.loaded };
+      if (inCamera(recipeName)) delete nextLoaded[selSlot];
+      else nextLoaded[selSlot] = recipeName;
+      this.setState({ edits: next, loaded: nextLoaded, open: false, tick: (this.state.tick || 0) + 1, swapTick: this.state.swapTick + 1 });
+    };
+    const isChosen = (recipeName) => (selLoaded ? selLoaded === recipeName : inCamera(recipeName));
+    const menu = {
+      open,
+      toggle: () => this.setState({ open: !open }),
+      // 바꿔 넣은 레시피는 슬롯 칸처럼 고른 모양(빨간빛 바탕, 빨간 막대, 튀어나오는 빨간 점)으로 보인다.
+      trigger: 'width: 100%; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; color: #EDEDEB; font: inherit; cursor: pointer; transition-property: border-color, background-color; transition-duration: 200ms; border: 1px solid ' +
+        (open ? '#9C9A96' : selLoaded ? 'transparent' : '#2F2D2B') + '; ' +
+        (selLoaded ? 'background: ' + pickedFill + '; box-shadow: inset 4px 0 0 ' + red + '; animation: ' + (swap === 'B' ? 'tabInB' : 'tabIn') + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) both' : 'background: #131210; box-shadow: none'),
+      dot: selLoaded
+        ? 'flex: 0 0 auto; width: 10px; height: 10px; border-radius: 999px; background: ' + red + '; box-shadow: 0 0 0 3px ' + pickedFill + '; animation: slotDotPop' + (swap === 'B' ? 'B' : '') + ' 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms both'
+        : 'display: none',
+      text: 'flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; text-align: left' + (selLoaded ? '; animation: swapIn' + swap + ' 320ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both' : ''),
+      chevron: 'flex: 0 0 auto; transition-property: transform; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); transform: rotate(' + (open ? 180 : 0) + 'deg)',
+      // 지금 값과 똑같은 레시피는 고른 줄(빨간빛 바탕과 막대)로 보인다.
+      options: Object.keys(recipes).map((recipeName) => {
+        const on = isChosen(recipeName);
+        return {
+          name: recipeName,
+          on,
+          note: recipes[recipeName][0],
+          choose: loadRecipe(recipeName),
+          style: 'width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: none; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; ' +
+            (on ? 'background: ' + pickedFill + '; color: #FFFFFF; box-shadow: inset 4px 0 0 ' + red + '; animation: rowIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both' : 'background: transparent; color: #EDEDEB'),
+        };
+      }),
+    };
+
+    return {
+      slots, sel, film, wb, tone, menu,
+      toast,
+      reread: () => this.setState({ readTick: this.state.readTick + 1 }),
+    };
+  }
+}
+</script>
+</body>
+</html>

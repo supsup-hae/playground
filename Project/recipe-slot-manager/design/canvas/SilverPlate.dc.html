@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>방향 1 실버 상판</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#ECE9E4}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 1280px; height: 980px; box-sizing: border-box; padding: 48px 56px; background: #0F1012; color: #ECE9E4; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 32px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-size: 12px; letter-spacing: 1.4px; font-weight: 600; color: #9A9690">방향 1</p>
+      <h1 style="margin: 0; font-size: 30px; font-weight: 700">실버 상판</h1>
+      <p style="margin: 0; font-size: 14px; color: #9A9690; line-height: 1.6; max-width: 640px">로고의 두 면을 화면에 옮긴다. 누르는 것은 실버 면, 나머지는 블랙 바디. 빨강은 지금 고른 슬롯의 점과 다이얼 바늘에만 쓴다.</p>
+    </div>
+    <div style="display: flex; gap: 10px" aria-label="색">
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 8px; background: #ECE9E4"></div><span style="font-size: 11px; color: #9A9690">상판</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 8px; background: #17191C; border: 1px solid #2A2D31"></div><span style="font-size: 11px; color: #9A9690">바디</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 8px; background: #2A2D31"></div><span style="font-size: 11px; color: #9A9690">선</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 22px; background: #EA4A35"></div><span style="font-size: 11px; color: #9A9690">인덱스</span></div>
+    </div>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <section style="background: #17191C; border: 1px solid #2A2D31; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 18px">
+      <h2 style="margin: 0; font-size: 12px; letter-spacing: 1.2px; font-weight: 600; color: #9A9690">슬롯 표시 · C1–C7</h2>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="position: relative; height: 30px; border-radius: 15px 4px 4px 15px; background: #0F1012; border: 1px solid #2A2D31; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; padding: 0 6px">
+          <sc-for list="{{slots}}" as="s" hint-placeholder-count="7">
+            <div style="display: flex; justify-content: center"><div style="{{s.dot}}"></div></div>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 6px">
+          <sc-for list="{{slots}}" as="s" hint-placeholder-count="7">
+            <span style="{{s.label}}">{{s.name}}</span>
+          </sc-for>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #9A9690; line-height: 1.6">로고의 슬롯 그대로. 레시피가 들어 있는 슬롯은 실버 점, 빈 슬롯은 빈 원, 지금 고른 슬롯은 빨간 점 하나. 세트·사용자 설정·비교 화면이 모두 이 줄을 쓴다.</p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <button type="button" style="height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: #ECE9E4; color: #0F1012; font-size: 14px; font-weight: 700">C1–C7에 저장</button>
+        <button type="button" style="height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #3A3D42; background: transparent; color: #ECE9E4; font-size: 14px; font-weight: 600">편집</button>
+        <button type="button" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #ECE9E4; background: transparent; color: #ECE9E4; font-size: 13px; font-weight: 600">Eterna</button>
+        <button type="button" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #2A2D31; background: transparent; color: #9A9690; font-size: 13px">Classic Neg.</button>
+      </div>
+    </section>
+
+    <section style="background: #17191C; border: 1px solid #2A2D31; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="background: #ECE9E4; color: #0F1012; padding: 14px 20px; display: flex; align-items: center; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+          <span style="font-size: 11px; letter-spacing: 1.2px; font-weight: 700; color: #55524D">세트</span>
+          <span style="font-size: 17px; font-weight: 700">도쿄 밤 산책</span>
+        </div>
+        <span style="font-size: 12px; font-weight: 600; color: #55524D">바뀌는 슬롯 3</span>
+      </div>
+      <div style="padding: 18px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{cells}}" as="c" hint-placeholder-count="7">
+          <div style="{{c.box}}">
+            <span style="{{c.badge}}">{{c.slot}}</span>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="{{c.nameStyle}}">{{c.name}}</span>
+              <span style="font-size: 12px; color: #9A9690">{{c.film}}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <section style="background: #17191C; border: 1px solid #2A2D31; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-size: 12px; letter-spacing: 1.2px; font-weight: 600; color: #9A9690">레시피 편집 · 다이얼 카드</h2>
+      <span style="font-size: 12px; color: #9A9690">값은 카드로 묶고, 카드 머리에 카메라 메뉴 이름</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div style="border: 1px solid #2A2D31; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: #131518">
+        <span style="font-size: 11px; letter-spacing: 1.2px; font-weight: 700; color: #9A9690">톤</span>
+        <sc-for list="{{dials}}" as="d" hint-placeholder-count="2">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <span style="font-size: 13px; color: #ECE9E4">{{d.label}}</span>
+              <span style="font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums">{{d.value}}</span>
+            </div>
+            <div style="position: relative; height: 34px; border-top: 1px solid #2A2D31; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); align-items: start">
+              <sc-for list="{{d.ticks}}" as="t" hint-placeholder-count="13">
+                <div style="display: flex; justify-content: center"><div style="{{t}}"></div></div>
+              </sc-for>
+              <div style="position: absolute; left: 50%; top: -6px; width: 2px; height: 30px; margin-left: -1px; background: #EA4A35; border-radius: 1px"></div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="border: 1px solid #2A2D31; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: #131518">
+        <span style="font-size: 11px; letter-spacing: 1.2px; font-weight: 700; color: #9A9690">효과</span>
+        <sc-for list="{{knobs}}" as="k" hint-placeholder-count="3">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+            <span style="font-size: 13px">{{k.label}}</span>
+            <div style="display: flex; border: 1px solid #2A2D31; border-radius: 8px; overflow: hidden">
+              <sc-for list="{{k.options}}" as="o" hint-placeholder-count="3">
+                <span style="{{o.style}}">{{o.text}}</span>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="border: 1px solid #2A2D31; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: #131518">
+        <span style="font-size: 11px; letter-spacing: 1.2px; font-weight: 700; color: #9A9690">필름 시뮬레이션</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{films}}" as="f" hint-placeholder-count="8">
+            <span style="{{f.style}}">{{f.name}}</span>
+          </sc-for>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #9A9690; line-height: 1.5">고른 것은 실버 테두리와 밝은 글자. 빨강을 쓰지 않는다.</p>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"activeSlot":{"editor":"int","default":3,"min":1,"max":7,"section":"슬롯"},"$preview":{"width":1280,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.activeSlot ?? 3;
+    const filled = [1, 2, 3, 4, 5];
+    const slots = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+      const on = n === active;
+      const has = filled.includes(n);
+      const dot = on
+        ? 'width: 12px; height: 12px; border-radius: 6px; background: #EA4A35'
+        : has
+          ? 'width: 10px; height: 10px; border-radius: 5px; background: #ECE9E4'
+          : 'width: 10px; height: 10px; border-radius: 5px; box-sizing: border-box; border: 1.5px solid #5A5D62';
+      const label = 'text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; ' +
+        (on ? 'color: #ECE9E4; font-weight: 700' : 'color: #9A9690');
+      return { name: 'C' + n, dot: dot, label: label };
+    });
+    const data = [
+      ['C1', 'Night (Vintage Memory)', 'Classic Neg.', false],
+      ['C2', 'NIGHT (DREAMSCAPE 400)', 'Classic Neg.', true],
+      ['C3', 'CAFE-ETERNA', 'Eterna', true],
+      ['C4', 'DAY (LEICA X)', 'Classic Chrome', false],
+      ['C5', 'Clear Blue', 'Astia', true],
+      ['C6', '비어 있음', '—', false],
+      ['C7', '비어 있음', '—', false],
+    ];
+    const cells = data.map(([slot, name, film, changed]) => {
+      const empty = film === '—';
+      return {
+        slot: slot,
+        name: name,
+        film: empty ? '카메라 값 그대로' : film,
+        box: 'display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px; ' +
+          (empty ? 'border: 1px dashed #2A2D31' : 'border: 1px solid #2A2D31; background: #131518'),
+        badge: 'flex: 0 0 auto; width: 34px; height: 24px; border-radius: 12px 3px 3px 12px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; ' +
+          (changed ? 'background: #ECE9E4; color: #0F1012' : 'background: #26292D; color: #9A9690'),
+        nameStyle: 'font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; ' +
+          (empty ? 'color: #6E6B66' : 'color: #ECE9E4'),
+      };
+    });
+    const tickRow = (major) => Array.from({ length: 13 }, (_, i) =>
+      'width: 1px; background: ' + (i % major === 0 ? '#9A9690; height: 14px' : '#3A3D42; height: 8px'));
+    const dials = [
+      { label: '하이라이트', value: '−1.5', ticks: tickRow(2) },
+      { label: '섀도', value: '+0.5', ticks: tickRow(2) },
+    ];
+    const seg = (texts, picked) => texts.map((t) => ({
+      text: t,
+      style: 'min-width: 44px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 13px; ' +
+        (t === picked ? 'background: #ECE9E4; color: #0F1012; font-weight: 700' : 'color: #9A9690'),
+    }));
+    const knobs = [
+      { label: '컬러 크롬 효과', options: seg(['끔', '약', '강'], '강') },
+      { label: '컬러크롬 FX 블루', options: seg(['끔', '약', '강'], '약') },
+      { label: '피부 보정 효과', options: seg(['끔', '약', '강'], '끔') },
+    ];
+    const films = ['Provia', 'Velvia', 'Astia', 'Classic Chrome', 'Reala Ace', 'Classic Neg.', 'Eterna', 'Acros'].map((n) => ({
+      name: n,
+      style: 'height: 32px; padding: 0 12px; border-radius: 16px; display: inline-flex; align-items: center; font-size: 12px; ' +
+        (n === 'Eterna' ? 'border: 1px solid #ECE9E4; color: #ECE9E4; font-weight: 700' : 'border: 1px solid #2A2D31; color: #9A9690'),
+    }));
+    return { slots, cells, dials, knobs, films };
+  }
+}
+</script>
+</body>
+</html>
