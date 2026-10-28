@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/locator.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
@@ -16,10 +17,10 @@ void main() {
   testWidgets('셸은 모든 목적지 화면을 오류 없이 오간다', (tester) async {
     await app.pumpShell(tester);
 
-    for (final label in ['세트', '사용자 설정', 'RAW 미리보기', '사진', '디자인', '레시피']) {
-      await tester.tap(find.text(label).first);
+    for (final cell in [1, 2, 3, 4, 5, 0]) {
+      await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: label);
+      expect(tester.takeException(), isNull, reason: '$cell 번 칸');
     }
     expect(find.text('카메라 연결 안 됨'), findsOneWidget);
   });

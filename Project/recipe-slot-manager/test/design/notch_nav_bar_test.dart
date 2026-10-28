@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
+import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
+
+const _items = [
+  NotchNavItem(icon: AppIcons.filmStrip, label: '레시피'),
+  NotchNavItem(icon: AppIcons.stack, label: '세트'),
+  NotchNavItem(icon: AppIcons.camera, label: 'C1–C7', tooltip: '사용자 설정'),
+  NotchNavItem(icon: AppIcons.aperture, label: 'RAW', tooltip: 'RAW 미리보기'),
+  NotchNavItem(icon: AppIcons.images, label: '사진'),
+];
+
+Future<void> _pump(
+  WidgetTester tester, {
+  required Size size,
+  int selected = 0,
+  bool dock = false,
+  ValueChanged<int>? onSelected,
+  EdgeInsets padding = EdgeInsets.zero,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.view.padding = FakeViewPadding(bottom: padding.bottom);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildAppTheme(),
+      home: Scaffold(
+        bottomNavigationBar: NotchNavBar(
+          items: _items,
+          selected: selected,
+          dock: dock,
+          onSelected: onSelected ?? (_) {},
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('칸마다 아이콘 아래 이름이 보이고, 누르면 그 번호를 알린다', (tester) async {
+    int? picked;
+    await _pump(
+      tester,
+      size: const Size(360, 800),
+      onSelected: (i) => picked = i,
+    );
+
+    for (final item in _items) {
+      final icon = tester.getCenter(find.byIcon(item.icon));
+      final label = tester.getCenter(find.text(item.label));
+      expect(
+        label.dy,
+        greaterThan(icon.dy),
+        reason: '${item.label} 이름은 아이콘 아래',
+      );
+      expect(
+        (label.dx - icon.dx).abs(),
+        lessThan(1),
+        reason: '${item.label} 가운데 맞춤',
+      );
+    }
+
+    await tester.tap(find.text('RAW'));
+    expect(picked, 3);
+  });
+
+  testWidgets('고른 칸은 고른 상태로 읽히고, 짧은 이름 대신 전체 이름을 읽는다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, size: const Size(360, 800), selected: 2);
+
+    expect(
+      tester.getSemantics(find.byKey(NotchNavBar.cellKey(2))),
+      matchesSemantics(
+        label: '사용자 설정',
+        isButton: true,
+        isSelected: true,
+        hasSelectedState: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+      ),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('360 폭에서 칸은 72px 이고 누르는 영역은 48px 이상이다', (tester) async {
+    await _pump(tester, size: const Size(360, 800));
+
+    final cell = tester.getSize(find.byKey(NotchNavBar.cellKey(0)));
+    expect(cell.width, 72);
+    expect(cell.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('넓은 창에서는 칸 묶음이 가운데 560px 독이다', (tester) async {
+    await _pump(tester, size: const Size(1280, 800), dock: true);
+
+    final first = tester.getRect(find.byKey(NotchNavBar.cellKey(0)));
+    final last = tester.getRect(find.byKey(NotchNavBar.cellKey(4)));
+    expect(last.right - first.left, 560);
+    expect(first.left, (1280 - 560) / 2);
+  });
+
+  testWidgets('글자를 크게 키운 좁은 화면에서도 넘치지 않는다', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(tester, size: const Size(360, 800));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('제스처 막대 자리까지 막대 홈이 이어진다', (tester) async {
+    await _pump(
+      tester,
+      size: const Size(360, 800),
+      padding: const EdgeInsets.only(bottom: 24),
+    );
+
+    final bar = tester.getRect(find.byType(NotchNavBar));
+    expect(bar.bottom, 800);
+    expect(bar.height, NotchNavBar.compactHeight + 24);
+  });
+}
