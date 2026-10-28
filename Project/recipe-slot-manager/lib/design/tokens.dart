@@ -25,6 +25,10 @@ abstract final class AppColors {
 
   /// 실버 상판. 주 버튼, 세트 카드 머리, 바뀌는 슬롯 배지의 바탕.
   static const plate = Color(0xFFE6E3DD);
+
+  /// 실버 판 머리(묶음 이름 판, 저장 팝업 위판)의 위·아래 끝 색. 위에서 아래로 흐른다.
+  static const plateHighlight = Color(0xFFF1EFEA);
+  static const plateShade = Color(0xFFDCD9D2);
   static const plateText = Color(0xFF131210);
   static const plateMuted = Color(0xFF5C5954);
 

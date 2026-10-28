@@ -14,6 +14,7 @@ abstract final class AppIcons {
   static const bookmarkSimple = IconData(0xe0ea, fontFamily: _family);
   static const calendarBlank = IconData(0xe10a, fontFamily: _family);
   static const camera = IconData(0xe10e, fontFamily: _family);
+  static const check = IconData(0xe182, fontFamily: _family);
   static const clockCounterClockwise = IconData(0xe1a0, fontFamily: _family);
   static const deviceMobile = IconData(0xe1e0, fontFamily: _family);
   static const devices = IconData(0xeba4, fontFamily: _family);
@@ -32,5 +33,6 @@ abstract final class AppIcons {
   static const stack = IconData(0xe466, fontFamily: _family);
   static const trash = IconData(0xe4a6, fontFamily: _family);
   static const uploadSimple = IconData(0xe4c0, fontFamily: _family);
+  static const warningCircle = IconData(0xe4e2, fontFamily: _family);
   static const x = IconData(0xe4f6, fontFamily: _family);
 }

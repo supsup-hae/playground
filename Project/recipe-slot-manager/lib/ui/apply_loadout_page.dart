@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/change_row.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_badge.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -92,6 +93,21 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       }
     });
     if (failure == null) {
+      if (mounted) {
+        // 레시피가 든 슬롯만 썼으므로 그 점만 켠다.
+        final written = [
+          for (var i = 0; i < recipes.length; i++)
+            if (recipes[i] != null) (slot: i + 1, name: recipes[i]!.name),
+        ];
+        showSavePopup(
+          context,
+          big: written.length <= 3
+              ? written.map((w) => 'C${w.slot}').join('  ')
+              : 'C1–C7',
+          slots: [for (final w in written) w.slot],
+          names: [for (final w in written) w.name],
+        );
+      }
       // 기록은 위치를 받을 때까지 걸릴 수 있어 기다리지 않는다.
       unawaited(
         logger?.record(
@@ -103,6 +119,12 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     } else if (mounted) {
       // 쓰기가 중간에 멈추면 비교 화면이 카메라와 다를 수 있으므로 비우고 다시 읽게 한다.
       setState(() => _current = null);
+      showSaveFailure(
+        context,
+        big: 'C1–C7',
+        name: widget.loadout.name,
+        reason: failure,
+      );
     }
   }
 

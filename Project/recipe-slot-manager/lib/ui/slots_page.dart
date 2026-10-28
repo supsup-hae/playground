@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/prop_value.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 
 /// C1–C7의 원시 값을 표로 보여 주고, 값 수정·쓰기·백업 복원을 하는 확인용 화면.
@@ -27,7 +28,8 @@ class _SlotsPageState extends State<SlotsPage> {
 
   /// 쓰기 도중 실패하면 카메라 값이 표와 달라졌을 수 있으므로,
   /// [clearSlotsOnError] 이면 표를 비워 다시 읽게 한다.
-  Future<void> _run(
+  /// 실패하면 그 이유를, 성공하면 null 을 돌려준다.
+  Future<String?> _run(
     String label,
     Future<void> Function() action, {
     bool clearSlotsOnError = false,
@@ -36,6 +38,7 @@ class _SlotsPageState extends State<SlotsPage> {
     if (mounted && failure != null && clearSlotsOnError) {
       setState(() => _slots = const []);
     }
+    return failure;
   }
 
   Future<void> _readAll() => _run('불러오기', _reload);
@@ -46,17 +49,42 @@ class _SlotsPageState extends State<SlotsPage> {
     return slots;
   }
 
-  Future<void> _writeSlot(int slot) => _run('C$slot에 저장', () async {
-    final fresh = await _session.backupFromCamera();
-    final current = fresh.firstWhere((s) => s.slot == slot);
-    final target = current.copyWith(
-      props: {...current.props, ...?_edits[slot]},
-    );
-    final results = [await _session.camera.writeSlot(target, current: current)];
-    _edits.remove(slot);
-    _session.logWriteWarnings(results);
-    _session.logMismatches(results, await _reload());
-  }, clearSlotsOnError: true);
+  /// 쓰기가 실패하면 세션이 연결을 끊으므로, 다시 시도는 먼저 다시 연결한다.
+  Future<void> _retry(Future<void> Function() action) async {
+    if (!_session.connected) await _session.connect();
+    if (mounted && _session.connected) await action();
+  }
+
+  Future<void> _writeSlot(int slot) async {
+    var name = _slots.where((s) => s.slot == slot).firstOrNull?.name;
+    final failure = await _run('C$slot에 저장', () async {
+      final fresh = await _session.backupFromCamera();
+      final current = fresh.firstWhere((s) => s.slot == slot);
+      name = current.name;
+      final target = current.copyWith(
+        props: {...current.props, ...?_edits[slot]},
+      );
+      final results = [
+        await _session.camera.writeSlot(target, current: current),
+      ];
+      _edits.remove(slot);
+      _session.logWriteWarnings(results);
+      _session.logMismatches(results, await _reload());
+    }, clearSlotsOnError: true);
+    if (!mounted) return;
+    if (failure == null) {
+      showSavePopup(context, big: 'C$slot', slots: [slot], names: [?name]);
+    } else {
+      showSaveFailure(
+        context,
+        big: 'C$slot',
+        slot: slot,
+        name: name,
+        reason: failure,
+        onRetry: () => _retry(() => _writeSlot(slot)),
+      );
+    }
+  }
 
   Future<void> _restore() async {
     final List<File> files;
@@ -83,7 +111,8 @@ class _SlotsPageState extends State<SlotsPage> {
       ),
     );
     if (file == null) return;
-    await _run('복원', () async {
+    var restored = false;
+    final failure = await _run('복원', () async {
       final backup = await _session.backups.load(file);
       if (backup.model != _session.model) {
         _session.log.add(
@@ -93,10 +122,24 @@ class _SlotsPageState extends State<SlotsPage> {
       }
       await _session.backupFromCamera();
       final results = await _session.camera.restore(backup.slots);
+      restored = true;
       _edits.clear();
       _session.logWriteWarnings(results);
       _session.logMismatches(results, await _reload());
     }, clearSlotsOnError: true);
+    if (!mounted) return;
+    final name = file.uri.pathSegments.last;
+    if (failure == null && restored) {
+      showSavePopup(
+        context,
+        big: 'C1–C7',
+        names: [name],
+        sweep: true,
+        done: '복원',
+      );
+    } else if (failure != null) {
+      showSaveFailure(context, big: 'C1–C7', name: name, reason: failure);
+    }
   }
 
   Future<void> _editCell(SlotSnapshot slot, int code) async {

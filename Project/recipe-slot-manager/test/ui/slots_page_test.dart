@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 
 import '../support/fake_ptp_transport.dart';
 import '../support/test_app.dart';
@@ -121,6 +123,72 @@ void main() {
     await tapAndWait(tester, find.text('백업에서 복원'));
     await tapAndWait(tester, find.text('slots-20990101-000000-000.json'));
   }
+
+  testWidgets('슬롯을 쓰면 그 슬롯 번호와 이름으로 저장 팝업을 띄우고, 잠시 뒤 닫는다', (tester) async {
+    await connectAndRead(tester);
+    await editCell(tester, 7, 'D19D', '15');
+
+    await tapAndWait(tester, find.text('C7에 저장'));
+
+    final popup = find.byType(SavePopup);
+    expect(popup, findsOneWidget);
+    expect(
+      find.descendant(of: popup, matching: find.text('C7')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: popup, matching: find.text('Recipe 7')),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(7))).lit,
+      isTrue,
+    );
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(popup, findsNothing);
+  });
+
+  testWidgets('쓰기가 실패하면 실패 팝업을 띄우고, 다시 시도로 다시 쓴다', (tester) async {
+    await connectAndRead(tester);
+    await editCell(tester, 7, 'D19D', '15');
+    transport.failure = const PtpTransportException('USB 연결이 끊겼습니다');
+
+    await tapAndWait(tester, find.text('C7에 저장'));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('USB 연결이 끊겼습니다'), findsOneWidget);
+
+    transport.failure = null;
+    await tester.tap(find.text('다시 시도'));
+    await TestApp.settle(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('저장 못 함'), findsNothing);
+    expect(find.byType(SavePopup), findsOneWidget, reason: '다시 연결해 쓰고 저장 팝업');
+    expect(transport.slots[7]![highlight], u16(15));
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('백업에서 복원하면 C1–C7 점이 모두 켜지는 복원 팝업을 띄운다', (tester) async {
+    await connectAndRead(tester);
+    await tester.runAsync(app.session.backupFromCamera);
+    final file = (await tester.runAsync(store.list))!.single;
+    final json = (await tester.runAsync(file.readAsString))!;
+
+    await restoreFrom(tester, json);
+
+    expect(find.text('복원'), findsOneWidget);
+    for (var slot = 1; slot <= 7; slot++) {
+      expect(
+        tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(slot))).lit,
+        isTrue,
+      );
+    }
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('형식이 잘못된 백업은 쓰지 않고 로그에 남긴다', (tester) async {
     await connectAndRead(tester);
