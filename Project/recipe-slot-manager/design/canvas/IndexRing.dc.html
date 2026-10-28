@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>방향 2 인덱스 링</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#ECE9E4}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 1280px; height: 980px; box-sizing: border-box; padding: 48px 56px; background: #0B0C0E; color: #ECE9E4; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 32px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-size: 12px; letter-spacing: 1.4px; font-weight: 600; color: #8F8B85">방향 2</p>
+      <h1 style="margin: 0; font-size: 30px; font-weight: 700">인덱스 링</h1>
+      <p style="margin: 0; font-size: 14px; color: #8F8B85; line-height: 1.6; max-width: 660px">카메라 상판의 모드 다이얼처럼 C1–C7 을 둥근 링의 눈금으로 보인다. 면은 거의 검정, 글자는 각인처럼 작고 넓게. 빨강은 "지금 여기" 를 가리키는 인덱스 표시에만 쓴다.</p>
+    </div>
+    <div style="display: flex; gap: 10px" aria-label="색">
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 22px; background: #0B0C0E; border: 1px solid #34373C"></div><span style="font-size: 11px; color: #8F8B85">바디</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 22px; background: #1B1D21"></div><span style="font-size: 11px; color: #8F8B85">링</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 22px; background: #ECE9E4"></div><span style="font-size: 11px; color: #8F8B85">각인</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 44px; height: 44px; border-radius: 22px; background: #EA4A35"></div><span style="font-size: 11px; color: #8F8B85">인덱스</span></div>
+    </div>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <section style="border: 1px solid #24262A; border-radius: 16px; padding: 22px; display: flex; gap: 28px; align-items: center">
+      <div style="position: relative; width: 220px; height: 220px; flex: 0 0 auto" role="img" aria-label="C1–C7 링, 지금 C3">
+        <div style="position: absolute; left: 30px; top: 30px; width: 160px; height: 160px; border-radius: 80px; background: #1B1D21; border: 1px solid #34373C"></div>
+        <div style="position: absolute; left: 52px; top: 52px; width: 116px; height: 116px; border-radius: 58px; background: #0B0C0E; border: 1px solid #24262A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+          <span style="font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums">{{activeName}}</span>
+          <span style="font-size: 11px; letter-spacing: 0.8px; color: #8F8B85">CAFE-ETERNA</span>
+        </div>
+        <sc-for list="{{ring}}" as="r" hint-placeholder-count="7">
+          <div style="{{r.tick}}"></div>
+          <span style="{{r.label}}">{{r.name}}</span>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+        <h2 style="margin: 0; font-size: 12px; letter-spacing: 1.6px; font-weight: 600; color: #8F8B85">슬롯 표시 · C1–C7</h2>
+        <p style="margin: 0; font-size: 13px; color: #8F8B85; line-height: 1.6">레시피가 든 슬롯은 밝은 눈금, 빈 슬롯은 어두운 눈금, 지금 고른 슬롯은 빨간 인덱스. 목록 행에는 같은 링을 작게(32px) 둔다.</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <button type="button" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1.5px solid #ECE9E4; background: transparent; color: #ECE9E4; font-size: 13px; letter-spacing: 1px; font-weight: 700">C1–C7에 저장</button>
+          <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #34373C; background: transparent; color: #8F8B85; font-size: 13px; letter-spacing: 1px">편집</button>
+        </div>
+        <div style="display: flex; gap: 18px; align-items: center">
+          <span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; font-weight: 700"><span style="width: 6px; height: 6px; border-radius: 3px; background: #EA4A35"></span>Eterna</span>
+          <span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: #8F8B85"><span style="width: 6px; height: 6px"></span>Classic Neg.</span>
+          <span style="display: inline-flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: #8F8B85"><span style="width: 6px; height: 6px"></span>Astia</span>
+        </div>
+      </div>
+    </section>
+
+    <section style="border: 1px solid #24262A; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <div style="position: relative; width: 44px; height: 44px; flex: 0 0 auto" role="img" aria-label="작은 링, 바뀌는 슬롯 C2 C3 C5">
+          <div style="position: absolute; inset: 6px; border-radius: 16px; background: #1B1D21; border: 1px solid #34373C"></div>
+          <sc-for list="{{mini}}" as="m" hint-placeholder-count="7">
+            <div style="{{m}}"></div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+          <span style="font-size: 11px; letter-spacing: 1.6px; color: #8F8B85">세트</span>
+          <span style="font-size: 17px; font-weight: 700">도쿄 밤 산책</span>
+        </div>
+        <span style="font-size: 12px; letter-spacing: 0.8px; color: #8F8B85">바뀌는 슬롯 3</span>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{rows}}" as="w" hint-placeholder-count="7">
+          <div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 52px; align-items: center; height: 42px; border-top: 1px solid #1B1D21">
+            <span style="{{w.slotStyle}}">{{w.slot}}</span>
+            <span style="{{w.nameStyle}}">{{w.name}}</span>
+            <span style="font-size: 12px; color: #8F8B85">{{w.film}}</span>
+            <span style="{{w.tagStyle}}">{{w.tag}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <section style="border: 1px solid #24262A; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-size: 12px; letter-spacing: 1.6px; font-weight: 600; color: #8F8B85">레시피 편집 · 다이얼 카드</h2>
+      <span style="font-size: 12px; color: #8F8B85">눈금 값은 반원 다이얼, 선택지는 회전 위치</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{gauges}}" as="g" hint-placeholder-count="2">
+        <div style="border: 1px solid #24262A; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #101114">
+          <span style="align-self: flex-start; font-size: 11px; letter-spacing: 1.6px; color: #8F8B85">{{g.label}}</span>
+          <div style="position: relative; width: 220px; height: 120px; overflow: hidden" role="img" aria-label="{{g.label}} {{g.value}}">
+            <div style="position: absolute; left: 10px; top: 10px; width: 200px; height: 200px; border-radius: 100px; border: 1px solid #34373C; box-sizing: border-box"></div>
+            <sc-for list="{{g.ticks}}" as="t" hint-placeholder-count="13">
+              <div style="{{t}}"></div>
+            </sc-for>
+            <div style="{{g.needle}}"></div>
+            <span style="position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums">{{g.value}}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; width: 200px; font-size: 11px; color: #8F8B85; font-variant-numeric: tabular-nums"><span>{{g.min}}</span><span>{{g.max}}</span></div>
+        </div>
+      </sc-for>
+      <div style="border: 1px solid #24262A; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: #101114">
+        <span style="font-size: 11px; letter-spacing: 1.6px; color: #8F8B85">효과</span>
+        <sc-for list="{{knobs}}" as="k" hint-placeholder-count="3">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+            <span style="font-size: 13px">{{k.label}}</span>
+            <div style="display: flex; gap: 14px">
+              <sc-for list="{{k.options}}" as="o" hint-placeholder-count="3">
+                <span style="{{o.style}}"><span style="{{o.mark}}"></span>{{o.text}}</span>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"activeSlot":{"editor":"int","default":3,"min":1,"max":7,"section":"슬롯"},"$preview":{"width":1280,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.activeSlot ?? 3;
+    const filled = [1, 2, 3, 4, 5];
+    const angle = (n) => -135 + (n - 1) * 45;
+    const ring = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+      const a = angle(n);
+      const rad = (a * Math.PI) / 180;
+      const on = n === active;
+      const color = on ? '#EA4A35' : filled.includes(n) ? '#ECE9E4' : '#4A4D52';
+      const len = on ? 18 : 12;
+      const tick = 'position: absolute; left: 109px; top: ' + (110 - 80 - len / 2) + 'px; width: ' + (on ? 3 : 2) + 'px; height: ' + len +
+        'px; background: ' + color + '; border-radius: 1px; transform-origin: 1px ' + (80 + len / 2) + 'px; transform: rotate(' + a + 'deg)';
+      const lx = 110 + Math.sin(rad) * 100;
+      const ly = 110 - Math.cos(rad) * 100;
+      const label = 'position: absolute; left: ' + (lx - 14) + 'px; top: ' + (ly - 8) + 'px; width: 28px; text-align: center; font-size: 11px; letter-spacing: 0.4px; font-variant-numeric: tabular-nums; ' +
+        (on ? 'color: #ECE9E4; font-weight: 700' : 'color: #8F8B85');
+      return { name: 'C' + n, tick: tick, label: label };
+    });
+    const changed = [2, 3, 5];
+    const mini = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+      const a = angle(n);
+      const color = changed.includes(n) ? '#ECE9E4' : '#4A4D52';
+      return 'position: absolute; left: 21px; top: 1px; width: 2px; height: 6px; background: ' + color + '; transform-origin: 1px 21px; transform: rotate(' + a + 'deg)';
+    });
+    const data = [
+      ['C1', 'Night (Vintage Memory)', 'Classic Neg.', ''],
+      ['C2', 'NIGHT (DREAMSCAPE 400)', 'Classic Neg.', '바뀜'],
+      ['C3', 'CAFE-ETERNA', 'Eterna', '바뀜'],
+      ['C4', 'DAY (LEICA X)', 'Classic Chrome', ''],
+      ['C5', 'Clear Blue', 'Astia', '바뀜'],
+      ['C6', '비어 있음', '카메라 값 그대로', ''],
+      ['C7', '비어 있음', '카메라 값 그대로', ''],
+    ];
+    const rows = data.map(([slot, name, film, tag]) => ({
+      slot: slot,
+      name: name,
+      film: film,
+      tag: tag,
+      slotStyle: 'font-size: 12px; letter-spacing: 0.8px; font-weight: 700; font-variant-numeric: tabular-nums; color: ' + (tag ? '#ECE9E4' : '#8F8B85'),
+      nameStyle: 'font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; ' +
+        (name === '비어 있음' ? 'color: #5E5B57' : 'color: #ECE9E4; font-weight: 600'),
+      tagStyle: tag ? 'font-size: 11px; letter-spacing: 0.8px; color: #ECE9E4; border: 1px solid #34373C; border-radius: 10px; padding: 2px 8px; text-align: center' : '',
+    }));
+    const gauge = (label, value, min, max, steps, pos) => {
+      const ticks = Array.from({ length: steps }, (_, i) => {
+        const a = -90 + (180 / (steps - 1)) * i;
+        const major = i % 2 === 0;
+        return 'position: absolute; left: 109px; top: 14px; width: 2px; height: ' + (major ? 12 : 7) + 'px; background: ' +
+          (major ? '#8F8B85' : '#3A3D42') + '; transform-origin: 1px 96px; transform: rotate(' + a + 'deg)';
+      });
+      const a = -90 + 180 * pos;
+      const needle = 'position: absolute; left: 108.5px; top: 22px; width: 3px; height: 42px; background: #EA4A35; border-radius: 2px; transform-origin: 1.5px 88px; transform: rotate(' + a + 'deg)';
+      return { label, value, min, max, ticks, needle };
+    };
+    const gauges = [
+      gauge('하이라이트', '−1.5', '−2', '+4', 13, 0.5 / 6),
+      gauge('섀도', '+0.5', '−2', '+4', 13, 2.5 / 6),
+    ];
+    const opts = (picked) => ['끔', '약', '강'].map((t) => ({
+      text: t,
+      style: 'display: inline-flex; flex-direction: column; align-items: center; gap: 4px; min-width: 28px; font-size: 13px; ' +
+        (t === picked ? 'color: #ECE9E4; font-weight: 700' : 'color: #8F8B85'),
+      mark: 'width: 6px; height: 6px; border-radius: 3px; ' + (t === picked ? 'background: #EA4A35' : 'background: transparent'),
+    }));
+    const knobs = [
+      { label: '컬러 크롬 효과', options: opts('강') },
+      { label: '컬러크롬 FX 블루', options: opts('약') },
+      { label: '피부 보정 효과', options: opts('끔') },
+    ];
+    return { activeName: 'C' + active, ring, mini, rows, gauges, knobs };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/place.dart';
@@ -61,7 +62,7 @@ class PlaceLogTile extends StatelessWidget {
         if (log.slots[i] case final name?) 'C${i + 1} $name',
     ].join(' · ');
     return ListTile(
-      leading: const Icon(Icons.view_week_outlined),
+      leading: const Icon(AppIcons.stack),
       title: Text('${formatTime(log.localTime)} · ${log.loadoutName}'),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

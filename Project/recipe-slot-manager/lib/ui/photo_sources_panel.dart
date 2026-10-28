@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_index_store.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -86,7 +87,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                 const Expanded(child: Text('사진 출처', style: AppType.label)),
                 TextButton.icon(
                   onPressed: progress == null ? _add : null,
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(AppIcons.plus),
                   label: const Text('추가'),
                 ),
               ],
@@ -159,8 +160,8 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         source.kind == PhotoSourceKind.folder
-            ? Icons.folder_outlined
-            : Icons.phone_android_outlined,
+            ? AppIcons.folderSimple
+            : AppIcons.deviceMobile,
       ),
       title: Text(source.name, overflow: TextOverflow.ellipsis),
       subtitle: Text(
@@ -172,7 +173,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
       trailing: IconButton(
         tooltip: '목록에서 빼기',
         onPressed: enabled ? () => _remove(source) : null,
-        icon: const Icon(Icons.remove_circle_outline),
+        icon: const Icon(AppIcons.x),
       ),
     );
   }

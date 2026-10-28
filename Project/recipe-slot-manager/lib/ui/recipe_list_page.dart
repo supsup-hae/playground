@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -116,7 +117,7 @@ class RecipeListPage extends StatelessWidget {
                           ),
                           isNew: true,
                         ),
-                        icon: const Icon(Icons.add),
+                        icon: const Icon(AppIcons.plus),
                         label: const Text('새 레시피'),
                       ),
                     ],
@@ -218,7 +219,7 @@ class RecipeListPage extends StatelessWidget {
           ].join(' · '),
           action: TextButton.icon(
             onPressed: () => _saveUnnamed(context, setting),
-            icon: const Icon(Icons.bookmark_add_outlined),
+            icon: const Icon(AppIcons.bookmarkSimple),
             label: const Text('레시피로 저장'),
           ),
         ),

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사진 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+a{color:#E85A47}a:hover{color:#FF6A55}
+input:focus-visible,button:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+.rs-page{container-type:inline-size}
+.rs-browse{display:flex;gap:12px;align-items:flex-start}
+.rs-aside{flex:0 0 280px}
+.rs-main{flex:1 1 0}
+.rs-filter-btn{display:none}
+@container (max-width:1000px){.rs-aside{flex-basis:240px}}
+@container (max-width:720px){
+.rs-browse{flex-direction:column;align-items:stretch}
+.rs-aside{flex:0 0 auto;display:none!important}
+.rs-aside[data-open="true"]{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:start}
+.rs-filter-btn{display:flex}
+.rs-search{order:5;flex-basis:100%!important}
+}
+@keyframes mapIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes popIn{0%{transform:scale(0)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes stripIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes selIn{0%{opacity:0.4;transform:scale(0.94)}45%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes menuIn{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes rowIn{from{box-shadow:inset 0 0 0 #E85A47;background-color:rgba(59,30,26,0)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+@media (max-width: 600px){button:not([style*="position: absolute"]){position:relative}button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+body{word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
+[style*="Barlow"]{font-variant-numeric:tabular-nums}
+button{transition-property:transform,filter,background-color,color,box-shadow;transition-duration:300ms;transition-timing-function:cubic-bezier(0.22,1,0.36,1)}
+button:not(:disabled):hover{filter:brightness(1.15)}
+button:not(:disabled):active{transform:scale(0.98)}
+</style>
+</helmet>
+<div class="rs-page" style="width: 100%; min-height: 100%; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 40px">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700">사진</h1>
+      <label class="rs-search" style="flex: 1 1 280px; min-width: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px; border: 1px solid #2F2D2B; background: #1A1917">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" color="#9C9A96"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg>
+        <input type="search" aria-label="사진 찾기" placeholder="장소, 레시피, 필름 이름" style="flex: 1; min-width: 0; height: 100%; border: none; background: transparent; color: #EDEDEB; font: inherit; font-size: 14px">
+      </label>
+      <div role="group" aria-label="보기" style="display: flex; padding: 4px; gap: 4px; border-radius: 12px; background: #1A1917; border: 1px solid #2F2D2B">
+        <sc-for list="{{views}}" as="v" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="{{v.style}}">{{v.label}}</button>
+        </sc-for>
+      </div>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #2F2D2B; background: transparent; color: #EDEDEB; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">출처 2</button>
+      <button type="button" class="rs-filter-btn" onClick="{{filterBtn.toggle}}" aria-expanded="{{filterBtn.open}}" aria-controls="photo-filters" style="{{filterBtn.style}}">거르기<sc-if value="{{filterBtn.count}}" hint-placeholder-val="{{2}}"><span style="min-width: 20px; height: 20px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; background: #B8331F; color: #FFFFFF; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; line-height: 20px; text-align: center">{{filterBtn.count}}</span></sc-if></button>
+    </header>
+
+    <div class="rs-browse">
+      <aside aria-label="거르기" id="photo-filters" class="rs-aside" data-open="{{filterBtn.open}}" style="min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{panels}}" as="p" hint-placeholder-count="3">
+          <section aria-label="{{p.title}}" style="background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px">
+            <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 11px 11px 0 0; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px">
+              <span style="flex: 1">{{p.title}}</span>
+              <sc-if value="{{p.canClear}}" hint-placeholder-val="{{false}}">
+                <button type="button" onClick="{{p.clear}}" style="height: 24px; padding: 0 8px; border: none; border-radius: 8px; background: rgba(0, 0, 0, 0.08); color: #3A3835; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0; cursor: pointer">전체 보기</button>
+              </sc-if>
+            </div>
+
+            <sc-for list="{{p.menus}}" as="m" hint-placeholder-count="0">
+              <div style="position: relative; padding: 8px 8px 0">
+                <button type="button" onClick="{{m.toggle}}" aria-haspopup="listbox" aria-expanded="{{m.open}}" aria-label="{{m.aria}}" style="{{m.trigger}}">
+                  <span style="font-size: 12px; color: #9C9A96; white-space: nowrap">{{m.label}}</span>
+                  <span style="flex: 1; min-width: 0; text-align: right; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.value}}</span>
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" color="#EDEDEB" style="{{m.chevron}}"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                </button>
+                <sc-if value="{{m.open}}" hint-placeholder-val="{{false}}">
+                  <div role="listbox" aria-label="{{m.aria}}" style="position: absolute; z-index: 5; left: 8px; right: 8px; top: 52px; padding: 4px; background: #201F1D; border: 1px solid #3B3936; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); animation: menuIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both">
+                    <sc-for list="{{m.options}}" as="o" hint-placeholder-count="4">
+                      <button type="button" role="option" aria-selected="{{o.on}}" onClick="{{o.choose}}" style="{{o.style}}">
+                        <span style="flex: 1; min-width: 0; text-align: left">{{o.label}}</span>
+                        <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; color: #9C9A96">{{o.count}}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+
+            <div style="display: flex; flex-direction: column; padding: 4px">
+              <sc-for list="{{p.items}}" as="it" hint-placeholder-count="5">
+                <button type="button" aria-pressed="{{it.on}}" onClick="{{it.toggle}}" style="{{it.style}}">
+                  <span style="flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.label}}</span>
+                  <span style="{{it.countStyle}}">{{it.count}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+      </aside>
+
+      <main class="rs-main" style="min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 28px">
+          <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 4px">{{shown}}장</span>
+          <sc-for list="{{activeTags}}" as="t" hint-placeholder-count="2">
+            <button type="button" onClick="{{t.remove}}" aria-label="{{t.aria}}" style="height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; border: none; border-radius: 999px; background: #B8331F; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; animation: selIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both">{{t.label}}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" color="#FFFFFF"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg></button>
+          </sc-for>
+        </div>
+        <sc-if value="{{viewList}}" hint-placeholder-val="{{true}}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px">
+          <sc-for list="{{photos}}" as="ph" hint-placeholder-count="12">
+            <button type="button" aria-label="{{ph.aria}}" style="position: relative; aspect-ratio: 3 / 2; border-radius: 8px; border: 1px solid #262523; background: #1A1917; color: #5E5C59; font: inherit; font-size: 12px; cursor: pointer; overflow: hidden; padding: 0">
+              
+              <span style="position: absolute; left: 6px; bottom: 6px; right: 6px; display: flex; justify-content: space-between; gap: 8px; align-items: center">
+                <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; color: #EDEDEB; background: rgba(0,0,0,0.6); border-radius: 8px; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%">{{ph.recipe}}</span>
+                <span style="flex: 0 0 auto; white-space: nowrap; font-size: 12px; color: #EDEDEB; background: rgba(0,0,0,0.55); border-radius: 8px; padding: 0 4px">{{ph.place}}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+        </sc-if>
+
+        <!-- 지도: 사진 묶음(흰 원과 장 수)과 세트를 저장한 곳(실버 이름표). 묶음을 누르면 아래에 그 사진들 -->
+        <sc-if value="{{viewMap}}" hint-placeholder-val="{{false}}">
+          <div style="position: relative; height: 560px; border-radius: 12px; overflow: hidden; border: 1px solid #2F2D2B; background: #17191C">
+            <svg aria-hidden="true" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; animation: mapIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both">
+              <rect x="0" y="0" width="600" height="400" fill="#17191C"></rect>
+              <path d="M-20 300 C 80 270, 160 330, 280 300 S 480 240, 620 270 L 620 420 L -20 420 Z" fill="#132029"></path>
+              <path d="M380 40 h120 v70 h-120 z" fill="#1B231E"></path>
+              <path d="M60 80 h90 v60 h-90 z" fill="#1B231E"></path>
+              <path d="M-10 170 L 610 130" stroke="#34373C" stroke-width="9" fill="none"></path>
+              <path d="M250 -10 L 300 410" stroke="#34373C" stroke-width="8" fill="none"></path>
+              <path d="M-10 60 L 610 100" stroke="#26292D" stroke-width="4" fill="none"></path>
+              <path d="M-10 240 L 610 210" stroke="#26292D" stroke-width="4" fill="none"></path>
+              <path d="M120 -10 L 150 410" stroke="#26292D" stroke-width="4" fill="none"></path>
+              <path d="M450 -10 L 480 410" stroke="#26292D" stroke-width="4" fill="none"></path>
+              <path d="M330 0 L 600 360" stroke="#222529" stroke-width="3" fill="none"></path>
+              <path d="M0 350 L 220 190" stroke="#222529" stroke-width="3" fill="none"></path>
+            </svg>
+            <div style="position: absolute; left: 10px; top: 10px; display: flex; gap: 8px">
+              <span style="height: 26px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px; background: rgba(19, 18, 16, 0.85); box-shadow: 0 0 0 1px #2F2D2B; font-size: 12px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 999px; background: #EDEDEB"></span>사진</span>
+              <span style="height: 26px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px; background: rgba(19, 18, 16, 0.85); box-shadow: 0 0 0 1px #2F2D2B; font-size: 12px; font-weight: 600"><span style="width: 14px; height: 8px; border-radius: 2px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%)"></span>세트 저장</span>
+            </div>
+            <sc-for list="{{clusters}}" as="c" hint-placeholder-count="5">
+              <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.count}}</button>
+            </sc-for>
+            <sc-for list="{{saves}}" as="s" hint-placeholder-count="3">
+              <span title="{{s.title}}" style="{{s.style}}">{{s.name}}</span>
+            </sc-for>
+            <sc-if value="{{strip.show}}" hint-placeholder-val="{{false}}">
+              <div style="position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: rgba(19, 18, 16, 0.92); box-shadow: 0 0 0 1px #2F2D2B, 0 8px 24px rgba(0, 0, 0, 0.5); animation: stripIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both">
+                <span style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; padding: 0 8px">
+                  <span style="font-size: 14px; font-weight: 700">{{strip.place}}</span>
+                  <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #9C9A96">{{strip.count}}</span>
+                </span>
+                <div style="flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto">
+                  <sc-for list="{{strip.thumbs}}" as="th" hint-placeholder-count="6">
+                    <span style="{{th}}"></span>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <span style="position: absolute; right: 10px; top: 10px; font-size: 12px; color: #8A8781">© OpenStreetMap</span>
+          </div>
+        </sc-if>
+
+        <!-- 기록: 세트를 카메라에 저장한 때와 곳. 달마다 실버 판 -->
+        <sc-if value="{{viewLog}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{logGroups}}" as="g" hint-placeholder-count="3">
+              <div style="background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px; overflow: hidden">
+                <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px"><span style="flex: 1">{{g.month}}</span><span style="font-weight: 600; color: #5C5954">{{g.count}}</span></div>
+                <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+                  <button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">
+                    <span style="flex: 0 0 92px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: pre">{{r.time}}</span>
+                    <span style="flex: 1 1 140px; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.set}}</span>
+                    <span style="flex: 1 1 100px; min-width: 0; font-size: 12px; color: #9C9A96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.place}}</span>
+                    <span aria-label="{{r.filledLabel}}" style="flex: 0 0 auto; height: 12px; border-radius: 999px; background: #0B0A09; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9); display: flex; align-items: center; gap: 8px; padding: 0 8px">
+                      <sc-for list="{{r.dots}}" as="d" hint-placeholder-count="7"><span style="{{d}}"></span></sc-for>
+                    </span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cluster: 0, logSel: 0, filtersOpen: false, view: '목록', year: '전체', region: '전체', open: null, noLoc: false, recipes: ['NIGHT (DREAMSCAPE 400)'], films: [] };
+  }
+
+  renderVals() {
+    const red = '#E85A47';
+    // 넓은 목록의 고른 줄은 드롭다운 항목과 같다: 빨간빛 바탕과 빨간 막대.
+    const rowStyle = (on) =>
+      'width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: none; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; ' +
+      (on ? 'background: #3B1E1A; color: #FFFFFF; box-shadow: inset 4px 0 0 ' + red + '; animation: rowIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both' : 'background: transparent; color: #EDEDEB');
+    const countStyle = (on) =>
+      "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: " + (on ? '#FFFFFF' : '#9C9A96');
+    const toggleIn = (field, value) => () => {
+      const list = this.state[field];
+      this.setState({ [field]: list.includes(value) ? list.filter((x) => x !== value) : [...list, value] });
+    };
+
+    const recipeData = [['NIGHT (DREAMSCAPE 400)', 184], ['CAFE-ETERNA', 10], ['DAY (LEICA X)', 41], ['Clear Blue', 7], ['이름 없음', 149]];
+    const filmData = [['Classic Neg.', 212], ['Classic Chrome', 149], ['Eterna', 10], ['Astia', 7], ['Acros', 22]];
+    const listItems = (field, rows) => rows.map(([label, count]) => {
+      const on = this.state[field].includes(label);
+      return { label, count, on, toggle: toggleIn(field, label), style: rowStyle(on), countStyle: countStyle(on) };
+    });
+
+    const menu = (key, label, options) => {
+      const open = this.state.open === key;
+      const value = this.state[key];
+      return {
+        label, value, open,
+        aria: label + ' 고르기',
+        toggle: () => this.setState({ open: open ? null : key }),
+        trigger: 'width: 100%; height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: #131210; color: #EDEDEB; font: inherit; cursor: pointer; transition-property: border-color; transition-duration: 200ms; border: 1px solid ' +
+          (open ? '#9C9A96' : '#2F2D2B'),
+        chevron: 'flex: 0 0 auto; transition-property: transform; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); transform: rotate(' + (open ? 180 : 0) + 'deg)',
+        options: options.map(([option, count]) => {
+          const on = option === value;
+          return { label: option, count, on, choose: () => this.setState({ [key]: option, open: null }), style: rowStyle(on) };
+        }),
+      };
+    };
+
+    const panels = [
+      {
+        title: 'DATE & PLACE',
+        canClear: this.state.year !== '전체' || this.state.region !== '전체' || this.state.noLoc,
+        clear: () => this.setState({ year: '전체', region: '전체', noLoc: false, open: null }),
+        menus: [
+          menu('year', '연도', [['전체', 391], ['2026', 120], ['2025', 188], ['2024', 83]]),
+          menu('region', '지역', [['전체', 379], ['서울', 142], ['도쿄', 131], ['교토', 64], ['부산', 42]]),
+        ],
+        items: [{ label: '위치 없음', count: 12, on: this.state.noLoc, toggle: () => this.setState({ noLoc: !this.state.noLoc }), style: rowStyle(this.state.noLoc), countStyle: countStyle(this.state.noLoc) }],
+      },
+      { title: 'RECIPE', canClear: this.state.recipes.length > 0, clear: () => this.setState({ recipes: [] }), menus: [], items: listItems('recipes', recipeData) },
+      { title: 'FILM', canClear: this.state.films.length > 0, clear: () => this.setState({ films: [] }), menus: [], items: listItems('films', filmData) },
+    ];
+
+    const views = ['목록', '지도', '기록'].map((label) => {
+      const on = this.state.view === label;
+      return {
+        label, on,
+        pick: () => this.setState({ view: label }),
+        // 작은 선택지는 어느 화면이든 짙은 빨강으로 꽉 채운다(흰 글자 대비 4.5:1 이상).
+        style: 'height: 32px; padding: 0 16px; border-radius: 8px; border: none; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' +
+          (on ? 'background: #B8331F; color: #FFFFFF; animation: selIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both' : 'background: transparent; color: #9C9A96'),
+      };
+    });
+
+    // 걸린 조건은 결과 위에 빨간 칩으로 모아, 누르면 바로 푼다.
+    const activeTags = [
+      ...(this.state.year !== '전체' ? [{ label: this.state.year + '년', remove: () => this.setState({ year: '전체' }) }] : []),
+      ...(this.state.region !== '전체' ? [{ label: this.state.region, remove: () => this.setState({ region: '전체' }) }] : []),
+      ...(this.state.noLoc ? [{ label: '위치 없음', remove: () => this.setState({ noLoc: false }) }] : []),
+      ...this.state.recipes.map((r) => ({ label: r, remove: toggleIn('recipes', r) })),
+      ...this.state.films.map((f) => ({ label: f, remove: toggleIn('films', f) })),
+    ].map((t) => ({ ...t, aria: t.label + ' 조건 풀기' }));
+
+    const selected = this.state.recipes.length ? this.state.recipes : recipeData.map((r) => r[0]);
+    const shown = recipeData.filter((r) => selected.includes(r[0])).reduce((sum, r) => sum + r[1], 0);
+    const places = ['서울', '도쿄', '교토', '부산'];
+    const photos = Array.from({ length: 12 }, (_, i) => {
+      const recipe = selected[i % selected.length];
+      const place = this.state.region !== '전체' ? this.state.region : places[i % places.length];
+      return { recipe, place, aria: recipe + ', ' + place + ' 사진 열기' };
+    });
+
+    // 좁은 화면에서는 거르기 판을 접어 두고, 걸린 조건 수만 빨간 숫자로 보인다.
+    const filterOpen = this.state.filtersOpen;
+    const filterBtn = {
+      open: filterOpen,
+      count: activeTags.length,
+      toggle: () => this.setState({ filtersOpen: !filterOpen }),
+      style: 'height: 40px; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px; background: transparent; color: #EDEDEB; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition-property: border-color; transition-duration: 200ms; border: 1px solid ' +
+        (filterOpen ? '#9C9A96' : '#2F2D2B'),
+    };
+
+    // 지도: 사진 묶음 [장소, 장 수, x%, y%]. 크기는 장 수에 따라. 고른 묶음은 짙은 빨강으로 채운다.
+    const clusterData = [['도쿄 시부야', 64, 46, 40], ['도쿄 신주쿠', 31, 30, 24], ['도쿄 긴자', 22, 68, 58], ['도쿄 아사쿠사', 9, 78, 22], ['도쿄 시모키타자와', 5, 20, 62]];
+    const sel = this.state.cluster;
+    const clusters = clusterData.map(([place, count, x, y], i) => {
+      const on = i === sel;
+      const size = Math.round(28 + Math.sqrt(count) * 3.2);
+      return {
+        count, on: on ? 'true' : 'false',
+        aria: place + ' 사진 ' + count + '장',
+        pick: () => this.setState({ cluster: on ? -1 : i }),
+        style: "position: absolute; left: calc(" + x + "% - " + size / 2 + "px); top: calc(" + y + "% - " + size / 2 + "px); width: " + size + "px; height: " + size + "px; border-radius: 50%; border: none; cursor: pointer; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; animation: popIn 360ms cubic-bezier(0.34, 1.56, 0.64, 1) " + (i * 60) + "ms both; " +
+          (on ? 'background: #B8331F; color: #FFFFFF; box-shadow: 0 0 0 3px #131210, 0 0 0 5px rgba(232, 90, 71, 0.5)' : 'background: #EDEDEB; color: #131210; box-shadow: 0 0 0 3px #131210'),
+      };
+    });
+    // 세트를 저장한 곳: 실버 이름표(장소 기록).
+    const saves = [['도쿄 밤 산책', '10. 26 21:40', 52, 47], ['카페 투어', '09. 30 15:22', 36, 70]].map(([name, time, x, y]) => ({
+      name, title: '세트 저장 ' + time,
+      style: "position: absolute; left: " + x + "%; top: " + y + "%; height: 22px; padding: 0 8px; border-radius: 4px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); color: #131210; font-size: 12px; font-weight: 700; line-height: 22px; white-space: nowrap; animation: popIn 360ms cubic-bezier(0.34, 1.56, 0.64, 1) 400ms both",
+    }));
+    const tones = [['#2B2B26', '#5A4836'], ['#1B2636', '#45301F'], ['#24203A', '#2F3A44'], ['#3E3C34', '#6B6450'], ['#14262A', '#4A2A22'], ['#2A2230', '#4A3424']];
+    const picked = clusterData[sel];
+    const strip = picked ? {
+      show: true, place: picked[0], count: picked[1] + '장',
+      thumbs: tones.map(([a, b]) => 'flex: 0 0 72px; height: 48px; border-radius: 8px; background: radial-gradient(ellipse at 35% 35%, ' + b + ' 0%, rgba(0, 0, 0, 0) 70%), ' + a),
+    } : { show: false, thumbs: [] };
+
+    // 기록: [달, 시각, 세트, 장소, 채운 슬롯 수]
+    const logData = [
+      ['2026. 10', '10. 26  21:40', '도쿄 밤 산책', '도쿄 시부야', 5],
+      ['2026. 10', '10. 03  09:12', '카페 투어', '교토 기온', 6],
+      ['2026. 09', '09. 30  15:22', '카페 투어', '서울 성수', 6],
+      ['2026. 08', '08. 14  10:05', '여름 바다', '부산 해운대', 5],
+      ['2026. 08', '08. 02  18:40', '여름 바다', '부산 광안리', 5],
+    ];
+    const months = [...new Set(logData.map((l) => l[0]))];
+    const logGroups = months.map((month) => {
+      const rows = logData.map((l, i) => [l, i]).filter(([l]) => l[0] === month);
+      return {
+        month, count: rows.length,
+        rows: rows.map(([[, time, set, place, filled], i]) => {
+          const on = i === this.state.logSel;
+          return {
+            time, set, place, on: on ? 'true' : 'false',
+            filledLabel: filled + '개 슬롯',
+            pick: () => this.setState({ logSel: i }),
+            dots: Array.from({ length: 7 }, (_, s) => 'width: 5px; height: 5px; border-radius: 999px; background: ' + (s < filled ? '#EDEDEB' : '#3B3936')),
+            style: 'width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: none; border-top: 1px solid #262523; font: inherit; cursor: pointer; text-align: left; ' +
+              (on ? 'background: #3B1E1A; color: #FFFFFF; box-shadow: inset 4px 0 0 #E85A47' : 'background: transparent; color: #EDEDEB'),
+          };
+        }),
+      };
+    });
+
+    const view = this.state.view;
+    return {
+      views, panels, activeTags, photos, shown, filterBtn,
+      viewList: view === '목록', viewMap: view === '지도', viewLog: view === '기록',
+      clusters, saves, strip, logGroups,
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>세트 목록 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+button:focus-visible,input:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+.ls-card{transition:border-color 200ms cubic-bezier(0.22, 1, 0.36, 1)}
+.ls-card:hover{border-color:#4A4845!important}
+@keyframes cardInA{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes cardInB{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+@media (max-width: 600px){button:not([style*="position: absolute"]){position:relative}button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+body{word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
+[style*="Barlow"]{font-variant-numeric:tabular-nums}
+button{transition-property:transform,filter,background-color,color,box-shadow;transition-duration:300ms;transition-timing-function:cubic-bezier(0.22,1,0.36,1)}
+button:not(:disabled):hover{filter:brightness(1.15)}
+button:not(:disabled):active{transform:scale(0.98)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 40px">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700">세트 <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 600; color: #9C9A96">{{count}}</span></h1>
+      <div role="group" aria-label="정렬" style="margin-left: auto; display: flex; padding: 4px; gap: 4px; border-radius: 12px; background: #1A1917; border: 1px solid #2F2D2B">
+        <sc-for list="{{sorts}}" as="s" hint-placeholder-count="2">
+          <button type="button" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+        </sc-for>
+      </div>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #E6E3DD; color: #131210; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">새 세트</button>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; align-items: start">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
+        <article class="ls-card" aria-label="{{c.name}}" style="{{c.style}}">
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210">
+            <div style="display: flex; align-items: baseline; gap: 8px; min-width: 0">
+              <span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+              <span style="{{c.cameraStyle}}">카메라</span>
+            </div>
+            <!-- 마크의 슬롯 홈: 레시피가 든 슬롯은 흰 점, 빈 슬롯은 어두운 점. 지금 카메라에 들어 있는 세트는 첫 점이 빨강 -->
+            <div aria-label="{{c.filledLabel}}" style="height: 14px; border-radius: 999px; background: #131210; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9); display: flex; align-items: center; gap: 12px; padding: 0 12px">
+              <sc-for list="{{c.dots}}" as="d" hint-placeholder-count="7">
+                <span style="{{d}}"></span>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; padding: 4px 0">
+            <sc-for list="{{c.rows}}" as="r" hint-placeholder-count="7">
+              <div style="height: 28px; display: flex; align-items: center; gap: 12px; padding: 0 12px">
+                <span style="flex: 0 0 22px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; color: #8A8781">{{r.slot}}</span>
+                <span style="{{r.nameStyle}}">{{r.name}}</span>
+                <span style="flex: 0 0 auto; font-size: 12px; color: #8A8781">{{r.film}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid #262523">
+            <span style="flex: 1; min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.3px; color: #9C9A96; white-space: pre; overflow: hidden; text-overflow: ellipsis" title="최근 카메라에 저장한 곳과 때">{{c.last}}</span>
+            <button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #2F2D2B; background: transparent; color: #EDEDEB; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">편집</button>
+            <button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: none; background: #E6E3DD; color: #131210; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">비교·저장</button>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sort: 'recent', tick: 1 };
+  }
+
+  renderVals() {
+    const red = '#E85A47';
+    const film = {
+      'Night (Vintage Memory)': 'Classic Neg.', 'NIGHT (DREAMSCAPE 400)': 'Classic Neg.', 'CAFE-ETERNA': 'Eterna', 'DAY (LEICA X)': 'Classic Chrome',
+      'Clear Blue': 'Astia', 'Kodachrome 64': 'Classic Chrome', 'Acros Street': 'Acros + R', 'Portra 400': 'PRO Neg. Hi', 'Kodak Gold 200': 'Classic Chrome',
+      'Cinestill 800T': 'Eterna', 'Tri-X Push': 'Acros + Ye', 'Velvia Summer': 'Velvia', 'Superia Snap': 'Classic Neg.', 'Ektar Blue': 'Velvia',
+      'Nostalgic Print': 'Nostalgic Neg.', 'Bleach Bypass Street': 'Eterna Bleach Bypass', 'Reala Daylight': 'Reala Ace',
+    };
+    // [이름, C1–C7 레시피(null 은 비움), 최근 카메라에 저장한 곳·때(장소 기록), 정렬용 시각, 지금 카메라에 들어 있나]
+    const sets = [
+      ['도쿄 밤 산책', ['Night (Vintage Memory)', 'NIGHT (DREAMSCAPE 400)', 'CAFE-ETERNA', 'DAY (LEICA X)', 'Clear Blue', null, null], '도쿄   10. 26  21:40', 1026, true],
+      ['여름 바다', ['Clear Blue', 'Velvia Summer', 'Ektar Blue', 'Reala Daylight', 'Kodak Gold 200', null, null], '부산   08. 14  10:05', 814, false],
+      ['카페 투어', ['CAFE-ETERNA', 'Portra 400', 'Nostalgic Print', 'Kodachrome 64', 'Superia Snap', 'Cinestill 800T', null], '서울   09. 30  15:22', 930, false],
+      ['흑백 거리', ['Acros Street', 'Tri-X Push', 'Bleach Bypass Street', null, null, null, null], '', 0, false],
+    ];
+    const sorted = [...sets].sort((a, b) => (this.state.sort === 'name' ? a[0].localeCompare(b[0], 'ko') : b[3] - a[3]));
+    const k = this.state.tick % 2 ? 'A' : 'B';
+    const cards = sorted.map(([name, slots, last, , inCamera], idx) => ({
+      name,
+      last: last || '—',
+      filledLabel: slots.filter(Boolean).length + '개 슬롯에 레시피',
+      // 지금 카메라 C1–C7 과 같은 세트만 머리에 작은 표시.
+      cameraStyle: inCamera
+        ? "flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; color: #5C5954"
+        : 'display: none',
+      style: 'background: #1A1917; border: 1px solid ' + (inCamera ? '#3B3936' : '#2F2D2B') + '; border-radius: 12px; overflow: hidden; animation: cardIn' + k + ' 320ms cubic-bezier(0.22, 1, 0.36, 1) ' + (idx * 60) + 'ms both',
+      dots: slots.map((s, i) => 'width: 6px; height: 6px; border-radius: 999px; background: ' +
+        (inCamera && i === 0 ? red + '; box-shadow: 0 0 6px 1px rgba(232, 90, 71, 0.8)' : s ? '#EDEDEB' : '#3B3936')),
+      rows: slots.map((s, i) => ({
+        slot: 'C' + (i + 1),
+        name: s ?? '비움',
+        film: s ? film[s] : '',
+        nameStyle: 'flex: 1; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; ' + (s ? 'font-weight: 600; color: #EDEDEB' : 'font-weight: 500; color: #8A8781'),
+      })),
+    }));
+    const sorts = [['recent', '최근 저장'], ['name', '이름']].map(([key, label]) => {
+      const on = this.state.sort === key;
+      return {
+        label, on: on ? 'true' : 'false',
+        pick: () => this.setState({ sort: key, tick: this.state.tick + 1 }),
+        style: 'height: 32px; padding: 0 12px; border-radius: 8px; border: none; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' +
+          (on ? 'background: #B8331F; color: #FFFFFF' : 'background: transparent; color: #9C9A96'),
+      };
+    });
+    return { cards, sorts, count: sets.length };
+  }
+}
+</script>
+</body>
+</html>
