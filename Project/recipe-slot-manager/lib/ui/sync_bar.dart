@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/sync/sync_service.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -39,7 +40,7 @@ class SyncBar extends StatelessWidget {
           listenable: sync,
           builder: (context, _) => OutlinedButton.icon(
             onPressed: sync.syncing ? null : sync.sync,
-            icon: const Icon(Icons.sync, size: 18),
+            icon: const Icon(AppIcons.arrowsClockwise, size: 18),
             label: Text(switch (sync.lastSyncAt) {
               final at? =>
                 '동기화됨 ${at.toLocal().toIso8601String().substring(11, 16)}',

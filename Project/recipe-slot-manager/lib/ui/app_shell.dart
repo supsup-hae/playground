@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -17,13 +18,13 @@ import 'package:recipe_slot_manager/ui/slots_page.dart';
 
 /// 화면 목적지. 넓은 창의 레일은 전부, 휴대폰 아래 탭은 [onPhone] 인 것만 보인다.
 const _destinations = [
-  (icon: Icons.tune, label: '레시피', onPhone: true),
-  (icon: Icons.view_week_outlined, label: '세트', onPhone: true),
-  (icon: Icons.table_chart_outlined, label: '사용자 설정', onPhone: true),
-  (icon: Icons.photo_filter_outlined, label: 'RAW 미리보기', onPhone: true),
-  (icon: Icons.photo_library_outlined, label: '사진', onPhone: true),
+  (icon: AppIcons.filmStrip, label: '레시피', onPhone: true),
+  (icon: AppIcons.stack, label: '세트', onPhone: true),
+  (icon: AppIcons.camera, label: '사용자 설정', onPhone: true),
+  (icon: AppIcons.aperture, label: 'RAW 미리보기', onPhone: true),
+  (icon: AppIcons.images, label: '사진', onPhone: true),
   // 개발용 화면이라 휴대폰 아래 탭(5개)에서는 뺀다.
-  (icon: Icons.palette_outlined, label: '디자인', onPhone: false),
+  (icon: AppIcons.palette, label: '디자인', onPhone: false),
 ];
 
 /// 사진 탭의 [_destinations] 번호.
@@ -198,7 +199,7 @@ class CameraBar extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
             ],
             Icon(
-              Icons.camera_alt_outlined,
+              AppIcons.camera,
               color: session.connected ? AppColors.text : AppColors.textMuted,
             ),
             const SizedBox(width: AppSpacing.sm),

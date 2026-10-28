@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart' as pick;
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -112,7 +113,7 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
               children: [
                 OutlinedButton.icon(
                   onPressed: busy ? null : _loadRaf,
-                  icon: const Icon(Icons.upload_file_outlined),
+                  icon: const Icon(AppIcons.uploadSimple),
                   label: const Text('RAF 선택'),
                 ),
                 Text(

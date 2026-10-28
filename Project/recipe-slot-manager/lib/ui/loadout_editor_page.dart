@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -58,7 +59,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             IconButton(
               tooltip: '삭제',
               onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(AppIcons.trash),
             ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),

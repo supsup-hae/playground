@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/map_clusters.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -218,11 +219,7 @@ class _LogDot extends StatelessWidget {
           border: Border.all(color: AppColors.accent, width: 2),
         ),
         child: const Center(
-          child: Icon(
-            Icons.view_week_outlined,
-            size: 18,
-            color: AppColors.text,
-          ),
+          child: Icon(AppIcons.stack, size: 18, color: AppColors.text),
         ),
       ),
     ),

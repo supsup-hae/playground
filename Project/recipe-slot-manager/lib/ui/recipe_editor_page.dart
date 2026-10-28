@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
@@ -79,7 +80,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             IconButton(
               tooltip: '삭제',
               onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(AppIcons.trash),
             ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -250,7 +251,7 @@ class _DialCard extends StatelessWidget {
                     tooltip: '카메라 설정 유지',
                     visualDensity: VisualDensity.compact,
                     onPressed: () => onChanged(null),
-                    icon: const Icon(Icons.close, size: 16),
+                    icon: const Icon(AppIcons.x, size: 16),
                   ),
                 ),
               ],
@@ -320,7 +321,7 @@ class _FieldEditor extends StatelessWidget {
         IconButton(
           tooltip: '카메라 설정 유지',
           onPressed: () => onChanged(null),
-          icon: const Icon(Icons.close, size: 18),
+          icon: const Icon(AppIcons.x, size: 18),
         ),
       ],
     );

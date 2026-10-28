@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -101,7 +102,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
             onPressed: recipe.isEmpty
                 ? null
                 : () => _importRecipe(context, info),
-            icon: const Icon(Icons.download_outlined),
+            icon: const Icon(AppIcons.downloadSimple),
             label: const Text('레시피로 가져오기'),
           ),
         ),

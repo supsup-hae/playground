@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -56,7 +57,7 @@ class LoadoutListPage extends StatelessWidget {
                         isNew: true,
                       ),
                     ),
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(AppIcons.plus),
                     label: const Text('새 세트'),
                   ),
                 ],
