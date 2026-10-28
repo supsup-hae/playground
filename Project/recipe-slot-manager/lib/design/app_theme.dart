@@ -33,8 +33,12 @@ ThemeData buildAppTheme() {
     cardTheme: CardThemeData(
       color: AppColors.surface,
       elevation: 0,
-      shape: shape.copyWith(side: const BorderSide(color: AppColors.line)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: const BorderSide(color: AppColors.line),
+      ),
     ),
+    dividerTheme: const DividerThemeData(color: AppColors.divider),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(shape: shape),
     ),
