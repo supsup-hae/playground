@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/locator.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
@@ -16,10 +18,10 @@ void main() {
   testWidgets('셸은 모든 목적지 화면을 오류 없이 오간다', (tester) async {
     await app.pumpShell(tester);
 
-    for (final label in ['세트', '사용자 설정', 'RAW 미리보기', '사진', '디자인', '레시피']) {
-      await tester.tap(find.text(label).first);
+    for (final cell in [1, 2, 3, 4, 5, 0]) {
+      await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: label);
+      expect(tester.takeException(), isNull, reason: '$cell 번 칸');
     }
     expect(find.text('카메라 연결 안 됨'), findsOneWidget);
   });
@@ -46,6 +48,19 @@ void main() {
     final saved = app.library.recipes.single;
     expect(saved.name, 'B&W');
     expect(saved.values, {'filmSimulation': 0x0C});
+    final popup = find.byType(SavePopup);
+    expect(popup, findsOneWidget, reason: '레시피 저장 팝업');
+    expect(
+      find.descendant(of: popup, matching: find.text('B&W')),
+      findsOneWidget,
+    );
+    for (var slot = 1; slot <= 7; slot++) {
+      expect(
+        tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(slot))).lit,
+        isTrue,
+        reason: '레시피 저장은 C1–C7 점이 모두 켜진다',
+      );
+    }
     await tester.pumpAndSettle();
     expect(find.text('B&W'), findsOneWidget, reason: '목록으로 돌아온다');
   });
@@ -87,6 +102,12 @@ void main() {
 
     final saved = app.library.loadouts.single;
     expect(saved.slots, [null, kodak.id, null, null, null, null, null]);
+    expect(find.text('세트 저장'), findsOneWidget);
+    expect(
+      tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(2))).lit,
+      isTrue,
+    );
+    await tester.pumpAndSettle();
   });
 
   group('ApplyLoadoutPage', () {
@@ -139,6 +160,7 @@ void main() {
 
       await TestApp.tapAndWait(tester, find.text('C1–C7에 저장'));
 
+      expect(find.text('저장 못 함'), findsOneWidget);
       expect(find.text('다시 불러오기'), findsOneWidget);
       expect(
         app.session.log.entries.map((e) => e.$2),
@@ -158,6 +180,21 @@ void main() {
       final backups = (await tester.runAsync(app.backups.list))!;
       expect(backups, hasLength(1));
       expect(find.textContaining('초'), findsOneWidget);
+      final popup = find.byType(SavePopup);
+      expect(popup, findsOneWidget);
+      expect(
+        find.descendant(of: popup, matching: find.text('Night')),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(2))).lit,
+        isTrue,
+      );
+      expect(
+        tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(1))).lit,
+        isFalse,
+      );
+      await tester.pumpAndSettle();
     });
 
     testWidgets('저장이 끝나면 위치 권한을 먼저 묻고, 위치와 세트를 기록한다', (tester) async {

@@ -21,16 +21,36 @@ double _contrast(Color a, Color b) {
 
 void main() {
   test('글자색과 강조색은 바탕·면 대비 4.5:1 이상이다', () {
-    for (final background in [AppColors.background, AppColors.surface]) {
+    for (final background in [
+      AppColors.background,
+      AppColors.surface,
+      AppColors.surfaceRaised,
+    ]) {
       for (final foreground in [
         AppColors.text,
         AppColors.textMuted,
+        AppColors.textDim,
         AppColors.accent,
         AppColors.danger,
       ]) {
         expect(_contrast(foreground, background), greaterThanOrEqualTo(4.5));
       }
     }
+  });
+
+  test('작은 빨간 칩의 흰 글자와 실버 판 글자는 4.5:1 이상이다', () {
+    expect(
+      _contrast(const Color(0xFFFFFFFF), AppColors.chip),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrast(AppColors.plateText, AppColors.plate),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  test('강조색 채도는 80% 아래다 (무채색과 어울리도록)', () {
+    expect(HSLColor.fromColor(AppColors.accent).saturation, lessThan(0.8));
   });
 
   test('경고색은 강조색과 밝기로도 구분된다 (흑백·색각 이상에서도)', () {

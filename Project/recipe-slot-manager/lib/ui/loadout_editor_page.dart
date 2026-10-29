@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -33,14 +34,28 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
 
   Future<void> _save() async {
     final name = _name.trim();
-    await widget.library.saveLoadout(
+    final saved = await widget.library.saveLoadout(
       widget.loadout.copyWith(
         name: name.isEmpty ? widget.loadout.name : name,
         slots: _slots,
         updatedAt: DateTime.now().toUtc(),
       ),
     );
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    final navigator = Navigator.of(context)..pop();
+    final recipes = widget.library.slotRecipes(saved);
+    // 편집 화면은 닫히므로 목록 위에 띄운다.
+    showSavePopup(
+      navigator.overlay!.context,
+      big: saved.name,
+      sans: true,
+      slots: [
+        for (var i = 0; i < recipes.length; i++)
+          if (recipes[i] != null) i + 1,
+      ],
+      names: [for (final r in recipes) ?r?.name],
+      done: '세트 저장',
+    );
   }
 
   Future<void> _delete() async {

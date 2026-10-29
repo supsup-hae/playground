@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
+import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -16,30 +19,43 @@ import 'package:recipe_slot_manager/ui/raw_preview_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 
-/// 화면 목적지. 넓은 창의 레일은 전부, 휴대폰 아래 탭은 [onPhone] 인 것만 보인다.
+/// 화면 목적지. 넓은 창의 독은 전부, 휴대폰 막대는 [onPhone] 인 것만 보인다.
+/// 막대 칸에는 [short] 를 보이고 화면 읽기·마우스 올림에는 [label] 을 쓴다.
 const _destinations = [
-  (icon: AppIcons.filmStrip, label: '레시피', onPhone: true),
-  (icon: AppIcons.stack, label: '세트', onPhone: true),
-  (icon: AppIcons.camera, label: '사용자 설정', onPhone: true),
-  (icon: AppIcons.aperture, label: 'RAW 미리보기', onPhone: true),
-  (icon: AppIcons.images, label: '사진', onPhone: true),
-  // 개발용 화면이라 휴대폰 아래 탭(5개)에서는 뺀다.
-  (icon: AppIcons.palette, label: '디자인', onPhone: false),
+  (icon: AppIcons.filmStrip, label: '레시피', short: '레시피', onPhone: true),
+  (icon: AppIcons.stack, label: '세트', short: '세트', onPhone: true),
+  (icon: AppIcons.camera, label: '사용자 설정', short: 'C1–C7', onPhone: true),
+  (icon: AppIcons.aperture, label: 'RAW 미리보기', short: 'RAW', onPhone: true),
+  (icon: AppIcons.images, label: '사진', short: '사진', onPhone: true),
+  // 개발용 화면이라 휴대폰 막대(5칸)에서는 뺀다.
+  (icon: AppIcons.palette, label: '디자인', short: '디자인', onPhone: false),
+];
+
+/// 넓은 창에서 목적지로 가는 단축키(맥은 ⌘, 그 밖은 Ctrl + 숫자).
+const _digitKeys = [
+  LogicalKeyboardKey.digit1,
+  LogicalKeyboardKey.digit2,
+  LogicalKeyboardKey.digit3,
+  LogicalKeyboardKey.digit4,
+  LogicalKeyboardKey.digit5,
+  LogicalKeyboardKey.digit6,
 ];
 
 /// 사진 탭의 [_destinations] 번호.
 const _photosIndex = 4;
 
-/// 휴대폰 아래 탭에 보이는 목적지의 [_destinations] 번호.
+/// 휴대폰 막대에 보이는 목적지의 [_destinations] 번호.
 final _phoneIndexes = [
   for (var i = 0; i < _destinations.length; i++)
     if (_destinations[i].onPhone) i,
 ];
 
-/// 위쪽 카메라 연결 막대, 아래쪽 작업 로그, 화면 탐색으로 된 앱의 바깥 틀.
+final _allIndexes = [for (var i = 0; i < _destinations.length; i++) i];
+
+/// 위쪽 카메라 연결 막대, 아래쪽 작업 로그, 하단 노치 막대([NotchNavBar])로 된 앱의 바깥 틀.
 ///
-/// 휴대폰 배치([AppBreakpoints])에서는 아래 탭과 접힌 로그를 쓰고, 그 밖에는 왼쪽 레일과 펼친
-/// 로그를 쓴다.
+/// 휴대폰 배치([AppBreakpoints])에서는 폭을 채운 막대와 접힌 로그를 쓰고, 그 밖에는 가운데
+/// 독 막대, 펼친 로그, ⌘/Ctrl+숫자 단축키를 쓴다.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -114,57 +130,51 @@ class _AppShellState extends State<AppShell> {
         CameraBar(
           session: widget.session,
           actions: widget.headerActions,
-          showMark: compact,
+          showMark: true,
         ),
         const Divider(height: 1),
         Expanded(child: page),
         LogPanel(log: widget.session.log, compact: compact),
       ],
     );
+    final visible = compact ? _phoneIndexes : _allIndexes;
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
 
     // 배치가 바뀌어도 화면 상태가 남도록 본문은 늘 같은 자리(같은 키)에 둔다.
-    return Scaffold(
-      // 아래 탭일 때 아래 여백(제스처 막대)은 NavigationBar 가 맡는다.
+    final scaffold = Scaffold(
+      // 아래 여백(제스처 막대)은 하단 막대가 홈 색으로 채운다.
       body: SafeArea(
-        bottom: !compact,
-        child: Row(
-          children: [
-            if (!compact) ...[
-              NavigationRail(
-                leading: const Padding(
-                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: BrandMark(size: 40),
-                ),
-                selectedIndex: _index,
-                labelType: NavigationRailLabelType.all,
-                onDestinationSelected: _select,
-                destinations: [
-                  for (final (:icon, :label, onPhone: _) in _destinations)
-                    NavigationRailDestination(
-                      icon: Icon(icon),
-                      label: Text(label),
-                    ),
-                ],
-              ),
-              const VerticalDivider(width: 1),
-            ],
-            Expanded(key: const ValueKey('shell-content'), child: content),
-          ],
+        bottom: false,
+        child: KeyedSubtree(
+          key: const ValueKey('shell-content'),
+          child: content,
         ),
       ),
-      bottomNavigationBar: compact
-          ? NavigationBar(
-              selectedIndex: _phoneIndexes.indexOf(shown),
-              onDestinationSelected: (i) => _select(_phoneIndexes[i]),
-              destinations: [
-                for (final i in _phoneIndexes)
-                  NavigationDestination(
-                    icon: Icon(_destinations[i].icon),
-                    label: _destinations[i].label,
-                  ),
-              ],
-            )
-          : null,
+      bottomNavigationBar: NotchNavBar(
+        dock: !compact,
+        selected: visible.indexOf(shown),
+        onSelected: (i) => _select(visible[i]),
+        shortcutLabel: compact ? null : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
+        items: [
+          for (final i in visible)
+            NotchNavItem(
+              icon: _destinations[i].icon,
+              label: _destinations[i].short,
+              tooltip: _destinations[i].label,
+            ),
+        ],
+      ),
+    );
+    // 배치가 바뀌어도 트리 모양이 같아야 화면 상태가 남으므로 감싸개는 늘 두고 단축키만 뺀다.
+    return CallbackShortcuts(
+      bindings: {
+        if (!compact)
+          for (final i in visible)
+            SingleActivator(_digitKeys[i], meta: mac, control: !mac): () =>
+                _select(i),
+      },
+      // 단축키를 받기 위한 것이라 Tab 이동에서는 건너뛴다.
+      child: Focus(autofocus: true, skipTraversal: true, child: scaffold),
     );
   }
 }

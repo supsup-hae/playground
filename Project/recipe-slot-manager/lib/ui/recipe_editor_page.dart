@@ -4,6 +4,7 @@ import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
@@ -48,7 +49,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
 
   Future<void> _save() async {
     final name = _name.trim();
-    await widget.library.saveRecipe(
+    final saved = await widget.library.saveRecipe(
       widget.recipe.copyWith(
         name: name.isEmpty ? widget.recipe.name : name,
         tags: [
@@ -62,7 +63,16 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
         updatedAt: DateTime.now().toUtc(),
       ),
     );
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    final navigator = Navigator.of(context)..pop();
+    // 레시피는 어느 슬롯에도 쓸 수 있으므로 C1–C7 점이 차례로 모두 켜진다.
+    showSavePopup(
+      navigator.overlay!.context,
+      big: saved.name,
+      sans: true,
+      sweep: true,
+      done: widget.isNew ? '저장' : '수정 완료',
+    );
   }
 
   Future<void> _delete() async {
