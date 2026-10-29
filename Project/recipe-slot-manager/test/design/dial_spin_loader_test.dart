@@ -46,7 +46,10 @@ void main() {
   testWidgets('화면 읽기는 무엇을 하는 중인지 한 번에 알린다', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester, const DialSpinLoader(model: 'X-T5'));
-    expect(find.bySemanticsLabel('X-T5 에서 C1–C7 읽는 중'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('X-T5 에서 C1–C7 읽는 중')),
+      matchesSemantics(label: 'X-T5 에서 C1–C7 읽는 중', isLiveRegion: true),
+    );
 
     await _pump(tester, const DialSpinLoader.waiting());
     expect(find.bySemanticsLabel('카메라 연결 대기'), findsOneWidget);
@@ -81,6 +84,59 @@ void main() {
 
     expect(_labels(tester), everyElement(AppColors.text));
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('대기 첫 화면에서는 C1 차례 전이라 C2–C7 이 모두 꺼져 있다', (tester) async {
+    await _pump(tester, const DialSpinLoader.waiting());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(_labels(tester).skip(1), everyElement(AppColors.faint));
+  });
+
+  testWidgets('대기 중 움직임 줄이기면 모두 꺼진 채 멈춰 있다', (tester) async {
+    await _pump(tester, const DialSpinLoader.waiting(), reduceMotion: true);
+    await tester.pump();
+
+    expect(_labels(tester), everyElement(AppColors.faint));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('도는 중에 움직임 줄이기를 켜면 멈추고, 끄면 다시 돈다', (tester) async {
+    await _pump(tester, const DialSpinLoader.waiting());
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await _pump(tester, const DialSpinLoader.waiting(), reduceMotion: true);
+    await tester.pump();
+    expect(_labels(tester), everyElement(AppColors.faint));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await _pump(tester, const DialSpinLoader.waiting());
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.binding.hasScheduledFrame, isTrue);
+  });
+
+  testWidgets('같은 자리에서 대기가 읽기로 바뀌면 들어오는 움직임을 한 번 하고 멈춘다', (tester) async {
+    await _pump(tester, const DialSpinLoader.waiting());
+    await tester.pump(const Duration(milliseconds: 700));
+
+    await _pump(tester, const DialSpinLoader(model: 'X-T5'));
+    expect(_labels(tester), everyElement(AppColors.faint));
+    await tester.pump(const Duration(seconds: 3));
+    expect(_labels(tester), everyElement(AppColors.text));
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('낮은 칸에서는 줄어들어 넘치지 않는다', (tester) async {
+    await _pump(
+      tester,
+      const SizedBox(
+        height: 120,
+        child: FittedBox(child: DialSpinLoader(model: 'X-T5')),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('작은 크기에서도 넘치지 않는다', (tester) async {

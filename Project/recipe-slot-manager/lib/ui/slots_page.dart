@@ -181,27 +181,29 @@ class _SlotsPageState extends State<SlotsPage> {
   }
 
   /// 표가 비었을 때: 카메라가 없으면 대기 다이얼, 읽는 중이면 기종 다이얼 로딩, 아니면 안내.
+  /// 낮은 칸에서는 다이얼만 줄이고, 안내 글은 글자 크기 설정대로 줄을 바꾼다.
   Widget _empty() {
     final model = _session.model;
-    final Widget child;
-    if (model == null) {
-      child = const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DialSpinLoader.waiting(),
-          SizedBox(height: AppSpacing.xl),
-          Text('위에서 카메라를 연결한 뒤 C1–C7을 불러오세요'),
-        ],
-      );
-    } else if (_session.busy) {
-      child = DialSpinLoader(model: model);
-    } else {
-      child = const Text('C1–C7을 불러오세요');
-    }
+    final (Widget? dial, String? hint) = switch (model) {
+      null => (const DialSpinLoader.waiting(), '위에서 카메라를 연결한 뒤 C1–C7을 불러오세요'),
+      _ when _session.busy => (DialSpinLoader(model: model), null),
+      _ => (null, 'C1–C7을 불러오세요'),
+    };
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: FittedBox(fit: BoxFit.scaleDown, child: child),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (dial != null)
+              Flexible(
+                child: FittedBox(fit: BoxFit.scaleDown, child: dial),
+              ),
+            if (dial != null && hint != null)
+              const SizedBox(height: AppSpacing.xl),
+            if (hint != null) Text(hint, textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }
