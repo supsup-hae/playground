@@ -8,11 +8,7 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 /// 슬롯 속성을 레시피 값으로 바꾼다. 해석할 수 없는 값과, 지금 필름 시뮬레이션·WB 에서
 /// 의미 없는 필드는 빠진다 (빠진 필드는 "카메라 값 유지").
 Map<String, double> decodeSlot(SlotSnapshot slot) {
-  final all = <String, double>{
-    for (final field in recipeFields)
-      if (_rawOf(slot, field.prop) case final raw?)
-        field.id: ?field.decode(raw),
-  };
+  final all = decodeSlotAll(slot);
   return {
     for (final MapEntry(:key, :value) in all.entries)
       if (isApplicable(fieldById[key]!, all)) key: value,
@@ -50,6 +46,13 @@ SlotSnapshot encodeValues(
     props: props,
   );
 }
+
+/// [decodeSlot] 과 같지만 지금 의미 없는 필드도 남긴다. WB 를 색온도로 바꾸면 카메라에 든
+/// 색온도를 보이는 것처럼, 화면에서 설정을 바꿔 볼 때 쓴다.
+Map<String, double> decodeSlotAll(SlotSnapshot slot) => {
+  for (final field in recipeFields)
+    if (_rawOf(slot, field.prop) case final raw?) field.id: ?field.decode(raw),
+};
 
 int? _rawOf(SlotSnapshot slot, int prop) {
   final bytes = slot.props[prop];

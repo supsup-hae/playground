@@ -44,14 +44,17 @@ String changeText(SlotChange change) {
 
 const _arrow = '→';
 
-/// [camera] 값에서 [values] 로 바뀌는 필드(필드 표 순서). 의미 없는 필드는 뺀다.
+/// [camera] 값에서 [values] 로 바뀌는 필드(필드 표 순서). 의미 없는 필드와, 카메라가 받지 않아
+/// 쓰지 않는 0 인 모노 WC·MG(`encodeValues`)는 뺀다.
 List<SlotChange> fieldChanges(
   Map<String, double> camera,
   Map<String, double> values,
 ) => [
   for (final field in recipeFields)
     if (values[field.id] case final after?
-        when after != camera[field.id] && isApplicable(field, values))
+        when after != camera[field.id] &&
+            isApplicable(field, values) &&
+            !(field.id.startsWith('mono') && after == 0))
       (
         field: field,
         before: _shown(field, camera[field.id]),
@@ -104,6 +107,9 @@ class SlotHeader extends StatefulWidget {
 class _SlotHeaderState extends State<SlotHeader> {
   /// 바뀐 값이 많으면(레시피를 넣으면 열 개가 넘는다) 세 개만 보이고 나머지는 접는다.
   static const _chipLimit = 3;
+
+  /// 번호·레시피 메뉴·저장 단추를 한 줄에 두는 최소 폭(글자 배율 1 기준).
+  static const _oneLineWidth = 420.0;
   var _allChanges = false;
 
   @override
@@ -116,29 +122,46 @@ class _SlotHeaderState extends State<SlotHeader> {
   Widget build(BuildContext context) {
     final changes = widget.changes;
     final shown = _allChanges ? changes : changes.take(_chipLimit);
+    final save = FilledButton(
+      onPressed: widget.onSave,
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+      child: Text('C${widget.slot}에 저장'),
+    );
+    final number = Text(
+      'C${widget.slot}',
+      style: const TextStyle(
+        fontFamily: AppType.dialFamily,
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        color: AppColors.accent,
+      ),
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              'C${widget.slot}',
-              style: const TextStyle(
-                fontFamily: AppType.dialFamily,
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                color: AppColors.accent,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(child: _recipeMenu(context)),
-            const SizedBox(width: AppSpacing.md),
-            FilledButton(
-              onPressed: widget.onSave,
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              child: Text('C${widget.slot}에 저장'),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // 좁거나 글자가 크면 저장 단추를 다음 줄로 내린다.
+            final stacked = constraints.maxWidth / scale < _oneLineWidth;
+            final top = Row(
+              children: [
+                number,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: _recipeMenu(context)),
+                if (!stacked) ...[const SizedBox(width: AppSpacing.md), save],
+              ],
+            );
+            if (!stacked) return top;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                top,
+                const SizedBox(height: AppSpacing.sm),
+                save,
+              ],
+            );
+          },
         ),
         if (changes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
@@ -252,35 +275,43 @@ class _ChangeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = DefaultTextStyle.of(context).style.fontFamily;
-    return Material(
-      color: AppColors.plate,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
+    // 보이는 칩은 30 높이, 누르는 영역은 44 높이.
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 30),
+          constraints: const BoxConstraints(minHeight: 44),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          // 화살표는 Barlow 에 없어 본문 글꼴로 그린다.
-          child: Text.rich(
-            TextSpan(
-              children: [
-                for (final (i, part) in text.split(' $_arrow ').indexed) ...[
-                  if (i > 0)
-                    TextSpan(
-                      text: ' $_arrow ',
-                      style: TextStyle(fontFamily: body, fontSize: 13),
-                    ),
-                  TextSpan(text: part),
-                ],
-              ],
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 30),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: const ShapeDecoration(
+              color: AppColors.plate,
+              shape: StadiumBorder(),
             ),
-            style: const TextStyle(
-              fontFamily: AppType.dialFamily,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.plateText,
+            // 화살표는 Barlow 에 없어 본문 글꼴로 그린다.
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  for (final (i, part) in text.split(' $_arrow ').indexed) ...[
+                    if (i > 0)
+                      TextSpan(
+                        text: ' $_arrow ',
+                        style: TextStyle(fontFamily: body, fontSize: 13),
+                      ),
+                    TextSpan(text: part),
+                  ],
+                ],
+              ),
+              style: const TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.plateText,
+              ),
             ),
           ),
         ),
@@ -413,13 +444,14 @@ class SlotSection extends StatelessWidget {
     }
     return Semantics(
       selected: on,
+      label: changed ? '카메라와 다름' : null,
       child: InkWell(
         key: rowKey(field.id),
         onTap: () => onPick(field.id),
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
-          constraints: const BoxConstraints(minHeight: 40),
+          constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
             color: fill,

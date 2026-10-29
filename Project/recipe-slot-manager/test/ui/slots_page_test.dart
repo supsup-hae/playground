@@ -209,6 +209,61 @@ void main() {
     await closePopup(tester);
   });
 
+  testWidgets('긴 레시피 이름은 카메라 슬롯이 받는 25자까지만 쓴다', (tester) async {
+    const long = 'Kodachrome Sunset Boulevard 64';
+    await tester.runAsync(
+      () => app.library.saveRecipe(
+        Recipe(
+          id: 'r-long',
+          name: long,
+          values: const {'filmSimulation': 0x10},
+          updatedAt: DateTime.utc(2026),
+        ),
+      ),
+    );
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await tester.tap(find.byKey(SlotsPage.recipeMenuKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(long).last);
+    await tester.pumpAndSettle();
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(
+      transport.slots[5]![FujiProp.presetName],
+      encodePtpString(long.substring(0, 25).trimRight()),
+    );
+    await closePopup(tester);
+  });
+
+  testWidgets('쓰지 않은 변경이 있으면 복원 전에 버릴지 묻고, 취소하면 남긴다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'Off');
+
+    await tapAndWait(tester, find.text('백업에서 복원'));
+    expect(find.textContaining('저장하지 않은 변경'), findsOneWidget);
+    await tapAndWait(tester, find.text('취소'));
+
+    expect(find.text('GRAIN EFFECT  Strong, Large → Off'), findsOneWidget);
+  });
+
+  for (final scale in [1.6, 2.0]) {
+    testWidgets('360 폭에서 글자 $scale배여도 넘치지 않는다', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.runAsync(app.session.connect);
+      await pumpPage(tester, size: const Size(360, 800));
+      await tapAndWait(tester, find.text('C1–C7 불러오기'));
+      await selectSlot(tester, 5);
+      await choose(tester, 'grain', 'Off');
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('C5에 저장'), findsOneWidget);
+    });
+  }
+
   testWidgets('휴대폰 폭에서는 위쪽 C1–C7 탭으로 슬롯을 고른다', (tester) async {
     await tester.runAsync(app.session.connect);
     await pumpPage(tester, size: const Size(412, 915));

@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
@@ -50,18 +51,24 @@ class _SlotsPageState extends State<SlotsPage> {
   /// 묶음 이름 → 고른 값 줄(필드).
   final _picked = <String, String>{};
 
+  /// 슬롯 번호 → 카메라 값. 지금 의미 없는 필드도 둔다(설정을 바꿔 볼 때 보이도록).
+  var _camera = <int, Map<String, double>>{};
+
+  /// 화면의 슬롯을 읽은 카메라 기종. 다른 카메라면 쓰지 않은 변경을 버린다.
+  String? _readModel;
+
   CameraSession get _session => widget.session;
 
   /// 쓰기 도중 실패하면 카메라 값이 화면과 달라졌을 수 있으므로,
-  /// [clearSlotsOnError] 이면 슬롯을 비워 다시 읽게 한다.
+  /// 실패했을 때 [clearSlotsIf] 가 참이면 슬롯을 비워 다시 읽게 한다.
   /// 실패하면 그 이유를, 성공하면 null 을 돌려준다.
   Future<String?> _run(
     String label,
     Future<void> Function() action, {
-    bool clearSlotsOnError = false,
+    bool Function()? clearSlotsIf,
   }) async {
     final failure = await _session.run(label, action);
-    if (mounted && failure != null && clearSlotsOnError) {
+    if (mounted && failure != null && (clearSlotsIf?.call() ?? false)) {
       setState(() => _slots = const []);
     }
     return failure;
@@ -71,7 +78,20 @@ class _SlotsPageState extends State<SlotsPage> {
 
   Future<List<SlotSnapshot>> _reload() async {
     final slots = await _session.camera.readAllSlots();
-    if (mounted) setState(() => _slots = slots);
+    if (!mounted) return slots;
+    setState(() {
+      final model = _session.model;
+      if (model != _readModel) {
+        _pending.clear();
+        _names.clear();
+      }
+      _readModel = model;
+      _slots = slots;
+      _camera = {for (final s in slots) s.slot: decodeSlotAll(s)};
+      if (slots.isNotEmpty && !slots.any((s) => s.slot == _selected)) {
+        _selected = slots.first.slot;
+      }
+    });
     return slots;
   }
 
@@ -90,24 +110,37 @@ class _SlotsPageState extends State<SlotsPage> {
   /// [slot] 에 바꾼 값을 쓴다. 쓰기 전에 카메라에서 새로 읽어 백업하고, 그 값을 바탕으로 바꾼
   /// 필드만 덮는다(읽은 뒤 카메라에서 바뀐 다른 값을 지우지 않는다).
   Future<void> _writeSlot(int slot) async {
-    var name = _names[slot] ?? _snapshot(slot)?.name;
+    if (_session.model != _readModel) {
+      showSaveFailure(
+        context,
+        big: 'C$slot',
+        slot: slot,
+        reason: '다른 카메라가 연결되었습니다. C1–C7을 다시 읽으세요',
+      );
+      return;
+    }
+    // 쓰는 동안 바꾼 값은 남도록, 지금 값만 쓰고 쓴 것만 지운다.
+    final written = Map<String, double>.of(_pending[slot] ?? const {});
+    final rename = _names[slot];
+    var name = rename ?? _snapshot(slot)?.name;
+    var started = false;
     final failure = await _run('C$slot에 저장', () async {
+      // 형식 오류는 백업을 남기기 전에 알린다.
+      if (_snapshot(slot) case final shown?) {
+        encodeValues(rename ?? '', written, base: shown);
+      }
       final fresh = await _session.backupFromCamera();
       final current = fresh.firstWhere((s) => s.slot == slot);
-      final target = encodeValues(
-        _names[slot] ?? '',
-        _pending[slot] ?? const {},
-        base: current,
-      );
+      final target = encodeValues(rename ?? '', written, base: current);
       name = target.name;
+      started = true;
       final results = [
         await _session.camera.writeSlot(target, current: current),
       ];
-      _pending.remove(slot);
-      _names.remove(slot);
+      _forgetWritten(slot, written, rename);
       _session.logWriteWarnings(results);
       _session.logMismatches(results, await _reload());
-    }, clearSlotsOnError: true);
+    }, clearSlotsIf: () => started);
     if (!mounted) return;
     if (failure == null) {
       showSavePopup(context, big: 'C$slot', slots: [slot], names: [?name]);
@@ -123,7 +156,40 @@ class _SlotsPageState extends State<SlotsPage> {
     }
   }
 
+  /// 쓴 값과 이름을 쓰지 않은 변경에서 지운다. 쓰는 동안 다시 바꾼 값은 남긴다.
+  void _forgetWritten(int slot, Map<String, double> written, String? rename) {
+    final pending = _pending[slot];
+    if (pending != null) {
+      for (final MapEntry(:key, :value) in written.entries) {
+        if (pending[key] == value) pending.remove(key);
+      }
+    }
+    if (rename != null && _names[slot] == rename) _names.remove(slot);
+  }
+
+  bool get _hasPending =>
+      _names.isNotEmpty || _pending.values.any((p) => p.isNotEmpty);
+
   Future<void> _restore() async {
+    if (_hasPending) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: const Text('저장하지 않은 변경을 버리고 백업에서 복원할까요?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('취소'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('버리고 복원'),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
     final List<File> files;
     try {
       files = await _session.backups.list();
@@ -164,7 +230,7 @@ class _SlotsPageState extends State<SlotsPage> {
       _names.clear();
       _session.logWriteWarnings(results);
       _session.logMismatches(results, await _reload());
-    }, clearSlotsOnError: true);
+    }, clearSlotsIf: () => true);
     if (!mounted) return;
     final name = file.uri.pathSegments.last;
     if (failure == null && restored) {
@@ -183,19 +249,22 @@ class _SlotsPageState extends State<SlotsPage> {
   SlotSnapshot? _snapshot(int slot) =>
       _slots.where((s) => s.slot == slot).firstOrNull;
 
+  Map<String, double> _cameraOf(SlotSnapshot snapshot) =>
+      _camera[snapshot.slot] ?? decodeSlotAll(snapshot);
+
   /// 카메라 값에 아직 쓰지 않은 값을 덮은 것.
   Map<String, double> _valuesOf(SlotSnapshot snapshot) => {
-    ...decodeSlot(snapshot),
+    ..._cameraOf(snapshot),
     ...?_pending[snapshot.slot],
   };
 
   /// [snapshot] 슬롯에 쓸 것이 있는지: 이름이 바뀌었거나 카메라와 다른 값이 있다.
   bool _hasChanges(SlotSnapshot snapshot) =>
       _names.containsKey(snapshot.slot) ||
-      fieldChanges(decodeSlot(snapshot), _valuesOf(snapshot)).isNotEmpty;
+      fieldChanges(_cameraOf(snapshot), _valuesOf(snapshot)).isNotEmpty;
 
   void _setValue(SlotSnapshot snapshot, RecipeField field, double value) {
-    final camera = decodeSlot(snapshot);
+    final camera = _cameraOf(snapshot);
     setState(() {
       final pending = _pending.putIfAbsent(snapshot.slot, () => {});
       if (value == camera[field.id]) {
@@ -207,17 +276,19 @@ class _SlotsPageState extends State<SlotsPage> {
   }
 
   /// 슬롯 값을 [recipe] 로 바꾼다. 레시피가 정하지 않은 값은 카메라 값을 그대로 둔다.
+  /// 이름은 카메라 슬롯이 받는 길이로 자르고, 비었거나 지금과 같으면 바꾸지 않는다.
   void _load(SlotSnapshot snapshot, Recipe recipe) {
-    final camera = decodeSlot(snapshot);
+    final camera = _cameraOf(snapshot);
+    final name = fitPresetName(recipe.name.trim());
     setState(() {
       _pending[snapshot.slot] = {
         for (final MapEntry(:key, :value) in recipe.values.entries)
           if (camera[key] != value) key: value,
       };
-      if (recipe.name == snapshot.name) {
+      if (name.isEmpty || name == snapshot.name) {
         _names.remove(snapshot.slot);
       } else {
-        _names[snapshot.slot] = recipe.name;
+        _names[snapshot.slot] = name;
       }
     });
   }
@@ -450,7 +521,7 @@ class _SlotsPageState extends State<SlotsPage> {
   /// 고른 슬롯: 머리와 FILM·WHITE BALANCE·TONE 묶음.
   Widget _pane() {
     final snapshot = _snapshot(_selected) ?? _slots.first;
-    final camera = decodeSlot(snapshot);
+    final camera = _cameraOf(snapshot);
     final values = _valuesOf(snapshot);
     final slot = snapshot.slot;
     final renamed = _names[slot];
@@ -513,13 +584,16 @@ class _PendingDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 8,
-      height: 8,
-      margin: const EdgeInsets.only(left: AppSpacing.sm),
-      decoration: const BoxDecoration(
-        color: AppColors.plate,
-        shape: BoxShape.circle,
+    return Semantics(
+      label: '저장하지 않은 변경',
+      child: Container(
+        width: 8,
+        height: 8,
+        margin: const EdgeInsets.only(left: AppSpacing.sm),
+        decoration: const BoxDecoration(
+          color: AppColors.plate,
+          shape: BoxShape.circle,
+        ),
       ),
     );
   }
