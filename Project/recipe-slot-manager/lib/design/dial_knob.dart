@@ -400,6 +400,8 @@ class _DialKnobState extends State<DialKnob>
     style: TextButton.styleFrom(
       foregroundColor: AppColors.text,
       minimumSize: const Size(64, 42),
+      // 42 높이 칸 안에 28px 값이 잘리지 않도록 세로 여백을 두지 않는다.
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       shape: const RoundedRectangleBorder(),
     ),
     child: Text(

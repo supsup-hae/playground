@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/design_gallery_page.dart';
+import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/ui/sync_bar.dart';
 
 import '../support/test_app.dart';
@@ -161,12 +162,15 @@ void main() {
     await tester.runAsync(app.session.connect);
     await app.pumpShell(tester, index: 2);
     await TestApp.tapAndWait(tester, find.text('C1–C7 불러오기'));
-    expect(find.text('Recipe 7'), findsOneWidget);
+    await tester.tap(find.byKey(SlotsPage.slotKey(7)));
+    await tester.pumpAndSettle();
+    expect(find.text('C7에 저장'), findsOneWidget);
 
     TestApp.useWindow(tester, phoneSizes['S26 울트라 세로']!);
     await tester.pumpAndSettle();
 
     expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).dock, isFalse);
+    expect(find.text('C7에 저장'), findsOneWidget, reason: '고른 슬롯이 남는다');
     expect(find.text('Recipe 7'), findsOneWidget);
   });
 

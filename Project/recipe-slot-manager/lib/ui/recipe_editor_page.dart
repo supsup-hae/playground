@@ -3,6 +3,7 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
+import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -10,7 +11,6 @@ import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
-import 'package:recipe_slot_manager/util/step_value.dart';
 
 /// 레시피 하나를 편집한다. 값을 정하지 않은 필드는 "카메라 값 유지"다.
 /// 지금 필름 시뮬레이션·WB 에서 의미 없는 필드는 숨기고, 저장할 때도 뺀다.
@@ -149,7 +149,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
 
     for (final field in recipeFields) {
       if (!isApplicable(field, _values)) continue;
-      if (_usesDial(field)) {
+      if (usesDial(field)) {
         dials.add(
           _DialCard(
             key: ValueKey('dial-${field.id}'),
@@ -176,12 +176,6 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     flushDials();
     return editors;
   }
-
-  /// 칸 수가 노브에 맞는 눈금 값. 색온도(K, 751칸)는 눈금자로 둔다.
-  static bool _usesDial(RecipeField field) => switch (field) {
-    ScaleField(unit: '') || TableField() => true,
-    _ => false,
-  };
 }
 
 /// 다이얼 필드 하나. 값을 정하지 않았으면 "카메라 설정 유지" 와 설정 단추를 보인다.
@@ -236,7 +230,7 @@ class _DialCard extends StatelessWidget {
                 ),
                 TextButton(
                   key: ValueKey('set-${field.id}'),
-                  onPressed: () => onChanged(_FieldEditor._initialValue(field)),
+                  onPressed: () => onChanged(fieldStartValue(field)),
                   child: const Text('설정'),
                 ),
               ],
@@ -250,7 +244,7 @@ class _DialCard extends StatelessWidget {
                   max: max,
                   step: step,
                   format: field.display,
-                  resetValue: _FieldEditor._initialValue(field),
+                  resetValue: fieldStartValue(field),
                   glintDelay: glintDelay,
                   onChanged: onChanged,
                 ),
@@ -292,7 +286,7 @@ class _FieldEditor extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           TextButton(
             key: ValueKey('set-${field.id}'),
-            onPressed: () => onChanged(_initialValue(field)),
+            onPressed: () => onChanged(fieldStartValue(field)),
             child: const Text('설정'),
           ),
         ],
@@ -336,14 +330,4 @@ class _FieldEditor extends StatelessWidget {
       ],
     );
   }
-
-  /// "설정"을 누를 때의 시작 값: 선택지는 첫 항목, 눈금은 0(범위 밖이면 가운데).
-  static double _initialValue(RecipeField field) => switch (field) {
-    ChoiceField(:final choices) => choices.first.$1.toDouble(),
-    ScaleField(:final min, :final max, :final step) =>
-      min <= 0 && max >= 0
-          ? 0
-          : snapToStep((min + max) / 2, min: min, max: max, step: step),
-    TableField() => 0,
-  };
 }

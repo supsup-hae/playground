@@ -4,14 +4,23 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
+import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
+import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
+import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/slots_page.dart';
 
 import '../support/fake_ptp_transport.dart';
 import '../support/test_app.dart';
 
-const highlight = 0xD19D;
+const film = 0xD192;
+const grain = 0xD195;
+const shadow = 0xD19E;
 
 void main() {
   late TestApp app;
@@ -28,92 +37,188 @@ void main() {
 
   tearDown(() => app.dispose());
 
-  Future<void> pumpPage(WidgetTester tester) => app.pumpShell(tester, index: 2);
+  Future<void> pumpPage(WidgetTester tester, {Size? size}) =>
+      app.pumpShell(tester, index: 2, size: size ?? TestApp.largeWindow);
 
   Future<void> tapAndWait(WidgetTester tester, Finder finder) =>
       TestApp.tapAndWait(tester, finder);
 
-  testWidgets('연결 후 7슬롯을 읽으면 슬롯 이름이 표에 보인다', (tester) async {
-    await pumpPage(tester);
-
+  Future<void> connectAndRead(WidgetTester tester, {Size? size}) async {
+    await pumpPage(tester, size: size);
     await tapAndWait(tester, find.text('연결'));
     await tapAndWait(tester, find.text('C1–C7 불러오기'));
+  }
+
+  Future<void> selectSlot(WidgetTester tester, int slot) async {
+    await tester.tap(find.byKey(SlotsPage.slotKey(slot)));
+    await tester.pumpAndSettle();
+  }
+
+  /// [field] 줄을 고르고, 그 묶음의 선택지에서 [option] 을 누른다.
+  Future<void> choose(WidgetTester tester, String field, String option) async {
+    await tester.tap(find.byKey(SlotsPage.rowKey(field)));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(KnobSelector<double>),
+        matching: find.text(option),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Map<String, double> cameraValues(int slot) => decodeSlot(
+    SlotSnapshot(slot: slot, name: '', props: transport.slots[slot]!),
+  );
+
+  Future<void> closePopup(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('연결 후 C1–C7 을 읽으면 슬롯마다 이름과 필름이 보인다', (tester) async {
+    await connectAndRead(tester);
 
     expect(find.text('X-T5'), findsOneWidget);
+    for (var slot = 1; slot <= 7; slot++) {
+      expect(find.byKey(SlotsPage.slotKey(slot)), findsOneWidget);
+    }
     expect(find.text('Recipe 5'), findsOneWidget);
+    expect(find.text('PRO Neg. Std'), findsWidgets);
+  });
+
+  testWidgets('슬롯을 고르면 그 슬롯의 값을 FILM·WHITE BALANCE·TONE 묶음으로 보인다', (
+    tester,
+  ) async {
+    await connectAndRead(tester);
+
+    await selectSlot(tester, 5);
+
+    expect(find.text('C5'), findsWidgets);
+    for (final title in ['FILM', 'WHITE BALANCE', 'TONE']) {
+      expect(find.text(title), findsWidgets);
+    }
+    expect(
+      find.descendant(
+        of: find.byKey(SlotsPage.rowKey('grain')),
+        matching: find.text('Strong, Large'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(SlotsPage.rowKey('highlight')),
+        matching: find.text('+0.5'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('값을 바꾸면 바뀐 값 칩이 생기고 저장 단추가 켜지며, 되돌리면 사라진다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    final save = find.widgetWithText(FilledButton, 'C5에 저장');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    await choose(tester, 'grain', 'Off');
+
+    expect(find.text('GRAIN EFFECT  Strong, Large → Off'), findsOneWidget);
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+
+    await choose(tester, 'grain', 'Strong, Large');
+    expect(find.textContaining('→'), findsNothing);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
   });
 
   testWidgets('값을 바꿔 쓰면 백업을 먼저 남기고 카메라에 쓴다', (tester) async {
-    await pumpPage(tester);
-    await tapAndWait(tester, find.text('연결'));
-    await tapAndWait(tester, find.text('C1–C7 불러오기'));
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'Off');
 
-    await tester.tap(find.byKey(const ValueKey('cell-7-D19D')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '15');
-    await tester.tap(find.text('확인'));
-    await tester.pumpAndSettle();
+    await tapAndWait(tester, find.text('C5에 저장'));
 
-    await tapAndWait(tester, find.text('C7에 저장'));
-
-    expect(transport.slots[7]![highlight], u16(15));
+    expect(transport.slots[5]![grain], u16(1));
     final backups = await tester.runAsync(store.list);
     expect(backups, hasLength(1));
+    await closePopup(tester);
   });
 
-  Future<void> connectAndRead(WidgetTester tester) async {
-    await pumpPage(tester);
-    await tapAndWait(tester, find.text('연결'));
-    await tapAndWait(tester, find.text('C1–C7 불러오기'));
-  }
-
-  Future<void> editCell(
-    WidgetTester tester,
-    int slot,
-    String code,
-    String text,
-  ) async {
-    await tester.tap(find.byKey(ValueKey('cell-$slot-$code')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), text);
-    await tester.tap(find.text('확인'));
-    await tester.pumpAndSettle();
-  }
-
   testWidgets('쓰기 전 백업과 비교 기준은 카메라에서 새로 읽은 값이다', (tester) async {
-    const shadow = 0xD19E;
     await connectAndRead(tester);
-    // 화면에서 읽은 뒤 카메라 본체에서 C7 섀도가 바뀐 상황.
-    transport.slots[7]![shadow] = u16(77);
+    // 화면에서 읽은 뒤 카메라 본체에서 C5 섀도가 바뀐 상황.
+    transport.slots[5]![shadow] = u16(77);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'Off');
 
-    await editCell(tester, 7, 'D19D', '15');
-    await tapAndWait(tester, find.text('C7에 저장'));
+    await tapAndWait(tester, find.text('C5에 저장'));
 
     final files = (await tester.runAsync(store.list))!;
     final backup = (await tester.runAsync(() => store.load(files.single)))!;
-    expect(backup.slots[6].props[shadow], u16(77));
-    expect(transport.slots[7]![shadow], u16(77));
-    expect(transport.slots[7]![highlight], u16(15));
-  });
-
-  testWidgets('범위를 벗어난 값은 오류를 보이고 수정으로 남기지 않는다', (tester) async {
-    await connectAndRead(tester);
-
-    await editCell(tester, 7, 'D19D', '70000');
-
-    expect(find.textContaining('범위'), findsOneWidget);
-    expect(find.text('C7에 저장'), findsNothing);
+    expect(backup.slots[4].props[shadow], u16(77));
+    expect(transport.slots[5]![shadow], u16(77));
+    expect(transport.slots[5]![grain], u16(1));
+    await closePopup(tester);
   });
 
   testWidgets('한 슬롯을 써도 다른 슬롯의 수정은 남는다', (tester) async {
     await connectAndRead(tester);
-    await editCell(tester, 6, 'D19D', '10');
-    await editCell(tester, 7, 'D19D', '15');
+    await selectSlot(tester, 4);
+    await choose(tester, 'grain', 'Off');
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'Off');
 
-    await tapAndWait(tester, find.text('C7에 저장'));
+    await tapAndWait(tester, find.text('C5에 저장'));
+    await closePopup(tester);
+    await selectSlot(tester, 4);
 
-    expect(find.text('C6에 저장'), findsOneWidget);
-    expect(find.text('C7에 저장'), findsNothing);
+    expect(find.text('GRAIN EFFECT  Weak, Large → Off'), findsOneWidget);
+    final save = find.widgetWithText(FilledButton, 'C4에 저장');
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+  });
+
+  testWidgets('레시피로 바꾸면 그 레시피 이름과 값을 슬롯에 쓴다', (tester) async {
+    await tester.runAsync(
+      () => app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x10, 'highlight': 1.5},
+          updatedAt: DateTime.utc(2026),
+        ),
+      ),
+    );
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+
+    await tester.tap(find.byKey(SlotsPage.recipeMenuKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Night').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recipe 5 → Night'), findsOneWidget);
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(transport.slots[5]![FujiProp.presetName], encodePtpString('Night'));
+    expect(cameraValues(5)['filmSimulation'], 0x10);
+    expect(cameraValues(5)['highlight'], 1.5);
+    final popup = find.byType(SavePopup);
+    expect(
+      find.descendant(of: popup, matching: find.text('Night')),
+      findsOneWidget,
+    );
+    await closePopup(tester);
+  });
+
+  testWidgets('휴대폰 폭에서는 위쪽 C1–C7 탭으로 슬롯을 고른다', (tester) async {
+    await tester.runAsync(app.session.connect);
+    await pumpPage(tester, size: const Size(412, 915));
+    await tapAndWait(tester, find.text('C1–C7 불러오기'));
+
+    await selectSlot(tester, 3);
+
+    expect(find.text('Recipe 3'), findsOneWidget);
+    expect(find.text('C3에 저장'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   Future<void> restoreFrom(WidgetTester tester, String content) async {
@@ -134,7 +239,7 @@ void main() {
     expect(tester.widget<DialSpinLoader>(loader).waiting, isTrue);
   });
 
-  testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 표를 보인다', (tester) async {
+  testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 슬롯을 보인다', (tester) async {
     await pumpPage(tester);
     await tapAndWait(tester, find.text('연결'));
     final gate = Completer<void>();
@@ -155,7 +260,8 @@ void main() {
 
   testWidgets('슬롯을 쓰면 그 슬롯 번호와 이름으로 저장 팝업을 띄우고, 잠시 뒤 닫는다', (tester) async {
     await connectAndRead(tester);
-    await editCell(tester, 7, 'D19D', '15');
+    await selectSlot(tester, 7);
+    await choose(tester, 'filmSimulation', 'Monochrome');
 
     await tapAndWait(tester, find.text('C7에 저장'));
 
@@ -174,14 +280,14 @@ void main() {
       isTrue,
     );
 
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
+    await closePopup(tester);
     expect(popup, findsNothing);
   });
 
   testWidgets('쓰기가 실패하면 실패 팝업을 띄우고, 다시 시도로 다시 쓴다', (tester) async {
     await connectAndRead(tester);
-    await editCell(tester, 7, 'D19D', '15');
+    await selectSlot(tester, 7);
+    await choose(tester, 'filmSimulation', 'Monochrome');
     transport.failure = const PtpTransportException('USB 연결이 끊겼습니다');
 
     await tapAndWait(tester, find.text('C7에 저장'));
@@ -195,7 +301,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('저장 못 함'), findsNothing);
     expect(find.byType(SavePopup), findsOneWidget, reason: '다시 연결해 쓰고 저장 팝업');
-    expect(transport.slots[7]![highlight], u16(15));
+    expect(transport.slots[7]![film], u16(0x06));
     await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
   });
@@ -215,8 +321,7 @@ void main() {
         isTrue,
       );
     }
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
+    await closePopup(tester);
   });
 
   testWidgets('형식이 잘못된 백업은 쓰지 않고 로그에 남긴다', (tester) async {

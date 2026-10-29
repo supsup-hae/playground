@@ -1,20 +1,37 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
-import 'package:recipe_slot_manager/camera/prop_value.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
-import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
+import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
-/// C1–C7의 원시 값을 표로 보여 주고, 값 수정·쓰기·백업 복원을 하는 확인용 화면.
+/// 사용자 설정(C1–C7): 슬롯을 골라 값을 묶음별로 보고, 값을 바꾸거나 저장한 레시피로 바꿔
+/// 카메라에 쓴다. 백업에서 복원도 여기서 한다.
 class SlotsPage extends StatefulWidget {
-  const SlotsPage({super.key, required this.session});
+  const SlotsPage({super.key, required this.session, required this.library});
 
   final CameraSession session;
+  final LibraryStore library;
+
+  /// 슬롯 고르기 칸(넓으면 왼쪽 줄, 좁으면 위쪽 탭). 시험에서 찾는다.
+  static ValueKey<String> slotKey(int slot) => ValueKey('slot-pick-$slot');
+
+  /// 값 줄. 시험에서 찾는다.
+  static ValueKey<String> rowKey(String fieldId) =>
+      ValueKey('slot-row-$fieldId');
+
+  static const recipeMenuKey = ValueKey('slot-recipe-menu');
+
+  /// 왼쪽 슬롯 줄을 두는 폭. 좁으면 위쪽 탭으로 바꾼다.
+  static const _columnWidth = 840.0;
 
   @override
   State<SlotsPage> createState() => _SlotsPageState();
@@ -22,14 +39,21 @@ class SlotsPage extends StatefulWidget {
 
 class _SlotsPageState extends State<SlotsPage> {
   List<SlotSnapshot> _slots = const [];
+  var _selected = 1;
 
-  /// 슬롯 번호 → (속성 코드 → 새 값). 아직 카메라에 쓰지 않은 수정.
-  final _edits = <int, Map<int, Uint8List>>{};
+  /// 슬롯 번호 → 카메라에 아직 쓰지 않은 값(필드 → 값). 카메라 값과 같은 값은 두지 않는다.
+  final _pending = <int, Map<String, double>>{};
+
+  /// 슬롯 번호 → 바꿔 넣은 레시피 이름. 쓸 때 슬롯 이름이 된다.
+  final _names = <int, String>{};
+
+  /// 묶음 이름 → 고른 값 줄(필드).
+  final _picked = <String, String>{};
 
   CameraSession get _session => widget.session;
 
-  /// 쓰기 도중 실패하면 카메라 값이 표와 달라졌을 수 있으므로,
-  /// [clearSlotsOnError] 이면 표를 비워 다시 읽게 한다.
+  /// 쓰기 도중 실패하면 카메라 값이 화면과 달라졌을 수 있으므로,
+  /// [clearSlotsOnError] 이면 슬롯을 비워 다시 읽게 한다.
   /// 실패하면 그 이유를, 성공하면 null 을 돌려준다.
   Future<String?> _run(
     String label,
@@ -63,19 +87,24 @@ class _SlotsPageState extends State<SlotsPage> {
     }
   }
 
+  /// [slot] 에 바꾼 값을 쓴다. 쓰기 전에 카메라에서 새로 읽어 백업하고, 그 값을 바탕으로 바꾼
+  /// 필드만 덮는다(읽은 뒤 카메라에서 바뀐 다른 값을 지우지 않는다).
   Future<void> _writeSlot(int slot) async {
-    var name = _slots.where((s) => s.slot == slot).firstOrNull?.name;
+    var name = _names[slot] ?? _snapshot(slot)?.name;
     final failure = await _run('C$slot에 저장', () async {
       final fresh = await _session.backupFromCamera();
       final current = fresh.firstWhere((s) => s.slot == slot);
-      name = current.name;
-      final target = current.copyWith(
-        props: {...current.props, ...?_edits[slot]},
+      final target = encodeValues(
+        _names[slot] ?? '',
+        _pending[slot] ?? const {},
+        base: current,
       );
+      name = target.name;
       final results = [
         await _session.camera.writeSlot(target, current: current),
       ];
-      _edits.remove(slot);
+      _pending.remove(slot);
+      _names.remove(slot);
       _session.logWriteWarnings(results);
       _session.logMismatches(results, await _reload());
     }, clearSlotsOnError: true);
@@ -131,7 +160,8 @@ class _SlotsPageState extends State<SlotsPage> {
       await _session.backupFromCamera();
       final results = await _session.camera.restore(backup.slots);
       restored = true;
-      _edits.clear();
+      _pending.clear();
+      _names.clear();
       _session.logWriteWarnings(results);
       _session.logMismatches(results, await _reload());
     }, clearSlotsOnError: true);
@@ -150,37 +180,95 @@ class _SlotsPageState extends State<SlotsPage> {
     }
   }
 
-  Future<void> _editCell(SlotSnapshot slot, int code) async {
-    final current = _edits[slot.slot]?[code] ?? slot.props[code];
-    final number = current == null ? null : decodePropValue(current);
-    if (current == null || number == null) return;
-    final bytes = await showDialog<Uint8List>(
-      context: context,
-      builder: (_) => _ValueDialog(
-        title: 'C${slot.slot} ${propLabel(code)}',
-        initial: number,
-        length: current.length,
-      ),
-    );
-    if (bytes == null || !mounted) return;
-    setState(() => _edits.putIfAbsent(slot.slot, () => {})[code] = bytes);
+  SlotSnapshot? _snapshot(int slot) =>
+      _slots.where((s) => s.slot == slot).firstOrNull;
+
+  /// 카메라 값에 아직 쓰지 않은 값을 덮은 것.
+  Map<String, double> _valuesOf(SlotSnapshot snapshot) => {
+    ...decodeSlot(snapshot),
+    ...?_pending[snapshot.slot],
+  };
+
+  /// [snapshot] 슬롯에 쓸 것이 있는지: 이름이 바뀌었거나 카메라와 다른 값이 있다.
+  bool _hasChanges(SlotSnapshot snapshot) =>
+      _names.containsKey(snapshot.slot) ||
+      fieldChanges(decodeSlot(snapshot), _valuesOf(snapshot)).isNotEmpty;
+
+  void _setValue(SlotSnapshot snapshot, RecipeField field, double value) {
+    final camera = decodeSlot(snapshot);
+    setState(() {
+      final pending = _pending.putIfAbsent(snapshot.slot, () => {});
+      if (value == camera[field.id]) {
+        pending.remove(field.id);
+      } else {
+        pending[field.id] = value;
+      }
+    });
+  }
+
+  /// 슬롯 값을 [recipe] 로 바꾼다. 레시피가 정하지 않은 값은 카메라 값을 그대로 둔다.
+  void _load(SlotSnapshot snapshot, Recipe recipe) {
+    final camera = decodeSlot(snapshot);
+    setState(() {
+      _pending[snapshot.slot] = {
+        for (final MapEntry(:key, :value) in recipe.values.entries)
+          if (camera[key] != value) key: value,
+      };
+      if (recipe.name == snapshot.name) {
+        _names.remove(snapshot.slot);
+      } else {
+        _names[snapshot.slot] = recipe.name;
+      }
+    });
+  }
+
+  /// 칩을 누르면 그 값 줄을 고른다.
+  void _goTo(SlotChange change) {
+    final id = change.field?.id;
+    if (id == null) return;
+    for (final (title, ids) in slotSections) {
+      if (ids.contains(id)) setState(() => _picked[title] = id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _session,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _toolbar(),
-          Expanded(child: _slots.isEmpty ? _empty() : _table()),
-        ],
+      listenable: Listenable.merge([_session, widget.library]),
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          if (_slots.isEmpty) return _empty();
+          final wide = constraints.maxWidth >= SlotsPage._columnWidth;
+          return wide ? _wide() : _compact();
+        },
       ),
     );
   }
 
-  /// 표가 비었을 때: 카메라가 없으면 대기 다이얼, 읽는 중이면 기종 다이얼 로딩, 아니면 안내.
+  bool get _idle => _session.connected && !_session.busy;
+
+  List<Widget> _actions({required bool loaded}) => [
+    OutlinedButton(
+      onPressed: _idle ? _readAll : null,
+      child: Text(loaded ? '다시 읽기' : 'C1–C7 불러오기'),
+    ),
+    OutlinedButton(
+      onPressed: _idle ? _restore : null,
+      child: const Text('백업에서 복원'),
+    ),
+  ];
+
+  /// 단추 둘을 같은 폭으로 나란히 둔다.
+  Widget _actionRow() => Row(
+    children: [
+      for (final (i, action) in _actions(loaded: true).indexed) ...[
+        if (i > 0) const SizedBox(width: AppSpacing.sm),
+        Expanded(child: action),
+      ],
+    ],
+  );
+
+  /// 슬롯이 비었을 때: 카메라가 없으면 대기 다이얼, 읽는 중이면 기종 다이얼 로딩, 아니면 안내.
   /// 낮은 칸에서는 다이얼만 줄이고, 안내 글은 글자 크기 설정대로 줄을 바꾼다.
   Widget _empty() {
     final model = _session.model;
@@ -199,143 +287,240 @@ class _SlotsPageState extends State<SlotsPage> {
               Flexible(
                 child: FittedBox(fit: BoxFit.scaleDown, child: dial),
               ),
-            if (dial != null && hint != null)
-              const SizedBox(height: AppSpacing.xl),
-            if (hint != null) Text(hint, textAlign: TextAlign.center),
+            if (hint != null) ...[
+              if (dial != null) const SizedBox(height: AppSpacing.xl),
+              Text(hint, textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                alignment: WrapAlignment.center,
+                children: _actions(loaded: false),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _toolbar() {
-    final enabled = _session.connected && !_session.busy;
+  /// 넓은 화면: 왼쪽 C1–C7 줄과 아래 단추, 오른쪽 고른 슬롯.
+  Widget _wide() {
     return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          OutlinedButton(
-            onPressed: enabled ? _readAll : null,
-            child: const Text('C1–C7 불러오기'),
-          ),
-          OutlinedButton(
-            onPressed: enabled ? _restore : null,
-            child: const Text('백업에서 복원'),
-          ),
-          for (final slot in _slots.where(
-            (s) => _edits[s.slot]?.isNotEmpty ?? false,
-          ))
-            FilledButton.tonal(
-              onPressed: enabled ? () => _writeSlot(slot.slot) : null,
-              child: Text('C${slot.slot}에 저장'),
+          SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: SlotColumn(
+                      selected: _selected,
+                      onSelect: (slot) => setState(() => _selected = slot),
+                      slots: [for (final s in _slots) _slotCell(s)],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _actionRow(),
+              ],
             ),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(child: _pane()),
         ],
       ),
     );
   }
 
-  Widget _table() {
-    final edited = Theme.of(context).colorScheme.tertiaryContainer;
-    return SingleChildScrollView(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          dataRowMinHeight: 32,
-          dataRowMaxHeight: 32,
-          columns: [
-            const DataColumn(label: Text('속성')),
-            for (final slot in _slots) DataColumn(label: Text('C${slot.slot}')),
-          ],
-          rows: [
-            DataRow(
-              cells: [
-                const DataCell(Text('이름')),
-                for (final slot in _slots) DataCell(Text(slot.name)),
-              ],
-            ),
-            for (final code in FujiProp.presetProps)
-              DataRow(
-                cells: [
-                  DataCell(Text(propLabel(code))),
-                  for (final slot in _slots)
-                    DataCell(
-                      Container(
-                        key: ValueKey('cell-${slot.slot}-${propLabel(code)}'),
-                        color: _edits[slot.slot]?.containsKey(code) ?? false
-                            ? edited
-                            : null,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          displayPropValue(
-                            _edits[slot.slot]?[code] ?? slot.props[code],
-                          ),
-                        ),
-                      ),
-                      onTap: _session.busy ? null : () => _editCell(slot, code),
+  SlotCell _slotCell(SlotSnapshot snapshot) {
+    final name = _names[snapshot.slot] ?? snapshot.name;
+    return (
+      filled: true,
+      child: KeyedSubtree(
+        key: SlotsPage.slotKey(snapshot.slot),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name.isEmpty ? '이름 없는 설정' : name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    filmOf(_valuesOf(snapshot)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
                     ),
+                  ),
                 ],
               ),
+            ),
+            if (_hasChanges(snapshot)) const _PendingDot(),
           ],
         ),
       ),
     );
   }
-}
 
-/// 정수 하나를 입력받아 [length] 바이트 값으로 돌려준다. 범위를 벗어나면 닫지 않고 오류를 보인다.
-class _ValueDialog extends StatefulWidget {
-  const _ValueDialog({
-    required this.title,
-    required this.initial,
-    required this.length,
-  });
-
-  final String title;
-  final int initial;
-  final int length;
-
-  @override
-  State<_ValueDialog> createState() => _ValueDialogState();
-}
-
-class _ValueDialogState extends State<_ValueDialog> {
-  late var _text = '${widget.initial}';
-  String? _error;
-
-  String get _range =>
-      widget.length == 2 ? '-32768–65535' : '-2147483648–4294967295';
-
-  void _submit() {
-    final value = int.tryParse(_text.trim());
-    final bytes = value == null ? null : encodePropValue(value, widget.length);
-    if (bytes == null) {
-      setState(() => _error = '$_range 범위의 정수를 입력하세요');
-      return;
-    }
-    Navigator.pop(context, bytes);
+  /// 좁은 화면: 위에 단추와 C1–C7 탭, 아래 고른 슬롯.
+  Widget _compact() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            AppSpacing.sm,
+            AppSpacing.sm,
+            0,
+          ),
+          child: _actionRow(),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.line)),
+          ),
+          child: Row(
+            children: [
+              for (final snapshot in _slots) Expanded(child: _tab(snapshot)),
+            ],
+          ),
+        ),
+        Expanded(child: _pane()),
+      ],
+    );
   }
+
+  Widget _tab(SlotSnapshot snapshot) {
+    final on = snapshot.slot == _selected;
+    return Semantics(
+      selected: on,
+      button: true,
+      child: InkWell(
+        key: SlotsPage.slotKey(snapshot.slot),
+        onTap: () => setState(() => _selected = snapshot.slot),
+        child: AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.fade),
+          curve: AppMotion.ease,
+          height: 44,
+          decoration: BoxDecoration(
+            color: on ? AppColors.surfaceRaised : Colors.transparent,
+            border: Border(
+              top: BorderSide(
+                color: on ? AppColors.accent : Colors.transparent,
+                width: 3,
+              ),
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(
+                'C${snapshot.slot}',
+                style: TextStyle(
+                  fontFamily: AppType.dialFamily,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: on ? AppColors.accent : AppColors.textMuted,
+                ),
+              ),
+              if (_hasChanges(snapshot))
+                const Positioned(top: 4, right: 6, child: _PendingDot()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 고른 슬롯: 머리와 FILM·WHITE BALANCE·TONE 묶음.
+  Widget _pane() {
+    final snapshot = _snapshot(_selected) ?? _slots.first;
+    final camera = decodeSlot(snapshot);
+    final values = _valuesOf(snapshot);
+    final slot = snapshot.slot;
+    final renamed = _names[slot];
+    final changes = <SlotChange>[
+      if (renamed != null) (field: null, before: snapshot.name, after: renamed),
+      ...fieldChanges(camera, values),
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        SlotHeader(
+          slot: slot,
+          name: renamed ?? snapshot.name,
+          film: filmOf(values),
+          loaded: renamed != null,
+          recipes: widget.library.recipes,
+          changes: changes,
+          menuKey: SlotsPage.recipeMenuKey,
+          onLoad: (recipe) => _load(snapshot, recipe),
+          onChangeTap: _goTo,
+          onSave: _idle && changes.isNotEmpty ? () => _writeSlot(slot) : null,
+        ),
+        for (final (title, ids) in slotSections)
+          if (_sectionFields(ids, values) case final fields
+              when fields.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            SlotSection(
+              title: title,
+              fields: fields,
+              values: values,
+              camera: camera,
+              picked: _pickedIn(title, fields),
+              rowKey: SlotsPage.rowKey,
+              onPick: (id) => setState(() => _picked[title] = id),
+              onChanged: (field, value) => _setValue(snapshot, field, value),
+            ),
+          ],
+      ],
+    );
+  }
+
+  List<RecipeField> _sectionFields(
+    List<String> ids,
+    Map<String, double> values,
+  ) => [
+    for (final id in ids)
+      if (fieldById[id] case final field? when isApplicable(field, values))
+        field,
+  ];
+
+  String _pickedIn(String title, List<RecipeField> fields) {
+    final picked = _picked[title];
+    return fields.any((f) => f.id == picked) ? picked! : fields.first.id;
+  }
+}
+
+/// 아직 카메라에 쓰지 않은 값이 있는 슬롯의 실버 점.
+class _PendingDot extends StatelessWidget {
+  const _PendingDot();
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextFormField(
-        initialValue: _text,
-        onChanged: (v) => _text = v,
-        onFieldSubmitted: (_) => _submit(),
-        keyboardType: TextInputType.number,
-        autofocus: true,
-        decoration: InputDecoration(errorText: _error),
+    return Container(
+      width: 8,
+      height: 8,
+      margin: const EdgeInsets.only(left: AppSpacing.sm),
+      decoration: const BoxDecoration(
+        color: AppColors.plate,
+        shape: BoxShape.circle,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('취소'),
-        ),
-        TextButton(onPressed: _submit, child: const Text('확인')),
-      ],
     );
   }
 }
