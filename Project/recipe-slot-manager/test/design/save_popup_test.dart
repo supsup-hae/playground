@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
@@ -11,15 +13,17 @@ Future<BuildContext> _pumpHost(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildAppTheme(),
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: reduceMotion),
-        child: Scaffold(
-          body: Builder(
-            builder: (context) {
-              captured = context;
-              return const SizedBox.expand();
-            },
-          ),
+      // 팝업은 대화상자 경로(오버레이)에 뜨므로 앱 전체에 설정을 준다.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) {
+            captured = context;
+            return const SizedBox.expand();
+          },
         ),
       ),
     ),
@@ -31,6 +35,9 @@ List<bool> _dots(WidgetTester tester) => [
   for (var i = 1; i <= 7; i++)
     tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(i))).lit,
 ];
+
+double _progress(WidgetTester tester, int slot) =>
+    tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(slot))).progress;
 
 void main() {
   testWidgets('저장한 슬롯 점만 켜고, 번호·이름·완료 문구를 보인다', (tester) async {
@@ -127,8 +134,73 @@ void main() {
     await tester.pump();
 
     expect(_dots(tester), [false, false, false, false, true, false, false]);
+    expect(_progress(tester, 5), 1, reason: '움직이지 않고 바로 켜진 상태');
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('점은 차례가 오면 켜진다 (처음에는 꺼져 있다)', (tester) async {
+    final context = await _pumpHost(tester);
+    showSavePopup(
+      context,
+      big: 'C3',
+      slots: const [2, 3],
+      names: const ['A', 'B'],
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_progress(tester, 2), 0);
+
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(_progress(tester, 2), 1);
+    expect(_progress(tester, 3), 1);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('이름이 일곱 개여도 낮은 화면에서 넘치지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final context = await _pumpHost(tester);
+    showSavePopup(
+      context,
+      big: '도쿄 밤 산책',
+      sans: true,
+      slots: const [1, 2, 3, 4, 5, 6, 7],
+      names: const ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+      done: '세트 저장',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1500));
+
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('팝업 위에 다른 화면이 올라와도 그 화면을 닫지 않고, 팝업만 닫힌다', (tester) async {
+    final context = await _pumpHost(tester);
+    showSavePopup(context, big: 'C3', slots: const [3], names: const ['A']);
+    await tester.pump();
+    final navigator = Navigator.of(context);
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('위 화면')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('위 화면'), findsOneWidget, reason: '팝업이 위 화면을 닫으면 안 된다');
+
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(SavePopup), findsNothing);
+    expect(find.text('위 화면'), findsNothing);
   });
 
   testWidgets('실패 팝업은 어느 슬롯이 왜 안 됐는지 보이고, 점 대신 빈 고리를 둔다', (tester) async {

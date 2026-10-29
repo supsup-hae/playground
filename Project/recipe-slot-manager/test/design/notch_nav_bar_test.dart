@@ -22,7 +22,11 @@ Future<void> _pump(
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
-  tester.view.padding = FakeViewPadding(bottom: padding.bottom);
+  tester.view.padding = FakeViewPadding(
+    left: padding.left,
+    right: padding.right,
+    bottom: padding.bottom,
+  );
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
@@ -110,6 +114,19 @@ void main() {
     await _pump(tester, size: const Size(360, 800));
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('가로로 눕힌 휴대폰에서는 양옆 안전 영역 안쪽에 칸을 둔다', (tester) async {
+    await _pump(
+      tester,
+      size: const Size(800, 360),
+      padding: const EdgeInsets.only(left: 40, right: 24),
+    );
+
+    final first = tester.getRect(find.byKey(NotchNavBar.cellKey(0)));
+    final last = tester.getRect(find.byKey(NotchNavBar.cellKey(4)));
+    expect(first.left, greaterThanOrEqualTo(40));
+    expect(last.right, lessThanOrEqualTo(800 - 24));
   });
 
   testWidgets('제스처 막대 자리까지 막대 홈이 이어진다', (tester) async {

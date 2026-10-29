@@ -93,12 +93,12 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       }
     });
     if (failure == null) {
-      if (mounted) {
-        // 레시피가 든 슬롯만 썼으므로 그 점만 켠다.
-        final written = [
-          for (var i = 0; i < recipes.length; i++)
-            if (recipes[i] != null) (slot: i + 1, name: recipes[i]!.name),
-        ];
+      // 레시피가 든 슬롯만 썼으므로 그 점만 켠다. 쓴 슬롯이 없으면 알릴 것도 없다.
+      final written = [
+        for (var i = 0; i < recipes.length; i++)
+          if (recipes[i] != null) (slot: i + 1, name: recipes[i]!.name),
+      ];
+      if (mounted && written.isNotEmpty) {
         showSavePopup(
           context,
           big: written.length <= 3

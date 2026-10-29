@@ -51,8 +51,14 @@ class _SlotsPageState extends State<SlotsPage> {
 
   /// 쓰기가 실패하면 세션이 연결을 끊으므로, 다시 시도는 먼저 다시 연결한다.
   Future<void> _retry(Future<void> Function() action) async {
+    if (!mounted) return;
     if (!_session.connected) await _session.connect();
-    if (mounted && _session.connected) await action();
+    if (!mounted) return;
+    if (_session.connected) {
+      await action();
+    } else {
+      showSaveFailure(context, big: 'USB', reason: '카메라에 다시 연결하지 못했습니다');
+    }
   }
 
   Future<void> _writeSlot(int slot) async {

@@ -123,7 +123,14 @@ class SavePopup extends StatefulWidget {
 class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
   late final int _settled =
       _dotStart + math.max(0, widget.lit.length - 1) * _dotStep + 260;
-  late final int _total = widget.failed ? 960 : _settled + 400;
+
+  /// 마지막 점이 다 켜지고(점마다 [_dotMs]) 완료 문구가 나올 때까지.
+  late final int _total = widget.failed
+      ? 960
+      : math.max(
+          _settled + 400,
+          _dotStart + math.max(0, widget.lit.length - 1) * _dotStep + _dotMs,
+        );
   late final _controller = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: _total),
@@ -160,10 +167,17 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  /// 팝업 자신의 경로만 닫는다. 위에 다른 화면이 올라와 있으면 그 화면은 두고 팝업만 뺀다.
   void _close() {
     if (_closed || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null) return;
     _closed = true;
-    Navigator.of(context).pop();
+    if (route.isCurrent) {
+      Navigator.of(context).pop();
+    } else if (route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
   }
 
   void _retry() {
@@ -173,7 +187,9 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final width = math.min(MediaQuery.sizeOf(context).width - 32, 300.0);
+    final screen = MediaQuery.sizeOf(context);
+    final width = math.min(screen.width - 32, 300.0);
+    _maxHeight = screen.height - 32;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _close,
@@ -215,6 +231,8 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
             label: label,
             child: Container(
               width: width,
+              // 이름이 많거나 글자를 키워 화면보다 길면 아래 본문을 밀어 본다.
+              constraints: BoxConstraints(maxHeight: _maxHeight),
               decoration: BoxDecoration(
                 color: AppColors.surfaceRaised,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -238,9 +256,11 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
                         offset: Offset(0, -18 * slide),
                         child: ExcludeSemantics(child: _plate()),
                       ),
-                      Transform.translate(
-                        offset: Offset(0, 18 * slide),
-                        child: _body(),
+                      Flexible(
+                        child: Transform.translate(
+                          offset: Offset(0, 18 * slide),
+                          child: SingleChildScrollView(child: _body()),
+                        ),
                       ),
                     ],
                   ),
@@ -260,6 +280,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
     );
   }
 
+  var _maxHeight = double.infinity;
   static const _plateHeight = 96.0;
   static const _grooveHeight = 18.0;
 

@@ -48,7 +48,8 @@ class NotchNavBar extends StatelessWidget {
     final height = dock ? dockHeight : compactHeight;
     final gap = dock ? 6.0 : 4.0;
     final fillet = dock ? 12.0 : 10.0;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final insets = MediaQuery.paddingOf(context);
+    final bottomInset = insets.bottom;
     return Container(
       height: height + bottomInset,
       color: AppColors.recess,
@@ -70,53 +71,57 @@ class NotchNavBar extends StatelessWidget {
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.topCenter,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final width = dock
-                    ? constraints.maxWidth.clamp(0.0, dockWidth)
-                    : constraints.maxWidth;
-                final cell = width / items.length;
-                return SizedBox(
-                  width: width,
-                  height: height,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: selected.toDouble()),
-                    duration: AppMotion.of(context, AppMotion.slide),
-                    curve: AppMotion.spring,
-                    builder: (context, position, child) => CustomPaint(
-                      painter: _NotchPainter(
-                        left: position * cell,
-                        width: cell,
-                        gap: gap,
-                        fillet: fillet,
-                        height: height - 8,
+          // 가로로 눕힌 휴대폰의 노치·제스처 영역은 피하고, 홈 색은 끝까지 채운다.
+          Padding(
+            padding: EdgeInsets.only(left: insets.left, right: insets.right),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = dock
+                      ? constraints.maxWidth.clamp(0.0, dockWidth)
+                      : constraints.maxWidth;
+                  final cell = width / items.length;
+                  return SizedBox(
+                    width: width,
+                    height: height,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: selected.toDouble()),
+                      duration: AppMotion.of(context, AppMotion.slide),
+                      curve: AppMotion.spring,
+                      builder: (context, position, child) => CustomPaint(
+                        painter: _NotchPainter(
+                          left: position * cell,
+                          width: cell,
+                          gap: gap,
+                          fillet: fillet,
+                          height: height - 8,
+                        ),
+                        child: child,
                       ),
-                      child: child,
-                    ),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          SizedBox(
-                            width: cell,
-                            height: height,
-                            child: _Cell(
-                              key: cellKey(i),
-                              item: items[i],
-                              selected: i == selected,
-                              compact: !dock,
-                              tooltip: shortcutLabel == null
-                                  ? null
-                                  : '${items[i].fullLabel}  ${shortcutLabel!(i)}',
-                              onTap: () => onSelected(i),
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < items.length; i++)
+                            SizedBox(
+                              width: cell,
+                              height: height,
+                              child: _Cell(
+                                key: cellKey(i),
+                                item: items[i],
+                                selected: i == selected,
+                                compact: !dock,
+                                tooltip: shortcutLabel == null
+                                    ? null
+                                    : '${items[i].fullLabel}  ${shortcutLabel!(i)}',
+                                onTap: () => onSelected(i),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ],

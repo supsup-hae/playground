@@ -173,7 +173,8 @@ class _AppShellState extends State<AppShell> {
             SingleActivator(_digitKeys[i], meta: mac, control: !mac): () =>
                 _select(i),
       },
-      child: Focus(autofocus: true, child: scaffold),
+      // 단축키를 받기 위한 것이라 Tab 이동에서는 건너뛴다.
+      child: Focus(autofocus: true, skipTraversal: true, child: scaffold),
     );
   }
 }
