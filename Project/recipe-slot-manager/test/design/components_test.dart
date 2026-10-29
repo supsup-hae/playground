@@ -97,6 +97,26 @@ void main() {
       expect(changed, 'off');
     });
 
+    testWidgets('고른 칸은 짙은 빨강 칩에 흰 글자로 보인다', (tester) async {
+      await pump(tester);
+
+      BoxDecoration? fillOf(String text) =>
+          tester
+                  .widget<Container>(
+                    find
+                        .ancestor(
+                          of: find.text(text),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration?;
+      expect(fillOf('약')?.color, AppColors.chip);
+      expect(tester.widget<Text>(find.text('약')).style?.color, Colors.white);
+      expect(fillOf('강')?.color, isNot(AppColors.chip));
+    });
+
     testWidgets('선택된 칸은 선택 상태로 읽힌다', (tester) async {
       await pump(tester);
 

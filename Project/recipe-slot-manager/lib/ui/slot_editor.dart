@@ -1,0 +1,533 @@
+import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/field_editor.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+
+/// 슬롯 화면의 값 묶음. 시안(`design/canvas/SlotsScreen.dc.html`)의 FILM·WHITE BALANCE·TONE.
+const slotSections = <(String, List<String>)>[
+  (
+    'FILM',
+    [
+      'filmSimulation',
+      'monoWarmCool',
+      'monoMagentaGreen',
+      'dynamicRange',
+      'grain',
+      'colorChrome',
+      'colorChromeFxBlue',
+      'smoothSkin',
+    ],
+  ),
+  (
+    'WHITE BALANCE',
+    ['whiteBalance', 'colorTemperature', 'wbShiftRed', 'wbShiftBlue'],
+  ),
+  (
+    'TONE',
+    ['highlight', 'shadow', 'color', 'sharpness', 'noiseReduction', 'clarity'],
+  ),
+];
+
+/// 카메라 값에서 바뀐 것 하나. 이름이 바뀌면 [field] 가 null 이다.
+typedef SlotChange = ({RecipeField? field, String before, String after});
+
+String _shown(RecipeField field, double? value) =>
+    value == null ? '—' : field.display(value);
+
+/// 바뀐 값 칩의 글: `GRAIN EFFECT  Strong, Large → Off`, 이름은 `Recipe 5 → Night`.
+String changeText(SlotChange change) {
+  final label = change.field?.englishLabel.toUpperCase();
+  return '${label == null ? '' : '$label  '}${change.before} $_arrow ${change.after}';
+}
+
+const _arrow = '→';
+
+/// [camera] 값에서 [values] 로 바뀌는 필드(필드 표 순서). 의미 없는 필드와, 카메라가 받지 않아
+/// 쓰지 않는 0 인 모노 WC·MG(`encodeValues`)는 뺀다.
+List<SlotChange> fieldChanges(
+  Map<String, double> camera,
+  Map<String, double> values,
+) => [
+  for (final field in recipeFields)
+    if (values[field.id] case final after?
+        when after != camera[field.id] &&
+            isApplicable(field, values) &&
+            !(field.id.startsWith('mono') && after == 0))
+      (
+        field: field,
+        before: _shown(field, camera[field.id]),
+        after: _shown(field, after),
+      ),
+];
+
+/// 값의 필름 이름. 없으면 빈 글.
+String filmOf(Map<String, double> values) {
+  final film = fieldById['filmSimulation']!;
+  final value = values[film.id];
+  return value == null ? '' : film.display(value);
+}
+
+/// 고른 슬롯의 머리: 슬롯 번호, 레시피로 바꾸기, 저장, 그 아래 바뀐 값 칩.
+class SlotHeader extends StatefulWidget {
+  const SlotHeader({
+    super.key,
+    required this.slot,
+    required this.name,
+    required this.film,
+    required this.loaded,
+    required this.recipes,
+    required this.changes,
+    required this.onLoad,
+    required this.onChangeTap,
+    required this.onSave,
+    required this.menuKey,
+  });
+
+  final int slot;
+  final String name;
+  final String film;
+
+  /// 레시피로 바꿔 넣었는지. 넣었으면 고른 모양(빨간빛 바탕, 왼쪽 막대)으로 보인다.
+  final bool loaded;
+  final List<Recipe> recipes;
+  final List<SlotChange> changes;
+  final ValueChanged<Recipe> onLoad;
+  final ValueChanged<SlotChange> onChangeTap;
+
+  /// 저장할 것이 없거나 카메라가 바쁘면 null.
+  final VoidCallback? onSave;
+  final Key menuKey;
+
+  @override
+  State<SlotHeader> createState() => _SlotHeaderState();
+}
+
+class _SlotHeaderState extends State<SlotHeader> {
+  /// 바뀐 값이 많으면(레시피를 넣으면 열 개가 넘는다) 세 개만 보이고 나머지는 접는다.
+  static const _chipLimit = 3;
+
+  /// 번호·레시피 메뉴·저장 단추를 한 줄에 두는 최소 폭(글자 배율 1 기준).
+  static const _oneLineWidth = 420.0;
+  var _allChanges = false;
+
+  @override
+  void didUpdateWidget(SlotHeader old) {
+    super.didUpdateWidget(old);
+    if (old.slot != widget.slot) _allChanges = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final changes = widget.changes;
+    final shown = _allChanges ? changes : changes.take(_chipLimit);
+    final save = FilledButton(
+      onPressed: widget.onSave,
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+      child: Text('C${widget.slot}에 저장'),
+    );
+    final number = Text(
+      'C${widget.slot}',
+      style: const TextStyle(
+        fontFamily: AppType.dialFamily,
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        color: AppColors.accent,
+      ),
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // 좁거나 글자가 크면 저장 단추를 다음 줄로 내린다.
+            final stacked = constraints.maxWidth / scale < _oneLineWidth;
+            final top = Row(
+              children: [
+                number,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: _recipeMenu(context)),
+                if (!stacked) ...[const SizedBox(width: AppSpacing.md), save],
+              ],
+            );
+            if (!stacked) return top;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                top,
+                const SizedBox(height: AppSpacing.sm),
+                save,
+              ],
+            );
+          },
+        ),
+        if (changes.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final change in shown)
+                _ChangeChip(
+                  text: changeText(change),
+                  onTap: () => widget.onChangeTap(change),
+                ),
+              if (changes.length > _chipLimit)
+                TextButton(
+                  onPressed: () => setState(() => _allChanges = !_allChanges),
+                  child: Text(
+                    _allChanges ? '접기' : '+${changes.length - _chipLimit}',
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _recipeMenu(BuildContext context) {
+    final loaded = widget.loaded;
+    final edge = loaded ? Colors.transparent : AppColors.line;
+    return PopupMenuButton<Recipe>(
+      key: widget.menuKey,
+      tooltip: '레시피로 바꾸기',
+      position: PopupMenuPosition.under,
+      onSelected: widget.onLoad,
+      itemBuilder: (context) => [
+        if (widget.recipes.isEmpty)
+          const PopupMenuItem(enabled: false, child: Text('저장한 레시피가 없습니다')),
+        for (final recipe in widget.recipes)
+          PopupMenuItem(
+            value: recipe,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(recipe.name, overflow: TextOverflow.ellipsis),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Text(
+                  filmOf(recipe.values),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: AnimatedContainer(
+        duration: AppMotion.of(context, AppMotion.fade),
+        curve: AppMotion.ease,
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        decoration: BoxDecoration(
+          color: loaded ? AppColors.selectedTint : AppColors.background,
+          border: Border(
+            left: BorderSide(
+              color: loaded ? AppColors.accent : AppColors.line,
+              width: loaded ? 4 : 1,
+            ),
+            top: BorderSide(color: edge),
+            right: BorderSide(color: edge),
+            bottom: BorderSide(color: edge),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                widget.film,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            const Icon(AppIcons.caretDown, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChangeChip extends StatelessWidget {
+  const _ChangeChip({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = DefaultTextStyle.of(context).style.fontFamily;
+    // 보이는 칩은 30 높이, 누르는 영역은 44 높이.
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 30),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: const ShapeDecoration(
+              color: AppColors.plate,
+              shape: StadiumBorder(),
+            ),
+            // 화살표는 Barlow 에 없어 본문 글꼴로 그린다.
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  for (final (i, part) in text.split(' $_arrow ').indexed) ...[
+                    if (i > 0)
+                      TextSpan(
+                        text: ' $_arrow ',
+                        style: TextStyle(fontFamily: body, fontSize: 13),
+                      ),
+                    TextSpan(text: part),
+                  ],
+                ],
+              ),
+              style: const TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.plateText,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 값 묶음 카드 하나. 실버 판 머리 아래에 값 줄이 있고, 고른 줄의 편집기가 옆(넓으면) 또는
+/// 아래에 붙는다. 카메라와 달라진 값은 실버 바탕, 고른 줄은 빨간빛 바탕과 왼쪽 빨간 막대다.
+class SlotSection extends StatelessWidget {
+  const SlotSection({
+    super.key,
+    required this.title,
+    required this.fields,
+    required this.values,
+    required this.camera,
+    required this.picked,
+    required this.onPick,
+    required this.onChanged,
+    required this.rowKey,
+  });
+
+  /// 줄을 옆에 두고 편집기를 붙이는 카드 폭.
+  static const _sideBySide = 560.0;
+  static const _rowsWidth = 280.0;
+
+  final String title;
+  final List<RecipeField> fields;
+
+  /// 쓸 값(카메라 값에 바꾼 값을 덮은 것)과 카메라 값.
+  final Map<String, double> values;
+  final Map<String, double> camera;
+  final String picked;
+  final ValueChanged<String> onPick;
+  final void Function(RecipeField field, double value) onChanged;
+  final Key Function(String fieldId) rowKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 32,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.plateHighlight, AppColors.plateShade],
+              ),
+            ),
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: AppColors.plateText,
+              ),
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final rows = Column(
+                children: [for (final field in fields) _row(context, field)],
+              );
+              final editor = Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: _editor(),
+              );
+              if (constraints.maxWidth < _sideBySide) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [rows, const Divider(height: 1), editor],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: _rowsWidth, child: rows),
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: AppColors.divider),
+                        ),
+                      ),
+                      child: editor,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, RecipeField field) {
+    final on = field.id == picked;
+    final value = values[field.id];
+    final changed = value != null && value != camera[field.id];
+    final Color fill;
+    if (changed) {
+      fill = AppColors.plate;
+    } else if (on) {
+      fill = AppColors.selectedTint;
+    } else {
+      fill = Colors.transparent;
+    }
+    final Color labelColor;
+    if (changed) {
+      labelColor = AppColors.plateMuted;
+    } else if (on) {
+      labelColor = AppColors.text;
+    } else {
+      labelColor = AppColors.textMuted;
+    }
+    return Semantics(
+      selected: on,
+      label: changed ? '카메라와 다름' : null,
+      child: InkWell(
+        key: rowKey(field.id),
+        onTap: () => onPick(field.id),
+        child: AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.fade),
+          curve: AppMotion.ease,
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          decoration: BoxDecoration(
+            color: fill,
+            border: Border(
+              left: BorderSide(
+                color: on ? AppColors.accent : Colors.transparent,
+                width: 4,
+              ),
+              top: const BorderSide(color: AppColors.divider),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  field.englishLabel.toUpperCase(),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppType.dialFamily,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                    color: labelColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  _shown(field, value),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppType.dialFamily,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: changed ? AppColors.plateText : AppColors.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _editor() {
+    final field = fieldById[picked];
+    if (field == null) return const SizedBox.shrink();
+    final value = values[field.id];
+    if (value == null) {
+      return Row(
+        children: [
+          const Expanded(
+            child: Text(
+              '카메라 값을 읽지 못했습니다',
+              style: TextStyle(color: AppColors.textMuted),
+            ),
+          ),
+          TextButton(
+            onPressed: () => onChanged(field, fieldStartValue(field)),
+            child: const Text('설정'),
+          ),
+        ],
+      );
+    }
+    return Align(
+      alignment: Alignment.topLeft,
+      child: FieldValueEditor(
+        key: ValueKey('editor-${field.id}'),
+        field: field,
+        value: value,
+        resetValue: camera[field.id],
+        onChanged: (v) => onChanged(field, v),
+      ),
+    );
+  }
+}

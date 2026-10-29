@@ -29,6 +29,9 @@ class FakePtpTransport implements PtpTransport {
   /// 있으면 명령을 보낼 때 이 예외를 던진다 (카메라에 닿지 못한 경우).
   PtpTransportException? failure;
 
+  /// 있으면 명령에 답하기 전에 이것이 끝나기를 기다린다 (읽는 도중의 화면을 볼 때).
+  Future<void>? pause;
+
   // ---------- RAW 현상 ----------
 
   /// RAF 를 받은 뒤 0xD185 로 돌려줄 기준 프로필.
@@ -90,6 +93,7 @@ class FakePtpTransport implements PtpTransport {
     Uint8List? data,
     Duration? timeout,
   }) async {
+    if (pause case final wait?) await wait;
     if (failure case final error?) throw error;
     final view = ByteData.sublistView(command);
     final op = view.getUint16(6, Endian.little);

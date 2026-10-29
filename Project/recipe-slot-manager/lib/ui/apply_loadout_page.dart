@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/change_row.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_badge.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -150,7 +151,8 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
 
   Widget _body() {
     final current = _current;
-    if (!_session.connected) {
+    final model = _session.model;
+    if (model == null) {
       return Center(
         child: FilledButton(
           onPressed: _session.busy ? null : _connectAndRead,
@@ -161,7 +163,13 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     if (current == null) {
       return Center(
         child: _session.busy
-            ? const CircularProgressIndicator()
+            ? Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: DialSpinLoader(model: model),
+                ),
+              )
             : OutlinedButton(onPressed: _read, child: const Text('다시 불러오기')),
       );
     }

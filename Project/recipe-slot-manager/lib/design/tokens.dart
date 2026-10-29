@@ -23,6 +23,9 @@ abstract final class AppColors {
   /// 빈 슬롯의 테두리처럼 자리만 보이는 선, 꺼진 선택지. 글자에는 쓰지 않는다.
   static const faint = Color(0xFF5E5C59);
 
+  /// 다이얼 로딩의 눈금 고리. 글자보다 한 단 흐리게 마크 둘레만 보인다.
+  static const dialTick = Color(0xFF6E6B66);
+
   /// 실버 상판. 주 버튼, 세트 카드 머리, 바뀌는 슬롯 배지의 바탕.
   static const plate = Color(0xFFE6E3DD);
 
