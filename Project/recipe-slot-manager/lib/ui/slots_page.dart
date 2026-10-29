@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/prop_value.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 
 /// C1–C7의 원시 값을 표로 보여 주고, 값 수정·쓰기·백업 복원을 하는 확인용 화면.
@@ -172,18 +174,34 @@ class _SlotsPageState extends State<SlotsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _toolbar(),
-          Expanded(
-            child: _slots.isEmpty
-                ? Center(
-                    child: Text(
-                      _session.connected
-                          ? 'C1–C7을 불러오세요'
-                          : '위에서 카메라를 연결한 뒤 C1–C7을 불러오세요',
-                    ),
-                  )
-                : _table(),
-          ),
+          Expanded(child: _slots.isEmpty ? _empty() : _table()),
         ],
+      ),
+    );
+  }
+
+  /// 표가 비었을 때: 카메라가 없으면 대기 다이얼, 읽는 중이면 기종 다이얼 로딩, 아니면 안내.
+  Widget _empty() {
+    final model = _session.model;
+    final Widget child;
+    if (model == null) {
+      child = const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DialSpinLoader.waiting(),
+          SizedBox(height: AppSpacing.xl),
+          Text('위에서 카메라를 연결한 뒤 C1–C7을 불러오세요'),
+        ],
+      );
+    } else if (_session.busy) {
+      child = DialSpinLoader(model: model);
+    } else {
+      child = const Text('C1–C7을 불러오세요');
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: FittedBox(fit: BoxFit.scaleDown, child: child),
       ),
     );
   }

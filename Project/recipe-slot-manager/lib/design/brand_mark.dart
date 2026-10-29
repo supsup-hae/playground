@@ -49,16 +49,20 @@ class BrandMark extends StatelessWidget {
       image: true,
       child: CustomPaint(
         size: Size.square(size),
-        painter: _BrandMarkPainter(BrandMarkPlate.forSize(size)),
+        painter: BrandMarkPainter(BrandMarkPlate.forSize(size)),
       ),
     );
   }
 }
 
-class _BrandMarkPainter extends CustomPainter {
-  const _BrandMarkPainter(this.plate);
+/// 마크 그리기. [dots] 를 주면 판의 점마다 그 색·크기로 그린다(다이얼 로딩처럼 점을 하나씩 켤 때).
+class BrandMarkPainter extends CustomPainter {
+  const BrandMarkPainter(this.plate, {this.dots});
 
   final BrandMarkPlate plate;
+
+  /// 판의 점 순서대로 색과 크기 배율. null 이면 첫 점 빨강, 나머지 흰 점.
+  final List<({Color color, double scale})>? dots;
 
   // 256 격자의 다이얼 (`tool/app_icon.py` 의 R, CX, CY, SEAM).
   static const _radius = 104.0;
@@ -102,15 +106,32 @@ class _BrandMarkPainter extends CustomPainter {
     canvas
       ..drawPath(half(0, _seam), Paint()..color = AppColors.text)
       ..drawPath(half(_seam, 256), Paint()..color = _body);
-    for (final dot in plate.dots) {
+    for (var i = 0; i < plate.dots.length; i++) {
+      final dot = plate.dots[i];
+      final style = dots?[i];
       canvas.drawCircle(
         Offset(dot.x, _seam),
-        dot.radius,
-        Paint()..color = dot.red ? AppColors.accent : AppColors.text,
+        dot.radius * (style?.scale ?? 1),
+        Paint()
+          ..color =
+              style?.color ?? (dot.red ? AppColors.accent : AppColors.text),
       );
     }
   }
 
   @override
-  bool shouldRepaint(_BrandMarkPainter old) => old.plate != plate;
+  bool shouldRepaint(BrandMarkPainter old) =>
+      old.plate != plate || !_sameDots(old.dots, dots);
+
+  static bool _sameDots(
+    List<({Color color, double scale})>? a,
+    List<({Color color, double scale})>? b,
+  ) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }

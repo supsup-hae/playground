@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 
@@ -123,6 +125,33 @@ void main() {
     await tapAndWait(tester, find.text('백업에서 복원'));
     await tapAndWait(tester, find.text('slots-20990101-000000-000.json'));
   }
+
+  testWidgets('카메라가 없으면 점이 도는 대기 다이얼을 보인다', (tester) async {
+    await pumpPage(tester);
+
+    final loader = find.byType(DialSpinLoader);
+    expect(loader, findsOneWidget);
+    expect(tester.widget<DialSpinLoader>(loader).waiting, isTrue);
+  });
+
+  testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 표를 보인다', (tester) async {
+    await pumpPage(tester);
+    await tapAndWait(tester, find.text('연결'));
+    final gate = Completer<void>();
+    transport.pause = gate.future;
+
+    await tester.tap(find.text('C1–C7 불러오기'));
+    await tester.pump();
+    final loader = find.byType(DialSpinLoader);
+    expect(loader, findsOneWidget);
+    expect(tester.widget<DialSpinLoader>(loader).model, 'X-T5');
+
+    transport.pause = null;
+    gate.complete();
+    await TestApp.settle(tester);
+    expect(loader, findsNothing);
+    expect(find.text('Recipe 7'), findsOneWidget);
+  });
 
   testWidgets('슬롯을 쓰면 그 슬롯 번호와 이름으로 저장 팝업을 띄우고, 잠시 뒤 닫는다', (tester) async {
     await connectAndRead(tester);

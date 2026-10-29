@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -20,7 +23,9 @@ void main() {
 
     for (final cell in [1, 2, 3, 4, 5, 0]) {
       await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
-      await tester.pumpAndSettle();
+      // 슬롯 화면의 대기 다이얼은 계속 돌아서 끝까지 기다리지 않고 전환 시간만큼 진행한다.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull, reason: '$cell 번 칸');
     }
     expect(find.text('카메라 연결 안 됨'), findsOneWidget);
@@ -113,7 +118,7 @@ void main() {
   group('ApplyLoadoutPage', () {
     late Loadout loadout;
 
-    Future<void> prepare(WidgetTester tester) async {
+    Future<void> prepare(WidgetTester tester, {Future<void>? pause}) async {
       await tester.runAsync(() async {
         final night = await app.library.saveRecipe(
           Recipe(
@@ -133,6 +138,7 @@ void main() {
         );
         await app.session.connect();
       });
+      app.transport.pause = pause;
       await app.pumpPage(
         tester,
         ApplyLoadoutPage(
@@ -144,6 +150,21 @@ void main() {
       );
       await TestApp.settle(tester);
     }
+
+    testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 비교를 보인다', (tester) async {
+      final gate = Completer<void>();
+      await prepare(tester, pause: gate.future);
+
+      final loader = find.byType(DialSpinLoader);
+      expect(loader, findsOneWidget);
+      expect(tester.widget<DialSpinLoader>(loader).model, 'X-T5');
+
+      app.transport.pause = null;
+      gate.complete();
+      await TestApp.settle(tester);
+      expect(loader, findsNothing);
+      expect(find.text('하이라이트'), findsOneWidget);
+    });
 
     testWidgets('슬롯별로 바뀌는 값을 사람이 읽는 값으로 보인다', (tester) async {
       await prepare(tester);
