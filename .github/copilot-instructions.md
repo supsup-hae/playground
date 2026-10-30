@@ -7,7 +7,8 @@
 - 이슈 하나에 PR 하나다. 이슈 범위 밖은 고치지 않고 PR 본문의 "남은 것"에 적는다.
 - 끝내기 전에 `AGENTS.md` 의 검사(analyze, format, test)를 돌리고 결과를 PR 본문 "확인"에 적는다.
 - 계획 파일(`docs/plans/*.plan.md`)이 있는 일이면 해당 체크박스를 갱신한다.
-- 화면과 카메라 동작은 클라우드에서 확인할 수 없다. 이런 항목은 "확인하지 못한 것"에 적고 `docs/unverified.md` 에도 남긴다.
+- 실제 Flutter 앱 화면과 카메라 동작은 클라우드에서 확인할 수 없다. 이런 항목은 "확인하지 못한 것"에 적고 `docs/unverified.md` 에도 남긴다.
+- 화면 시안(`design/canvas/`)을 고쳤으면 `design/README.md` 의 "띄워 보기"(Node·Playwright)로 스크린숏과 `audit.js` 를 따로 돌리고 결과를 "확인"에 적는다.
 - PR 제목과 본문은 한국어로 쓰고, 본문 첫 줄에 `Closes #이슈번호` 를 넣는다.
 
 ## 리뷰할 때
