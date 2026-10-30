@@ -20,7 +20,7 @@ jobs:
       - uses: subosito/flutter-action@0ca7a949e71ae44c8e688a51c5e7e93b2c87e295 # v2.22.0
         with:
           channel: stable
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           cache: true
       - name: 의존성 받기
         working-directory: Project/recipe-slot-manager
