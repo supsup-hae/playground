@@ -17,6 +17,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저로 띄워 스크린
 | `tools/probe.js` | 띄운 화면에서 JS 식 하나를 계산해 출력 |
 | `tools/audit.js` | 1280·390 폭에서 글자 대비, 누르는 영역, 이름 없는 버튼, 애니메이션 목록을 JSON 으로 |
 | `tools/export_static.js` | 보드를 움직임이 끝난 모습의 정적 HTML 로 저장(Figma 로 옮길 때) |
+| `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
 
 ## 보드
@@ -83,6 +84,27 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
 | `motion/*` | `AppMotion` fade·move·slide(시간), ease·spring(곡선) |
 | `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
+
+### 디자인 시스템 페이지
+
+[디자인 시스템](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=45-2) 페이지에 색·글자·부품을 모아 둔다. 화면 시안에서 되풀이되는 칸은 이 페이지 컴포넌트의 인스턴스다. 새 화면은 이 부품과 변수·스타일로만 만든다(Figma AI 에 맡길 때도 이 페이지를 가리킨다).
+
+| 자리 | 내용 |
+|---|---|
+| 색 팔레트 | `color/*` 변수 견본 |
+| 글자 | 글자 스타일 `Text/*`·`Dial/*`, 효과 스타일 `Shadow/Popup`·`Shadow/Dial`·`Inset/Plate` |
+| 컴포넌트 원본 | 기본 부품 9개: Button, Option, Change Chip, Compare Badge, Search Field, Recipe Select, Section Header, Value Row, Slot Tab |
+| 화면 부품 | 화면별 부품 35개(아래) |
+
+화면 부품: Slot Row, Loadout Line, Loadout Card Title·Footer, Compare Row·Header, Recipe Row, Folder Row, Recipe Menu Item, Import Source, Import Field, OCR Line, Raw Recipe Card, Raw Value, Photo Tile, Photo Filter Row, Filter Select, Photo Meta, Photo Source Card, Version Row, History Row, Status Row, Text Field, Group Label, Sub Option, WB Shift Stepper, Nav Item, Screen Title, Tag, Link Pill, Connect Pill, Login Pill, Info Pill, Value Badge, Board Caption.
+
+- 이름은 영어, 상태는 변형(`State=…`), 바뀌는 글자는 글자 속성(`Recipe`, `Film` …)이다. 컴포넌트마다 한국어 설명이 있다.
+- 한 번만 나오는 글자(화면 안내문 등)와 판 배치는 화면 프레임에 그대로 둔다.
+- 보드를 다시 옮겨 오면(위 "Figma 로 옮기기") 새 프레임은 컴포넌트가 아니다. `tools/figma_componentize.js` 를 `use_figma` 에 붙여 넣고 부품별로 다시 바꾼다.
+
+### 상태 프레임과 프로토타입
+
+"화면 시안" 페이지 보드 아래에 누른 뒤 모습 7개를 둔다: 메뉴 펼침·저장 팝업(사용자 설정), OCR 읽는 중·결과(레시피 가져오기), 실패 팝업(공통 상태), 카메라 없음(초기 로딩), 결과 크게 보기(RAW 미리보기). 보드와 상태 프레임은 프로토타입 연결로 이어져 있고 시작점은 6개다. 부품을 바꾼 뒤에는 단추에 붙은 연결이 빠지지 않았는지 프로토타입 보기로 확인한다.
 
 ## 디자인 값
 
