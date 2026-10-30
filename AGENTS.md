@@ -12,7 +12,7 @@
 | Claude | 계획 문서, 구현, 화면 시안(`design/`) 수정, PR 작성 | main 직접 푸시, 병합 |
 | Copilot | 이슈를 맡아 PR 만들기, 모든 PR 코드 리뷰 | 계획 범위 변경, 병합 |
 | Notion AI | 프로젝트 허브와 PR·이슈 현황 정리, 사람이 요청한 PR 리뷰 반영(코드 수정)과 병합 | main 직접 푸시, 요청 없는 코드 수정·병합 |
-| Figma | 앱 아이콘(Figma Make), 화면 시안 이관 대상 | |
+| Figma | 앱 아이콘(Figma Make), 화면 시안 원본과 디자인 변수 | |
 
 ## 구조
 
@@ -21,7 +21,7 @@
 | `Project/recipe-slot-manager` | Flutter 앱 (Dart SDK ^3.13.5, macOS·Android) |
 | `…/lib` | `camera`·`ptp`(카메라 연결), `recipe`·`library`·`import`, `photo`, `sync`(Supabase), `ui`, `design`(디자인 토큰·공용 부품), `util` |
 | `…/docs` | `prd.md`, `photo-log.prd.md`, `plans/`, `unverified.md`, `analysis.md`, `bluetooth-research.md` |
-| `…/design` | 화면 시안 원본(`canvas/`), 띄워 보는 도구(`tools/`), 디자인 값(`README.md`) |
+| `…/design` | 동작 시안(`canvas/`), 띄워 보고 Figma 로 옮기는 도구(`tools/`), 디자인 값·Figma 프레임 링크(`README.md`) |
 
 ## 작업 흐름
 
@@ -56,7 +56,7 @@ flutter test
 
 ## 디자인
 
-- 화면 시안 원본: `design/canvas/` (claude.ai 게시본과 같음). 시안을 고치면 둘을 같이 맞춘다.
+- 화면 시안 원본: Figma 디자인 https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto (Recipe Slot Manager — Screens) 의 "화면 시안" 페이지. 보드별 프레임 링크는 `design/README.md` 의 "보드" 표에 있다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
+- 디자인 값: Figma 변수 컬렉션 `Recipe Slot Manager` 는 `lib/design/tokens.dart` 와 이름이 같다. 한쪽을 바꾸면 다른 쪽도 맞춘다.
+- `design/canvas/`(claude.ai 게시본과 같음)는 움직임·누르기 동작을 띄워 보는 기록이다. 시안을 여기서 고쳤으면 `design/README.md` 의 "Figma 로 옮기기"로 Figma 파일도 맞춘다.
 - 앱 아이콘: https://www.figma.com/make/2Kaid9Ec8LFLvVLooHmgnU/Create-app-icon-design (Figma Make)
-- 화면 시안 이관 대상(Figma 디자인): https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto (Recipe Slot Manager — Screens)
-- 화면 시안을 이 파일로 옮기면 이 절의 원본 안내를 바꾸고, 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
