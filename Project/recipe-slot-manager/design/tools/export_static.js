@@ -20,13 +20,17 @@ const server = http.createServer((req, res) => {
   if (!fs.existsSync(p)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(p));
 });
-server.listen(0, async () => {
+fs.mkdirSync(outDir, { recursive: true });
+// 이 컴퓨터에서만 열리게 127.0.0.1 에만 묶는다.
+server.listen(0, '127.0.0.1', async () => {
   const browser = await chromium.launch();
   for (const file of files) {
     const page = await browser.newPage({ viewport: { width: Number(width), height: 900 }, deviceScaleFactor: 2 });
     page.on('pageerror', (e) => console.log(file, 'pageerror', e.message));
     await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-    await page.goto(`http://127.0.0.1:${server.address().port}/${file}`);
+    const response = await page.goto(`http://127.0.0.1:${server.address().port}/${file}`);
+    // 없는 보드(404)를 빈 문서로 저장하지 않는다.
+    if (!response || !response.ok()) throw new Error(`${file}: HTTP ${response ? response.status() : '응답 없음'}`);
     if (clicks.length) await page.waitForTimeout(1500);
     for (const c of clicks) { await page.locator(c).first().click(); await page.waitForTimeout(300); }
     await page.waitForTimeout(wait);

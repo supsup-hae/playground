@@ -65,9 +65,9 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
    ```bash
    curl -sS -X POST "<submitUrl>" -H "Content-Type: text/html" --data-binary @/tmp/figma/SlotsScreen-1280.html
    ```
-3. 변환기는 가운데 정렬 세로 칸의 높이를 접어 버리는 일이 있다(내용이 칸 밖으로 넘친다). `use_figma` 로 자식이 넘치는 자동 배치 프레임의 `primaryAxisSizingMode` 를 `'AUTO'` 로 바꾼다.
+3. 변환기는 가운데 정렬 세로 칸의 높이를 접어 버리는 일이 있다(내용이 칸 밖으로 넘친다). `use_figma` 로 자식이 넘치는 자동 배치 프레임의 `primaryAxisSizingMode` 를 `'AUTO'` 로 바꾼다. 같은 축으로 늘어나는 자식(`layoutGrow = 1`)이나 `layoutAlign = 'STRETCH'` 자식이 있는 프레임은 바꾸지 않고 `'FIXED'` 로 둔다.
 4. 색 변수 연결: 단색 칠·선이 아래 변수 값과 정확히 같으면 `setBoundVariableForPaint` 로 그 변수에 잇는다. 글자는 `TEXT_FILL`, 선은 `STROKE_COLOR` 범위 변수를 먼저 고른다.
-5. 예전 프레임을 지우고 새 프레임을 같은 자리·이름으로 둔 뒤, 위 표의 링크를 고친다.
+5. 예전 프레임을 지우고 새 프레임을 같은 자리·이름으로 둔 뒤, 위 표와 이슈·계획에 붙인 프레임 링크(`node-id`)를 고친다. 링크를 그대로 두려면 예전 프레임을 지우지 말고 그 안의 내용만 새 프레임 내용으로 바꾼다.
 
 클라우드 세션에서는 환경의 허용 도메인에 `mcp.figma.com` 이 있어야 2단계가 된다.
 
