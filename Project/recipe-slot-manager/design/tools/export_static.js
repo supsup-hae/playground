@@ -1,4 +1,6 @@
 // Usage: node export_static.js <canvasDir> <outDir> <width> <File.dc.html>...
+//   상태 하나를 뽑을 때: CLICKS='["button[aria-haspopup=listbox]"]' WAIT=1500 SUFFIX=menu node export_static.js canvas out 1280 SlotsScreen.dc.html
+//   CLICKS 는 차례로 누를 Playwright 선택자(JSON 배열), WAIT 은 누른 뒤 기다릴 ms, SUFFIX 는 파일 이름 끝.
 // 보드를 띄워 움직임이 끝난 모습으로 고정한 뒤, 스크립트 없는 정적 HTML(와 확인용 PNG)로 저장한다.
 // Figma MCP 의 html_to_figma 에 그대로 보낼 수 있다(README "Figma 로 옮기기").
 // - 아이콘 SVG 는 SVG 이미지(data:)로 바꾼다. 변환기가 인라인 SVG 의 viewBox 를 크기에 맞추지 못한다.
@@ -6,6 +8,9 @@
 const { chromium } = require('playwright');
 const http = require('http'); const fs = require('fs'); const path = require('path');
 const [dir, outDir, width, ...files] = process.argv.slice(2);
+const clicks = JSON.parse(process.env.CLICKS || '[]');
+const wait = Number(process.env.WAIT || 4000);
+const suffix = process.env.SUFFIX ? '-' + process.env.SUFFIX : '';
 
 const shim = fs.readFileSync(path.join(__dirname, 'shim.js'));
 const server = http.createServer((req, res) => {
@@ -22,7 +27,9 @@ server.listen(0, async () => {
     page.on('pageerror', (e) => console.log(file, 'pageerror', e.message));
     await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await page.goto(`http://127.0.0.1:${server.address().port}/${file}`);
-    await page.waitForTimeout(4000);
+    if (clicks.length) await page.waitForTimeout(1500);
+    for (const c of clicks) { await page.locator(c).first().click(); await page.waitForTimeout(300); }
+    await page.waitForTimeout(wait);
     // 1) 움직임을 끝난 모습으로 고정한다.
     await page.evaluate(() => {
       for (const a of document.getAnimations()) {
@@ -106,7 +113,7 @@ body{font-family:Inter,'Noto Sans KR',sans-serif}
       document.body.style.width = w + 'px';
       return '<!doctype html>\n' + document.documentElement.outerHTML;
     }, Number(width));
-    const out = path.join(outDir, file.replace('.dc.html', `-${width}.html`));
+    const out = path.join(outDir, file.replace('.dc.html', `-${width}${suffix}.html`));
     fs.writeFileSync(out, html);
     await page.screenshot({ path: out.replace('.html', '.png'), fullPage: true });
     console.log('saved', out, Math.round(html.length / 1024) + 'KB');

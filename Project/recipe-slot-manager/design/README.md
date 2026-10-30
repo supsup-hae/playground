@@ -58,6 +58,8 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 1. 정적 HTML 로 저장한다. 아이콘은 SVG 이미지로, 다이얼처럼 변환기가 그리지 못하는 부분은 2배 그림으로 바뀐다.
    ```bash
    node tools/export_static.js canvas /tmp/figma 1280 SlotsScreen.dc.html
+   # 단추를 누른 상태(메뉴 펼침·저장 팝업 등)는 누를 곳과 기다릴 시간을 준다
+   CLICKS='["text=C3에 저장"]' WAIT=1300 SUFFIX=saved node tools/export_static.js canvas /tmp/figma 1280 SlotsScreen.dc.html
    ```
 2. `html_to_figma`(fileKey `e822HT1jJWk7yKyVgqPuto`, nodeId 는 "화면 시안" 페이지 `0:1`)로 받은 주소에 HTML 을 POST 한다.
    ```bash
