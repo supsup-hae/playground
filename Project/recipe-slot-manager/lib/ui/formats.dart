@@ -1,10 +1,11 @@
 import 'package:recipe_slot_manager/photo/photo_info.dart';
+import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// `2025-10-12`.
-String formatDate(DateTime t) => '${t.year}-${_two(t.month)}-${_two(t.day)}';
+String formatDate(DateTime t) => '${t.year}-${padTwo(t.month)}-${padTwo(t.day)}';
 
 /// `15:26`.
-String formatTime(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';
+String formatTime(DateTime t) => '${padTwo(t.hour)}:${padTwo(t.minute)}';
 
 /// `2025-10-12 15:26`.
 String formatDateTime(DateTime t) => '${formatDate(t)} ${formatTime(t)}';
@@ -14,12 +15,8 @@ String? formatShotAt(PhotoInfo info) {
   final t = info.shotAt;
   if (t == null) return null;
   final offset = switch (info.utcOffset) {
-    final o? =>
-      ' (${o.isNegative ? '-' : '+'}'
-          '${_two(o.inMinutes.abs() ~/ 60)}:${_two(o.inMinutes.abs() % 60)})',
+    final o? => ' (${formatUtcOffset(o)})',
     null => '',
   };
   return '${formatDateTime(t)}$offset';
 }
-
-String _two(int value) => value.toString().padLeft(2, '0');

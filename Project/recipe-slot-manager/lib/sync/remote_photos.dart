@@ -1,5 +1,6 @@
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/place_log.dart';
+import 'package:recipe_slot_manager/sync/remote_library.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// 원격에 두는 사진 한 장: 같은 사진 키, 파일 이름, 촬영 정보. 사진 파일은 올리지 않는다.
@@ -58,50 +59,32 @@ class SupabaseRemotePhotos implements RemotePhotos {
 
   final SupabaseClient _client;
 
-  /// PostgREST 가 한 번에 돌려주는 최대 행 수. 올릴 때도 이만큼씩 나눈다.
-  static const _pageSize = 1000;
+  @override
+  Future<List<Object?>> fetchPhotos() =>
+      fetchSupabaseBodies(_client, 'photos', orderBy: 'key');
 
   @override
-  Future<List<Object?>> fetchPhotos() => _bodies('photos', 'key');
-
-  @override
-  Future<List<Object?>> fetchLogs() => _bodies('place_logs', 'id');
-
-  Future<List<Object?>> _bodies(String table, String orderBy) async {
-    final bodies = <Object?>[];
-    for (var from = 0; ; from += _pageSize) {
-      final rows = await _client
-          .from(table)
-          .select('body')
-          .order(orderBy)
-          .range(from, from + _pageSize - 1);
-      bodies.addAll([for (final row in rows) row['body']]);
-      if (rows.length < _pageSize) return bodies;
-    }
-  }
+  Future<List<Object?>> fetchLogs() =>
+      fetchSupabaseBodies(_client, 'place_logs', orderBy: 'id');
 
   @override
   Future<void> upsertPhotos(List<RemotePhoto> photos) async {
     if (photos.isEmpty) return;
     final now = DateTime.now().toUtc().toIso8601String();
-    for (var from = 0; from < photos.length; from += _pageSize) {
-      await _client.from('photos').upsert([
-        for (final photo in photos.skip(from).take(_pageSize))
-          {'key': photo.key, 'body': photo.toJson(), 'updated_at': now},
-      ], onConflict: 'user_id,key');
-    }
+    await upsertSupabaseChunked(_client, 'photos', [
+      for (final photo in photos)
+        {'key': photo.key, 'body': photo.toJson(), 'updated_at': now},
+    ], onConflict: 'user_id,key');
   }
 
   @override
-  Future<void> upsertLogs(List<PlaceLog> logs) async {
-    if (logs.isEmpty) return;
-    await _client.from('place_logs').upsert([
-      for (final log in logs)
-        {
-          'id': log.id,
-          'body': log.toJson(),
-          'logged_at': log.loggedAt.toUtc().toIso8601String(),
-        },
-    ], onConflict: 'user_id,id');
-  }
+  Future<void> upsertLogs(List<PlaceLog> logs) =>
+      upsertSupabaseChunked(_client, 'place_logs', [
+        for (final log in logs)
+          {
+            'id': log.id,
+            'body': log.toJson(),
+            'logged_at': log.loggedAt.toUtc().toIso8601String(),
+          },
+      ], onConflict: 'user_id,id');
 }

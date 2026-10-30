@@ -1,6 +1,7 @@
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// 세트를 카메라 C1–C7에 저장한 기록 하나: 언제, 어디서, 어떤 세트를.
 final class PlaceLog {
@@ -21,6 +22,8 @@ final class PlaceLog {
     }
   }
 
+  static const _errorMessage = '저장 기록 형식 오류';
+
   /// 형식이 맞지 않으면 [FormatException].
   factory PlaceLog.fromJson(Object? json) {
     if (json
@@ -34,36 +37,24 @@ final class PlaceLog {
         }
         when slots.length == FujiProp.slotCount &&
             slots.every((s) => s == null || s is String)) {
-      String? text(String key) => switch (json[key]) {
-        null => null,
-        final String value => value,
-        final other => throw FormatException('저장 기록 형식 오류', other),
-      };
       return PlaceLog(
         id: id,
         loggedAt: parseUtc(loggedAt),
         utcOffset: Duration(minutes: offset),
-        location: switch ((json['latitude'], json['longitude'])) {
-          (null, null) => null,
-          (final num latitude, final num longitude) => (
-            latitude: latitude.toDouble(),
-            longitude: longitude.toDouble(),
-          ),
-          final other => throw FormatException('저장 기록 형식 오류', other),
-        },
+        location: optionalGeoPoint(json, _errorMessage),
         accuracy: switch (json['accuracy']) {
           null => null,
           final num meters => meters.toDouble(),
-          final other => throw FormatException('저장 기록 형식 오류', other),
+          final other => throw FormatException(_errorMessage, other),
         },
         loadoutId: loadoutId,
         loadoutName: loadoutName,
         slots: slots.cast<String?>(),
-        model: text('model'),
-        missingReason: text('missingReason'),
+        model: optionalJsonString(json, 'model', _errorMessage),
+        missingReason: optionalJsonString(json, 'missingReason', _errorMessage),
       );
     }
-    throw FormatException('저장 기록 형식 오류', json);
+    throw FormatException(_errorMessage, json);
   }
 
   final String id;

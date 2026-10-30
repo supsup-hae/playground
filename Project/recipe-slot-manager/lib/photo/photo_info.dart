@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:recipe_slot_manager/import/fuji_makernote.dart';
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
+import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// 위도·경도(도). 남위·서경은 음수.
 typedef GeoPoint = ({double latitude, double longitude});
@@ -30,6 +31,8 @@ final class PhotoInfo {
   /// 후지 MakerNote 의 레시피 값. 후지 사진이 아니면 비어 있다.
   final Map<String, double> recipe;
 
+  static const _errorMessage = '사진 정보 형식 오류';
+
   /// 색인 파일에서 읽는다. 형식이 맞지 않으면 [FormatException].
   factory PhotoInfo.fromJson(Object? json) {
     if (json case {'recipe': final Map<String, dynamic> recipe}
@@ -38,30 +41,19 @@ final class PhotoInfo {
         shotAt: switch (json['shotAt']) {
           null => null,
           final String text => _parseWallTime(text),
-          final other => throw FormatException('사진 정보 형식 오류', other),
+          final other => throw FormatException(_errorMessage, other),
         },
         utcOffset: switch (json['utcOffsetMinutes']) {
           null => null,
           final int minutes => Duration(minutes: minutes),
-          final other => throw FormatException('사진 정보 형식 오류', other),
+          final other => throw FormatException(_errorMessage, other),
         },
-        location: switch ((json['latitude'], json['longitude'])) {
-          (null, null) => null,
-          (final num latitude, final num longitude) => (
-            latitude: latitude.toDouble(),
-            longitude: longitude.toDouble(),
-          ),
-          final other => throw FormatException('사진 정보 형식 오류', other),
-        },
-        model: switch (json['model']) {
-          null => null,
-          final String model => model,
-          final other => throw FormatException('사진 정보 형식 오류', other),
-        },
+        location: optionalGeoPoint(json, _errorMessage),
+        model: optionalJsonString(json, 'model', _errorMessage),
         imageCount: switch (json['imageCount']) {
           null => null,
           final int count => count,
-          final other => throw FormatException('사진 정보 형식 오류', other),
+          final other => throw FormatException(_errorMessage, other),
         },
         recipe: Map.unmodifiable({
           for (final MapEntry(:key, :value) in recipe.entries)
@@ -69,7 +61,7 @@ final class PhotoInfo {
         }),
       );
     }
-    throw FormatException('사진 정보 형식 오류', json);
+    throw FormatException(_errorMessage, json);
   }
 
   Map<String, Object> toJson() => {
@@ -90,7 +82,7 @@ final class PhotoInfo {
     final utcOffset = this.utcOffset;
     if (model == null || shotAt == null || utcOffset == null) return null;
     if (imageCount == null) return null;
-    return '$model|${_wallTime(shotAt)}${_offset(utcOffset)}|$imageCount';
+    return '$model|${_wallTime(shotAt)}${formatUtcOffset(utcOffset)}|$imageCount';
   }
 }
 
@@ -122,13 +114,7 @@ PhotoInfo readPhotoInfo(Uint8List jpegHead) {
 Map<int, List<int>> _fujiTags(Uint8List tiff, IfdEntry? makerNote) {
   if (makerNote == null) return const {};
   try {
-    return readFujiTags(
-      Uint8List.sublistView(
-        tiff,
-        makerNote.offset,
-        makerNote.offset + makerNote.count,
-      ),
-    );
+    return readFujiTags(ifdBytes(tiff, makerNote));
   } on ImportException {
     return const {};
   }
@@ -197,16 +183,8 @@ GeoPoint? _location(Exif exif) {
 /// [_wallTime] 이 쓴 벽시계 시각을 [DateTime.utc] 로 읽는다.
 DateTime _parseWallTime(String text) =>
     DateTime.tryParse('${text}Z') ??
-    (throw FormatException('사진 정보 형식 오류', text));
-
-String _two(int value) => value.toString().padLeft(2, '0');
+    (throw FormatException(PhotoInfo._errorMessage, text));
 
 String _wallTime(DateTime t) =>
-    '${t.year.toString().padLeft(4, '0')}-${_two(t.month)}-${_two(t.day)}'
-    'T${_two(t.hour)}:${_two(t.minute)}:${_two(t.second)}';
-
-String _offset(Duration offset) {
-  final minutes = offset.inMinutes.abs();
-  final sign = offset.isNegative ? '-' : '+';
-  return '$sign${_two(minutes ~/ 60)}:${_two(minutes % 60)}';
-}
+    '${t.year.toString().padLeft(4, '0')}-${padTwo(t.month)}-${padTwo(t.day)}'
+    'T${padTwo(t.hour)}:${padTwo(t.minute)}:${padTwo(t.second)}';

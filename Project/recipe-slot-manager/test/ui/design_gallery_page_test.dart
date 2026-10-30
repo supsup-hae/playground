@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
+import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
 import 'package:recipe_slot_manager/ui/design_gallery_page.dart';
 
@@ -18,8 +19,9 @@ void main() {
       ),
     );
 
+    expect(find.byType(DialKnob), findsOneWidget);
     expect(find.byType(DialScale), findsNWidgets(2));
-    expect(find.text('+1.5'), findsOneWidget);
+    expect(find.text('+1.5'), findsNWidgets(2));
 
     await tester.tap(find.text('강·대'));
     await tester.pump();

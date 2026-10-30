@@ -70,7 +70,6 @@ class _PhotosPageState extends State<PhotosPage> {
       listenable: Listenable.merge([
         _setup.store,
         _setup.places,
-        _setup.indexer,
         _setup.logs,
         widget.library,
         _filter,
@@ -94,12 +93,20 @@ class _PhotosPageState extends State<PhotosPage> {
         final noLocation = photos
             .where((p) => p.info != null && p.info!.location == null)
             .length;
-        final progress = _setup.indexer.progress;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _toolbar(),
-            if (progress != null) ..._progress(progress),
+            ListenableBuilder(
+              listenable: _setup.indexer,
+              builder: (context, _) => switch (_setup.indexer.progress) {
+                final progress? => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _progress(progress),
+                ),
+                null => const SizedBox.shrink(),
+              },
+            ),
             _searchField(showLogs),
             _filterRow(
               filter,

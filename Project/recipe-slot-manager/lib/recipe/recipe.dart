@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// 보관함의 레시피 하나. [values] 에 없는 필드는 카메라 값을 그대로 둔다.
 final class Recipe {
@@ -35,11 +36,7 @@ final class Recipe {
         tags: tags.cast<String>(),
         values: _parseValues(values),
         updatedAt: parseUtc(updatedAt),
-        deletedAt: switch (json['deletedAt']) {
-          null => null,
-          final String text => parseUtc(text),
-          final other => throw FormatException('deletedAt 형식 오류', other),
-        },
+        deletedAt: optionalUtcDateTime(json, 'deletedAt', 'deletedAt 형식 오류'),
       );
     }
     throw FormatException('레시피 형식 오류', json);
@@ -102,9 +99,7 @@ String newRecipeId() {
 }
 
 /// ISO 8601 문자열을 UTC 시각으로. 형식이 아니면 [FormatException].
-DateTime parseUtc(String text) =>
-    (DateTime.tryParse(text) ?? (throw FormatException('날짜 형식 오류', text)))
-        .toUtc();
+DateTime parseUtc(String text) => parseUtcDateTime(text);
 
 Map<String, double> _parseValues(Map<String, dynamic> json) => {
   for (final MapEntry(:key, :value) in json.entries)

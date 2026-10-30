@@ -4,7 +4,7 @@
 create table if not exists public.photos (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   key text not null check (char_length(key) between 1 and 300),
-  body jsonb not null,
+  body jsonb not null check (octet_length(body::text) <= 65536),
   updated_at timestamptz not null,
   primary key (user_id, key)
 );
@@ -12,7 +12,7 @@ create table if not exists public.photos (
 create table if not exists public.place_logs (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id text not null check (id ~ '^[0-9a-f]{32}$'),
-  body jsonb not null,
+  body jsonb not null check (octet_length(body::text) <= 65536),
   logged_at timestamptz not null,
   primary key (user_id, id)
 );

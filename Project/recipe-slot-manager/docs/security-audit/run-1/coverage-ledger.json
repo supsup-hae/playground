@@ -1,0 +1,249 @@
+[
+  {
+    "coverage_id": "lib%2Fimport%2Fjpeg_exif.dart%23readExif::lib%2Fimport%2Fjpeg_exif.dart%23readIfd::lib%2Fimport::ATTACK-CLASSES.md%23Resource%20and%20file%20handling",
+    "canonical_refs": {
+      "surface": "lib/import/jpeg_exif.dart#readExif",
+      "boundary": "lib/import/jpeg_exif.dart#readIfd",
+      "subsystem": "lib/import",
+      "attack_class": "ATTACK-CLASSES.md#Resource and file handling"
+    },
+    "surface": "JPEG EXIF & MakerNote binary parser",
+    "boundary": "TIFF IFD bounds, value count, and MakerNote slice validation",
+    "subsystem": "lib/import",
+    "attack_class": "Resource and file handling",
+    "starting_paths": [
+      "lib/import/jpeg_exif.dart",
+      "lib/import/fuji_makernote.dart",
+      "lib/photo/photo_info.dart"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline"
+    ],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "hunter-exif-01",
+    "reviewed_paths": [
+      "lib/import/jpeg_exif.dart",
+      "lib/import/fuji_makernote.dart",
+      "lib/photo/photo_info.dart"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "hunter-exif-01",
+        "reviewed_paths": [
+          "lib/import/jpeg_exif.dart",
+          "lib/photo/photo_info.dart"
+        ],
+        "invariant": "IFD entry offsets, value counts, and MakerNote byte slices must stay within the TIFF buffer and respect entry type byte width.",
+        "method": "source",
+        "result": "readMakerNote and _fujiTags slice [offset, offset + count] without multiplying by type size or re-checking bounds when type > 1, and readIfd allows large valueCount allocations in ifdValues/ifdRationals.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "exif-makernote-unbounded-slice"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "lib%2Fcamera%2Fandroid_ptp_transport.dart%23_readReply::lib%2Fptp%2Fptp_container.dart%23ptpContainerHeader::lib%2Fcamera::ATTACK-CLASSES.md%23Resource%20and%20file%20handling",
+    "canonical_refs": {
+      "surface": "lib/camera/android_ptp_transport.dart#_readReply",
+      "boundary": "lib/ptp/ptp_container.dart#ptpContainerHeader",
+      "subsystem": "lib/camera",
+      "attack_class": "ATTACK-CLASSES.md#Resource and file handling"
+    },
+    "surface": "Android USB PTP bulk-in container stream",
+    "boundary": "PTP container header length validation",
+    "subsystem": "lib/camera",
+    "attack_class": "Resource and file handling",
+    "starting_paths": [
+      "lib/camera/android_ptp_transport.dart",
+      "lib/ptp/ptp_container.dart",
+      "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PtpChannel.kt"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline"
+    ],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "hunter-ptp-01",
+    "reviewed_paths": [
+      "lib/camera/android_ptp_transport.dart",
+      "lib/ptp/ptp_container.dart",
+      "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PtpChannel.kt"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "hunter-ptp-01",
+        "reviewed_paths": [
+          "lib/camera/android_ptp_transport.dart"
+        ],
+        "invariant": "PTP container length must be bounded between ptpHeaderLength (12) and a sane maximum transfer size.",
+        "method": "source",
+        "result": "_readReply checks header.length < ptpHeaderLength but enforces no upper bound, allowing a 32-bit length header (up to 4 GiB) to accumulate packets in unread until OOM.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "ptp-android-unbounded-container-length"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "macos%2FRunner%2FBookmarkChannel.swift%23resolve::macos%2FRunner%2FBookmarkChannel.swift%23opened::macos%2FRunner::DESKTOP-MOBILE-AND-LOCAL-IPC.md%23Core%20discipline",
+    "canonical_refs": {
+      "surface": "macos/Runner/BookmarkChannel.swift#resolve",
+      "boundary": "macos/Runner/BookmarkChannel.swift#opened",
+      "subsystem": "macos/Runner",
+      "attack_class": "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline"
+    },
+    "surface": "macOS security-scoped bookmark resolution channel",
+    "boundary": "Security-scoped resource lifecycle management",
+    "subsystem": "macos/Runner",
+    "attack_class": "Desktop, mobile, and local-IPC",
+    "starting_paths": [
+      "macos/Runner/BookmarkChannel.swift",
+      "lib/photo/folder_reader.dart"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Resource and file handling",
+    "selected_companion_blocks": [
+      "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline"
+    ],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "hunter-macos-01",
+    "reviewed_paths": [
+      "macos/Runner/BookmarkChannel.swift",
+      "lib/photo/folder_reader.dart"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "hunter-macos-01",
+        "reviewed_paths": [
+          "macos/Runner/BookmarkChannel.swift"
+        ],
+        "invariant": "Every startAccessingSecurityScopedResource() call must be paired with stopAccessingSecurityScopedResource() before overwriting an existing entry in opened.",
+        "method": "source",
+        "result": "BookmarkChannel.resolve overwrites opened[url.path] without stopping the previous URL if resolve is invoked twice for the same path.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "macos-bookmark-security-scope-leak"
+    ],
+    "unresolved": []
+  },
+  {
+    "coverage_id": "supabase%2Fsetup.sql%23recipes::supabase%2Fsetup.sql%23rls::supabase::DATA-ISOLATION-AND-LIFECYCLE.md%23Core%20discipline",
+    "canonical_refs": {
+      "surface": "supabase/setup.sql#recipes",
+      "boundary": "supabase/setup.sql#rls",
+      "subsystem": "supabase",
+      "attack_class": "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline"
+    },
+    "surface": "Supabase PostgreSQL tables (recipes, loadouts, photos, place_logs)",
+    "boundary": "Row-Level Security and column check constraints",
+    "subsystem": "supabase",
+    "attack_class": "Data isolation and lifecycle",
+    "starting_paths": [
+      "supabase/setup.sql",
+      "supabase/photo-log.sql",
+      "lib/sync/remote_library.dart",
+      "lib/sync/remote_photos.dart"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Access control",
+    "selected_companion_blocks": [
+      "DATA-ISOLATION-AND-LIFECYCLE.md#Core discipline",
+      "RESOURCE-EXHAUSTION-AND-AVAILABILITY.md#Core discipline"
+    ],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "candidate",
+    "agent_id": "hunter-supabase-01",
+    "reviewed_paths": [
+      "supabase/setup.sql",
+      "supabase/photo-log.sql",
+      "lib/sync/remote_library.dart",
+      "lib/sync/remote_photos.dart"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "hunter-supabase-01",
+        "reviewed_paths": [
+          "supabase/setup.sql",
+          "supabase/photo-log.sql"
+        ],
+        "invariant": "Authenticated users must only access their own rows and JSONB payload sizes must be bounded.",
+        "method": "source",
+        "result": "RLS policies strictly enforce (select auth.uid()) = user_id, but body jsonb columns have no size constraint in SQL and gateway body limits are outside source visibility.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [
+      "supabase-jsonb-row-quota-and-body-size"
+    ],
+    "unresolved": [
+      "Supabase project PostgREST/Kong max request size and per-user row quota settings are outside repository source visibility."
+    ]
+  },
+  {
+    "coverage_id": "android%2Fapp%2Fsrc%2Fmain%2Fkotlin%2Fdev%2Fsupsuphae%2Frecipe_slot_manager%2FPhotoChannel.kt%23photos::android%2Fapp%2Fsrc%2Fmain%2Fkotlin%2Fdev%2Fsupsuphae%2Frecipe_slot_manager%2FPhotoChannel.kt%23escapeLike::android::ATTACK-CLASSES.md%23Injection",
+    "canonical_refs": {
+      "surface": "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PhotoChannel.kt#photos",
+      "boundary": "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PhotoChannel.kt#escapeLike",
+      "subsystem": "android",
+      "attack_class": "ATTACK-CLASSES.md#Injection"
+    },
+    "surface": "Android MediaStore query and USB permission broadcast",
+    "boundary": "ContentResolver query selection & PendingIntent scoping",
+    "subsystem": "android",
+    "attack_class": "Injection",
+    "starting_paths": [
+      "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PhotoChannel.kt",
+      "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PtpChannel.kt"
+    ],
+    "ordinary_attack_class_block": "ATTACK-CLASSES.md#Injection",
+    "selected_companion_blocks": [
+      "DESKTOP-MOBILE-AND-LOCAL-IPC.md#Core discipline"
+    ],
+    "excluded_blocks": [],
+    "prior_status": "none",
+    "attempts": [],
+    "wave": 1,
+    "status": "covered",
+    "agent_id": "hunter-android-01",
+    "reviewed_paths": [
+      "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PhotoChannel.kt",
+      "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PtpChannel.kt"
+    ],
+    "local_checks": [
+      {
+        "agent_id": "hunter-android-01",
+        "reviewed_paths": [
+          "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PhotoChannel.kt",
+          "android/app/src/main/kotlin/dev/supsuphae/recipe_slot_manager/PtpChannel.kt"
+        ],
+        "invariant": "MediaStore queries must parameterize folder paths and escape LIKE wildcards; USB permission broadcasts must be package-scoped and not exported.",
+        "method": "source",
+        "result": "escapeLike escapes \\, %, and _ with ESCAPE '\\\\' and uses ? binding; PtpChannel uses Intent(ACTION_USB_PERMISSION).setPackage(context.packageName) and RECEIVER_NOT_EXPORTED.",
+        "artifact": null
+      }
+    ],
+    "result_fingerprints": [],
+    "unresolved": []
+  }
+]

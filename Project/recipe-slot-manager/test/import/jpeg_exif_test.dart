@@ -169,4 +169,18 @@ void main() {
 
     expect(ifdString(exif.tiff, exif.ifd0[0x010F]!), 'FUJIFILM');
   });
+
+  test('IFD 항목의 값 개수가 maxIfdValueCount 를 넘으면 깨진 파일로 본다', () {
+    final bytes = ByteData(20)
+      ..setUint16(0, 1, Endian.little)
+      ..setUint16(2, 0x010F, Endian.little)
+      ..setUint16(4, tiffAscii, Endian.little)
+      ..setUint32(6, maxIfdValueCount + 1, Endian.little)
+      ..setUint32(10, 14, Endian.little);
+
+    expect(
+      () => readIfd(bytes, 0, Endian.little),
+      throwsA(isA<ImportException>()),
+    );
+  });
 }

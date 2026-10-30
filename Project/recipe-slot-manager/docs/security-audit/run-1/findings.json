@@ -1,0 +1,223 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "exif-makernote-unbounded-slice",
+    "title": "Unbounded IFD value counts and unscaled MakerNote byte slicing in JPEG EXIF parser",
+    "description": "When parsing an external or shared JPEG file, readIfd validates offset + size using (_typeSizes[type] ?? 1) * valueCount, but readMakerNote and _fujiTags slice the TIFF buffer using makerNote.offset + makerNote.count without using ifdBytes, and ifdValues/ifdRationals allocate lists of length entry.count without an upper bound on valueCount.",
+    "root_cause": "readMakerNote and _fujiTags assume MakerNote (0x927C) always has a 1-byte element type instead of calling ifdBytes(tiff, makerNote), and readIfd does not cap valueCount before downstream list comprehensions allocate memory.",
+    "intended_behavior": "The EXIF parser should reject IFD entries with excessive element counts or negative/overflowing offsets and slice MakerNote bytes using the validated byte length.",
+    "trace": [
+      {
+        "role": "entrypoint",
+        "path": "lib/import/jpeg_exif.dart",
+        "line": 111,
+        "scope": "readExif",
+        "description": "Accepts untrusted JPEG header bytes from user-picked files or indexed photo folders."
+      },
+      {
+        "role": "propagation",
+        "path": "lib/import/jpeg_exif.dart",
+        "line": 27,
+        "scope": "readIfd",
+        "description": "Reads 32-bit valueCount and 32-bit offset from the IFD entry without an upper bound on valueCount."
+      },
+      {
+        "role": "sink",
+        "path": "lib/import/jpeg_exif.dart",
+        "line": 152,
+        "scope": "readMakerNote",
+        "description": "Slices tiff from makerNote.offset to makerNote.offset + makerNote.count and allocates List<int> in ifdValues."
+      }
+    ],
+    "evidence": [
+      {
+        "path": "lib/import/jpeg_exif.dart",
+        "line": 39,
+        "description": "valueCount is a 32-bit unsigned integer read directly from untrusted EXIF bytes."
+      },
+      {
+        "path": "lib/import/jpeg_exif.dart",
+        "line": 152,
+        "description": "Uint8List.sublistView(tiff, makerNote.offset, makerNote.offset + makerNote.count) bypasses ifdBytes."
+      }
+    ],
+    "conditions": [
+      "User imports or indexes a malformed or crafted JPEG file containing a manipulated IFD entry or MakerNote tag."
+    ],
+    "execution": {
+      "interface": "library_call",
+      "payloads": [
+        "readIfd / ifdValues with crafted IFD entry where valueCount > 65536"
+      ],
+      "observed_result": "Unbounded list allocation or inconsistent slice bounds on malformed MakerNote entries."
+    },
+    "remediation": {
+      "strategy": "Cap IFD valueCount (e.g., maxIfdValueCount = 65536), verify non-negative offsets, and use ifdBytes(tiff, makerNote) in readMakerNote and _fujiTags.",
+      "code_changes": [
+        "lib/import/jpeg_exif.dart: enforce valueCount <= maxIfdValueCount and use ifdBytes in readMakerNote",
+        "lib/photo/photo_info.dart: use ifdBytes(tiff, makerNote) in _fujiTags"
+      ]
+    },
+    "severity": {
+      "likelihood": "low",
+      "impact": "low",
+      "overall": "low"
+    },
+    "confidence": "high"
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "macos-bookmark-security-scope-leak",
+    "title": "Repeated macOS security-scoped bookmark resolution leaks kernel access reference",
+    "description": "In macOS BookmarkChannel.resolve, calling startAccessingSecurityScopedResource() and assigning opened[url.path] = url overwrites any previously opened URL for the same path without calling stopAccessingSecurityScopedResource() on the prior instance.",
+    "root_cause": "BookmarkChannel.resolve stores active security-scoped URLs in a dictionary keyed by url.path without stopping an existing active URL at that key before replacing it.",
+    "intended_behavior": "If opened[url.path] already holds an active security-scoped URL, stopAccessingSecurityScopedResource() must be called on the old URL before replacing it.",
+    "trace": [
+      {
+        "role": "entrypoint",
+        "path": "lib/photo/folder_reader.dart",
+        "line": 117,
+        "scope": "FolderReader._open",
+        "description": "Invokes the recipe_slot_manager/bookmarks resolve method with bookmark bytes."
+      },
+      {
+        "role": "sink",
+        "path": "macos/Runner/BookmarkChannel.swift",
+        "line": 51,
+        "scope": "BookmarkChannel.resolve",
+        "description": "Calls url.startAccessingSecurityScopedResource() and overwrites opened[url.path] = url."
+      }
+    ],
+    "evidence": [
+      {
+        "path": "macos/Runner/BookmarkChannel.swift",
+        "line": 48,
+        "description": "startAccessingSecurityScopedResource() is called prior to opened[url.path] = url without releasing an existing entry."
+      }
+    ],
+    "conditions": [
+      "resolve is invoked multiple times for the same folder path (e.g., two FolderReader instances or a skipped stop call)."
+    ],
+    "execution": {
+      "interface": "method_channel",
+      "payloads": [
+        "Invoke recipe_slot_manager/bookmarks resolve twice with bookmarks resolving to the same folder path, then invoke stop once."
+      ],
+      "observed_result": "The first security-scoped resource reference count remains incremented in macOS after stop is called."
+    },
+    "remediation": {
+      "strategy": "Call opened[url.path]?.stopAccessingSecurityScopedResource() before assigning opened[url.path] = url.",
+      "code_changes": [
+        "macos/Runner/BookmarkChannel.swift: release any existing opened[url.path] before storing the new URL."
+      ]
+    },
+    "severity": {
+      "likelihood": "low",
+      "impact": "low",
+      "overall": "low"
+    },
+    "confidence": "high"
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "ptp-android-unbounded-container-length",
+    "title": "Missing upper bound on PTP container length in AndroidPtpTransport._readReply",
+    "description": "AndroidPtpTransport._readReply reads a 32-bit unsigned length field from the first 12 bytes of a USB bulk-in packet and sets needed = header.length without checking an upper bound, allowing a malformed or rogue USB responder to force unbounded buffering in unread.",
+    "root_cause": "_readReply checks header.length < ptpHeaderLength (12) but does not reject lengths exceeding the maximum legitimate PTP transfer size.",
+    "intended_behavior": "_readReply should reject PTP containers whose declared length exceeds a safe maximum bound (e.g., 128 MiB) with a FormatException.",
+    "trace": [
+      {
+        "role": "entrypoint",
+        "path": "lib/camera/android_ptp_transport.dart",
+        "line": 100,
+        "scope": "AndroidPtpTransport._readReply",
+        "description": "Reads raw USB bulk-in packets from ptpChannel.invokeMethod('read')."
+      },
+      {
+        "role": "propagation",
+        "path": "lib/ptp/ptp_container.dart",
+        "line": 53,
+        "scope": "ptpContainerHeader",
+        "description": "Parses 32-bit unsigned length from bytes[0..3]."
+      },
+      {
+        "role": "sink",
+        "path": "lib/camera/android_ptp_transport.dart",
+        "line": 112,
+        "scope": "AndroidPtpTransport._readReply",
+        "description": "Sets needed = header.length and accumulates incoming packets in unread until header.length bytes are buffered."
+      }
+    ],
+    "evidence": [
+      {
+        "path": "lib/camera/android_ptp_transport.dart",
+        "line": 108,
+        "description": "Only checks if (header.length < ptpHeaderLength) before buffering."
+      }
+    ],
+    "conditions": [
+      "Connected USB device returns a corrupted or malicious PTP header with a large u32 length value."
+    ],
+    "execution": {
+      "interface": "library_call",
+      "payloads": [
+        "12-byte PTP header with length = 0x7FFFFFFF sent to AndroidPtpTransport"
+      ],
+      "observed_result": "Transport continues reading packets into memory instead of immediately rejecting the oversized container header."
+    },
+    "remediation": {
+      "strategy": "Enforce header.length <= maxPtpContainerLength (e.g., 128 MiB) alongside header.length < ptpHeaderLength.",
+      "code_changes": [
+        "lib/camera/android_ptp_transport.dart: throw FormatException when header.length > maxPtpContainerLength"
+      ]
+    },
+    "severity": {
+      "likelihood": "low",
+      "impact": "low",
+      "overall": "low"
+    },
+    "confidence": "high"
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "supabase-jsonb-row-quota-and-body-size",
+    "title": "Unbounded JSONB body size in Supabase table definitions and unobserved gateway limits",
+    "description": "The PostgreSQL tables public.recipes, public.loadouts, public.photos, and public.place_logs enforce RLS by user_id and constrain primary key lengths, but do not constrain the byte size of the body jsonb column in SQL.",
+    "claimed_root_cause": "Missing SQL check constraint on body jsonb size could allow an authenticated user to upload multi-megabyte JSONB documents per row if not restricted by the upstream Supabase API gateway.",
+    "trace": [
+      {
+        "role": "entrypoint",
+        "path": "lib/sync/remote_library.dart",
+        "line": 53,
+        "scope": "SupabaseRemoteLibrary.upsert",
+        "description": "Upserts user recipe and loadout JSON bodies into Supabase."
+      },
+      {
+        "role": "sink",
+        "path": "supabase/setup.sql",
+        "line": 6,
+        "scope": "public.recipes.body",
+        "description": "Stores body jsonb not null without an octet_length check constraint."
+      }
+    ],
+    "evidence": [
+      {
+        "path": "supabase/setup.sql",
+        "line": 6,
+        "description": "body jsonb not null has no check constraint."
+      },
+      {
+        "path": "supabase/photo-log.sql",
+        "line": 7,
+        "description": "photos.body and place_logs.body have no size check constraint."
+      }
+    ],
+    "blockers": [
+      "Live Supabase project API gateway (Kong/PostgREST) max body size, rate limits, and signup email-verification policies are configured outside the repository."
+    ],
+    "validation_plan": {
+      "local": "Add check (octet_length(body::text) <= 65536) to recipes, loadouts, photos, and place_logs in supabase/setup.sql and supabase/photo-log.sql.",
+      "deployment": "Owner inspects Supabase dashboard -> API Settings & Auth Settings to verify request payload limits and signup rate limits."
+    }
+  }
+]
