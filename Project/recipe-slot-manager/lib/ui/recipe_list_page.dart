@@ -186,11 +186,13 @@ class _RecipeListPageState extends State<RecipeListPage> {
                             title: group.title,
                             count: group.items.length,
                             open: group.open,
-                            onTap: () => setState(
-                              () => _open = _open.contains(group.title)
-                                  ? ({..._open}..remove(group.title))
-                                  : {..._open, group.title},
-                            ),
+                            onTap: group.locked
+                                ? null
+                                : () => setState(
+                                    () => _open = _open.contains(group.title)
+                                        ? ({..._open}..remove(group.title))
+                                        : {..._open, group.title},
+                                  ),
                           ),
                           if (group.open)
                             for (final (:usage, :slot) in group.items)
@@ -444,10 +446,18 @@ class _RecipeListPageState extends State<RecipeListPage> {
       for (final (_, name)
           in (fieldById['filmSimulation']! as ChoiceField).choices)
         name.split(' + ').first.toUpperCase(),
+      // Film codes the menu does not know still get a group.
+      for (final item in items)
+        if (filmGroup(item.usage.recipe) case final film when film != _noFilm)
+          film,
       _noFilm,
     };
-    _Group group(String title, List<_Item> list) =>
-        (title: title, items: list, open: filtering || _open.contains(title));
+    _Group group(String title, List<_Item> list) => (
+      title: title,
+      items: list,
+      open: filtering || _open.contains(title),
+      locked: filtering,
+    );
     return [
       group(
         _camera,
@@ -473,7 +483,9 @@ class _RecipeListPageState extends State<RecipeListPage> {
 }
 
 typedef _Item = ({RecipeUsage usage, int? slot});
-typedef _Group = ({String title, List<_Item> items, bool open});
+
+/// [locked]: forced open while filtering, so the head does not toggle.
+typedef _Group = ({String title, List<_Item> items, bool open, bool locked});
 
 /// Silver plate head of a recipe group. Tap to open or close it.
 class _GroupHead extends StatelessWidget {
@@ -487,15 +499,15 @@ class _GroupHead extends StatelessWidget {
   final String title;
   final int count;
   final bool open;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
       child: Semantics(
-        button: true,
-        expanded: open,
+        button: onTap != null,
+        expanded: onTap == null ? null : open,
         child: Material(
           type: MaterialType.transparency,
           child: Ink(

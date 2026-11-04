@@ -134,6 +134,30 @@ void main() {
     expect(find.text('Provia Day'), findsOneWidget);
   });
 
+  testWidgets('메뉴에 없는 필름 값의 레시피도 묶음에 남는다', (tester) async {
+    await save(tester, 'x', 'Future Film', const {'filmSimulation': 0x7F});
+    await pump(tester);
+
+    await tester.tap(find.text('?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Future Film'), findsOneWidget);
+  });
+
+  testWidgets('찾는 중에는 묶음 머리를 눌러도 접히지 않는다', (tester) async {
+    await seed(tester);
+    await pump(tester);
+
+    await tester.enterText(find.byType(TextField), 'acros');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ACROS'));
+    await tester.pumpAndSettle();
+    expect(find.text('Acros Street'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    expect(find.text('Acros Street'), findsNothing, reason: '접힌 상태 그대로');
+  });
+
   testWidgets('고른 태그를 가진 레시피를 모두 지우면 그 태그로 거르지 않는다', (tester) async {
     await seed(tester);
     await pump(tester);

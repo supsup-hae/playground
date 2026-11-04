@@ -436,9 +436,17 @@ class _VersionList extends StatelessWidget {
     final picked = viewing == i;
     final current = i == versions.length - 1;
     final first = changes.firstOrNull;
+    final at = formatMonthDayTime(versions[i].savedAt.toLocal());
     return Semantics(
       button: true,
       selected: picked,
+      label: [
+        'v${i + 1}',
+        at,
+        if (first != null) '${first.$1} ${first.$2} → ${first.$3}',
+        if (current) '지금 버전',
+      ].join(', '),
+      excludeSemantics: true,
       child: InkWell(
         onTap: () => onPick(i),
         child: Container(
@@ -473,10 +481,7 @@ class _VersionList extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
-              Text(
-                formatMonthDayTime(versions[i].savedAt.toLocal()),
-                style: _numeric.copyWith(color: AppColors.textMuted),
-              ),
+              Text(at, style: _numeric.copyWith(color: AppColors.textMuted)),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
