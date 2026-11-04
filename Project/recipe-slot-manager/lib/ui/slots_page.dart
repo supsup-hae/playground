@@ -77,7 +77,7 @@ class _SlotsPageState extends State<SlotsPage> {
   Future<void> _readAll() => _run('불러오기', _reload);
 
   Future<List<SlotSnapshot>> _reload() async {
-    final slots = await _session.camera.readAllSlots();
+    final slots = await _session.readSlots();
     if (!mounted) return slots;
     setState(() {
       final model = _session.model;

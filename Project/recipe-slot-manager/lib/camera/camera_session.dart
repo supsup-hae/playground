@@ -19,9 +19,13 @@ class CameraSession extends ChangeNotifier {
 
   String? _model;
   var _busy = false;
+  List<SlotSnapshot>? _lastSlots;
 
   /// 연결된 카메라 모델 이름. 연결 전에는 null.
   String? get model => _model;
+
+  /// 이 연결에서 마지막으로 읽은 C1–C7. 읽기 전이거나 연결이 끊기면 null.
+  List<SlotSnapshot>? get lastSlots => _lastSlots;
   bool get connected => _model != null;
   bool get busy => _busy;
   CameraLog get log => camera.log;
@@ -54,7 +58,11 @@ class CameraSession extends ChangeNotifier {
       failure = '형식 오류: ${e.message}';
     } finally {
       _busy = false;
-      if (failure != null) log.add('$label 실패: $failure');
+      if (failure != null) {
+        // 쓰기가 중간에 멈췄을 수 있어 기억한 C1–C7 을 믿지 않는다.
+        _lastSlots = null;
+        log.add('$label 실패: $failure');
+      }
       notifyListeners();
     }
     return failure;
@@ -64,6 +72,7 @@ class CameraSession extends ChangeNotifier {
   void markDisconnected() {
     if (_model == null) return;
     _model = null;
+    _lastSlots = null;
     log.add('카메라 연결이 끊겼습니다');
     notifyListeners();
   }
@@ -72,10 +81,17 @@ class CameraSession extends ChangeNotifier {
     _model = await camera.connect();
   });
 
+  /// 카메라에서 C1–C7 을 읽고 [lastSlots] 로 기억한다.
+  Future<List<SlotSnapshot>> readSlots() async {
+    final slots = await camera.readAllSlots();
+    _lastSlots = List.unmodifiable(slots);
+    return slots;
+  }
+
   /// 카메라에서 7슬롯을 새로 읽어 백업으로 남기고, 읽은 값을 돌려준다.
   /// 쓰기·복원 직전에 부른다.
   Future<List<SlotSnapshot>> backupFromCamera() async {
-    final slots = await camera.readAllSlots();
+    final slots = await readSlots();
     final file = await backups.save(_model ?? 'unknown', slots);
     log.add('백업 저장: ${file.uri.pathSegments.last}');
     return slots;

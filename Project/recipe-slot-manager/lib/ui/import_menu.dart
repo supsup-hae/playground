@@ -76,7 +76,7 @@ class ImportMenu extends StatelessWidget {
     }
     var slots = const <SlotSnapshot>[];
     final failure = await session.run('C1–C7 불러오기', () async {
-      slots = await session.camera.readAllSlots();
+      slots = await session.readSlots();
     });
     if (failure != null) throw ImportException(failure);
     if (!context.mounted) return null;

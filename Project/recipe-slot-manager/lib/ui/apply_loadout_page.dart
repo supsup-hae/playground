@@ -58,7 +58,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   }
 
   Future<void> _read() => _session.run('불러오기', () async {
-    final slots = await _session.camera.readAllSlots();
+    final slots = await _session.readSlots();
     if (mounted) setState(() => _current = slots);
   });
 
@@ -84,7 +84,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       final results = await _session.camera.writeSlots(targets, current: fresh);
       watch.stop();
       _session.logWriteWarnings(results);
-      final after = await _session.camera.readAllSlots();
+      final after = await _session.readSlots();
       _session.logMismatches(results, after);
       if (mounted) {
         setState(() {
