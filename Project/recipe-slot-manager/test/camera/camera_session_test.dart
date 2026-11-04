@@ -27,6 +27,31 @@ void main() {
     expect(app.session.connected, isTrue);
   });
 
+  test('마지막으로 읽은 C1–C7 을 기억하고, 연결이 끊기면 잊는다', () async {
+    await app.session.connect();
+    expect(app.session.lastSlots, isNull);
+
+    final read = await app.session.readSlots();
+    expect(app.session.lastSlots, read);
+    expect(read, hasLength(7));
+
+    await app.session.backupFromCamera();
+    expect(app.session.lastSlots, isNot(same(read)), reason: '백업도 새로 읽은 것');
+
+    app.session.markDisconnected();
+    expect(app.session.lastSlots, isNull);
+  });
+
+  test('카메라에 닿지 못하면 기억한 C1–C7 도 잊는다', () async {
+    await app.session.connect();
+    await app.session.readSlots();
+    app.transport.failure = const PtpTransportException('카메라가 연결되지 않았다');
+
+    await app.session.run('불러오기', app.session.readSlots);
+
+    expect(app.session.lastSlots, isNull);
+  });
+
   test('카메라에 닿지 못해 작업이 실패하면 연결 안 됨으로 돌아간다', () async {
     await app.session.connect();
     app.transport.failure = const PtpTransportException('카메라가 연결되지 않았다');

@@ -69,6 +69,113 @@ String filmOf(Map<String, double> values) {
   return value == null ? '' : film.display(value);
 }
 
+/// 고른 슬롯의 큰 번호(C3). 사용자 설정·세트 편집·세트 비교 화면이 함께 쓴다.
+class SlotNumber extends StatelessWidget {
+  const SlotNumber(this.slot, {super.key});
+
+  final int slot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'C$slot',
+      style: const TextStyle(
+        fontFamily: AppType.dialFamily,
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        color: AppColors.accent,
+      ),
+    );
+  }
+}
+
+/// 왼쪽 C1–C7 줄과 오른쪽 고른 슬롯. [sideBySideWidth] 보다 좁으면 위아래로 한 번에 넘긴다.
+/// 세트 편집·세트 비교 화면이 함께 쓴다.
+class SlotSplit extends StatelessWidget {
+  const SlotSplit({super.key, required this.slots, required this.detail});
+
+  final Widget slots;
+  final Widget detail;
+
+  /// 슬롯 줄과 고른 슬롯을 나란히 두는 폭.
+  static const sideBySideWidth = 840.0;
+  static const _slotsWidth = 300.0;
+  static const _edge = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    0,
+    AppSpacing.lg,
+    AppSpacing.lg,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < sideBySideWidth) {
+          return ListView(
+            padding: _edge,
+            children: [
+              slots,
+              const SizedBox(height: AppSpacing.lg),
+              detail,
+            ],
+          );
+        }
+        return Padding(
+          padding: _edge,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.lg,
+            children: [
+              SizedBox(
+                width: _slotsWidth,
+                child: SingleChildScrollView(child: slots),
+              ),
+              Expanded(child: SingleChildScrollView(child: detail)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 슬롯 줄 칸의 레시피 이름과 필름. 이름이 없으면 흐린 비움.
+class RecipeNameFilm extends StatelessWidget {
+  const RecipeNameFilm({super.key, required this.name, required this.film});
+
+  /// null 이면 빈 슬롯.
+  final String? name;
+  final String film;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = name == null;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          name ?? '비움',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontWeight: empty ? FontWeight.w500 : FontWeight.w600,
+            color: empty ? AppColors.textDim : AppColors.text,
+          ),
+        ),
+        if (film.isNotEmpty)
+          Text(
+            film,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+      ],
+    );
+  }
+}
+
 /// 고른 슬롯의 머리: 슬롯 번호, 레시피로 바꾸기, 저장, 그 아래 바뀐 값 칩.
 class SlotHeader extends StatefulWidget {
   const SlotHeader({
@@ -127,15 +234,7 @@ class _SlotHeaderState extends State<SlotHeader> {
       style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
       child: Text('C${widget.slot}에 저장'),
     );
-    final number = Text(
-      'C${widget.slot}',
-      style: const TextStyle(
-        fontFamily: AppType.dialFamily,
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
-        color: AppColors.accent,
-      ),
-    );
+    final number = SlotNumber(widget.slot);
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

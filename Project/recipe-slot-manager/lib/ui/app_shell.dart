@@ -115,6 +115,7 @@ class _AppShellState extends State<AppShell> {
         library: widget.library,
         session: widget.session,
         placeLogger: widget.placeLogger,
+        places: widget.photos.places,
       ),
       2 => SlotsPage(session: widget.session, library: widget.library),
       3 => RawPreviewPage(

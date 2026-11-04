@@ -15,6 +15,7 @@
 | A6 | 레시피 | 목록은 찾기·태그·CAMERA 묶음·필름 계열 실버 판 묶음. 편집은 버전 기록 |
 | A7 | 아이콘 | Phosphor Regular (`lib/design/app_icons.dart`) |
 | A8 | 문구 | 화면을 설명하는 문장은 쓰지 않는다 |
+| A9 | 아이콘 움직임 | Phosphor 하나만 쓴다. 움직임이 필요한 곳만 Flutter 의 회전·크기·투명도로 만든다(Lucide 움직이는 아이콘은 쓰지 않음, 2026-11-04) |
 
 ## 단계
 
@@ -25,7 +26,7 @@
 | 3 | 저장 팝업 | 완료 `13d3ab0` | `lib/design/save_popup.dart`, `slots_page`, `apply_loadout_page`, `loadout_editor_page`, `recipe_editor_page` | 켜진 점·문구·자동 닫힘·화면 읽기·움직임 줄이기·실패와 다시 시도, 흐름별 팝업 |
 | 4 | 다이얼 회전 로딩 | 완료 `bf92392` (카메라 막대의 작은 진행 표시는 그대로 둠) | `lib/design/dial_spin_loader.dart`, `slots_page`, `apply_loadout_page` | 읽는 동안 보임·끝나면 사라짐, 카메라 없음 대기 모드, 움직임 줄이기, 화면 읽기 문구 |
 | 5 | 사용자 설정 화면 | 완료 `1b2254e` (WB 시프트 격자는 일반 다이얼로 둠) | `lib/ui/slots_page.dart`, 부품 `slot_column`·`dial_knob`·`knob_selector` 재사용 | 슬롯 고르기, 레시피로 바꾸기(드롭다운), 바뀐 값 실버, 저장·다시 읽기·복원, 휴대폰 위쪽 탭 |
-| 6 | 세트 목록·편집·비교 | 할 일 | `loadout_list_page`, `loadout_editor_page`, `apply_loadout_page` | 카드 머리 실버 판과 홈 점, 카메라 표시, 정렬, 편집 3열(FILM·WB·TONE), 비교 묶음 |
+| 6 | 세트 목록·편집·비교 | 완료 (편집 화면의 PHOTOS 띠는 9단계 사진과 함께) | `loadout_list_page`, `loadout_editor_page`, `apply_loadout_page` | 카드 머리 실버 판과 홈 점, 카메라 표시, 정렬, 편집 3열(FILM·WB·TONE), 비교 묶음 |
 | 7 | 레시피 목록 분류·버전 | 할 일 | `recipe_list_page`, `recipe_editor_page`, `lib/library/recipe_history.dart`(새, 로컬 파일) | 찾기·태그·묶음 접기, 저장마다 버전 추가, 이전 버전 불러오기 |
 | 8 | 가져오기 | 할 일 | `lib/ui/import_menu.dart` → 가져오기 화면 | 출처 카드 셋, OCR 이미지 고르기 → 읽는 중 → 결과, 줄과 값 연결 |
 | 9 | 사진·사진 상세 | 할 일 | `photos_page`, `photo_detail_page`, `photo_map_view`, `place_log_list_view` | 실버 판 거르기, 상세의 레시피 이름·지도 높이 맞춤 |

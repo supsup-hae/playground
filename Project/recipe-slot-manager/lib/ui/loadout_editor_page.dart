@@ -1,12 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
-/// 세트 하나를 편집한다: 이름과, 슬롯 1–7 마다 넣을 레시피(비우면 그대로).
+/// 세트 하나를 편집한다: 이름과, 슬롯 C1–C7 마다 넣을 레시피(비우면 카메라 그대로).
+/// 왼쪽 C1–C7 줄에서 슬롯을 고르고, 오른쪽에서 레시피를 바꾸며 FILM·WB·TONE 값을 본다.
+/// 시안: `LoadoutScreen`.
 class LoadoutEditorPage extends StatefulWidget {
   const LoadoutEditorPage({
     super.key,
@@ -19,25 +27,40 @@ class LoadoutEditorPage extends StatefulWidget {
   final Loadout loadout;
   final bool isNew;
 
+  static Key slotKey(int slot) => ValueKey('loadout-slot-$slot');
+  static const menuKey = ValueKey('loadout-recipe-menu');
+  static const nameKey = ValueKey('loadout-name');
+
   @override
   State<LoadoutEditorPage> createState() => _LoadoutEditorPageState();
 }
 
 class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
-  late var _name = widget.loadout.name;
+  late final _name = TextEditingController(text: widget.loadout.name);
   late final _slots = [
     for (final id in widget.loadout.slots) widget.library.recipeById(id)?.id,
   ];
 
-  /// 마지막으로 고른 슬롯(1부터). 세로 슬롯 줄에 빨간 점으로 보인다.
-  int? _selected;
+  /// 고른 슬롯(1부터). 처음에는 레시피가 든 첫 슬롯, 없으면 C1.
+  late var _selected = math.max(1, _slots.indexWhere((id) => id != null) + 1);
+
+  /// 지금 넣을 레시피 id. 편집하는 동안 지워진 레시피는 비운다.
+  List<String?> get _liveSlots => [
+    for (var slot = 1; slot <= _slots.length; slot++) _recipeAt(slot)?.id,
+  ];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
   Future<void> _save() async {
-    final name = _name.trim();
+    final name = _name.text.trim();
     final saved = await widget.library.saveLoadout(
       widget.loadout.copyWith(
         name: name.isEmpty ? widget.loadout.name : name,
-        slots: _slots,
+        slots: _liveSlots,
         updatedAt: DateTime.now().toUtc(),
       ),
     );
@@ -63,9 +86,13 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Recipe? _recipeAt(int slot) => widget.library.recipeById(_slots[slot - 1]);
+
+  /// 값 묶음 셋을 나란히 두는 폭.
+  static const _threeColumns = 560.0;
+
   @override
   Widget build(BuildContext context) {
-    final recipes = widget.library.recipes;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isNew ? '새 세트' : '세트 편집'),
@@ -76,53 +103,271 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
               onPressed: _delete,
               icon: const Icon(AppIcons.trash),
             ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: FilledButton(onPressed: _save, child: const Text('저장')),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Row(
+              spacing: AppSpacing.md,
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: LoadoutEditorPage.nameKey,
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: '이름'),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: _save,
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                  child: const Text('세트 저장'),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: widget.library,
+              builder: (context, _) =>
+                  SlotSplit(slots: _slotColumn(), detail: _detail()),
+            ),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        children: [
-          TextFormField(
-            initialValue: _name,
-            decoration: const InputDecoration(labelText: '이름'),
-            onChanged: (v) => _name = v,
+    );
+  }
+
+  Widget _slotColumn() {
+    return SlotColumn(
+      selected: _selected,
+      onSelect: (slot) => setState(() => _selected = slot),
+      slots: [
+        for (var slot = 1; slot <= _slots.length; slot++)
+          (
+            filled: _recipeAt(slot) != null,
+            child: KeyedSubtree(
+              key: LoadoutEditorPage.slotKey(slot),
+              child: RecipeNameFilm(
+                name: _recipeAt(slot)?.name,
+                film: filmOf(_recipeAt(slot)?.values ?? const {}),
+              ),
+            ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          SlotColumn(
-            selected: _selected,
-            onSelect: (slot) => setState(() => _selected = slot),
-            slots: [
-              for (var i = 0; i < _slots.length; i++)
-                (
-                  filled: _slots[i] != null,
-                  child: DropdownButton<String?>(
-                    key: ValueKey('slot-${i + 1}'),
-                    isExpanded: true,
-                    underline: const SizedBox.shrink(),
-                    value: _slots[i],
-                    onTap: () => setState(() => _selected = i + 1),
-                    onChanged: (id) => setState(() {
-                      _slots[i] = id;
-                      _selected = i + 1;
-                    }),
-                    items: [
-                      const DropdownMenuItem(
-                        value: null,
-                        child: Text('변경 없음 (비움)'),
-                      ),
-                      for (final recipe in recipes)
-                        DropdownMenuItem(
-                          value: recipe.id,
-                          child: Text(recipe.name),
-                        ),
-                    ],
+      ],
+    );
+  }
+
+  /// 고른 슬롯: 번호와 레시피 메뉴, 레시피의 FILM·WHITE BALANCE·TONE 값(넓으면 3열).
+  Widget _detail() {
+    final recipe = _recipeAt(_selected);
+    final groups = recipe == null
+        ? const <Widget>[]
+        : [
+            for (final (title, ids) in slotSections)
+              _ValueGroup(title: title, ids: ids, values: recipe.values),
+          ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.lg,
+      children: [
+        Row(
+          spacing: AppSpacing.md,
+          children: [
+            SlotNumber(_selected),
+            Expanded(child: _menu(recipe)),
+          ],
+        ),
+        if (groups.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                constraints.maxWidth >= _threeColumns
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.md,
+                      children: [for (final g in groups) Expanded(child: g)],
+                    ),
+                  )
+                : Column(spacing: AppSpacing.md, children: groups),
+          ),
+      ],
+    );
+  }
+
+  /// 다른 슬롯에 이미 든 레시피는 그 슬롯 번호를 옆에 보인다. 맨 위는 비움.
+  Widget _menu(Recipe? current) {
+    String usedIn(String id) => [
+      for (var i = 0; i < _slots.length; i++)
+        if (_slots[i] == id && i != _selected - 1) 'C${i + 1}',
+    ].join(', ');
+    return PopupMenuButton<String>(
+      key: LoadoutEditorPage.menuKey,
+      tooltip: '레시피 고르기',
+      position: PopupMenuPosition.under,
+      onSelected: (id) =>
+          setState(() => _slots[_selected - 1] = id.isEmpty ? null : id),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: '',
+          child: _MenuLine(name: '비움', detail: '', on: current == null),
+        ),
+        for (final recipe in widget.library.recipes)
+          PopupMenuItem(
+            value: recipe.id,
+            child: _MenuLine(
+              name: recipe.name,
+              detail: [
+                usedIn(recipe.id),
+                filmOf(recipe.values),
+              ].where((s) => s.isNotEmpty).join('   '),
+              on: recipe.id == current?.id,
+            ),
+          ),
+      ],
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          spacing: AppSpacing.sm,
+          children: [
+            Expanded(
+              child: Text(
+                current?.name ?? '비움',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: current == null ? AppColors.textDim : AppColors.text,
+                ),
+              ),
+            ),
+            if (current != null)
+              Flexible(
+                child: Text(
+                  filmOf(current.values),
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
                   ),
                 ),
-            ],
+              ),
+            const Icon(AppIcons.caretDown, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 레시피 메뉴의 한 줄. 지금 고른 것은 빨간빛 바탕과 왼쪽 빨간 막대.
+class _MenuLine extends StatelessWidget {
+  const _MenuLine({required this.name, required this.detail, required this.on});
+
+  final String name;
+  final String detail;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: on,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        decoration: BoxDecoration(
+          color: on ? AppColors.selectedTint : null,
+          border: Border(
+            left: BorderSide(
+              color: on ? AppColors.accent : Colors.transparent,
+              width: 4,
+            ),
           ),
+        ),
+        child: Row(
+          spacing: AppSpacing.md,
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (detail.isNotEmpty)
+              Text(
+                detail,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// FILM·WHITE BALANCE·TONE 중 한 묶음의 값(읽기 전용). 레시피가 정하지 않은 값은 —.
+class _ValueGroup extends StatelessWidget {
+  const _ValueGroup({
+    required this.title,
+    required this.ids,
+    required this.values,
+  });
+
+  final String title;
+  final List<String> ids;
+  final Map<String, double> values;
+
+  /// 시안의 줄 이름. 나머지는 필드의 영문 이름을 대문자로.
+  static const _labels = {'whiteBalance': 'MODE'};
+
+  String _shown(String id) => switch ((fieldById[id], values[id])) {
+    (final field?, final v?) => field.display(v),
+    _ => '—',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final fields = [
+      for (final id in ids)
+        if (fieldById[id] case final field?
+            when values.containsKey(id) || isApplicable(field, values))
+          field,
+    ];
+    final shiftIds = {'wbShiftRed', 'wbShiftBlue'};
+    final hasShift = fields.any((f) => shiftIds.contains(f.id));
+    return PlateCard(
+      title: title,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final field in fields)
+            if (!shiftIds.contains(field.id))
+              PlateValueRow(
+                label: _labels[field.id] ?? field.englishLabel.toUpperCase(),
+                value: _shown(field.id),
+              ),
+          // WB 시프트는 R·B 를 한 줄로.
+          if (hasShift)
+            PlateValueRow(
+              label: 'WB SHIFT',
+              value: 'R ${_shown('wbShiftRed')}  B ${_shown('wbShiftBlue')}',
+            ),
         ],
       ),
     );

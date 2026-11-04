@@ -5,10 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/locator.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 
 import '../support/test_app.dart';
 
@@ -99,15 +102,20 @@ void main() {
     await tester.tap(find.text('새 세트'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('slot-2')));
+    await tester.tap(find.byKey(LoadoutEditorPage.slotKey(2)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(LoadoutEditorPage.menuKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kodak').last);
     await tester.pumpAndSettle();
-    await TestApp.tapAndWait(tester, find.text('저장'));
+    await TestApp.tapAndWait(tester, find.text('세트 저장'));
 
     final saved = app.library.loadouts.single;
     expect(saved.slots, [null, kodak.id, null, null, null, null, null]);
-    expect(find.text('세트 저장'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(SavePopup), matching: find.text('세트 저장')),
+      findsOneWidget,
+    );
     expect(
       tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(2))).lit,
       isTrue,
@@ -163,23 +171,108 @@ void main() {
       gate.complete();
       await TestApp.settle(tester);
       expect(loader, findsNothing);
-      expect(find.text('하이라이트'), findsOneWidget);
+      expect(find.text('HIGHLIGHT'), findsOneWidget);
     });
 
     testWidgets('슬롯별로 바뀌는 값을 사람이 읽는 값으로 보인다', (tester) async {
       await prepare(tester);
 
       expect(find.text('Night'), findsWidgets);
-      expect(find.text('하이라이트'), findsOneWidget);
+      expect(find.text('HIGHLIGHT'), findsOneWidget);
       expect(find.text('+1.5'), findsOneWidget);
-      expect(find.text('변경 없음'), findsNWidgets(6));
+      expect(find.text('비움'), findsNWidgets(6));
+      expect(find.text('바뀜 2'), findsOneWidget, reason: '이름과 하이라이트');
+    });
+
+    testWidgets('고른 슬롯의 바뀌는 값을 NAME·TONE 묶음으로 보이고, 빈 슬롯은 묶음이 없다', (
+      tester,
+    ) async {
+      await prepare(tester);
+
+      expect(
+        find.text('NAME'),
+        findsNWidgets(2),
+        reason: '처음엔 레시피가 든 C2. 묶음 머리와 줄 이름',
+      );
+      expect(find.text('TONE'), findsOneWidget);
+      expect(find.text('FILM'), findsNothing, reason: '바뀌는 값이 없는 묶음은 뺀다');
+
+      await tester.tap(find.byKey(ApplyLoadoutPage.slotKey(1)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('NAME'), findsNothing);
+      expect(find.text('HIGHLIGHT'), findsNothing);
+    });
+
+    testWidgets('카메라가 없으면 연결 단추로 연결하고 C1–C7 을 읽어 비교한다', (tester) async {
+      await tester.runAsync(() async {
+        loadout = await app.library.saveLoadout(
+          Loadout(
+            id: 'l3',
+            name: '연결 전',
+            slots: List.filled(7, null),
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+      });
+      await app.pumpPage(
+        tester,
+        ApplyLoadoutPage(
+          session: app.session,
+          library: app.library,
+          loadout: loadout,
+        ),
+      );
+
+      await TestApp.tapAndWait(tester, find.text('카메라 연결 후 불러오기'));
+
+      expect(app.session.connected, isTrue);
+      expect(
+        find.descendant(of: find.byType(SlotColumn), matching: find.text('비움')),
+        findsNWidgets(7),
+      );
+    });
+
+    testWidgets('카메라와 같은 레시피가 든 슬롯은 같음으로 보인다', (tester) async {
+      await tester.runAsync(() async {
+        await app.session.connect();
+        final camera = await app.session.readSlots();
+        final same = await app.library.saveRecipe(
+          Recipe(
+            id: 'same',
+            name: camera[2].name,
+            values: decodeSlot(camera[2]),
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+        loadout = await app.library.saveLoadout(
+          Loadout(
+            id: 'l2',
+            name: '그대로',
+            slots: [null, null, same.id, null, null, null, null],
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+      });
+      await app.pumpPage(
+        tester,
+        ApplyLoadoutPage(
+          session: app.session,
+          library: app.library,
+          loadout: loadout,
+        ),
+      );
+      await TestApp.settle(tester);
+
+      expect(find.text('같음'), findsOneWidget);
+      expect(find.text('NAME'), findsNothing);
     });
 
     testWidgets('쓰기가 실패하면 비교를 비우고 다시 읽게 하며 로그에 남긴다', (tester) async {
       await prepare(tester);
       app.transport.rejectSet[0xD18C] = 0x201D;
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7에 저장'));
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
 
       expect(find.text('저장 못 함'), findsOneWidget);
       expect(find.text('다시 불러오기'), findsOneWidget);
@@ -193,7 +286,7 @@ void main() {
       await prepare(tester);
       app.transport.sent.clear();
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7에 저장'));
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
 
       expect(app.transport.slots[2]![0xD19D], u16(15));
       expect(app.transport.slots[1]![0xD19D], u16(1));
@@ -225,7 +318,7 @@ void main() {
       );
       await prepare(tester);
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7에 저장'));
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
       await TestApp.settle(tester);
 
       expect(app.locator.accessRequests, 1);
@@ -242,7 +335,7 @@ void main() {
         ..failure = const LocateException('denied', '위치 권한이 없습니다');
       await prepare(tester);
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7에 저장'));
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
       await TestApp.settle(tester);
 
       expect(app.transport.slots[2]![0xD19D], u16(15));
@@ -253,7 +346,7 @@ void main() {
       await prepare(tester);
       app.transport.rejectSet[0xD18C] = 0x201D;
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7에 저장'));
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
       await TestApp.settle(tester);
 
       expect(app.placeLogStore.logs, isEmpty);
