@@ -13,6 +13,7 @@ import 'package:recipe_slot_manager/photo/place_store.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -99,9 +100,7 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
   String _lastText(PlaceLog? log) {
     if (log == null) return '—';
     final at = log.loggedAt.add(log.utcOffset);
-    String two(int v) => v.toString().padLeft(2, '0');
-    final time =
-        '${two(at.month)}. ${two(at.day)}  ${two(at.hour)}:${two(at.minute)}';
+    final time = formatMonthDayTime(at);
     final place = switch (log.location) {
       final location? => widget.places?.place(placeKey(location)),
       null => null,

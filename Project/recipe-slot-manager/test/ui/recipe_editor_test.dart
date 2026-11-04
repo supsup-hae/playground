@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
+
+import '../support/test_app.dart';
+
+void main() {
+  late TestApp app;
+
+  setUp(() => app = TestApp());
+  tearDown(() => app.dispose());
+
+  Future<void> save(
+    WidgetTester tester,
+    String name,
+    Map<String, double> values,
+  ) => tester.runAsync(
+    () => app.library.saveRecipe(
+      Recipe(
+        id: 'r',
+        name: name,
+        values: values,
+        updatedAt: DateTime.utc(2026),
+      ),
+    ),
+  );
+
+  Future<void> seed(WidgetTester tester) async {
+    await save(tester, 'Night', const {'highlight': 1});
+    await save(tester, 'Night', const {'highlight': -1});
+    await save(tester, 'Night 2', const {'highlight': -1, 'shadow': 2});
+  }
+
+  Future<void> open(WidgetTester tester, {bool isNew = false}) async {
+    await app.pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => RecipeEditorPage(
+                  library: app.library,
+                  recipe:
+                      app.library.recipeById('r') ??
+                      Recipe(
+                        id: 'r',
+                        name: 'New',
+                        values: const {},
+                        updatedAt: DateTime.utc(2026),
+                      ),
+                  isNew: isNew,
+                ),
+              ),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+  }
+
+  String shown(String id, double v) => fieldById[id]!.display(v);
+
+  testWidgets('버전은 최근 것이 위이고, 줄마다 앞 버전과 달라진 값을 보인다', (tester) async {
+    await seed(tester);
+    await open(tester);
+
+    final rows = ['v3', 'v2', 'v1'];
+    await tester.ensureVisible(find.text('v1'));
+    await tester.pumpAndSettle();
+    final tops = [for (final v in rows) tester.getTopLeft(find.text(v)).dy];
+    expect(tops, [...tops]..sort());
+    expect(find.text('NAME   Night → Night 2'), findsOneWidget);
+    expect(find.text('+1'), findsOneWidget, reason: 'v3 은 이름과 SHADOW');
+    expect(
+      find.text(
+        'HIGHLIGHT   ${shown('highlight', 1)} → ${shown('highlight', -1)}',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('이전 버전을 고르면 그 값이 올라오고, 저장하면 새 버전이 된다', (tester) async {
+    await seed(tester);
+    await open(tester);
+    expect(find.text('저장'), findsOneWidget, reason: '마지막 버전과 같으면 버전이 늘지 않는다');
+
+    await tester.ensureVisible(find.text('v1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('v1'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const ValueKey('recipe-name')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text,
+      'Night',
+    );
+    await TestApp.tapAndWait(tester, find.text('v4 저장'));
+
+    final saved = app.library.recipeById('r')!;
+    expect(saved.name, 'Night');
+    expect(saved.values, {'highlight': 1});
+    expect(app.library.versionsOf('r'), hasLength(4));
+  });
+
+  testWidgets('새 레시피에는 버전 목록이 없다', (tester) async {
+    await open(tester, isNew: true);
+
+    expect(find.text('VERSIONS'), findsNothing);
+    expect(find.text('저장'), findsOneWidget);
+  });
+}

@@ -27,7 +27,7 @@
 | 4 | 다이얼 회전 로딩 | 완료 `bf92392` (카메라 막대의 작은 진행 표시는 그대로 둠) | `lib/design/dial_spin_loader.dart`, `slots_page`, `apply_loadout_page` | 읽는 동안 보임·끝나면 사라짐, 카메라 없음 대기 모드, 움직임 줄이기, 화면 읽기 문구 |
 | 5 | 사용자 설정 화면 | 완료 `1b2254e` (WB 시프트 격자는 일반 다이얼로 둠) | `lib/ui/slots_page.dart`, 부품 `slot_column`·`dial_knob`·`knob_selector` 재사용 | 슬롯 고르기, 레시피로 바꾸기(드롭다운), 바뀐 값 실버, 저장·다시 읽기·복원, 휴대폰 위쪽 탭 |
 | 6 | 세트 목록·편집·비교 | 완료 (편집 화면의 PHOTOS 띠는 9단계 사진과 함께) | `loadout_list_page`, `loadout_editor_page`, `apply_loadout_page` | 카드 머리 실버 판과 홈 점, 카메라 표시, 정렬, 편집 3열(FILM·WB·TONE), 비교 묶음 |
-| 7 | 레시피 목록 분류·버전 | 진행 중: 버전 기록 `00083c3`, 목록 찾기·태그·CAMERA·필름 묶음(시안의 목록·편집 나란히 배치와 필름 색 견본은 빼고, 사진 허브 카드는 그대로). 남은 것: 편집 화면 버전 | `recipe_list_page`, `recipe_editor_page`, `lib/library/recipe_history.dart`(새, 로컬 파일) | 찾기·태그·묶음 접기, 저장마다 버전 추가, 이전 버전 불러오기 |
+| 7 | 레시피 목록 분류·버전 | 완료: 버전 기록 `00083c3`, 목록 찾기·태그·CAMERA·필름 묶음 `f666529`, 편집 화면 VERSIONS·이전 버전 불러오기·`v{n+1} 저장`. 뺀 것: 목록·편집 나란히 배치, 필름 색 견본, 편집 머리의 바뀐 값 칩, 바뀐 것 없을 때 저장 막기, 편집 화면 FILM·WB·TONE 판 재배치 | `recipe_list_page`, `recipe_editor_page`, `lib/library/recipe_history.dart`(새, 로컬 파일) | 찾기·태그·묶음 접기, 저장마다 버전 추가, 이전 버전 불러오기 |
 | 8 | 가져오기 | 할 일 | `lib/ui/import_menu.dart` → 가져오기 화면 | 출처 카드 셋, OCR 이미지 고르기 → 읽는 중 → 결과, 줄과 값 연결 |
 | 9 | 사진·사진 상세 | 할 일 | `photos_page`, `photo_detail_page`, `photo_map_view`, `place_log_list_view` | 실버 판 거르기, 상세의 레시피 이름·지도 높이 맞춤 |
 | 10 | 공통 상태 | 할 일 | `sync_bar`, `log_panel`, `photo_sources_panel`, 편집 화면 삭제, `raw_preview_page` | 상태 막대 여섯 상태, 로그 접기, 복원 전 백업, 삭제 되돌리기(5초), RAW 결과 크게 보기 |
