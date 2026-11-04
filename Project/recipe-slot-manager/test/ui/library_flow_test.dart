@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/locator.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 
 import '../support/test_app.dart';
 
@@ -99,15 +100,20 @@ void main() {
     await tester.tap(find.text('새 세트'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('slot-2')));
+    await tester.tap(find.byKey(LoadoutEditorPage.slotKey(2)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(LoadoutEditorPage.menuKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kodak').last);
     await tester.pumpAndSettle();
-    await TestApp.tapAndWait(tester, find.text('저장'));
+    await TestApp.tapAndWait(tester, find.text('세트 저장'));
 
     final saved = app.library.loadouts.single;
     expect(saved.slots, [null, kodak.id, null, null, null, null, null]);
-    expect(find.text('세트 저장'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(SavePopup), matching: find.text('세트 저장')),
+      findsOneWidget,
+    );
     expect(
       tester.widget<SavePopupDot>(find.byKey(SavePopupDot.keyOf(2))).lit,
       isTrue,
