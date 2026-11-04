@@ -70,6 +70,8 @@ void main() {
       );
     }
     await tester.pumpAndSettle();
+    await tester.tap(find.text('ACROS'));
+    await tester.pumpAndSettle();
     expect(find.text('B&W'), findsOneWidget, reason: '목록으로 돌아온다');
   });
 

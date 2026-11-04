@@ -12,8 +12,12 @@ bool loadoutOnCamera(List<Recipe?> recipes, List<SlotSnapshot>? camera) {
     final recipe = recipes[i];
     if (recipe == null) continue;
     final slot = bySlot[i + 1];
-    if (slot == null || slot.name != recipe.name) return false;
-    if (diffValues(decodeSlot(slot), recipe.values).isNotEmpty) return false;
+    if (slot == null || !recipeInSlot(recipe, slot)) return false;
   }
   return true;
 }
+
+/// Whether [slot] holds [recipe]: same name and no value differs.
+bool recipeInSlot(Recipe recipe, SlotSnapshot slot) =>
+    slot.name == recipe.name &&
+    diffValues(decodeSlot(slot), recipe.values).isEmpty;

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/library/loadout_camera.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
@@ -14,10 +17,13 @@ import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
-/// 레시피 허브: 보관함의 레시피마다 그 레시피로 찍은 사진, 보관함에 없는 설정으로 찍은 사진.
-/// 레시피를 누르면 편집하고, "사진 보기" 는 [onShowPhotos] 로 사진 탭에 넘긴다.
-class RecipeListPage extends StatelessWidget {
+/// Recipe hub: each library recipe with the photos shot with it, plus photos
+/// shot with settings not in the library. Recipes on the camera (last read
+/// C1–C7) sit in an open CAMERA group; the rest are grouped by film
+/// simulation in camera menu order. Search and tag chips narrow the list.
+class RecipeListPage extends StatefulWidget {
   const RecipeListPage({
     super.key,
     required this.library,
@@ -34,6 +40,30 @@ class RecipeListPage extends StatelessWidget {
   /// 레시피 id 를 받아 그 레시피로 찍은 사진을 사진 탭에서 보인다.
   final ValueChanged<String> onShowPhotos;
   final ImportTools importTools;
+
+  @override
+  State<RecipeListPage> createState() => _RecipeListPageState();
+}
+
+class _RecipeListPageState extends State<RecipeListPage> {
+  static const _camera = 'CAMERA';
+  static const _noFilm = '필름 지정 안 함';
+
+  // Owned here: the field lives in the list and is rebuilt when scrolled back.
+  final _query = TextEditingController();
+  var _tags = <String>{};
+
+  /// Groups the user opened. CAMERA starts open, as in the design.
+  var _open = {_camera};
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  LibraryStore get library => widget.library;
+  PhotosSetup get photos => widget.photos;
 
   void _edit(BuildContext context, Recipe recipe, {required bool isNew}) {
     Navigator.of(context).push(
@@ -81,10 +111,16 @@ class RecipeListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([library, photos.store, photos.places]),
+      listenable: Listenable.merge([
+        library,
+        widget.session,
+        photos.store,
+        photos.places,
+      ]),
       builder: (context, _) {
         final recipes = library.recipes;
         final hub = recipeHub(photos.store.photos, recipes);
+        final groups = _groups(hub.recipes);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -103,8 +139,8 @@ class RecipeListPage extends StatelessWidget {
                     children: [
                       ImportMenu(
                         library: library,
-                        session: session,
-                        tools: importTools,
+                        session: widget.session,
+                        tools: widget.importTools,
                       ),
                       FilledButton.icon(
                         onPressed: () => _edit(
@@ -136,8 +172,30 @@ class RecipeListPage extends StatelessWidget {
                         AppSpacing.lg,
                       ),
                       children: [
-                        for (final usage in hub.recipes)
-                          _recipeCard(context, usage),
+                        if (recipes.isNotEmpty) _finder(recipes),
+                        if (groups.isEmpty && recipes.isNotEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(AppSpacing.lg),
+                            child: Text(
+                              '맞는 레시피가 없습니다',
+                              style: TextStyle(color: AppColors.textMuted),
+                            ),
+                          ),
+                        for (final group in groups) ...[
+                          _GroupHead(
+                            title: group.title,
+                            count: group.items.length,
+                            open: group.open,
+                            onTap: () => setState(
+                              () => _open = _open.contains(group.title)
+                                  ? ({..._open}..remove(group.title))
+                                  : {..._open, group.title},
+                            ),
+                          ),
+                          if (group.open)
+                            for (final (:usage, :slot) in group.items)
+                              _recipeCard(context, usage, slot: slot),
+                        ],
                         if (hub.unnamed.isNotEmpty) ...[
                           const Padding(
                             padding: EdgeInsets.fromLTRB(
@@ -160,15 +218,29 @@ class RecipeListPage extends StatelessWidget {
     );
   }
 
-  Widget _recipeCard(BuildContext context, RecipeUsage usage) {
+  Widget _recipeCard(
+    BuildContext context,
+    RecipeUsage usage, {
+    required int? slot,
+  }) {
     final (:recipe, photos: shot) = usage;
+    final meta = _meta(recipe);
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ListTile(
             title: Text(recipe.name),
-            subtitle: Text(_summary(recipe)),
+            subtitle: meta.isEmpty ? null : Text(meta),
+            trailing: slot == null
+                ? null
+                : Text(
+                    'C$slot',
+                    style: AppType.label.copyWith(
+                      fontFamily: AppType.dialFamily,
+                      color: AppColors.accent,
+                    ),
+                  ),
             onTap: () => _edit(context, recipe, isNew: false),
           ),
           if (shot.isEmpty)
@@ -190,7 +262,7 @@ class RecipeListPage extends StatelessWidget {
               shot,
               info: ['사진 ${shot.length}장', ?_frequentCity(shot)].join(' · '),
               action: TextButton(
-                onPressed: () => onShowPhotos(recipe.id),
+                onPressed: () => widget.onShowPhotos(recipe.id),
                 child: const Text('사진 보기'),
               ),
             ),
@@ -278,13 +350,119 @@ class RecipeListPage extends StatelessWidget {
     return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
 
-  String _summary(Recipe recipe) => [
-    switch (recipe.values['filmSimulation']) {
-      final code? => fieldById['filmSimulation']!.display(code),
-      null => '필름 시뮬레이션: 카메라 설정 유지',
-    },
-    ...recipe.tags.map((t) => '#$t'),
-  ].join('  ');
+  /// 'v{versions}   #tag #tag'. Versions are left out when there are none.
+  String _meta(Recipe recipe) {
+    final versions = library.versionsOf(recipe.id).length;
+    return [
+      if (versions > 0) 'v$versions',
+      if (recipe.tags.isNotEmpty) recipe.tags.map((t) => '#$t').join(' '),
+    ].join('   ');
+  }
+
+  /// Search box and tag chips (most used first).
+  Widget _finder(List<Recipe> recipes) {
+    final counts = <String, int>{};
+    for (final tag in recipes.expand((r) => r.tags)) {
+      counts[tag] = (counts[tag] ?? 0) + 1;
+    }
+    int byCount(String a, String b) {
+      final c = counts[b]!.compareTo(counts[a]!);
+      return c != 0 ? c : a.compareTo(b);
+    }
+
+    final tags = counts.keys.toList()..sort(byCount);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            decoration: const InputDecoration(
+              isDense: true,
+              hintText: '이름, 필름, 태그',
+              prefixIcon: Icon(AppIcons.magnifyingGlass, size: 16),
+            ),
+            controller: _query,
+            onChanged: (_) => setState(() {}),
+          ),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final tag in tags)
+                  FilterChip(
+                    label: Text('#$tag'),
+                    selected: _tags.contains(tag),
+                    onSelected: (on) => setState(
+                      () => _tags = on
+                          ? {..._tags, tag}
+                          : ({..._tags}..remove(tag)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Recipes that pass the search and tag filter, grouped: CAMERA first
+  /// (by slot), then film groups in camera menu order, then no film.
+  /// Empty groups are left out. Every group is open while filtering.
+  List<_Group> _groups(List<RecipeUsage> usages) {
+    final query = _query.text.trim().toLowerCase();
+    // A picked tag whose last recipe was deleted has no chip; ignore it.
+    final known = {for (final u in usages) ...u.recipe.tags};
+    final picked = _tags.where(known.contains).toList();
+    final filtering = query.isNotEmpty || picked.isNotEmpty;
+    bool matches(Recipe r) =>
+        (query.isEmpty ||
+            '${r.name} ${filmOf(r.values)} ${r.tags.join(' ')}'
+                .toLowerCase()
+                .contains(query)) &&
+        picked.every(r.tags.contains);
+    final camera = widget.session.lastSlots ?? const <SlotSnapshot>[];
+    final items = [
+      for (final usage in usages)
+        if (matches(usage.recipe))
+          (
+            usage: usage,
+            slot: camera
+                .where((s) => recipeInSlot(usage.recipe, s))
+                .map((s) => s.slot)
+                .firstOrNull,
+          ),
+    ];
+    String filmGroup(Recipe r) => switch (filmOf(r.values)) {
+      '' => _noFilm,
+      final film => film.split(' + ').first.toUpperCase(),
+    };
+    final films = {
+      for (final (_, name)
+          in (fieldById['filmSimulation']! as ChoiceField).choices)
+        name.split(' + ').first.toUpperCase(),
+      _noFilm,
+    };
+    _Group group(String title, List<_Item> list) =>
+        (title: title, items: list, open: filtering || _open.contains(title));
+    return [
+      group(
+        _camera,
+        [
+          for (final item in items)
+            if (item.slot != null) item,
+        ]..sort((a, b) => a.slot!.compareTo(b.slot!)),
+      ),
+      for (final film in films)
+        group(film, [
+          for (final item in items)
+            if (item.slot == null && filmGroup(item.usage.recipe) == film) item,
+        ]),
+    ].where((g) => g.items.isNotEmpty).toList();
+  }
 
   /// 필름 시뮬레이션 밖의 값을 필드 표 순서로 4개까지.
   String _valuesSummary(Map<String, double> values) => [
@@ -292,4 +470,82 @@ class RecipeListPage extends StatelessWidget {
       if (field.id != 'filmSimulation' && values[field.id] != null)
         '${field.label} ${field.display(values[field.id]!)}',
   ].take(4).join(' · ');
+}
+
+typedef _Item = ({RecipeUsage usage, int? slot});
+typedef _Group = ({String title, List<_Item> items, bool open});
+
+/// Silver plate head of a recipe group. Tap to open or close it.
+class _GroupHead extends StatelessWidget {
+  const _GroupHead({
+    required this.title,
+    required this.count,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String title;
+  final int count;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+      child: Semantics(
+        button: true,
+        expanded: open,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.plateHighlight, AppColors.plateShade],
+              ),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              onTap: onTap,
+              child: Container(
+                height: AppBreakpoints.tapHeight(context, 28),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        overflow: TextOverflow.ellipsis,
+                        style: PlateCard.titleStyle,
+                      ),
+                    ),
+                    Text(
+                      '$count',
+                      style: PlateCard.titleStyle.copyWith(
+                        color: AppColors.textDim,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AnimatedRotation(
+                      turns: open ? 0 : -0.25,
+                      duration: AppMotion.of(context, AppMotion.fade),
+                      curve: AppMotion.ease,
+                      child: const Icon(
+                        AppIcons.caretDown,
+                        size: 14,
+                        color: AppColors.plateText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
