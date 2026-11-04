@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>하단 막대 내비게이션</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+button:focus-visible{outline:2px solid #EDEDEB;outline-offset:-2px;border-radius:12px}
+.nf-item{border:none;background:transparent;font:inherit;cursor:pointer;padding:0}
+@keyframes pageInA{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes pageInB{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes dotPopA{0%{transform:scale(0)}55%{transform:scale(1.6)}100%{transform:scale(1)}}
+@keyframes dotPopB{0%{transform:scale(0)}55%{transform:scale(1.6)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+@media (max-width: 600px){button:not([style*="position: absolute"]){position:relative}button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+body{word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
+[style*="Barlow"]{font-variant-numeric:tabular-nums}
+button{transition-property:transform,filter,background-color,color,box-shadow;transition-duration:300ms;transition-timing-function:cubic-bezier(0.22,1,0.36,1)}
+button:not(:disabled):hover{filter:brightness(1.15)}
+button:not(:disabled):active{transform:scale(0.98)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+      <!-- macOS 창 -->
+      <figure style="margin: 0; flex: 1 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="position: relative; height: 560px; display: flex; flex-direction: column; background: #131210; border: 1px solid #3B3936; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5)">
+          <div style="flex: 0 0 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #201F1D; border-bottom: 1px solid #2F2D2B">
+            <span style="width: 12px; height: 12px; border-radius: 999px; background: #FF5F57"></span>
+            <span style="width: 12px; height: 12px; border-radius: 999px; background: #FEBC2E"></span>
+            <span style="width: 12px; height: 12px; border-radius: 999px; background: #28C840"></span>
+            <span style="flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: #9C9A96; margin-right: 64px">Recipe Slot Manager</span>
+          </div>
+          <div style="flex: 0 0 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid #2F2D2B; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #9C9A96">X-T5<span style="margin-left: auto; height: 26px; padding: 0 12px; border-radius: 8px; background: #E6E3DD; color: #131210; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; font-weight: 700; line-height: 26px">연결</span></div>
+          <div style="{{page.style}}">
+            <span style="font-size: 20px; font-weight: 700">{{page.title}}</span>
+            <div style="display: flex; gap: 12px; flex: 1; min-height: 0">
+              <span style="flex: 0 0 220px; border-radius: 12px; background: #1A1917; border: 1px solid #2F2D2B"></span>
+              <span style="flex: 1; border-radius: 12px; background: #201F1D; border: 1px solid #2F2D2B"></span>
+            </div>
+          </div>
+          <!-- 막대: 창 폭을 채우는 홈. 칸 묶음은 가운데 560px 까지 -->
+          <nav aria-label="화면" style="{{bar.slot}}">
+            <div style="position: relative; height: 100%; width: min(560px, 100%); margin: 0 auto; display: flex">
+              <span aria-hidden="true" style="{{bar.carrier}}"><span style="{{bar.tab}}"></span><span style="{{bar.filletL}}"></span><span style="{{bar.filletR}}"></span></span>
+              <sc-for list="{{bar.items}}" as="d" hint-placeholder-count="5">
+                <button type="button" class="nf-item" onClick="{{d.pick}}" aria-current="{{d.current}}" title="{{d.hint}}" style="{{d.cell}}">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" style="{{d.iconStyle}}"><path d="{{d.icon}}"></path></svg>
+                  <span style="{{d.labelStyle}}">{{d.label}}</span>
+                  <span aria-hidden="true" style="{{d.dot}}"></span>
+                </button>
+              </sc-for>
+            </div>
+          </nav>
+        </div>
+        <figcaption style="font-size: 12px; color: #9C9A96">맥: 창 아래 끝이 곧 막대. 칸 묶음은 가운데 560px 까지, ⌘1–⌘5 로도 이동</figcaption>
+      </figure>
+
+      <!-- 안드로이드 -->
+      <figure style="margin: 0; flex: 0 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <div style="position: relative; height: 600px; display: flex; flex-direction: column; background: #131210; border: 1px solid #3B3936; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5)">
+          <div style="flex: 0 0 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 12px; font-weight: 600; color: #9C9A96"><span>14:02</span><span style="width: 8px; height: 8px; border-radius: 999px; background: #2F2D2B"></span><span>100%</span></div>
+          <div style="flex: 0 0 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid #2F2D2B; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #9C9A96">X-T5<span style="margin-left: auto; height: 26px; padding: 0 12px; border-radius: 8px; background: #E6E3DD; color: #131210; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; font-weight: 700; line-height: 26px">연결</span></div>
+          <div style="{{page.phone}}">
+            <span style="font-size: 18px; font-weight: 700">{{page.title}}</span>
+            <span style="height: 70px; border-radius: 12px; background: #1A1917; border: 1px solid #2F2D2B"></span>
+            <span style="height: 70px; border-radius: 12px; background: #1A1917; border: 1px solid #2F2D2B"></span>
+            <span style="flex: 1; border-radius: 12px; background: #201F1D; border: 1px solid #2F2D2B"></span>
+          </div>
+          <nav aria-label="화면" style="{{pbar.slot}}">
+            <div style="position: relative; height: 100%; display: flex">
+              <span aria-hidden="true" style="{{pbar.carrier}}"><span style="{{pbar.tab}}"></span><span style="{{pbar.filletL}}"></span><span style="{{pbar.filletR}}"></span></span>
+              <sc-for list="{{pbar.items}}" as="d" hint-placeholder-count="5">
+                <button type="button" class="nf-item" onClick="{{d.pick}}" aria-current="{{d.current}}" style="{{d.cell}}">
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor" style="{{d.iconStyle}}"><path d="{{d.icon}}"></path></svg>
+                  <span style="{{d.labelStyle}}">{{d.label}}</span>
+                  <span aria-hidden="true" style="{{d.dot}}"></span>
+                </button>
+              </sc-for>
+            </div>
+          </nav>
+          <div aria-hidden="true" style="flex: 0 0 16px; display: flex; align-items: center; justify-content: center; background: #0B0A09"><span style="width: 96px; height: 4px; border-radius: 2px; background: #4A4845"></span></div>
+        </div>
+        <figcaption style="font-size: 12px; color: #9C9A96">안드로이드: 맥과 같은 칸(아이콘 아래 이름). 360 폭에서 칸 72px, 노치 64px. 홈은 제스처 막대 자리까지 이어진다</figcaption>
+      </figure>
+    </div>
+
+    <ul style="margin: 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9C9A96; line-height: 1.6">
+      <li>막대는 따로 놓인 판이 아니라 화면 아래에 파인 홈(앱 마크의 슬롯). 화면 바탕이 고른 칸으로 흘러내려 와 노치처럼 이어진다</li>
+      <li>고른 칸 아래 끝에 빨간 점이 켜진다. 바꾸면 노치가 미끄러져 가고 점이 다시 튀어나온다</li>
+      <li>사용자 설정의 슬롯 목록(고른 줄이 오른쪽 패널과 이어지는 탭)과 같은 방식을 아래쪽에 쓴 것</li>
+    </ul>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 2, tick: 0 };
+  }
+
+  renderVals() {
+    const red = '#E85A47';
+    const page = '#131210';
+    const spring = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+    const sel = this.state.sel;
+    const k = this.state.tick % 2 ? 'A' : 'B';
+    // 앱의 목적지 5개(app_shell.dart 의 휴대폰 탭과 같다). 맥은 ⌘1–⌘5.
+    const dests = [
+      { label: '레시피', icon: 'M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96-16V56h32V72Zm-16,0H88V56h32Zm0,112v16H88V184Zm16,0h32v16H136Zm0-16V88h80v80Zm80-96H184V56h32ZM72,56V72H40V56ZM40,184H72v16H40Zm176,16H184V184h32v16Z' },
+      { label: '세트', icon: 'M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z' },
+      { label: 'C1–C7', icon: 'M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z' },
+      { label: 'RAW', icon: 'M201.54,54.46A104,104,0,0,0,54.46,201.54,104,104,0,0,0,201.54,54.46ZM190.23,65.78a88.18,88.18,0,0,1,11,13.48L167.55,119,139.63,40.78A87.34,87.34,0,0,1,190.23,65.78ZM155.59,133l-18.16,21.37-27.59-5L100.41,123l18.16-21.37,27.59,5ZM65.77,65.78a87.34,87.34,0,0,1,56.66-25.59l17.51,49L58.3,74.32A88,88,0,0,1,65.77,65.78ZM46.65,161.54a88.41,88.41,0,0,1,2.53-72.62l51.21,9.35Zm19.12,28.68a88.18,88.18,0,0,1-11-13.48L88.45,137l27.92,78.18A87.34,87.34,0,0,1,65.77,190.22Zm124.46,0a87.34,87.34,0,0,1-56.66,25.59l-17.51-49,81.64,14.91A88,88,0,0,1,190.23,190.22Zm-34.62-32.49,53.74-63.27a88.41,88.41,0,0,1-2.53,72.62Z' },
+      { label: '사진', icon: 'M216,40H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V184h16a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM72,56H216v62.75l-10.07-10.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L72,109.37ZM184,200H40V88H56v80a16,16,0,0,0,16,16H184Zm32-32H72V132l36-36,49.66,49.66a8,8,0,0,0,11.31,0L194.63,120,216,141.38V168ZM160,84a12,12,0,1,1,12,12A12,12,0,0,1,160,84Z' },
+    ];
+    const n = dests.length;
+    const GAP = 6;
+    const R = 12;
+    // 노치(탭과 양쪽 오목 모서리)를 칸 하나 폭의 운반대에 얹고, 운반대만 transform 으로 옮긴다.
+    const notch = (gap, r, h) => ({
+      carrier: 'position: absolute; top: 0; left: 0; height: 100%; width: ' + (100 / n) + '%; transform: translateX(' + (sel * 100) + '%); transition: transform 440ms ' + spring,
+      tab: 'position: absolute; top: 0; left: ' + gap + 'px; right: ' + gap + 'px; height: ' + h + 'px; background: ' + page + '; border-radius: 0 0 16px 16px',
+      filletL: 'position: absolute; top: 0; left: ' + (gap - r) + 'px; width: ' + r + 'px; height: ' + r + 'px; background: radial-gradient(circle at 0 100%, transparent ' + (r - 0.5) + 'px, ' + page + ' ' + r + 'px)',
+      filletR: 'position: absolute; top: 0; right: ' + (gap - r) + 'px; width: ' + r + 'px; height: ' + r + 'px; background: radial-gradient(circle at 100% 100%, transparent ' + (r - 0.5) + 'px, ' + page + ' ' + r + 'px)',
+    });
+    const bar = {
+      // 화면 아래에 파인 홈. 위 가장자리에 안쪽 그림자를 줘서 바탕보다 한 단 깊어 보인다.
+      slot: 'position: relative; flex: 0 0 66px; background: #0B0A09; box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.9), inset 0 1px 0 #000000',
+      // 고른 칸: 화면 바탕이 그대로 흘러내려 온 노치. 아래 모서리는 둥글고, 위 양쪽은 오목하게 이어진다.
+      ...notch(GAP, R, 58),
+      items: dests.map((d, i) => {
+        const on = i === sel;
+        return {
+          ...d,
+          current: on ? 'page' : 'false',
+          hint: '⌘' + (i + 1),
+          pick: () => this.setState({ sel: i, tick: this.state.tick + 1 }),
+          cell: 'position: relative; z-index: 1; flex: 1; min-width: 0; height: 66px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px',
+          iconStyle: 'color: ' + (on ? '#EDEDEB' : '#8A8781') + '; transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          labelStyle: 'font-size: 12px; line-height: 16px; white-space: nowrap; font-weight: ' + (on ? 700 : 600) + '; color: ' + (on ? '#FFFFFF' : '#8A8781') + '; transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          // 고른 칸 아래 끝에 켜지는 빨간 점(슬롯 점).
+          dot: 'margin-top: 4px; width: 6px; height: 6px; border-radius: 999px; ' + (on
+            ? 'background: ' + red + '; box-shadow: 0 0 8px 2px rgba(232, 90, 71, 0.75); animation: dotPop' + k + ' 480ms ' + spring + ' 200ms both'
+            : 'background: #2F2D2B'),
+        };
+      }),
+    };
+    // 휴대폰: 맥과 같은 짜임(아이콘 위, 이름 아래, 빨간 점). 다섯 칸을 똑같이 나누고 모든 칸에 이름을 보인다.
+    // 360 폭에서 칸은 72px, 노치는 64px(머티리얼 3 NavigationBar 표시자 폭과 같음).
+    const P_GAP = 4;
+    const P_R = 10;
+    const pbar = {
+      slot: bar.slot.replace('flex: 0 0 66px', 'flex: 0 0 68px'),
+      ...notch(P_GAP, P_R, 60),
+      items: bar.items.map((d, i) => {
+        const on = i === sel;
+        return {
+          ...d,
+          cell: 'position: relative; z-index: 1; flex: 1; min-width: 0; height: 68px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; box-sizing: border-box',
+          iconStyle: 'color: ' + (on ? '#EDEDEB' : '#8A8781') + '; transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+          labelStyle: 'font-size: 12px; line-height: 16px; white-space: nowrap; font-weight: ' + (on ? 700 : 600) + '; color: ' + (on ? '#FFFFFF' : '#8A8781') + '; transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+        };
+      }),
+    };
+    const pageStyle = (top) => 'flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; animation: pageIn' + k + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) both';
+    return {
+      bar, pbar,
+      page: { title: dests[sel].label, style: pageStyle(), phone: pageStyle() },
+    };
+  }
+}
+</script>
+</body>
+</html>

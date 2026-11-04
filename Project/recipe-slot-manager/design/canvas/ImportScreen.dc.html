@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>레시피 가져오기 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+button:focus-visible,input:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+@keyframes rowIn{from{box-shadow:inset 0 0 0 #E85A47;background-color:rgba(59,30,26,0)}}
+@keyframes valueInA{0%{opacity:0;transform:translateY(3px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes valueInB{0%{opacity:0;transform:translateY(3px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes toastFadeA{0%{opacity:0}100%{opacity:1}}
+@keyframes toastFadeB{0%{opacity:0}100%{opacity:1}}
+@keyframes toastFadeOut{0%{opacity:1}100%{opacity:0}}
+@keyframes toastCardInA{0%{opacity:0;transform:scale(0.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastCardInB{0%{opacity:0;transform:scale(0.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastCardOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(0.96)}}
+@keyframes plateDownA{0%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+@keyframes plateDownB{0%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+@keyframes plateUpA{0%{transform:translateY(18px)}100%{transform:translateY(0)}}
+@keyframes plateUpB{0%{transform:translateY(18px)}100%{transform:translateY(0)}}
+@keyframes toastDotA{0%{background:#4A4845;transform:scale(1);box-shadow:none}40%{background:#E85A47;transform:scale(2.1);box-shadow:0 0 14px 3px rgba(232, 90, 71,0.9)}100%{background:#E85A47;transform:scale(1.35);box-shadow:0 0 10px 2px rgba(232, 90, 71,0.85)}}
+@keyframes toastDotB{0%{background:#4A4845;transform:scale(1);box-shadow:none}40%{background:#E85A47;transform:scale(2.1);box-shadow:0 0 14px 3px rgba(232, 90, 71,0.9)}100%{background:#E85A47;transform:scale(1.35);box-shadow:0 0 10px 2px rgba(232, 90, 71,0.85)}}
+@keyframes checkPopA{0%{opacity:0;transform:scale(0.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes checkPopB{0%{opacity:0;transform:scale(0.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastTextA{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes toastTextB{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+.im-drop{transition:border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),background-color 200ms cubic-bezier(0.22, 1, 0.36, 1)}
+.im-drop:hover{border-color:#5E5C59!important;background-color:#1A1917!important}
+@keyframes scanMove{0%{transform:translateY(4%)}100%{transform:translateY(94%)}}
+@keyframes scanIn{0%{opacity:0;transform:scale(0.97)}100%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+@media (max-width: 600px){button:not([style*="position: absolute"]){position:relative}button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+body{word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
+[style*="Barlow"]{font-variant-numeric:tabular-nums}
+button{transition-property:transform,filter,background-color,color,box-shadow;transition-duration:300ms;transition-timing-function:cubic-bezier(0.22,1,0.36,1)}
+button:not(:disabled):hover{filter:brightness(1.15)}
+button:not(:disabled):active{transform:scale(0.98)}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+    <header style="display: flex; align-items: center; gap: 12px; min-height: 40px">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700">레시피 가져오기</h1>
+    </header>
+
+    <!-- 어디서 가져올지: 큰 칸 셋. 고른 칸은 빨간빛 바탕과 위쪽 빨간 막대 -->
+    <div role="radiogroup" aria-label="가져올 곳" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px">
+      <sc-for list="{{sources}}" as="s" hint-placeholder-count="3">
+        <button type="button" role="radio" aria-checked="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{s.icon}}"></path></svg>
+          <span style="display: flex; flex-direction: column; gap: 2px; text-align: left">
+            <span style="font-size: 14px; font-weight: 700">{{s.title}}</span>
+            <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; color: #9C9A96">{{s.sub}}</span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+      <!-- 원본 -->
+      <section aria-label="원본" style="flex: 1 1 380px; min-width: 0; background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px">
+          <span style="flex: 1">{{origin.title}}</span>
+          <sc-if value="{{origin.repick}}" hint-placeholder-val="{{true}}">
+            <button type="button" onClick="{{origin.repickAct}}" style="height: 24px; padding: 0 8px; border: none; border-radius: 8px; background: rgba(0, 0, 0, 0.08); color: #3A3835; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0; cursor: pointer">{{origin.repick}}</button>
+          </sc-if>
+        </div>
+
+        <!-- 카메라: C1–C7 중 하나 -->
+        <sc-if value="{{origin.camera}}" hint-placeholder-val="{{false}}">
+          <div role="listbox" aria-label="가져올 사용자 설정" style="display: flex; flex-direction: column; padding: 4px">
+            <sc-for list="{{slots}}" as="r" hint-placeholder-count="7">
+              <button type="button" role="option" aria-selected="{{r.on}}" onClick="{{r.pick}}" style="{{r.style}}">
+                <span style="{{r.badge}}">{{r.slot}}</span>
+                <span style="flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+                <span style="font-size: 12px; color: #9C9A96">{{r.film}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- EXIF: 고른 사진 -->
+        <sc-if value="{{origin.exif}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px">
+            <div role="img" aria-label="고른 사진" style="aspect-ratio: 3 / 2; border-radius: 8px; background: radial-gradient(ellipse at 40% 35%, #45301F 0%, rgba(0, 0, 0, 0) 60%), linear-gradient(160deg, #1B2636 0%, #0C1018 100%); display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.3); font-size: 12px">[사진]</div>
+            <div style="display: flex; align-items: baseline; gap: 12px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.4px; white-space: pre"><span style="color: #EDEDEB; font-weight: 700">DSCF4021.JPG</span><span style="color: #9C9A96">X-T5   10. 26  21:40</span></div>
+          </div>
+        </sc-if>
+
+        <!-- OCR: 인식한 글자 줄. 레시피 값으로 읽힌 줄은 빨간 표시, 못 읽은 줄은 흐리게 -->
+        <sc-if value="{{origin.ocr}}" hint-placeholder-val="{{true}}">
+          <!-- 1. 이미지 고르기: 파일 고르기, 끌어다 놓기, 붙여 넣기 -->
+          <sc-if value="{{ocrView.empty}}" hint-placeholder-val="{{true}}">
+            <div style="padding: 12px">
+              <div class="im-drop" aria-label="이미지를 끌어다 놓는 곳" style="min-height: 320px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px; border: 1.5px dashed #3B3936; border-radius: 12px; background: #131210">
+                <svg aria-hidden="true" width="40" height="40" viewBox="0 0 256 256" fill="currentColor" color="#8A8781"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"></path></svg>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+                  <button type="button" onClick="{{ocrView.pick}}" style="height: 40px; padding: 0 16px; border-radius: 8px; border: none; background: #E6E3DD; color: #131210; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">이미지 고르기</button>
+                  <button type="button" onClick="{{ocrView.pick}}" style="height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 8px; border: 1px solid #2F2D2B; background: transparent; color: #EDEDEB; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">붙여 넣기<span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; color: #8A8781">⌘V</span></button>
+                </div>
+                <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 1px; color: #8A8781; white-space: pre">JPG   PNG   HEIC   WEBP</span>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- 2. 읽는 중: 고른 이미지 위로 빨간 줄이 훑는다 -->
+          <sc-if value="{{ocrView.reading}}" hint-placeholder-val="{{false}}">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 12px">
+              <div role="img" aria-label="읽는 중인 이미지" style="position: relative; width: min(100%, 220px); aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: #E9E6E0; box-shadow: 0 0 0 1px #2F2D2B; animation: scanIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both">
+                <div aria-hidden="true" style="position: absolute; inset: 12% 12% auto; display: flex; flex-direction: column; gap: 8px">
+                  <sc-for list="{{ocrView.bars}}" as="b" hint-placeholder-count="12">
+                    <span style="{{b}}"></span>
+                  </sc-for>
+                </div>
+                <div aria-hidden="true" style="position: absolute; inset: 0; animation: scanMove 900ms cubic-bezier(0.65, 0, 0.35, 1) infinite alternate"><div aria-hidden="true" style="position: absolute; top: 0; left: 0; right: 0; height: 2px; background: #E85A47; box-shadow: 0 0 12px 3px rgba(232, 90, 71, 0.7); "></div></div>
+              </div>
+              <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.4px; color: #9C9A96">IMG_2207.PNG</span>
+            </div>
+          </sc-if>
+
+          <!-- 3. 읽은 줄 -->
+          <sc-if value="{{ocrView.done}}" hint-placeholder-val="{{false}}">
+            <div style="display: flex; flex-direction: column; padding: 8px">
+              <sc-for list="{{lines}}" as="l" hint-placeholder-count="12">
+                <div onClick="{{l.pick}}" style="{{l.style}}">
+                  <span aria-hidden="true" style="{{l.mark}}"></span>
+                  <span style="flex: 1; min-width: 0">{{l.text}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+      </section>
+
+      <!-- 가져올 값 -->
+      <section aria-label="가져올 값" aria-disabled="{{waiting}}" style="{{rightStyle}}">
+        <label style="height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 1px solid #2F2D2B; border-radius: 8px; background: #1A1917">
+          <span style="font-size: 12px; color: #9C9A96; white-space: nowrap">이름</span>
+          <input type="text" aria-label="레시피 이름" value="{{name}}" style="flex: 1; min-width: 0; border: none; background: transparent; color: #EDEDEB; font: inherit; font-size: 16px; font-weight: 700">
+        </label>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px">
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+            <div style="{{g.style}}">
+              <div style="display: flex; align-items: center; height: 32px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px">{{g.title}}</div>
+              <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5">
+                <div onClick="{{r.pick}}" style="{{r.style}}">
+                  <span style="flex: 1; min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; color: inherit; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.label}}</span>
+                  <span style="{{r.valueStyle}}">{{r.value}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span style="flex: 1 1 200px; min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.4px; color: #9C9A96">{{found}}</span>
+          <button type="button" onClick="{{save}}" style="height: 44px; padding: 0 24px; border-radius: 8px; border: none; background: #E6E3DD; color: #131210; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">레시피로 가져오기</button>
+        </div>
+      </section>
+    </div>
+  </div>
+    <sc-if value="{{toast.show}}" hint-placeholder-val="{{false}}">
+      <div role="status" aria-live="polite" onClick="{{toast.close}}" style="{{toast.backdrop}}">
+        <div style="{{toast.card}}">
+          <div style="{{toast.top}}">
+            <span style="{{toast.bigStyle}}">{{toast.big}}</span>
+          </div>
+          <div aria-hidden="true" style="position: relative; z-index: 1; height: 18px; margin: 0 16px; border-radius: 999px; background: #131210; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+            <sc-for list="{{toast.dots}}" as="d" hint-placeholder-count="7">
+              <span style="{{d.style}}"></span>
+            </sc-for>
+          </div>
+          <div style="{{toast.bottom}}">
+            <sc-for list="{{toast.names}}" as="n" hint-placeholder-count="1">
+              <div style="{{n.row}}">
+                <span style="{{n.slotStyle}}">{{n.slot}}</span>
+                <span style="min-width: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{n.name}}</span>
+              </div>
+            </sc-for>
+            <div style="{{toast.doneStyle}}">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" color="#E85A47" style="{{toast.check}}"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>
+              <span>{{toast.done}}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // ocrStep: 'empty'(이미지 고르기) → 'reading'(읽는 중) → 'done'(읽은 줄)
+    this.state = { src: 'ocr', ocrStep: 'empty', slot: 3, hl: null, tick: 1, toast: null };
+  }
+
+  renderVals() {
+    const red = '#E85A47';
+    const k = this.state.tick % 2 ? 'A' : 'B';
+    // 저장 완료 팝업. 실버 판에 크게(슬롯 번호, 세트 이름, 레시피 버전), 그 아래 홈의 점 7개(C1–C7) 중 해당하는 점에 불을 켜고,
+    // 이름과 함께 완료 문구를 보인다. 점이 여럿이면 C1 쪽부터 차례로 켜진다(sweep 이면 C1–C7 전부).
+    // 2초쯤 뒤 저절로 닫히고, 누르면 바로 닫힌다.
+    const showToast = (slots, names, opts = {}) => {
+      clearTimeout(this.toastTimer);
+      clearTimeout(this.toastOutTimer);
+      const tick = ((this.state.toast && this.state.toast.tick) || 0) + 1;
+      this.setState({ toast: { slots, names, opts, tick, phase: 'in' } });
+      const stay = 2000 + (opts.sweep ? 7 : slots.length) * 120;
+      this.toastTimer = setTimeout(() => this.setState({ toast: { ...this.state.toast, phase: 'out' } }), stay);
+      this.toastOutTimer = setTimeout(() => this.setState({ toast: null }), stay + 220);
+    };
+    const toast = (() => {
+      const t = this.state.toast;
+      if (!t) return { show: false };
+      const k = t.tick % 2 ? 'A' : 'B';
+      const out = t.phase === 'out';
+      const opts = t.opts || {};
+      const lit = opts.sweep ? [1, 2, 3, 4, 5, 6, 7] : t.slots;
+      const single = t.names.length === 1;
+      const DOT_START = 320;
+      const DOT_STEP = 120;
+      const settled = DOT_START + (lit.length - 1) * DOT_STEP + 260;
+      const plate = "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; ";
+      const big = opts.big ?? t.slots.map((n) => 'C' + n).join('  ');
+      return {
+        show: true,
+        close: () => { clearTimeout(this.toastTimer); clearTimeout(this.toastOutTimer); this.setState({ toast: null }); },
+        big,
+        done: opts.done ?? '저장',
+        backdrop: 'position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.5); cursor: pointer; animation: ' +
+          (out ? 'toastFadeOut 200ms cubic-bezier(0.32, 0, 0.67, 0) both' : 'toastFade' + k + ' 200ms cubic-bezier(0.22, 1, 0.36, 1) both'),
+        card: 'width: min(100%, 300px); border-radius: 16px; overflow: hidden; background: #201F1D; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px #2F2D2B; animation: ' +
+          (out ? 'toastCardOut 200ms cubic-bezier(0.32, 0, 0.67, 0) both' : 'toastCardIn' + k + ' 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both'),
+        top: 'height: 96px; margin-bottom: -9px; display: flex; align-items: center; justify-content: center; padding: 0 16px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9); animation: plateDown' + k + ' 420ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        // 세트 이름처럼 한글이면 본문 글꼴, 번호·버전이면 Barlow.
+        bigStyle: (opts.sans
+          ? 'font-size: 24px; font-weight: 700; letter-spacing: -0.2px; '
+          : plate + 'font-size: ' + (big.length <= 4 ? 48 : 30) + 'px; font-weight: 700; letter-spacing: 1px; ') +
+          'line-height: 1; color: #131210; white-space: pre; overflow: hidden; text-overflow: ellipsis; padding-bottom: 8px',
+        dots: Array.from({ length: 7 }, (_, i) => {
+          const order = lit.indexOf(i + 1);
+          return {
+            style: 'width: 7px; height: 7px; border-radius: 999px; ' + (order < 0
+              ? 'background: #4A4845'
+              : 'background: #E85A47; transform: scale(1.35); box-shadow: 0 0 10px 2px rgba(232, 90, 71, 0.85); animation: toastDot' + k + ' 720ms cubic-bezier(0.34, 1.56, 0.64, 1) ' + (DOT_START + order * DOT_STEP) + 'ms both'),
+          };
+        }),
+        bottom: 'margin-top: -9px; padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 8px; background: #201F1D; animation: plateUp' + k + ' 420ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        names: t.names.map((name, i) => {
+          const slot = t.slots[i] ? 'C' + t.slots[i] : '';
+          return {
+            slot, name,
+            row: 'display: flex; align-items: baseline; gap: 12px; min-width: 0; color: #EDEDEB; animation: toastText' + k + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) ' + (DOT_START + i * DOT_STEP) + 'ms both',
+            slotStyle: single || !slot ? 'display: none' : plate + 'flex: 0 0 auto; font-size: 16px; font-weight: 700; color: #E85A47',
+          };
+        }),
+        doneStyle: 'display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #9C9A96; animation: toastText' + k + ' 220ms cubic-bezier(0.22, 1, 0.36, 1) ' + settled + 'ms both',
+        check: 'transform-box: fill-box; transform-origin: center; animation: checkPop' + k + ' 320ms cubic-bezier(0.22, 1, 0.36, 1) ' + settled + 'ms both',
+      };
+    })();
+    // 값 줄 [묶음, 이름]. OCR 은 각 값이 원본의 몇 번째 줄에서 왔는지(line)도 안다.
+    const fields = [
+      ['FILM', 'FILM SIMULATION'], ['FILM', 'DYNAMIC RANGE'], ['FILM', 'GRAIN EFFECT'], ['FILM', 'COLOR CHROME'], ['FILM', 'FX BLUE'],
+      ['WHITE BALANCE', 'MODE'], ['WHITE BALANCE', 'WB SHIFT'],
+      ['TONE', 'HIGHLIGHT'], ['TONE', 'SHADOW'], ['TONE', 'COLOR'], ['TONE', 'SHARPNESS'], ['TONE', 'HIGH ISO NR'], ['TONE', 'CLARITY'],
+    ];
+    const slots = [
+      ['Night (Vintage Memory)', ['Classic Neg.', 'DR400', 'Strong, Large', 'Strong', 'Weak', 'Auto', 'R +2  B −4', '−1', '+1', '+2', '−2', '−4', '−3']],
+      ['NIGHT (DREAMSCAPE 400)', ['Classic Neg.', 'DR200', 'Weak, Small', 'Strong', 'Strong', 'Incandescent Light', 'R +3  B −5', '−2', '+2', '+1', '−1', '−4', '−2']],
+      ['CAFE-ETERNA', ['Eterna', 'DR400', 'Weak, Small', 'Weak', 'Off', 'Auto', 'R 0  B −2', '−1', '−0.5', '−2', '−2', '−4', '0']],
+      ['DAY (LEICA X)', ['Classic Chrome', 'DR200', 'Strong, Small', 'Strong', 'Weak', 'Daylight', 'R +1  B −3', '+1', '+1', '0', '+1', '−4', '+2']],
+      ['Clear Blue', ['Astia', 'DR100', 'Off', 'Weak', 'Strong', 'Fluorescent Light-2', 'R −1  B −2', '0', '−1', '+3', '0', '−2', '−1']],
+      ['이름 없는 설정', ['Provia', 'DR100', 'Off', 'Off', 'Off', 'Auto', 'R 0  B 0', '0', '0', '0', '0', '0', '0']],
+      ['이름 없는 설정', ['Acros + R', 'DR100', 'Off', 'Off', 'Off', 'Auto', 'R 0  B 0', '0', '0', '0', '0', '0', '0']],
+    ];
+    // 레시피 카드 스크린숏을 OCR 로 읽은 줄. [글자, 그 줄에서 읽은 값 이름(없으면 레시피 값이 아님)]
+    const ocr = [
+      ['Kodachrome 64', 'NAME'],
+      ['Film Simulation: Classic Chrome', 'FILM SIMULATION'],
+      ['Dynamic Range: DR200', 'DYNAMIC RANGE'],
+      ['Grain Effect: Weak, Small', 'GRAIN EFFECT'],
+      ['Color Chrome Effect: Strong', 'COLOR CHROME'],
+      ['Color Chrome FX Blue: Weak', 'FX BLUE'],
+      ['White Balance: Daylight, +2 Red & -5 Blue', 'MODE|WB SHIFT'],
+      ['Highlight: 0', 'HIGHLIGHT'],
+      ['Shadow: +0.5', 'SHADOW'],
+      ['Color: +2', 'COLOR'],
+      ['Sharpness: +1', 'SHARPNESS'],
+      ['High ISO NR: -4', 'HIGH ISO NR'],
+      ['ISO: up to 6400', null],
+      ['Exposure Compensation: +1/3 to +2/3', null],
+    ];
+    const ocrValues = ['Classic Chrome', 'DR200', 'Weak, Small', 'Strong', 'Weak', 'Daylight', 'R +2  B −5', '0', '+0.5', '+2', '+1', '−4', null];
+
+    const src = this.state.src;
+    const hl = this.state.hl;
+    // OCR 은 이미지를 다 읽기 전까지 오른쪽 값이 비어 있고 저장도 못 한다.
+    const waiting = src === 'ocr' && this.state.ocrStep !== 'done';
+    const [slotName, slotValues] = slots[this.state.slot - 1];
+    const source = waiting ? { name: '', values: fields.map(() => null) } : {
+      camera: { name: slotName, values: slotValues },
+      exif: { name: 'DSCF4021', values: slots[1][1] },
+      ocr: { name: 'Kodachrome 64', values: ocrValues },
+    }[src];
+
+    const READ_MS = 1800;
+    const pickImage = () => {
+      clearTimeout(this.readTimer);
+      this.setState({ ocrStep: 'reading', hl: null });
+      this.readTimer = setTimeout(() => this.setState({ ocrStep: 'done', tick: this.state.tick + 1 }), READ_MS);
+    };
+    const resetImage = () => {
+      clearTimeout(this.readTimer);
+      this.setState({ ocrStep: 'empty', hl: null });
+    };
+    const pickSource = (key) => () => {
+      if (key === 'ocr' && src !== 'ocr') resetImage();
+      this.setState({ src: key, hl: null, tick: this.state.tick + 1 });
+    };
+    // 읽는 중 이미지 속 글자 줄(회색 막대) 길이.
+    const barWidths = [58, 82, 64, 76, 70, 88, 92, 46, 52, 44, 60, 56];
+    const ocrView = {
+      empty: this.state.ocrStep === 'empty',
+      reading: this.state.ocrStep === 'reading',
+      done: this.state.ocrStep === 'done',
+      pick: pickImage,
+      bars: barWidths.map((w, i) => 'display: block; height: ' + (i === 0 ? 9 : 5) + 'px; width: ' + w + '%; border-radius: 4px; background: ' + (i === 0 ? '#5E5C59' : '#B3AFA8')),
+    };
+    const sources = [
+      ['camera', '카메라', 'C1–C7', 'M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z'],
+      ['exif', '사진 정보', 'EXIF', 'M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z'],
+      ['ocr', '이미지 글자', 'OCR', 'M87.24,52.59a8,8,0,0,0-14.48,0l-64,136a8,8,0,1,0,14.48,6.81L39.9,160h80.2l16.66,35.4a8,8,0,1,0,14.48-6.81ZM47.43,144,80,74.79,112.57,144ZM200,96c-12.76,0-22.73,3.47-29.63,10.32a8,8,0,0,0,11.26,11.36c3.8-3.77,10-5.68,18.37-5.68,13.23,0,24,9,24,20v3.22A42.76,42.76,0,0,0,200,128c-22.06,0-40,16.15-40,36s17.94,36,40,36a42.73,42.73,0,0,0,24-7.25,8,8,0,0,0,16-.75V132C240,112.15,222.06,96,200,96Zm0,88c-13.23,0-24-9-24-20s10.77-20,24-20,24,9,24,20S213.23,184,200,184Z'],
+    ].map(([key, title, sub, icon]) => {
+      const on = key === src;
+      return {
+        title, sub, icon, on: on ? 'true' : 'false', pick: pickSource(key),
+        style: 'height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-radius: 12px; border: none; font: inherit; cursor: pointer; text-align: left; transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1); ' +
+          (on ? 'background: #3B1E1A; color: #FFFFFF; box-shadow: inset 0 0 0 2px ' + red + '; animation: rowIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both'
+            : 'background: #1A1917; color: #EDEDEB; box-shadow: inset 0 0 0 1px #2F2D2B'),
+      };
+    });
+
+    // 값 줄과 원본 줄을 서로 가리킨다: 하나를 누르면 짝이 같이 빨간빛으로 칠해진다.
+    const lineOf = (label) => ocr.findIndex(([, f]) => f && f.split('|').includes(label));
+    const groups = ['FILM', 'WHITE BALANCE', 'TONE'].map((title) => ({
+      title,
+      // 필름 값은 이름이 길어 한 줄 전체를 쓴다.
+      style: 'background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px; overflow: hidden' + (title === 'FILM' ? '; grid-column: 1 / -1' : ''),
+      rows: fields.map(([g, label], j) => [g, label, j]).filter(([g]) => g === title).map(([, label, j]) => {
+        const value = source.values[j];
+        const on = src === 'ocr' && hl !== null && (hl === label || (ocr[hl] && ocr[hl][1] && ocr[hl][1].split('|').includes(label)));
+        return {
+          label,
+          value: value ?? '—',
+          pick: () => src === 'ocr' && this.setState({ hl: on ? null : label }),
+          style: 'min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-top: 1px solid #262523; cursor: ' + (src === 'ocr' ? 'pointer' : 'default') + '; ' +
+            (on ? 'background: #3B1E1A; color: #FFFFFF; box-shadow: inset 4px 0 0 ' + red + '; animation: rowIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both' : 'color: #EDEDEB'),
+          valueStyle: "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: pre; " +
+            (value == null ? 'color: #5E5C59' : '') + '; animation: valueIn' + k + ' 200ms cubic-bezier(0.22, 1, 0.36, 1) ' + (j * 25) + 'ms both',
+        };
+      }),
+    }));
+
+    const hlLine = hl === null ? -1 : typeof hl === 'number' ? hl : lineOf(hl);
+    const lines = ocr.map(([text, f], i) => {
+      const on = i === hlLine;
+      return {
+        text,
+        pick: () => f && this.setState({ hl: on ? null : i }),
+        mark: 'flex: 0 0 auto; width: 6px; height: 6px; border-radius: 999px; background: ' + (f ? red : '#3B3936'),
+        style: "min-height: 30px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 8px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: 0.3px; " +
+          (f ? 'cursor: pointer; ' : '') +
+          (on ? 'background: #3B1E1A; color: #FFFFFF; box-shadow: inset 4px 0 0 ' + red + '; animation: rowIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both' : f ? 'color: #EDEDEB' : 'color: #5E5C59; text-decoration: line-through; text-decoration-color: #3B3936'),
+      };
+    });
+
+    const slotRows = slots.map(([name, values], i) => {
+      const on = i + 1 === this.state.slot;
+      return {
+        slot: 'C' + (i + 1), name, film: values[0], on: on ? 'true' : 'false',
+        pick: () => this.setState({ slot: i + 1, tick: this.state.tick + 1 }),
+        badge: "flex: 0 0 26px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; color: " + (on ? red : '#9C9A96'),
+        style: 'width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: none; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; ' +
+          (on ? 'background: #3B1E1A; color: #FFFFFF; box-shadow: inset 4px 0 0 ' + red + '; animation: rowIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both' : 'background: transparent; color: #EDEDEB'),
+      };
+    });
+
+    const got = source.values.filter((v) => v != null).length;
+    return {
+      sources, groups, lines, slots: slotRows, toast, ocrView,
+      waiting: waiting ? 'true' : 'false',
+      rightStyle: 'flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)' +
+        (waiting ? '; opacity: 0.35; pointer-events: none' : ''),
+      name: source.name,
+      found: waiting ? '' : src === 'ocr' ? '14줄 중 12줄에서 ' + got + '개 값' : got + '개 값',
+      origin: {
+        title: { camera: 'C1–C7', exif: 'PHOTO', ocr: 'TEXT' }[src],
+        repick: waiting ? null : { camera: '다시 읽기', exif: '다른 사진', ocr: '다른 이미지' }[src],
+        repickAct: src === 'ocr' ? resetImage : () => this.setState({ tick: this.state.tick + 1 }),
+        camera: src === 'camera', exif: src === 'exif', ocr: src === 'ocr',
+      },
+      save: () => showToast([], [source.name], { big: 'v1', sweep: true, done: '가져옴' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

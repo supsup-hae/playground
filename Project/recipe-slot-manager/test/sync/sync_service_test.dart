@@ -148,7 +148,7 @@ void main() {
     final broken = {'id': idA, 'name': 'newer app', 'values': 'unknown'};
     remote.recipeRows[idA] = broken;
     remote.recipeRows[idB] = recipe(idB, 'Remote').toJson();
-    remote.loadoutRows['x'] = {'slots': []};
+    remote.loadoutRows['x'] = {'slots': <Object?>[]};
     final log = CameraLog();
 
     expect(await newService(library, log: log).sync(), isTrue);

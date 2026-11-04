@@ -100,11 +100,11 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
           KnobSelector<String>(
             label: '그레인 효과',
             options: const [
-              ('off', '끔'),
-              ('weak-small', '약·소'),
-              ('strong-small', '강·소'),
-              ('weak-large', '약·대'),
-              ('strong-large', '강·대'),
+              ('off', 'Off'),
+              ('weak-small', 'Weak, Small'),
+              ('strong-small', 'Strong, Small'),
+              ('weak-large', 'Weak, Large'),
+              ('strong-large', 'Strong, Large'),
             ],
             value: _grain,
             onChanged: (v) => setState(() => _grain = v),

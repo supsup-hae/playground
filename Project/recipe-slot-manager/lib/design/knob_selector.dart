@@ -112,17 +112,18 @@ class _Segment extends StatelessWidget {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
+          // 고른 칸은 시안처럼 짙은 빨강 칩에 흰 글자(6:1)다.
           decoration: BoxDecoration(
-            color: selected ? AppColors.surfaceRaised : AppColors.surface,
+            color: selected ? AppColors.chip : AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
-              color: selected ? AppColors.plate : AppColors.line,
+              color: selected ? AppColors.chip : AppColors.line,
             ),
           ),
           child: Text(
             name,
             style: TextStyle(
-              color: selected ? AppColors.plate : AppColors.text,
+              color: selected ? Colors.white : AppColors.text,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),

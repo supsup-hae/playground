@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 비교 화면의 한 줄. 값이 바뀌면 이전 값(취소선)과 이후 값(강조색)을 함께, 같으면 값 하나만 보인다.
@@ -53,7 +54,7 @@ class ChangeRow extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                   child: Icon(
-                    Icons.arrow_forward,
+                    AppIcons.arrowRight,
                     size: 14,
                     color: AppColors.textMuted,
                   ),

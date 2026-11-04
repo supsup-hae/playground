@@ -143,7 +143,8 @@ class PhotoIndexStore extends ChangeNotifier {
     _sources
       ..clear()
       ..addAll({
-        for (final source in read?.sources ?? const []) source.id: source,
+        for (final source in read?.sources ?? const <PhotoSource>[])
+          source.id: source,
       });
     _photos.clear();
     _otherDevice.clear();

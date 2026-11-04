@@ -83,6 +83,13 @@ void main() {
     await seed(tester);
     await app.pumpShell(tester, size: size);
     await tester.pumpAndSettle();
+    // Film groups start closed.
+    for (final group in ['PROVIA', 'ETERNA']) {
+      await tester.ensureVisible(find.text(group));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(group));
+      await tester.pumpAndSettle();
+    }
   }
 
   testWidgets('레시피 카드에 그 레시피로 찍은 사진 수·자주 찍은 도시·사진 줄을 보인다', (tester) async {

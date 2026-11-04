@@ -66,6 +66,10 @@ class _DialKnobState extends State<DialKnob>
   var _animate = true;
   final _input = TextEditingController();
   var _editing = false;
+
+  /// 편집을 시작할 때 채운 글자. 고치지 않고 끝내면 값을 내보내지 않는다(편집 중 휠로 바뀐
+  /// 값을 옛 글자로 되돌리지 않도록).
+  var _editStart = '';
   var _dragging = false;
   var _scrolled = 0.0;
 
@@ -135,10 +139,15 @@ class _DialKnobState extends State<DialKnob>
     final angle = _angleAt(details.localPosition);
     if (angle == null) return;
     final delta = _wrap(angle - turn.lastAngle!);
+    // 끝 값을 넘겨 돈 만큼은 쌓지 않는다. 쌓으면 되돌릴 때 넘긴 만큼 되감기 전까지 값이 멈춘다.
+    final perUnit = _geometry.degreesPerUnit;
     final next = (
       start: turn.start,
       lastAngle: angle,
-      turned: turn.turned + delta,
+      turned: (turn.turned + delta).clamp(
+        (turn.start - widget.max) * perUnit,
+        (turn.start - widget.min) * perUnit,
+      ),
     );
     _turn = next;
     _emit(_geometry.valueAfterTurn(next.start, next.turned));
@@ -202,7 +211,7 @@ class _DialKnobState extends State<DialKnob>
   // ---- 직접 입력 ----
 
   void _startEditing() {
-    _input.text = _engrave(widget.format(widget.value));
+    _input.text = _editStart = _engrave(widget.format(widget.value));
     _input.selection = TextSelection(
       baseOffset: 0,
       extentOffset: _input.text.length,
@@ -212,12 +221,19 @@ class _DialKnobState extends State<DialKnob>
 
   void _commit() {
     if (!_editing) return;
+    setState(() => _editing = false);
+    if (_input.text == _editStart) return;
     final parsed = double.tryParse(
       _input.text.trim().replaceAll('−', '-').replaceAll('+', ''),
     );
-    setState(() => _editing = false);
-    if (parsed != null) _emit(parsed);
+    // NaN 은 clamp 에서 최댓값이 되므로 받지 않는다.
+    if (parsed != null && parsed.isFinite) _emit(parsed);
   }
+
+  /// 키보드로 포커스가 왔을 때만 링을 보인다. 끌기도 포커스를 잡으므로 터치·마우스 때는 숨긴다.
+  bool get _showFocus =>
+      _focus.hasFocus &&
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 
   /// 눈금과 값의 빼기 기호를 각인처럼 수학 기호(−)로 보인다.
   static String _engrave(String text) => text.replaceFirst('-', '−');
@@ -278,6 +294,7 @@ class _DialKnobState extends State<DialKnob>
       child: Focus(
         focusNode: _focus,
         onKeyEvent: _onKey,
+        onFocusChange: (_) => setState(() {}),
         child: Listener(
           onPointerSignal: _onPointerSignal,
           child: RawGestureDetector(
@@ -297,10 +314,29 @@ class _DialKnobState extends State<DialKnob>
               size: DialKnobMetrics.boxSize,
               child: Stack(
                 children: [
+                  // 빛줄기가 매 프레임 다시 그리는 범위를 판 면으로 묶는다.
                   Positioned.fromRect(
                     rect: discOffset & discSize,
-                    child: CustomPaint(painter: DialFacePainter(glint: _glint)),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: DialFacePainter(glint: _glint),
+                      ),
+                    ),
                   ),
+                  if (_showFocus)
+                    Positioned.fromRect(
+                      rect: (discOffset & discSize).inflate(3),
+                      child: const IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.fromBorderSide(
+                              BorderSide(color: AppColors.plate, width: 2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned.fromRect(
                     rect: discOffset & discSize,
                     child: TweenAnimationBuilder<double>(
@@ -364,6 +400,8 @@ class _DialKnobState extends State<DialKnob>
     style: TextButton.styleFrom(
       foregroundColor: AppColors.text,
       minimumSize: const Size(64, 42),
+      // 42 높이 칸 안에 28px 값이 잘리지 않도록 세로 여백을 두지 않는다.
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       shape: const RoundedRectangleBorder(),
     ),
     child: Text(

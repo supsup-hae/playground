@@ -42,7 +42,7 @@ Future<T?> readJsonFile<T>(
 
 /// JSON 맵의 선택 문자열 칸. 없거나 null 이면 null, 문자열이 아니면 [FormatException].
 String? optionalJsonString(
-  Map<String, dynamic> json,
+  Map<Object?, Object?> json,
   String key,
   String errorMessage,
 ) => switch (json[key]) {
@@ -54,7 +54,7 @@ String? optionalJsonString(
 /// JSON 맵의 선택 위도·경도(`latitude`, `longitude`). 둘 다 null 이면 null, 둘 중 하나만
 /// 있거나 숫자가 아니면 [FormatException].
 ({double latitude, double longitude})? optionalGeoPoint(
-  Map<String, dynamic> json,
+  Map<Object?, Object?> json,
   String errorMessage,
 ) => switch ((json['latitude'], json['longitude'])) {
   (null, null) => null,
@@ -66,15 +66,13 @@ String? optionalJsonString(
 };
 
 /// ISO 8601 문자열을 UTC 시각으로. 형식이 아니면 [FormatException].
-DateTime parseUtcDateTime(
-  String text, [
-  String errorMessage = '날짜 형식 오류',
-]) => (DateTime.tryParse(text) ?? (throw FormatException(errorMessage, text)))
-    .toUtc();
+DateTime parseUtcDateTime(String text, [String errorMessage = '날짜 형식 오류']) =>
+    (DateTime.tryParse(text) ?? (throw FormatException(errorMessage, text)))
+        .toUtc();
 
 /// JSON 맵의 선택 ISO 8601 UTC 시각 칸.
 DateTime? optionalUtcDateTime(
-  Map<String, dynamic> json,
+  Map<Object?, Object?> json,
   String key,
   String errorMessage,
 ) => switch (json[key]) {

@@ -35,17 +35,14 @@ final _latinChar = RegExp('[a-z]');
 final _ocrZeroMistake = RegExp(r'(?<=[+\-.\d])o|o(?=[.\d])');
 final _halfFraction = RegExp(r'([+-]?)(\d*)½');
 final _signedNumber = RegExp(r'([+-]?)\s?(\d+(?:\.\d+)?)');
-final _whitespaceRun = RegExp(r'\s+');
-final _plusWithSpaces = RegExp(r'\s*\+\s*');
+final _nonNameChar = RegExp('[^a-z0-9+&가-힣]');
 final _drValue = RegExp(r'(?:^|[^\d])(100|200|400)(?!\d)');
 final _kelvinValue = RegExp(r'(\d{4,5})\s*k');
 final _monoWcAfter = RegExp(r'(?:wc|warm)\s*:?\s*([+-]?\d+)');
 final _monoMgAfter = RegExp(r'(?:mg|magenta)\s*:?\s*([+-]?\d+)');
 final _redShiftAfter = RegExp(r'(?<![a-z])(?:red|r|레드|빨강)\s*:?\s*([+-]?\d+)');
 final _redShiftBefore = RegExp(r'([+-]?\d+)\s*(?:red|r|레드|빨강)(?![a-z])');
-final _blueShiftAfter = RegExp(
-  r'(?<![a-z])(?:blue|b|블루|파랑)\s*:?\s*([+-]?\d+)',
-);
+final _blueShiftAfter = RegExp(r'(?<![a-z])(?:blue|b|블루|파랑)\s*:?\s*([+-]?\d+)');
 final _blueShiftBefore = RegExp(r'([+-]?\d+)\s*(?:blue|b|블루|파랑)(?![a-z])');
 
 /// 항목 이름 별칭 → 필드 id. `wbShift`·`mono` 는 두 필드를 함께 읽는 이름이다.
@@ -81,7 +78,17 @@ const _labels = {
     '컬러크롬',
   ],
   'smoothSkin': ['smooth skin effect', 'smooth skin', '스무스 스킨'],
-  'whiteBalance': ['white balance', 'wb', '화이트 밸런스', '화이트밸런스'],
+  // "Color Temperature 5500K" 의 color 가 색농도 이름으로 잡히지 않도록 WB 이름으로 먼저 받는다.
+  'whiteBalance': [
+    'white balance',
+    'wb',
+    '화이트 밸런스',
+    '화이트밸런스',
+    'color temperature',
+    'colour temperature',
+    'color temp',
+    '색온도',
+  ],
   'wbShift': ['white balance shift', 'wb shift', '화이트 밸런스 시프트'],
   'dynamicRange': [
     'dynamic range',
@@ -186,7 +193,10 @@ bool _labelAt(String text, int start, String alias) {
 }
 
 Map<String, double> _readValue(String key, String text) => switch (key) {
-  'filmSimulation' => {key: ?_pick(text, _filmSimulations)},
+  // 필름 이름에는 숫자가 없으므로 OCR 이 o 를 0 으로 읽은 것을 되돌린다 ("PR0VIA").
+  'filmSimulation' => {
+    key: ?_pick(text.replaceAll('0', 'o'), _filmSimulations),
+  },
   'grain' => {key: ?_grain(text)},
   _grainSize => {key: ?_grainSizeValue(text)},
   'colorChrome' || 'colorChromeFxBlue' || 'smoothSkin' => {key: ?_effect(text)},
@@ -220,69 +230,116 @@ double? _after(String text, RegExp pattern) {
   return match == null ? null : double.parse(match[1]!);
 }
 
-/// [choices] 의 별칭 중 [text] 에 들어 있는 가장 긴 것의 코드.
+/// 이름 맞추기용으로 글자만 남긴다. 대소문자·띄어쓰기·마침표·하이픈·괄호·쉼표 차이를 없앤다
+/// ("Classic Neg." · "CLASSIC NEG" · "ClassicNeg" · "classic-neg" 가 같다). `+`·`&` 는 필터와
+/// B&W 에 쓰여 남긴다.
+String _squeeze(String text) => text.toLowerCase().replaceAll(_nonNameChar, '');
+
+/// 별칭 표의 이름을 [_squeeze] 해 둔다.
+Map<String, int> _squeezed(Map<String, int> aliases) => {
+  for (final MapEntry(:key, :value) in aliases.entries) _squeeze(key): value,
+};
+
+/// [choices]([_squeezed] 한 표) 의 별칭 중 [text] 에 들어 있는 가장 긴 것의 코드.
 double? _pick(String text, Map<String, int> choices) {
-  final value = text
-      .replaceAll('.', '')
-      .replaceAll(_whitespaceRun, ' ')
-      .replaceAll(_plusWithSpaces, '+');
-  final hits = choices.keys.where(value.contains).toList()
-    ..sort((a, b) => b.length.compareTo(a.length));
-  return hits.isEmpty ? null : choices[hits.first]!.toDouble();
+  final value = _squeeze(text);
+  String? best;
+  for (final alias in choices.keys) {
+    if (value.contains(alias) && alias.length > (best?.length ?? 0)) {
+      best = alias;
+    }
+  }
+  return best == null ? null : choices[best]!.toDouble();
 }
 
-const _filmSimulations = {
-  'provia': 0x01,
-  '프로비아': 0x01,
-  'velvia': 0x02,
-  '벨비아': 0x02,
-  'astia': 0x03,
-  '아스티아': 0x03,
-  'pro neg hi': 0x04,
-  'pro neg high': 0x04,
-  '프로 네가 하이': 0x04,
-  'pro neg std': 0x05,
-  'pro neg standard': 0x05,
-  '프로 네가 스탠다드': 0x05,
-  'monochrome': 0x06,
-  '모노크롬': 0x06,
-  'monochrome+ye': 0x07,
-  'monochrome+y': 0x07,
-  'monochrome yellow': 0x07,
-  'monochrome+r': 0x08,
-  'monochrome red': 0x08,
-  'monochrome+g': 0x09,
-  'monochrome green': 0x09,
-  'sepia': 0x0A,
-  '세피아': 0x0A,
-  'classic chrome': 0x0B,
-  '클래식 크롬': 0x0B,
-  'acros': 0x0C,
-  '아크로스': 0x0C,
-  'acros+ye': 0x0D,
-  'acros+y': 0x0D,
-  'acros yellow': 0x0D,
-  'acros+r': 0x0E,
-  'acros red': 0x0E,
-  'acros+g': 0x0F,
-  'acros green': 0x0F,
-  'eterna': 0x10,
-  '이터나': 0x10,
-  'classic negative': 0x11,
-  'classic neg': 0x11,
-  '클래식 네거티브': 0x11,
-  '클래식 네가': 0x11,
-  'eterna bleach bypass': 0x12,
-  'bleach bypass': 0x12,
-  '블리치 바이패스': 0x12,
-  'nostalgic negative': 0x13,
-  'nostalgic neg': 0x13,
-  '노스탤직 네거티브': 0x13,
-  '노스탤직 네가': 0x13,
-  'reala ace': 0x14,
-  'reala': 0x14,
-  '리얼라': 0x14,
+/// 흑백 계열 이름 [bases] 와 필터(+Ye·+R·+G, Yellow·Red·Green 등)를 붙인 별칭.
+Map<String, int> _withFilters(
+  List<String> bases, {
+  required int plain,
+  required int yellow,
+  required int red,
+  required int green,
+}) => {
+  for (final base in bases) ...{
+    base: plain,
+    for (final joiner in ['+', ''])
+      for (final (names, code) in [
+        (['ye', 'y', 'yellow', '옐로', '노랑'], yellow),
+        (['r', 'red', '레드', '빨강'], red),
+        (['g', 'green', '그린', '초록'], green),
+      ])
+        for (final name in names) '$base$joiner$name': code,
+  },
 };
+
+/// PRO Neg. Hi·Std 의 앞말과 뒷말 조합.
+Map<String, int> _proNeg() => {
+  for (final prefix in [
+    'pro neg',
+    'pro negative',
+    'pro nega',
+    '프로 네가',
+    '프로 네거티브',
+    '프로 네가티브',
+  ]) ...{
+    for (final hi in ['hi', 'high', '하이']) '$prefix$hi': 0x04,
+    for (final std in ['std', 'standard', '스탠다드', '스탠더드']) '$prefix$std': 0x05,
+  },
+};
+
+/// 필름 시뮬레이션 별칭. 카메라 메뉴·공식 사양(PROVIA/Standard, Velvia/Vivid, ASTIA/Soft,
+/// ETERNA/Cinema, Black & White 등)·레시피 사이트·한국어 표기를 받는다.
+final _filmSimulations = _squeezed({
+  for (final name in ['provia', '프로비아', 'standard', '스탠다드']) name: 0x01,
+  for (final name in ['velvia', '벨비아', 'vivid', '비비드']) name: 0x02,
+  for (final name in ['astia', '아스티아', 'soft', '소프트']) name: 0x03,
+  ..._proNeg(),
+  ..._withFilters(
+    [
+      'monochrome',
+      'mono',
+      'black & white',
+      'black and white',
+      'b&w',
+      '모노크롬',
+      '흑백',
+    ],
+    plain: 0x06,
+    yellow: 0x07,
+    red: 0x08,
+    green: 0x09,
+  ),
+  for (final name in ['sepia', '세피아']) name: 0x0A,
+  for (final name in ['classic chrome', '클래식 크롬']) name: 0x0B,
+  ..._withFilters(
+    ['acros', '아크로스'],
+    plain: 0x0C,
+    yellow: 0x0D,
+    red: 0x0E,
+    green: 0x0F,
+  ),
+  for (final name in ['eterna', '이터나', 'cinema', '시네마']) name: 0x10,
+  for (final name in [
+    'classic neg',
+    'classic negative',
+    '클래식 네가',
+    '클래식 네거티브',
+    '클래식 네그',
+  ])
+    name: 0x11,
+  for (final name in ['eterna bleach bypass', 'bleach bypass', '블리치 바이패스'])
+    name: 0x12,
+  for (final name in [
+    'nostalgic',
+    'nostalgic neg',
+    'nostalgic negative',
+    '노스탤직',
+    '노스탤직 네가',
+    '노스탤직 네거티브',
+  ])
+    name: 0x13,
+  for (final name in ['reala', 'reala ace', '리얼라', '리얼라 에이스']) name: 0x14,
+});
 
 bool _hasAny(String text, List<String> words) => words.any(text.contains);
 
@@ -314,36 +371,29 @@ double? _dynamicRange(String text) {
   return match == null ? null : double.parse(match[1]!);
 }
 
-const _whiteBalanceModes = {
-  'auto': 0x0002,
-  '오토': 0x0002,
-  '자동': 0x0002,
-  'ambience': 0x8021,
-  '주변광': 0x8021,
-  'daylight': 0x0004,
-  'sunny': 0x0004,
-  'fine': 0x0004,
-  '맑음': 0x0004,
-  '일광': 0x0004,
-  'shade': 0x8006,
-  'cloudy': 0x8006,
-  '그늘': 0x8006,
-  '흐림': 0x8006,
-  'fluorescent 1': 0x8001,
-  'fluorescent light 1': 0x8001,
-  '형광등 1': 0x8001,
-  'fluorescent 2': 0x8002,
-  'fluorescent light 2': 0x8002,
-  '형광등 2': 0x8002,
-  'fluorescent 3': 0x8003,
-  'fluorescent light 3': 0x8003,
-  '형광등 3': 0x8003,
-  'incandescent': 0x0006,
-  'tungsten': 0x0006,
-  '백열': 0x0006,
-  'underwater': 0x0008,
-  '수중': 0x0008,
-};
+/// WB 모드 별칭. 형광등 1·2·3 의 Daylight·Warm White·Cool White 대응은 후지필름 다른
+/// 기종 설명서의 순서를 따른 것이고 X-T5 에서 확인하지 못했다.
+final _whiteBalanceModes = _squeezed({
+  for (final name in ['auto', 'awb', '오토', '자동']) name: 0x0002,
+  for (final name in ['ambience', '주변광']) name: 0x8021,
+  for (final name in ['daylight', 'sunny', 'fine', '맑음', '일광', '태양광'])
+    name: 0x0004,
+  for (final name in ['shade', 'cloudy', '그늘', '흐림']) name: 0x8006,
+  for (final (n, code, kind) in [
+    (1, 0x8001, 'daylight'),
+    (2, 0x8002, 'warm white'),
+    (3, 0x8003, 'cool white'),
+  ]) ...{
+    'fluorescent $n': code,
+    'fluorescent light $n': code,
+    'fl$n': code,
+    '형광등 $n': code,
+    'fluorescent $kind': code,
+    'fluorescent light $kind': code,
+  },
+  for (final name in ['incandescent', 'tungsten', '백열']) name: 0x0006,
+  for (final name in ['underwater', '수중']) name: 0x0008,
+});
 
 /// WB 모드. 색온도(`5600K`)면 색온도 모드와 그 값. 흰색 우선 오토는 필드 표에 없어 뺀다.
 Map<String, double> _whiteBalance(String text) {

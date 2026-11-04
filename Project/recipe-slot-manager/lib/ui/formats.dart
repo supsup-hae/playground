@@ -2,10 +2,15 @@ import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// `2025-10-12`.
-String formatDate(DateTime t) => '${t.year}-${padTwo(t.month)}-${padTwo(t.day)}';
+String formatDate(DateTime t) =>
+    '${t.year}-${padTwo(t.month)}-${padTwo(t.day)}';
 
 /// `15:26`.
 String formatTime(DateTime t) => '${padTwo(t.hour)}:${padTwo(t.minute)}';
+
+/// `10. 12  15:26`. Loadout cards and recipe versions use it.
+String formatMonthDayTime(DateTime t) =>
+    '${padTwo(t.month)}. ${padTwo(t.day)}  ${formatTime(t)}';
 
 /// `2025-10-12 15:26`.
 String formatDateTime(DateTime t) => '${formatDate(t)} ${formatTime(t)}';

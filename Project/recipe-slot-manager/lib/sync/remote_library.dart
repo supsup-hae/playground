@@ -80,8 +80,7 @@ class SupabaseRemoteLibrary implements RemoteLibrary {
     required List<Loadout> loadouts,
   }) async {
     await upsertSupabaseChunked(_client, 'recipes', [
-      for (final r in recipes)
-        _row(r.id, r.toJson(), r.updatedAt, r.deletedAt),
+      for (final r in recipes) _row(r.id, r.toJson(), r.updatedAt, r.deletedAt),
     ], onConflict: 'user_id,id');
     await upsertSupabaseChunked(_client, 'loadouts', [
       for (final l in loadouts)

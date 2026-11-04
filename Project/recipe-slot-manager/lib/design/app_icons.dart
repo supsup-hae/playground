@@ -1,0 +1,39 @@
+import 'package:flutter/widgets.dart';
+
+/// 앱 아이콘. Phosphor Regular 글꼴(MIT, `assets/fonts/Phosphor-LICENSE.txt`)의
+/// 글리프를 그대로 쓴다. 디자인 시안의 아이콘과 같은 모양이다.
+///
+/// phosphor_flutter 패키지는 [IconData] 를 상속하는데, 지금 Flutter 에서는
+/// [IconData] 가 final 이라 컴파일되지 않는다. 그래서 글꼴만 가져와 필요한 것만 둔다.
+abstract final class AppIcons {
+  static const _family = 'PhosphorRegular';
+
+  static const aperture = IconData(0xe00a, fontFamily: _family);
+  static const arrowRight = IconData(0xe06c, fontFamily: _family);
+  static const arrowsClockwise = IconData(0xe094, fontFamily: _family);
+  static const bookmarkSimple = IconData(0xe0ea, fontFamily: _family);
+  static const calendarBlank = IconData(0xe10a, fontFamily: _family);
+  static const camera = IconData(0xe10e, fontFamily: _family);
+  static const caretDown = IconData(0xe136, fontFamily: _family);
+  static const check = IconData(0xe182, fontFamily: _family);
+  static const clockCounterClockwise = IconData(0xe1a0, fontFamily: _family);
+  static const deviceMobile = IconData(0xe1e0, fontFamily: _family);
+  static const devices = IconData(0xeba4, fontFamily: _family);
+  static const downloadSimple = IconData(0xe20c, fontFamily: _family);
+  static const filmStrip = IconData(0xe792, fontFamily: _family);
+  static const folderOpen = IconData(0xe256, fontFamily: _family);
+  static const folderSimple = IconData(0xe25a, fontFamily: _family);
+  static const image = IconData(0xe2ca, fontFamily: _family);
+  static const images = IconData(0xe836, fontFamily: _family);
+  static const magnifyingGlass = IconData(0xe30c, fontFamily: _family);
+  static const mapPin = IconData(0xe316, fontFamily: _family);
+  static const mapTrifold = IconData(0xe31a, fontFamily: _family);
+  static const palette = IconData(0xe6c8, fontFamily: _family);
+  static const plus = IconData(0xe3d4, fontFamily: _family);
+  static const squaresFour = IconData(0xe464, fontFamily: _family);
+  static const stack = IconData(0xe466, fontFamily: _family);
+  static const trash = IconData(0xe4a6, fontFamily: _family);
+  static const uploadSimple = IconData(0xe4c0, fontFamily: _family);
+  static const warningCircle = IconData(0xe4e2, fontFamily: _family);
+  static const x = IconData(0xe4f6, fontFamily: _family);
+}

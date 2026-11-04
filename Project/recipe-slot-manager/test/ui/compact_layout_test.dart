@@ -1,11 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
+import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/design_gallery_page.dart';
+import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/ui/sync_bar.dart';
 
 import '../support/test_app.dart';
@@ -25,7 +29,7 @@ void main() {
 
   for (final MapEntry(key: name, value: size) in phoneSizes.entries) {
     group(name, () {
-      testWidgets('아래 탭으로 네 화면을 넘침 없이 오간다', (tester) async {
+      testWidgets('하단 막대로 다섯 화면을 넘침 없이 오간다', (tester) async {
         await tester.runAsync(app.session.connect);
         await app.pumpShell(
           tester,
@@ -33,31 +37,29 @@ void main() {
           headerActions: const [SyncBar(sync: null, auth: null)],
         );
 
-        expect(find.byType(NavigationBar), findsOneWidget);
-        expect(find.byType(NavigationRail), findsNothing);
+        final bar = find.byType(NotchNavBar);
+        expect(bar, findsOneWidget);
+        expect(tester.widget<NotchNavBar>(bar).dock, isFalse);
         expect(
           find.descendant(
             of: find.byType(CameraBar),
             matching: find.byType(BrandMark),
           ),
           findsOneWidget,
-          reason: '레일이 없으니 마크는 위쪽 막대에',
+          reason: '마크는 위쪽 막대에',
         );
         expect(
-          find.descendant(
-            of: find.byType(NavigationBar),
-            matching: find.text('디자인'),
-          ),
+          find.descendant(of: bar, matching: find.text('디자인')),
           findsNothing,
-          reason: '디자인은 넓은 창 레일에만 있다',
+          reason: '디자인은 넓은 창 독에만 있다',
         );
-        for (final label in ['세트', '사용자 설정', 'RAW 미리보기', '사진', '레시피']) {
-          await tester.tap(find.text(label).last);
+        for (final cell in [1, 2, 3, 4, 0]) {
+          await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: label);
+          expect(tester.takeException(), isNull, reason: '$cell 번 칸');
         }
 
-        await tester.tap(find.text('사용자 설정').last);
+        await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
         await tester.pumpAndSettle();
         await TestApp.tapAndWait(tester, find.text('C1–C7 불러오기'));
         expect(tester.takeException(), isNull, reason: '7슬롯 표');
@@ -98,7 +100,7 @@ void main() {
 
         await tester.pageBack();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('세트').last);
+        await tester.tap(find.byKey(NotchNavBar.cellKey(1)));
         await tester.pumpAndSettle();
         await tester.tap(find.text('새 세트'));
         await tester.pumpAndSettle();
@@ -137,7 +139,7 @@ void main() {
         await TestApp.settle(tester);
 
         expect(tester.takeException(), isNull);
-        expect(find.text('C1–C7에 저장'), findsOneWidget);
+        expect(find.text('C1–C7 전체에 저장'), findsOneWidget);
       });
     });
   }
@@ -160,12 +162,15 @@ void main() {
     await tester.runAsync(app.session.connect);
     await app.pumpShell(tester, index: 2);
     await TestApp.tapAndWait(tester, find.text('C1–C7 불러오기'));
-    expect(find.text('Recipe 7'), findsOneWidget);
+    await tester.tap(find.byKey(SlotsPage.slotKey(7)));
+    await tester.pumpAndSettle();
+    expect(find.text('C7에 저장'), findsOneWidget);
 
     TestApp.useWindow(tester, phoneSizes['S26 울트라 세로']!);
     await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).dock, isFalse);
+    expect(find.text('C7에 저장'), findsOneWidget, reason: '고른 슬롯이 남는다');
     expect(find.text('Recipe 7'), findsOneWidget);
   });
 
@@ -183,24 +188,35 @@ void main() {
     expect(find.byType(DesignGalleryPage), findsOneWidget);
   });
 
-  testWidgets('넓은 창에서는 왼쪽 레일을 그대로 쓴다', (tester) async {
+  testWidgets('넓은 창에서는 가운데 독 막대에 디자인 칸까지 여섯 칸을 둔다', (tester) async {
     await app.pumpShell(tester);
 
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byType(NavigationRail),
-        matching: find.byType(BrandMark),
-      ),
-      findsOneWidget,
-    );
+    final bar = find.byType(NotchNavBar);
+    expect(tester.widget<NotchNavBar>(bar).dock, isTrue);
+    expect(tester.widget<NotchNavBar>(bar).items, hasLength(6));
+    expect(find.byType(NavigationRail), findsNothing);
     expect(
       find.descendant(
         of: find.byType(CameraBar),
         matching: find.byType(BrandMark),
       ),
-      findsNothing,
+      findsOneWidget,
     );
+  });
+
+  testWidgets('넓은 창에서는 Ctrl·⌘ + 숫자로 화면을 옮긴다', (tester) async {
+    await app.pumpShell(tester);
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    final modifier = mac
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+
+    await tester.sendKeyDownEvent(modifier);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    await tester.sendKeyUpEvent(modifier);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).selected, 1);
+    expect(find.text('새 세트'), findsOneWidget);
   });
 }

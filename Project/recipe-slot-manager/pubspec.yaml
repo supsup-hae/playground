@@ -70,6 +70,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/BarlowCondensed-Bold.ttf
           weight: 700
+    # 아이콘 글꼴 Phosphor Regular (MIT, assets/fonts/Phosphor-LICENSE.txt). lib/design/app_icons.dart
+    - family: PhosphorRegular
+      fonts:
+        - asset: assets/fonts/Phosphor.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

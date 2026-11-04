@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -136,17 +137,17 @@ class _PhotosPageState extends State<PhotosPage> {
           segments: const [
             ButtonSegment(
               value: _View.list,
-              icon: Icon(Icons.grid_view),
+              icon: Icon(AppIcons.squaresFour),
               label: Text('목록'),
             ),
             ButtonSegment(
               value: _View.map,
-              icon: Icon(Icons.map_outlined),
+              icon: Icon(AppIcons.mapTrifold),
               label: Text('지도'),
             ),
             ButtonSegment(
               value: _View.logs,
-              icon: Icon(Icons.history),
+              icon: Icon(AppIcons.clockCounterClockwise),
               label: Text('기록'),
             ),
           ],
@@ -157,7 +158,7 @@ class _PhotosPageState extends State<PhotosPage> {
         IconButton(
           tooltip: '사진 출처',
           onPressed: _openSources,
-          icon: const Icon(Icons.folder_open_outlined),
+          icon: const Icon(AppIcons.folderOpen),
         ),
       ],
     ),
@@ -186,7 +187,7 @@ class _PhotosPageState extends State<PhotosPage> {
     child: TextField(
       controller: _search,
       decoration: InputDecoration(
-        prefixIcon: const Icon(Icons.search),
+        prefixIcon: const Icon(AppIcons.magnifyingGlass),
         hintText: showLogs ? '장소·세트·레시피 검색' : '장소·파일·시뮬레이션 검색',
         isDense: true,
       ),
@@ -291,7 +292,7 @@ class _PhotosPageState extends State<PhotosPage> {
       return Center(
         child: TextButton.icon(
           onPressed: _openSources,
-          icon: const Icon(Icons.add),
+          icon: const Icon(AppIcons.plus),
           label: const Text('사진 출처를 추가하세요'),
         ),
       );
@@ -333,7 +334,7 @@ class _PhotosPageState extends State<PhotosPage> {
             PopupMenuItem(value: year, child: Text('$year년')),
         ],
         child: Chip(
-          avatar: const Icon(Icons.event, size: 18),
+          avatar: const Icon(AppIcons.calendarBlank, size: 18),
           label: Text(filter.year == null ? '연도' : '${filter.year}년'),
         ),
       );
@@ -377,7 +378,7 @@ class _PhotosPageState extends State<PhotosPage> {
           const PopupMenuItem(value: '', child: Text('지역 해제')),
       ],
       child: Chip(
-        avatar: const Icon(Icons.place_outlined, size: 18),
+        avatar: const Icon(AppIcons.mapPin, size: 18),
         label: Text(label.isEmpty ? '지역' : label.join(' › ')),
       ),
     );

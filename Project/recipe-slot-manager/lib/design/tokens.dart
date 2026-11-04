@@ -1,26 +1,49 @@
 import 'package:flutter/widgets.dart';
 
-/// 카메라 바디풍 중립 검정 테마의 색. 강조색(인덱스 빨강)은 지금 고른 슬롯 점과 다이얼
-/// 인덱스에만 쓰고, 누르는 것·고른 것은 실버 상판색([plate])으로 보인다.
-/// 브랜드 기준은 `assets/brand/README.md`.
+/// 카메라 바디풍 검정 테마의 색. 바탕 회색은 글자 회색·실버 상판과 같은 따뜻한 계열이다.
+/// 강조색(인덱스 빨강)은 고른 것의 점·막대에만 쓰고, 누르는 것은 실버 상판색([plate])으로 보인다.
+/// 값의 출처는 `design/README.md` 의 디자인 값, 브랜드 기준은 `assets/brand/README.md`.
 abstract final class AppColors {
-  static const background = Color(0xFF121212);
-  static const surface = Color(0xFF1A1A1A);
-  static const surfaceRaised = Color(0xFF242424);
-  static const line = Color(0xFF2E2E2E);
+  /// 화면 아래 홈(하단 막대), 슬롯 홈처럼 바탕보다 한 단 깊은 곳.
+  static const recess = Color(0xFF0B0A09);
+  static const background = Color(0xFF131210);
+  static const surface = Color(0xFF1A1917);
+  static const surfaceRaised = Color(0xFF201F1D);
+
+  /// 카드 안 줄 사이 구분선.
+  static const divider = Color(0xFF262523);
+  static const line = Color(0xFF2F2D2B);
+  static const lineStrong = Color(0xFF3B3936);
   static const text = Color(0xFFEDEDEB);
   static const textMuted = Color(0xFF9C9A96);
 
-  /// 빈 슬롯의 테두리처럼 자리만 보이는 선.
+  /// 빈 슬롯 이름, 필름 이름처럼 한 단 흐린 글자. 면 위에서도 4.5:1 을 넘는다.
+  static const textDim = Color(0xFF8A8781);
+
+  /// 빈 슬롯의 테두리처럼 자리만 보이는 선, 꺼진 선택지. 글자에는 쓰지 않는다.
   static const faint = Color(0xFF5E5C59);
+
+  /// 다이얼 로딩의 눈금 고리. 글자보다 한 단 흐리게 마크 둘레만 보인다.
+  static const dialTick = Color(0xFF6E6B66);
 
   /// 실버 상판. 주 버튼, 세트 카드 머리, 바뀌는 슬롯 배지의 바탕.
   static const plate = Color(0xFFE6E3DD);
-  static const plateText = Color(0xFF141414);
+
+  /// 실버 판 머리(묶음 이름 판, 저장 팝업 위판)의 위·아래 끝 색. 위에서 아래로 흐른다.
+  static const plateHighlight = Color(0xFFF1EFEA);
+  static const plateShade = Color(0xFFDCD9D2);
+  static const plateText = Color(0xFF131210);
   static const plateMuted = Color(0xFF5C5954);
 
-  /// 앱 화면용 빨강. 어두운 바탕·면 위에서 4.5:1 이 되도록 [brandRed] 보다 밝다.
-  static const accent = Color(0xFFEA4A35);
+  /// 앱 화면용 빨강. 어두운 바탕·면 위에서 4.5:1 이 되도록 [brandRed] 보다 밝고,
+  /// 무채색과 어울리도록 채도는 80% 아래(78%)다.
+  static const accent = Color(0xFFE85A47);
+
+  /// 고른 작은 칩의 바탕(흰 글자). 넓은 면을 고르면 [selectedTint] 와 [accent] 막대를 쓴다.
+  static const chip = Color(0xFFB8331F);
+
+  /// 고른 줄·카드의 빨간빛 바탕.
+  static const selectedTint = Color(0xFF3B1E1A);
 
   /// 경고·실패. 강조색이 빨강이므로 색상과 밝기 모두 강조색과 다른 앰버를 쓴다.
   static const danger = Color(0xFFF2A93B);
@@ -47,12 +70,38 @@ abstract final class AppSpacing {
 abstract final class AppBreakpoints {
   static const compactWidth = 600.0;
   static const compactHeight = 500.0;
+
+  /// 휴대폰 폭에서 누르는 칸의 최소 높이(`design/README.md` 의 누르기).
+  static const phoneTap = 44.0;
+
+  /// 누르는 칸의 높이: 넓은 창은 [wide], 휴대폰 폭은 [phoneTap] 이상.
+  static double tapHeight(BuildContext context, double wide) =>
+      MediaQuery.sizeOf(context).width < compactWidth && wide < phoneTap
+      ? phoneTap
+      : wide;
 }
 
+/// 모서리. 안에 든 모양은 바깥 반경에서 간격을 뺀 값을 쓴다(카드 [lg] 안 4px 띄운 줄은 [md]).
 abstract final class AppRadius {
   static const sm = 4.0;
   static const md = 8.0;
+  static const lg = 12.0;
+  static const xl = 16.0;
   static const pill = 999.0;
+}
+
+/// 움직임. 위치·크기는 [ease] 로 감속, 점이 튀어나올 때만 [spring].
+/// 색·투명도 전환은 [fade] 이상. 움직임 줄이기 설정이면 [AppMotion.of] 가 0 을 준다.
+abstract final class AppMotion {
+  static const ease = Cubic(0.22, 1, 0.36, 1);
+  static const spring = Cubic(0.34, 1.56, 0.64, 1);
+  static const fade = Duration(milliseconds: 200);
+  static const move = Duration(milliseconds: 300);
+  static const slide = Duration(milliseconds: 440);
+
+  /// 움직임 줄이기(접근성)가 켜져 있으면 [Duration.zero].
+  static Duration of(BuildContext context, Duration d) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;
 }
 
 abstract final class AppType {
@@ -68,7 +117,7 @@ abstract final class AppType {
   /// 다이얼 이름 (HIGHLIGHT).
   static const dialLabel = TextStyle(
     fontFamily: dialFamily,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: FontWeight.w600,
     letterSpacing: 1.6,
     color: AppColors.text,
@@ -85,7 +134,7 @@ abstract final class AppType {
 
   /// 카메라 메뉴처럼 작고 자간이 넓은 항목 이름.
   static const label = TextStyle(
-    fontSize: 11,
+    fontSize: 12,
     letterSpacing: 0.8,
     fontWeight: FontWeight.w600,
     color: AppColors.textMuted,

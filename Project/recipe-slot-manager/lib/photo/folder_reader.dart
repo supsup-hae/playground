@@ -78,9 +78,7 @@ class FolderReader implements PhotoSourceReader {
         ));
       }
     } on FileSystemException catch (e) {
-      throw PhotoSourceException(
-        '폴더를 읽지 못했습니다: ${source.name} (${e.message})',
-      );
+      throw PhotoSourceException('폴더를 읽지 못했습니다: ${source.name} (${e.message})');
     }
     return files;
   }

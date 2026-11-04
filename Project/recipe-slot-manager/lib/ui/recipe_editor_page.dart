@@ -1,14 +1,20 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
+import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
-import 'package:recipe_slot_manager/util/step_value.dart';
+import 'package:recipe_slot_manager/ui/formats.dart';
 
 /// 레시피 하나를 편집한다. 값을 정하지 않은 필드는 "카메라 값 유지"다.
 /// 지금 필름 시뮬레이션·WB 에서 의미 없는 필드는 숨기고, 저장할 때도 뺀다.
@@ -33,9 +39,54 @@ class RecipeEditorPage extends StatefulWidget {
 }
 
 class _RecipeEditorPageState extends State<RecipeEditorPage> {
-  late var _name = widget.recipe.name;
+  late final _name = TextEditingController(text: widget.recipe.name);
   late var _tags = widget.recipe.tags.join(', ');
   late final _values = Map<String, double>.of(widget.recipe.values);
+
+  /// Saved versions, oldest first. Saving pops the page, so read once.
+  late final _versions = widget.isNew
+      ? const <RecipeVersion>[]
+      : widget.library.versionsOf(widget.recipe.id);
+
+  /// Index into [_versions] of the older version loaded, or null.
+  int? _viewing;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  String get _savedName {
+    final name = _name.text.trim();
+    return name.isEmpty ? widget.recipe.name : name;
+  }
+
+  /// Values to save: fields that mean nothing for the film/WB are dropped.
+  Map<String, double> get _savedValues => {
+    for (final MapEntry(:key, :value) in _values.entries)
+      if (isApplicable(fieldById[key]!, _values)) key: value,
+  };
+
+  /// Saving adds a version only when name or values differ from the last.
+  String get _saveLabel {
+    final last = _versions.lastOrNull;
+    if (widget.isNew ||
+        last == null ||
+        (last.name == _savedName && mapEquals(last.values, _savedValues))) {
+      return '저장';
+    }
+    return 'v${_versions.length + 1} 저장';
+  }
+
+  void _load(int index) => setState(() {
+    final version = _versions[index];
+    _viewing = index == _versions.length - 1 ? null : index;
+    _name.text = version.name;
+    _values
+      ..clear()
+      ..addAll(version.values);
+  });
 
   void _set(RecipeField field, double? value) => setState(() {
     if (value == null) {
@@ -46,22 +97,27 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
   });
 
   Future<void> _save() async {
-    final name = _name.trim();
-    await widget.library.saveRecipe(
+    final saved = await widget.library.saveRecipe(
       widget.recipe.copyWith(
-        name: name.isEmpty ? widget.recipe.name : name,
+        name: _savedName,
         tags: [
           for (final tag in _tags.split(','))
             if (tag.trim().isNotEmpty) tag.trim(),
         ],
-        values: {
-          for (final MapEntry(:key, :value) in _values.entries)
-            if (isApplicable(fieldById[key]!, _values)) key: value,
-        },
+        values: _savedValues,
         updatedAt: DateTime.now().toUtc(),
       ),
     );
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    final navigator = Navigator.of(context)..pop();
+    // 레시피는 어느 슬롯에도 쓸 수 있으므로 C1–C7 점이 차례로 모두 켜진다.
+    showSavePopup(
+      navigator.overlay!.context,
+      big: saved.name,
+      sans: true,
+      sweep: true,
+      done: widget.isNew ? '저장' : '수정 완료',
+    );
   }
 
   Future<void> _delete() async {
@@ -79,11 +135,11 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             IconButton(
               tooltip: '삭제',
               onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(AppIcons.trash),
             ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: FilledButton(onPressed: _save, child: const Text('저장')),
+            child: FilledButton(onPressed: _save, child: Text(_saveLabel)),
           ),
         ],
       ),
@@ -100,10 +156,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             ),
           TextFormField(
             key: const ValueKey('recipe-name'),
-            initialValue: _name,
+            controller: _name,
             maxLength: FujiProp.presetNameMaxLength,
             decoration: const InputDecoration(labelText: '이름'),
-            onChanged: (v) => _name = v,
+            onChanged: (_) => setState(() {}),
           ),
           TextFormField(
             initialValue: _tags,
@@ -112,6 +168,8 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
           ),
           const SizedBox(height: AppSpacing.xl),
           ..._fieldEditors(),
+          if (_versions.isNotEmpty)
+            _VersionList(versions: _versions, viewing: _viewing, onPick: _load),
         ],
       ),
     );
@@ -138,7 +196,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
 
     for (final field in recipeFields) {
       if (!isApplicable(field, _values)) continue;
-      if (_usesDial(field)) {
+      if (usesDial(field)) {
         dials.add(
           _DialCard(
             key: ValueKey('dial-${field.id}'),
@@ -165,12 +223,6 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     flushDials();
     return editors;
   }
-
-  /// 칸 수가 노브에 맞는 눈금 값. 색온도(K, 751칸)는 눈금자로 둔다.
-  static bool _usesDial(RecipeField field) => switch (field) {
-    ScaleField(unit: '') || TableField() => true,
-    _ => false,
-  };
 }
 
 /// 다이얼 필드 하나. 값을 정하지 않았으면 "카메라 설정 유지" 와 설정 단추를 보인다.
@@ -225,7 +277,7 @@ class _DialCard extends StatelessWidget {
                 ),
                 TextButton(
                   key: ValueKey('set-${field.id}'),
-                  onPressed: () => onChanged(_FieldEditor._initialValue(field)),
+                  onPressed: () => onChanged(fieldStartValue(field)),
                   child: const Text('설정'),
                 ),
               ],
@@ -239,7 +291,7 @@ class _DialCard extends StatelessWidget {
                   max: max,
                   step: step,
                   format: field.display,
-                  resetValue: _FieldEditor._initialValue(field),
+                  resetValue: fieldStartValue(field),
                   glintDelay: glintDelay,
                   onChanged: onChanged,
                 ),
@@ -250,7 +302,7 @@ class _DialCard extends StatelessWidget {
                     tooltip: '카메라 설정 유지',
                     visualDensity: VisualDensity.compact,
                     onPressed: () => onChanged(null),
-                    icon: const Icon(Icons.close, size: 16),
+                    icon: const Icon(AppIcons.x, size: 16),
                   ),
                 ),
               ],
@@ -281,7 +333,7 @@ class _FieldEditor extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           TextButton(
             key: ValueKey('set-${field.id}'),
-            onPressed: () => onChanged(_initialValue(field)),
+            onPressed: () => onChanged(fieldStartValue(field)),
             child: const Text('설정'),
           ),
         ],
@@ -320,19 +372,146 @@ class _FieldEditor extends StatelessWidget {
         IconButton(
           tooltip: '카메라 설정 유지',
           onPressed: () => onChanged(null),
-          icon: const Icon(Icons.close, size: 18),
+          icon: const Icon(AppIcons.x, size: 18),
         ),
       ],
     );
   }
+}
 
-  /// "설정"을 누를 때의 시작 값: 선택지는 첫 항목, 눈금은 0(범위 밖이면 가운데).
-  static double _initialValue(RecipeField field) => switch (field) {
-    ChoiceField(:final choices) => choices.first.$1.toDouble(),
-    ScaleField(:final min, :final max, :final step) =>
-      min <= 0 && max >= 0
-          ? 0
-          : snapToStep((min + max) / 2, min: min, max: max, step: step),
-    TableField() => 0,
-  };
+/// Versions, newest first. Each row shows what changed from the version
+/// before it; the current version has a red dot. Tap a row to load it.
+class _VersionList extends StatelessWidget {
+  const _VersionList({
+    required this.versions,
+    required this.viewing,
+    required this.onPick,
+  });
+
+  final List<RecipeVersion> versions;
+  final int? viewing;
+  final ValueChanged<int> onPick;
+
+  static const _numeric = TextStyle(
+    fontFamily: AppType.dialFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.6,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return PlateCard(
+      title: 'VERSIONS',
+      child: Column(
+        children: [
+          for (var i = versions.length - 1; i >= 0; i--)
+            _row(context, i, i == 0 ? const [] : _changes(i)),
+        ],
+      ),
+    );
+  }
+
+  /// (label, before, after) from the version before [i] to [i].
+  List<(String, String, String)> _changes(int i) {
+    final (prev, cur) = (versions[i - 1], versions[i]);
+    String shown(RecipeField f, double? v) => v == null ? '—' : f.display(v);
+    return [
+      if (prev.name != cur.name) ('NAME', prev.name, cur.name),
+      for (final f in recipeFields)
+        if (prev.values[f.id] != cur.values[f.id])
+          (
+            f.englishLabel.toUpperCase(),
+            shown(f, prev.values[f.id]),
+            shown(f, cur.values[f.id]),
+          ),
+    ];
+  }
+
+  Widget _row(
+    BuildContext context,
+    int i,
+    List<(String, String, String)> changes,
+  ) {
+    final picked = viewing == i;
+    final current = i == versions.length - 1;
+    final first = changes.firstOrNull;
+    final at = formatMonthDayTime(versions[i].savedAt.toLocal());
+    return Semantics(
+      button: true,
+      selected: picked,
+      label: [
+        'v${i + 1}',
+        at,
+        if (first != null) '${first.$1} ${first.$2} → ${first.$3}',
+        if (current) '지금 버전',
+      ].join(', '),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => onPick(i),
+        child: Container(
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 40),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          decoration: BoxDecoration(
+            color: picked ? AppColors.selectedTint : null,
+            border: Border(
+              top: const BorderSide(color: AppColors.divider),
+              left: BorderSide(
+                color: picked ? AppColors.accent : Colors.transparent,
+                width: 4,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 34,
+                child: Text(
+                  'v${i + 1}',
+                  style: AppType.dialValue.copyWith(
+                    fontSize: 18,
+                    color: picked
+                        ? Colors.white
+                        : current
+                        ? AppColors.accent
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Text(at, style: _numeric.copyWith(color: AppColors.textMuted)),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  first == null
+                      ? ''
+                      : '${first.$1}   ${first.$2} → ${first.$3}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _numeric,
+                ),
+              ),
+              if (changes.length > 1)
+                Text(
+                  '+${changes.length - 1}',
+                  style: _numeric.copyWith(color: AppColors.textMuted),
+                ),
+              if (current) ...[
+                const SizedBox(width: AppSpacing.sm),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(dimension: 8),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

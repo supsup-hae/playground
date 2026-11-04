@@ -1,0 +1,238 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/photo/place.dart';
+import 'package:recipe_slot_manager/photo/place_log.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
+import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
+
+import '../support/test_app.dart';
+
+void main() {
+  late TestApp app;
+
+  setUp(() => app = TestApp());
+  tearDown(() => app.dispose());
+
+  Future<Loadout> loadout(String id, String name, List<String?> slots) =>
+      app.library.saveLoadout(
+        Loadout(
+          id: id,
+          name: name,
+          slots: slots,
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+
+  Future<void> pump(WidgetTester tester, {Size size = TestApp.largeWindow}) =>
+      app.pumpPage(
+        tester,
+        Scaffold(
+          body: LoadoutListPage(
+            library: app.library,
+            session: app.session,
+            placeLogger: app.placeLogger,
+            places: app.placeStore,
+          ),
+        ),
+        size: size,
+      );
+
+  /// 카드의 화면 순서(위에서 아래, 왼쪽에서 오른쪽).
+  List<String> order(WidgetTester tester, List<String> ids) {
+    final at = {
+      for (final id in ids)
+        id: tester.getTopLeft(find.byKey(LoadoutListPage.cardKey(id))),
+    };
+    return [...ids]..sort((a, b) {
+      final dy = at[a]!.dy.compareTo(at[b]!.dy);
+      return dy != 0 ? dy : at[a]!.dx.compareTo(at[b]!.dx);
+    });
+  }
+
+  testWidgets('카드에 세트 이름, 홈 점, C1–C7 줄과 필름 이름을 보인다', (tester) async {
+    await tester.runAsync(() async {
+      final night = await app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x11},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await loadout('l1', '야간', [night.id, null, null, null, null, null, null]);
+    });
+    await pump(tester);
+
+    final card = find.byKey(LoadoutListPage.cardKey('l1'));
+    Finder inCard(Finder f) => find.descendant(of: card, matching: f);
+    expect(inCard(find.text('야간')), findsOneWidget);
+    expect(inCard(find.text('Night')), findsOneWidget);
+    expect(
+      inCard(find.text(filmOf(const {'filmSimulation': 0x11}))),
+      findsOneWidget,
+    );
+    expect(inCard(find.text('비움')), findsNWidgets(6));
+    for (var slot = 1; slot <= 7; slot++) {
+      expect(inCard(find.text('C$slot')), findsOneWidget);
+    }
+    expect(inCard(find.bySemanticsLabel('1개 슬롯에 레시피')), findsOneWidget);
+    expect(inCard(find.text('—')), findsOneWidget, reason: '카메라에 저장한 적 없음');
+    expect(inCard(find.text('카메라')), findsNothing);
+    expect(inCard(find.text('편집')), findsOneWidget);
+    expect(inCard(find.text('비교·저장')), findsOneWidget);
+  });
+
+  testWidgets('최근 카메라에 저장한 곳과 때를 보이고, 최근 저장 순으로 늘어놓는다', (tester) async {
+    await tester.runAsync(() async {
+      await loadout('a', '가을', List.filled(7, null));
+      await loadout('b', '바다', List.filled(7, null));
+      await loadout('c', '카페', List.filled(7, null));
+      const shibuya = (latitude: 35.6587, longitude: 139.7005);
+      await app.placeStore.save(
+        placeKey(shibuya),
+        const Place(country: '일본', admin: '도쿄도', locality: '시부야구'),
+      );
+      PlaceLog log(String id, String loadoutId, DateTime at) => PlaceLog(
+        id: id,
+        loggedAt: at,
+        utcOffset: const Duration(hours: 9),
+        location: loadoutId == 'c' ? shibuya : null,
+        loadoutId: loadoutId,
+        loadoutName: loadoutId,
+        slots: List.filled(7, null),
+      );
+      await app.placeLogStore.addAll([
+        log('1', 'c', DateTime.utc(2026, 10, 26, 12, 40)),
+        log('2', 'b', DateTime.utc(2026, 8, 14, 1, 5)),
+        log('3', 'c', DateTime.utc(2026, 9, 30, 6, 22)),
+      ]);
+    });
+    await pump(tester);
+
+    expect(find.text('시부야구   10. 26  21:40'), findsOneWidget);
+    expect(find.text('08. 14  10:05'), findsOneWidget, reason: '장소를 모르면 때만');
+    expect(order(tester, ['a', 'b', 'c']), ['c', 'b', 'a']);
+
+    await tester.tap(find.text('이름'));
+    await tester.pumpAndSettle();
+
+    expect(order(tester, ['a', 'b', 'c']), ['a', 'b', 'c']);
+  });
+
+  testWidgets('지금 카메라 C1–C7 과 같은 세트에만 카메라 표시를 단다', (tester) async {
+    await tester.runAsync(() async {
+      await app.session.connect();
+      final camera = await app.session.readSlots();
+      final same = await app.library.saveRecipe(
+        Recipe(
+          id: 'same',
+          name: camera[0].name,
+          values: decodeSlot(camera[0]),
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      final other = await app.library.saveRecipe(
+        Recipe(
+          id: 'other',
+          name: 'Other',
+          values: const {'highlight': 1.5},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await loadout('on', '지금', [same.id, ...List.filled(6, null)]);
+      await loadout('off', '다른', [other.id, ...List.filled(6, null)]);
+    });
+    await pump(tester);
+
+    Finder mark(String id) => find.descendant(
+      of: find.byKey(LoadoutListPage.cardKey(id)),
+      matching: find.text('카메라'),
+    );
+    expect(mark('on'), findsOneWidget);
+    expect(mark('off'), findsNothing);
+  });
+
+  testWidgets('이름 정렬은 대소문자를 가리지 않고, 같은 이름은 원래 순서를 지킨다', (tester) async {
+    await tester.runAsync(() async {
+      await loadout('z', 'Banana', List.filled(7, null));
+      await loadout('y', 'apple', List.filled(7, null));
+      await loadout('x', 'Banana', List.filled(7, null));
+    });
+    await pump(tester);
+
+    await tester.tap(find.text('이름'));
+    await tester.pumpAndSettle();
+
+    final listed = app.library.loadouts.map((l) => l.id).toList();
+    final bananas = listed.where((id) => id != 'y').toList();
+    expect(order(tester, ['x', 'y', 'z']), ['y', ...bananas]);
+  });
+
+  testWidgets('휴대폰 폭에서는 카드 단추와 정렬 단추가 44px 이상이고 긴 글도 넘치지 않는다', (tester) async {
+    await tester.runAsync(() async {
+      final long = await app.library.saveRecipe(
+        Recipe(
+          id: 'long',
+          name: 'A very long recipe name for a narrow phone',
+          values: const {'filmSimulation': 0x11},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await loadout('a', '가을', [long.id, ...List.filled(6, null)]);
+    });
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pump(tester, size: const Size(320, 900));
+
+    for (final label in ['편집', '비교·저장', '이름']) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      expect(
+        tester.getSize(button).height,
+        greaterThanOrEqualTo(44),
+        reason: label,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('카드의 편집은 세트 편집을, 비교·저장은 세트 비교를 연다', (tester) async {
+    await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
+    await pump(tester);
+
+    await tester.tap(find.text('편집'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadoutEditorPage), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('비교·저장'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ApplyLoadoutPage), findsOneWidget);
+  });
+
+  testWidgets('넓은 창에서는 카드를 두 줄로, 휴대폰 폭에서는 한 줄로 놓는다', (tester) async {
+    await tester.runAsync(() async {
+      await loadout('a', '가을', List.filled(7, null));
+      await loadout('b', '바다', List.filled(7, null));
+    });
+    await pump(tester, size: const Size(1280, 800));
+    final a = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('a')));
+    final b = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('b')));
+    expect(a.dy, b.dy);
+
+    await pump(tester, size: const Size(412, 915));
+    await tester.pumpAndSettle();
+    final a2 = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('a')));
+    final b2 = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('b')));
+    expect(a2.dx, b2.dx);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/photo/photo_indexer.dart';
@@ -38,7 +40,8 @@ class PhotoThumbnails {
         (await reader.readHead(source, photo.file)).bytes,
       );
     } on PhotoSourceException {
-      _cache.remove(key);
+      // The removed entry is this same future; callers already await it.
+      unawaited(_cache.remove(key));
       return null;
     }
   }
@@ -66,14 +69,14 @@ class PhotoThumbnail extends StatelessWidget {
             ? const Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.devices_outlined, color: AppColors.textMuted),
+                  Icon(AppIcons.devices, color: AppColors.textMuted),
                   Text(
                     '다른 기기',
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               )
-            : const Icon(Icons.photo_outlined, color: AppColors.textMuted),
+            : const Icon(AppIcons.image, color: AppColors.textMuted),
       ),
     );
     return Semantics(

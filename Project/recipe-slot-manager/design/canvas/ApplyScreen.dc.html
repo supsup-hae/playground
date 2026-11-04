@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>세트 비교·저장 화면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+a{color:#E85A47}a:hover{color:#FF6A55}
+button:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+@keyframes slotDotPop{0%{transform:translateY(10px) scale(0)}55%{transform:translateY(-2px) scale(1.45)}100%{transform:translateY(0) scale(1)}}
+@keyframes readInA{0%{opacity:0;transform:translateX(-6px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes readInB{0%{opacity:0;transform:translateX(-6px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes toastFadeA{0%{opacity:0}100%{opacity:1}}
+@keyframes toastFadeB{0%{opacity:0}100%{opacity:1}}
+@keyframes toastFadeOut{0%{opacity:1}100%{opacity:0}}
+@keyframes toastCardInA{0%{opacity:0;transform:scale(0.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastCardInB{0%{opacity:0;transform:scale(0.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastCardOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(0.96)}}
+@keyframes plateDownA{0%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+@keyframes plateDownB{0%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+@keyframes plateUpA{0%{transform:translateY(18px)}100%{transform:translateY(0)}}
+@keyframes plateUpB{0%{transform:translateY(18px)}100%{transform:translateY(0)}}
+@keyframes toastDotA{0%{background:#4A4845;transform:scale(1);box-shadow:none}40%{background:#E85A47;transform:scale(2.1);box-shadow:0 0 14px 3px rgba(232, 90, 71,0.9)}100%{background:#E85A47;transform:scale(1.35);box-shadow:0 0 10px 2px rgba(232, 90, 71,0.85)}}
+@keyframes toastDotB{0%{background:#4A4845;transform:scale(1);box-shadow:none}40%{background:#E85A47;transform:scale(2.1);box-shadow:0 0 14px 3px rgba(232, 90, 71,0.9)}100%{background:#E85A47;transform:scale(1.35);box-shadow:0 0 10px 2px rgba(232, 90, 71,0.85)}}
+@keyframes checkPopA{0%{opacity:0;transform:scale(0.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes checkPopB{0%{opacity:0;transform:scale(0.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes toastTextA{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes toastTextB{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes slotRing{0%{transform:scale(0.6);opacity:0.75}100%{transform:scale(2.8);opacity:0}}
+@keyframes tabIn{0%{opacity:0;transform:translateX(-8px)}100%{opacity:1;transform:translateX(0)}}
+.rs-page{container-type:inline-size}
+.rs-shell{display:flex;align-items:stretch}
+.rs-nav{flex:0 0 300px}
+.rs-panel{flex:1 1 0}
+.rs-save{margin-left:auto}
+@container (max-width:1000px){.rs-nav{flex-basis:244px}}
+@container (max-width:720px){
+.rs-shell{flex-direction:column}
+.rs-nav{flex:0 0 auto;border-right:1px solid #2F2D2B!important;border-bottom:none!important;border-radius:12px 12px 0 0!important;padding:8px 0 0!important}
+.rs-rail{display:none!important}
+.rs-rows{flex-direction:row!important;padding:0 8px!important;box-shadow:inset 0 -1px 0 #2F2D2B}
+.rs-row{position:relative;flex:1 1 0;width:auto!important;min-width:0;justify-content:center;margin:0!important;padding:0!important;border-radius:12px 12px 0 0!important}
+.rs-row[aria-current="true"]{box-shadow:inset 1px 0 0 #2F2D2B,inset -1px 0 0 #2F2D2B,inset 0 1px 0 #2F2D2B!important}
+.rs-row>.rs-rowtext{display:none!important}
+.rs-row>span:not(.rs-bar):not(.rs-rowtext):last-child{position:absolute;top:8px;right:6px;width:6px;height:6px;padding:0!important;font-size:0!important;border-radius:999px!important}
+.rs-row>span:nth-child(2){width:auto!important;text-align:center}
+.rs-bar{left:10px!important;right:10px!important;top:0!important;bottom:auto!important;width:auto!important;height:3px!important}
+.rs-foot{order:-1;flex-direction:row!important;flex-wrap:wrap;align-items:center;margin:0!important;padding:0 8px 8px!important;gap:8px 8px!important}
+.rs-foot>*{flex:1 1 auto}
+.rs-foot>p{flex-basis:100%}
+.rs-panel{border-top:none!important;border-radius:0 0 12px 12px!important}
+.rs-name{flex:1 1 0!important}
+.rs-changes{order:3;flex-basis:100%!important;border-left:none!important;padding-left:0!important}
+}
+.rs-diff{container:diff/inline-size}
+@container diff (max-width:380px){.rs-diff>[role=row]:not(:first-child){grid-template-columns:auto 18px minmax(0,1fr)!important;row-gap:2px!important;padding:8px 12px 8px!important}.rs-diff>[role=row]>[role=cell]:first-child{grid-column:1/-1}.rs-diff>[role=row]>[role=cell]:last-child{justify-self:start}.rs-diff>[role=row]:first-child>:not(:first-child){display:none}}
+@keyframes valueIn{0%{opacity:0;transform:translateY(3px)}100%{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+@media (max-width: 600px){button:not([style*="position: absolute"]){position:relative}button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+body{word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
+[style*="Barlow"]{font-variant-numeric:tabular-nums}
+button{transition-property:transform,filter,background-color,color,box-shadow;transition-duration:300ms;transition-timing-function:cubic-bezier(0.22,1,0.36,1)}
+button:not(:disabled):hover{filter:brightness(1.15)}
+button:not(:disabled):active{transform:scale(0.98)}
+</style>
+</helmet>
+<div class="rs-page" style="width: 100%; min-height: 100%; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 40px">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700">세트 비교·저장</h1>
+      <span style="flex: 1 1 240px; min-width: 0; font-size: 14px; font-weight: 600; color: #9C9A96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">도쿄 밤 산책</span>
+      <button type="button" onClick="{{save.run}}" disabled="{{save.done}}" style="{{save.style}}">C1–C7 에 저장</button>
+    </header>
+
+    <div class="rs-shell">
+      <nav aria-label="슬롯" class="rs-nav" style="min-width: 0; display: flex; flex-direction: column; background: #1A1917; border: 1px solid #2F2D2B; border-right: none; border-radius: 12px 0 0 12px; padding: 12px 0 0 12px">
+        <div style="display: flex; min-width: 0">
+          <div aria-hidden="true" class="rs-rail" style="position: relative; flex: 0 0 26px; align-self: flex-start; display: flex; flex-direction: column; border: 1px solid #2F2D2B; border-top: none; border-radius: 0 0 13px 13px; background: #131210">
+            <sc-for list="{{slots}}" as="s" hint-placeholder-count="7">
+              <div style="position: relative; height: 48px; display: flex; align-items: center; justify-content: center">
+                <div style="{{s.dot}}"></div>
+                <div style="{{s.ring}}"></div>
+                <div style="{{s.redDot}}"></div>
+              </div>
+            </sc-for>
+          </div>
+          <div class="rs-rows" style="flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: 8px">
+            <sc-for list="{{slots}}" as="s" hint-placeholder-count="7">
+              <button type="button" class="rs-row" onClick="{{s.pick}}" aria-current="{{s.current}}" style="{{s.row}}">
+                <span class="rs-bar" style="{{s.bar}}" aria-hidden="true"></span>
+                <span style="{{s.badge}}">{{s.slot}}</span>
+                <span class="rs-rowtext" style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; text-align: left">
+                  <span style="{{s.nameStyle}}">{{s.after}}</span>
+                  <span style="font-size: 12px; color: #9C9A96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.sub}}</span>
+                </span>
+                <span style="{{s.tagStyle}}">{{s.tag}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </nav>
+
+      <section aria-label="고른 슬롯" class="rs-panel" style="min-width: 0; background: #201F1D; border: 1px solid #2F2D2B; border-radius: 0 12px 12px 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 4px; min-height: 40px">
+          <span style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 30px; line-height: 32px; font-weight: 700; color: #E85A47">{{sel.slot}}</span>
+          <span class="rs-name" style="flex: 1 1 200px; min-width: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sel.name}}</span>
+        </div>
+
+        <sc-if value="{{sel.hasChanges}}" hint-placeholder-val="{{true}}">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; align-items: start">
+            <sc-for list="{{sel.groups}}" as="g" hint-placeholder-count="3">
+              <div role="table" class="rs-diff" aria-label="{{g.title}}" style="background: #1A1917; border: 1px solid #2F2D2B; border-radius: 12px; overflow: hidden">
+                <div role="row" style="display: grid; grid-template-columns: minmax(0, 1fr) auto 18px auto; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.18); color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.8px">
+                  <span role="columnheader">{{g.title}}</span>
+                  <span role="columnheader" style="font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0; color: #5C5954">카메라</span>
+                  <span aria-hidden="true"></span>
+                  <span role="columnheader" style="font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0; color: #5C5954">저장 후</span>
+                </div>
+                <sc-for list="{{g.rows}}" as="c" hint-placeholder-count="3">
+                  <div role="row" style="display: grid; grid-template-columns: minmax(0, 1fr) auto 18px auto; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-top: 1px solid #262523">
+                    <span role="cell" style="min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.6px; color: #9C9A96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.label}}</span>
+                    <span role="cell" style="font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 500; color: #9C9A96; white-space: nowrap; text-align: right">{{c.before}}</span>
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" color="#8A8781"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+                    <span role="cell" style="padding: 2px 8px; border-radius: 8px; background: #E6E3DD; color: #131210; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; white-space: nowrap; animation: valueIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both">{{c.after}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{sel.noChanges}}" hint-placeholder-val="{{false}}">
+          <div style="border: 1px dashed #3B3936; border-radius: 12px; padding: 24px 16px; color: #9C9A96; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 600">{{sel.emptyText}}</div>
+        </sc-if>
+      </section>
+    </div>
+  </div>
+    <sc-if value="{{toast.show}}" hint-placeholder-val="{{false}}">
+      <div role="status" aria-live="polite" onClick="{{toast.close}}" style="{{toast.backdrop}}">
+        <div style="{{toast.card}}">
+          <div style="{{toast.top}}">
+            <span style="{{toast.bigStyle}}">{{toast.big}}</span>
+          </div>
+          <div aria-hidden="true" style="position: relative; z-index: 1; height: 18px; margin: 0 16px; border-radius: 999px; background: #131210; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+            <sc-for list="{{toast.dots}}" as="d" hint-placeholder-count="7">
+              <span style="{{d.style}}"></span>
+            </sc-for>
+          </div>
+          <div style="{{toast.bottom}}">
+            <sc-for list="{{toast.names}}" as="n" hint-placeholder-count="1">
+              <div style="{{n.row}}">
+                <span style="{{n.slotStyle}}">{{n.slot}}</span>
+                <span style="min-width: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{n.name}}</span>
+              </div>
+            </sc-for>
+            <div style="{{toast.doneStyle}}">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" color="#E85A47" style="{{toast.check}}"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>
+              <span>{{toast.done}}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { active: 3, applied: false, toast: null };
+  }
+
+  renderVals() {
+    const red = '#E85A47';
+    // [슬롯, 카메라 지금 이름, 세트 레시피 이름(null 이면 비움), 필름, 바뀌는 값들]
+    const data = [
+      ['C1', 'Night (Vintage Memory)', 'Night (Vintage Memory)', 'Classic Neg.', []],
+      ['C2', 'NIGHT (DREAMSCAPE 400)', 'NIGHT (DREAMSCAPE 400)', 'Classic Neg.', [
+        ['DYNAMIC RANGE', 'DR400', 'DR200'],
+        ['WHITE BALANCE', 'Auto', '3200K'],
+        ['HIGHLIGHT', '−1', '−2'],
+        ['CLARITY', '0', '−2'],
+      ]],
+      ['C3', 'DAY (LEICA X)', 'CAFE-ETERNA', 'Eterna', [
+        ['NAME', 'DAY (LEICA X)', 'CAFE-ETERNA'],
+        ['FILM SIMULATION', 'Classic Chrome', 'Eterna'],
+        ['GRAIN EFFECT', 'Strong, Small', 'Weak, Small'],
+        ['WB SHIFT', 'R +1  B −3', 'R 0  B −2'],
+        ['SHADOW', '+1', '−0.5'],
+        ['COLOR', '0', '−2'],
+      ]],
+      ['C4', 'DAY (LEICA X)', 'DAY (LEICA X)', 'Classic Chrome', []],
+      ['C5', 'Clear Blue', 'Clear Blue', 'Astia', [
+        ['COLOR', '+3', '+2'],
+      ]],
+      ['C6', '이름 없는 설정', null, 'Provia', []],
+      ['C7', '이름 없는 설정', null, 'Provia', []],
+    ];
+    // 바뀌는 값은 사용자 설정 화면과 같은 대분류(실버 판)로 묶는다.
+    const groupOf = {
+      NAME: 'NAME',
+      'FILM SIMULATION': 'FILM', 'DYNAMIC RANGE': 'FILM', 'GRAIN EFFECT': 'FILM', 'COLOR CHROME': 'FILM', 'FX BLUE': 'FILM',
+      'WHITE BALANCE': 'WHITE BALANCE', 'WB SHIFT': 'WHITE BALANCE',
+      HIGHLIGHT: 'TONE', SHADOW: 'TONE', COLOR: 'TONE', SHARPNESS: 'TONE', 'HIGH ISO NR': 'TONE', CLARITY: 'TONE',
+    };
+    const groupOrder = ['NAME', 'FILM', 'WHITE BALANCE', 'TONE'];
+
+    const active = this.state.active;
+    // 저장하고 나면 바뀌던 슬롯도 카메라와 같아진다.
+    const changesOf = (d) => (this.state.applied ? [] : d[4]);
+    // 저장 완료 팝업. 실버 판에 크게(슬롯 번호, 세트 이름, 레시피 버전), 그 아래 홈의 점 7개(C1–C7) 중 해당하는 점에 불을 켜고,
+    // 이름과 함께 완료 문구를 보인다. 점이 여럿이면 C1 쪽부터 차례로 켜진다(sweep 이면 C1–C7 전부).
+    // 2초쯤 뒤 저절로 닫히고, 누르면 바로 닫힌다.
+    const showToast = (slots, names, opts = {}) => {
+      clearTimeout(this.toastTimer);
+      clearTimeout(this.toastOutTimer);
+      const tick = ((this.state.toast && this.state.toast.tick) || 0) + 1;
+      this.setState({ toast: { slots, names, opts, tick, phase: 'in' } });
+      const stay = 2000 + (opts.sweep ? 7 : slots.length) * 120;
+      this.toastTimer = setTimeout(() => this.setState({ toast: { ...this.state.toast, phase: 'out' } }), stay);
+      this.toastOutTimer = setTimeout(() => this.setState({ toast: null }), stay + 220);
+    };
+    const toast = (() => {
+      const t = this.state.toast;
+      if (!t) return { show: false };
+      const k = t.tick % 2 ? 'A' : 'B';
+      const out = t.phase === 'out';
+      const opts = t.opts || {};
+      const lit = opts.sweep ? [1, 2, 3, 4, 5, 6, 7] : t.slots;
+      const single = t.names.length === 1;
+      const DOT_START = 320;
+      const DOT_STEP = 120;
+      const settled = DOT_START + (lit.length - 1) * DOT_STEP + 260;
+      const plate = "font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; ";
+      const big = opts.big ?? t.slots.map((n) => 'C' + n).join('  ');
+      return {
+        show: true,
+        close: () => { clearTimeout(this.toastTimer); clearTimeout(this.toastOutTimer); this.setState({ toast: null }); },
+        big,
+        done: opts.done ?? '저장',
+        backdrop: 'position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.5); cursor: pointer; animation: ' +
+          (out ? 'toastFadeOut 200ms cubic-bezier(0.32, 0, 0.67, 0) both' : 'toastFade' + k + ' 200ms cubic-bezier(0.22, 1, 0.36, 1) both'),
+        card: 'width: min(100%, 300px); border-radius: 16px; overflow: hidden; background: #201F1D; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px #2F2D2B; animation: ' +
+          (out ? 'toastCardOut 200ms cubic-bezier(0.32, 0, 0.67, 0) both' : 'toastCardIn' + k + ' 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both'),
+        top: 'height: 96px; margin-bottom: -9px; display: flex; align-items: center; justify-content: center; padding: 0 16px; background: linear-gradient(180deg, #F1EFEA 0%, #DCD9D2 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9); animation: plateDown' + k + ' 420ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        // 세트 이름처럼 한글이면 본문 글꼴, 번호·버전이면 Barlow.
+        bigStyle: (opts.sans
+          ? 'font-size: 24px; font-weight: 700; letter-spacing: -0.2px; '
+          : plate + 'font-size: ' + (big.length <= 4 ? 48 : 30) + 'px; font-weight: 700; letter-spacing: 1px; ') +
+          'line-height: 1; color: #131210; white-space: pre; overflow: hidden; text-overflow: ellipsis; padding-bottom: 8px',
+        dots: Array.from({ length: 7 }, (_, i) => {
+          const order = lit.indexOf(i + 1);
+          return {
+            style: 'width: 7px; height: 7px; border-radius: 999px; ' + (order < 0
+              ? 'background: #4A4845'
+              : 'background: #E85A47; transform: scale(1.35); box-shadow: 0 0 10px 2px rgba(232, 90, 71, 0.85); animation: toastDot' + k + ' 720ms cubic-bezier(0.34, 1.56, 0.64, 1) ' + (DOT_START + order * DOT_STEP) + 'ms both'),
+          };
+        }),
+        bottom: 'margin-top: -9px; padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 8px; background: #201F1D; animation: plateUp' + k + ' 420ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        names: t.names.map((name, i) => {
+          const slot = t.slots[i] ? 'C' + t.slots[i] : '';
+          return {
+            slot, name,
+            row: 'display: flex; align-items: baseline; gap: 12px; min-width: 0; color: #EDEDEB; animation: toastText' + k + ' 260ms cubic-bezier(0.22, 1, 0.36, 1) ' + (DOT_START + i * DOT_STEP) + 'ms both',
+            slotStyle: single || !slot ? 'display: none' : plate + 'flex: 0 0 auto; font-size: 16px; font-weight: 700; color: #E85A47',
+          };
+        }),
+        doneStyle: 'display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #9C9A96; animation: toastText' + k + ' 220ms cubic-bezier(0.22, 1, 0.36, 1) ' + settled + 'ms both',
+        check: 'transform-box: fill-box; transform-origin: center; animation: checkPop' + k + ' 320ms cubic-bezier(0.22, 1, 0.36, 1) ' + settled + 'ms both',
+      };
+    })();
+    const slots = data.map((d, i) => {
+      const [slot, , after, film] = d;
+      const changes = changesOf(d);
+      const n = i + 1;
+      const on = n === active;
+      const empty = after === null;
+      const changed = changes.length > 0;
+      return {
+        slot,
+        current: on ? 'true' : 'false',
+        after: empty ? '비움' : after,
+        sub: film,
+        tag: empty ? '' : changed ? '바뀜 ' + changes.length : '같음',
+        pick: () => this.setState({ active: n }),
+        dot: empty
+          ? 'width: 10px; height: 10px; border-radius: 999px; box-sizing: border-box; border: 1.5px solid #8A8784'
+          : 'width: 10px; height: 10px; border-radius: 999px; background: #EDEDEB',
+        // 고른 슬롯은 오른쪽 패널과 같은 색으로 이어진다(사용자 설정 화면과 같다).
+        row: 'position: relative; height: 48px; width: calc(100% + 1px); margin-right: -1px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; box-sizing: border-box; border: none; font-family: inherit; color: inherit; cursor: pointer; text-align: left; ' +
+          (on
+            ? 'z-index: 1; background: #201F1D; border-radius: 12px 0 0 10px; box-shadow: inset 0 1px 0 #2F2D2B, inset 0 -1px 0 #2F2D2B; animation: tabIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both'
+            : 'background: transparent; border-radius: 0'),
+        bar: 'position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: ' + red + '; ' +
+          (on ? 'transform: scaleY(1); transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms' : 'transform: scaleY(0); transition: transform 200ms cubic-bezier(0.32, 0, 0.67, 0)'),
+        badge: "flex: 0 0 auto; width: 30px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 700; color: " + (on ? red : '#9C9A96'),
+        nameStyle: 'font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: ' + (on ? '700' : '600') + '; color: ' + (empty ? '#9C9A96' : on ? '#FFFFFF' : '#EDEDEB'),
+        redDot: 'position: absolute; left: 50%; top: 17px; width: 14px; height: 14px; margin-left: -7px; border-radius: 999px; background: ' + red + '; box-shadow: 0 0 0 3px #131210; ' +
+          (on ? 'transform: scale(1); animation: slotDotPop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms both' : 'transform: scale(0); transition: transform 200ms cubic-bezier(0.32, 0, 0.67, 0)'),
+        ring: 'position: absolute; left: 50%; top: 17px; width: 14px; height: 14px; margin-left: -7px; border-radius: 999px; box-sizing: border-box; border: 2px solid ' + red + '; pointer-events: none; ' +
+          (on ? 'animation: slotRing 700ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both' : 'opacity: 0'),
+        // 바뀌는 슬롯은 실버, 같은 슬롯은 테두리만.
+        tagStyle: empty
+          ? 'display: none'
+          : changed
+            ? 'flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #131210; background: #E6E3DD; border-radius: 12px; padding: 2px 8px'
+            : 'flex: 0 0 auto; font-size: 12px; font-weight: 600; color: #9C9A96; box-shadow: inset 0 0 0 1px #2F2D2B; border-radius: 12px; padding: 2px 8px',
+      };
+    });
+
+    const [slot, , after] = data[active - 1];
+    const changes = changesOf(data[active - 1]);
+    const empty = after === null;
+    const groups = groupOrder
+      .map((title) => ({
+        title,
+        rows: changes.filter(([label]) => groupOf[label] === title).map(([label, b, a]) => ({ label, before: b, after: a })),
+      }))
+      .filter((g) => g.rows.length > 0);
+    const sel = {
+      slot,
+      name: empty ? '비움' : after,
+      hasChanges: changes.length > 0,
+      noChanges: changes.length === 0,
+      emptyText: empty ? '비움' : '같음',
+      groups,
+    };
+    return {
+      slots, sel,
+      // 저장하면 실제로 쓴 슬롯(바뀌던 슬롯)을 팝업으로 알린다.
+      save: {
+        done: this.state.applied,
+        run: () => {
+          const written = data.filter((d) => d[2] !== null && d[4].length > 0);
+          this.setState({ applied: true });
+          showToast(written.map((d) => Number(d[0].slice(1))), written.map((d) => d[2]));
+        },
+        style: 'height: 40px; padding: 0 24px; border-radius: 8px; border: none; font: inherit; font-size: 14px; font-weight: 700; transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms cubic-bezier(0.22, 1, 0.36, 1); ' +
+          (this.state.applied ? 'background: #2F2D2B; color: #8A8781; cursor: default' : 'background: #E6E3DD; color: #131210; cursor: pointer'),
+      },
+      toast,
+    };
+  }
+}
+</script>
+</body>
+</html>
