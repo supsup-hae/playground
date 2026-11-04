@@ -162,6 +162,70 @@ void main() {
     expect(reloaded.recipes.map((r) => r.name), ['One', 'Two']);
   });
 
+  group('레시피 버전', () {
+    Recipe valued(double highlight, {String name = 'Night'}) => Recipe(
+      id: 'r1',
+      name: name,
+      values: {'highlight': highlight},
+      updatedAt: now,
+    );
+
+    test('저장할 때마다 버전이 붙고, 새 저장소에서도 그대로 읽는다', () async {
+      final store = newStore();
+      await store.saveRecipe(valued(1));
+      now = now.add(const Duration(minutes: 5));
+      await store.saveRecipe(valued(-0.5));
+
+      final reloaded = newStore();
+      await reloaded.load();
+      final versions = reloaded.versionsOf('r1');
+
+      expect(versions.map((v) => v.values['highlight']), [1, -0.5]);
+      expect(versions.last.savedAt, now);
+      expect(versions.first.name, 'Night');
+      expect(reloaded.versionsOf('없음'), isEmpty);
+    });
+
+    test('마지막 버전과 같은 이름·값을 다시 저장하면 버전을 늘리지 않는다', () async {
+      final store = newStore();
+      await store.saveRecipe(valued(1));
+      await store.saveRecipe(valued(1));
+      await store.saveRecipe(valued(1, name: 'Night 2'));
+
+      expect(store.versionsOf('r1'), hasLength(2));
+    });
+
+    test('레시피마다 최근 20개만 남긴다', () async {
+      final store = newStore();
+      for (var i = 0; i < 22; i++) {
+        await store.saveRecipe(valued(i.toDouble()));
+      }
+
+      final versions = store.versionsOf('r1');
+      expect(versions, hasLength(LibraryStore.maxVersions));
+      expect(versions.first.values['highlight'], 2);
+    });
+
+    test('동기화로 합친 레시피는 버전을 남기지 않는다', () async {
+      final store = newStore();
+      await store.mergeRemote(recipes: [valued(1)], loadouts: const []);
+
+      expect(store.versionsOf('r1'), isEmpty);
+    });
+
+    test('깨진 버전 파일은 옮겨 두고 레시피는 그대로 읽는다', () async {
+      await newStore().saveRecipe(valued(1));
+      File(p.join(root.path, 'recipe_history.json')).writeAsStringSync('{');
+
+      final store = newStore();
+      await store.load();
+
+      expect(store.recipes.single.name, 'Night');
+      expect(store.versionsOf('r1'), isEmpty);
+      expect(store.loadErrors, isNotEmpty);
+    });
+  });
+
   group('mergeRemote', () {
     test('id 별로 updatedAt 이 늦은 쪽을 남기고, 원격 삭제도 반영한다', () async {
       final store = newStore();

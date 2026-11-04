@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/util/atomic_json.dart';
 import 'package:recipe_slot_manager/util/serial_queue.dart';
@@ -19,12 +20,23 @@ class LibraryStore extends ChangeNotifier {
   final _recipes = <String, Recipe>{};
   final _loadouts = <String, Loadout>{};
 
+  /// Versions per recipe id, oldest first. Only saves made on this device.
+  final _versions = <String, List<RecipeVersion>>{};
+
+  /// How many versions to keep per recipe.
+  static const maxVersions = 20;
+
   /// 파일 쓰기를 하나씩 한다. 저장이 겹치면 늦게 시작한 쓰기가 먼저 끝나 앞의 내용으로
   /// 덮일 수 있으므로, 쓰는 시점의 최신 상태를 순서대로 쓴다.
   final _writes = SerialQueue();
 
   File get _recipeFile => File(p.join(directory.path, 'recipes.json'));
   File get _loadoutFile => File(p.join(directory.path, 'loadouts.json'));
+  File get _historyFile => File(p.join(directory.path, 'recipe_history.json'));
+
+  /// The recipe's versions, oldest first. Empty when there are none.
+  List<RecipeVersion> versionsOf(String recipeId) =>
+      List.unmodifiable(_versions[recipeId] ?? const <RecipeVersion>[]);
 
   /// 삭제하지 않은 레시피, 이름순.
   List<Recipe> get recipes =>
@@ -60,6 +72,15 @@ class LibraryStore extends ChangeNotifier {
     _loadErrors.clear();
     final recipes = await _read(_recipeFile, 'recipes', Recipe.fromJson);
     final loadouts = await _read(_loadoutFile, 'loadouts', Loadout.fromJson);
+    final versions = await _read(
+      _historyFile,
+      'versions',
+      RecipeVersion.fromJson,
+    );
+    _versions.clear();
+    for (final v in versions) {
+      (_versions[v.recipeId] ??= []).add(v);
+    }
     _recipes
       ..clear()
       ..addAll({for (final r in recipes) r.id: r});
@@ -72,8 +93,33 @@ class LibraryStore extends ChangeNotifier {
   Future<Recipe> saveRecipe(Recipe recipe) async {
     final stamped = recipe.copyWith(updatedAt: _clock().toUtc());
     _recipes[stamped.id] = stamped;
+    final added = _addVersion(stamped);
     await _writeRecipes();
+    if (added) await _writeFile(_historyFile, _historyJson);
     return stamped;
+  }
+
+  /// Appends a version unless name and values equal the last one, then trims
+  /// to [maxVersions]. Returns whether a version was added.
+  bool _addVersion(Recipe recipe) {
+    final list = _versions[recipe.id] ??= [];
+    if (list.isNotEmpty &&
+        list.last.name == recipe.name &&
+        mapEquals(list.last.values, recipe.values)) {
+      return false;
+    }
+    list.add(
+      RecipeVersion(
+        recipeId: recipe.id,
+        savedAt: recipe.updatedAt,
+        name: recipe.name,
+        values: recipe.values,
+      ),
+    );
+    if (list.length > maxVersions) {
+      list.removeRange(0, list.length - maxVersions);
+    }
+    return true;
   }
 
   Future<void> deleteRecipe(String id) async {
@@ -142,6 +188,13 @@ class LibraryStore extends ChangeNotifier {
 
   Map<String, Object> _recipeJson() => {
     'recipes': [for (final r in _recipes.values) r.toJson()],
+  };
+
+  Map<String, Object> _historyJson() => {
+    'versions': [
+      for (final list in _versions.values)
+        for (final v in list) v.toJson(),
+    ],
   };
 
   Map<String, Object> _loadoutJson() => {

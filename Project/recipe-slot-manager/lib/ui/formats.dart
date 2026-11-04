@@ -6,6 +6,10 @@ String formatDate(DateTime t) => '${t.year}-${_two(t.month)}-${_two(t.day)}';
 /// `15:26`.
 String formatTime(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';
 
+/// `10. 12  15:26`. Loadout cards and recipe versions use it.
+String formatMonthDayTime(DateTime t) =>
+    '${_two(t.month)}. ${_two(t.day)}  ${formatTime(t)}';
+
 /// `2025-10-12 15:26`.
 String formatDateTime(DateTime t) => '${formatDate(t)} ${formatTime(t)}';
 
