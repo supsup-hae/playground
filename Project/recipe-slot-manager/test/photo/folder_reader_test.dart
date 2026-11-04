@@ -128,6 +128,20 @@ void main() {
     );
   });
 
+  test('출처 폴더 밖을 가리키는 상대 경로(path traversal)는 거부한다', () async {
+    final source = sourceAt(root.path);
+
+    await expectLater(
+      FolderReader().readHead(source, (
+        id: '../outside.jpg',
+        name: 'outside.jpg',
+        size: 1,
+        modifiedMs: 1,
+      )),
+      throwsA(isA<PhotoSourceException>()),
+    );
+  });
+
   group('북마크 (macOS)', () {
     test('북마크를 풀어 얻은 경로를 읽고, 다음 목록 전에 접근을 닫는다', () async {
       write('a.jpg');

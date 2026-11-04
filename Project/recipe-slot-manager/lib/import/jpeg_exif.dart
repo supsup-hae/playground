@@ -21,6 +21,9 @@ const _typeSizes = {
 /// EXIF 가 있는 APP1 은 파일 앞 64 KiB 안에 있다. 사진은 넉넉히 앞부분만 읽는다.
 const jpegHeadBytes = 256 * 1024;
 
+/// IFD 항목 하나가 가질 수 있는 최대 값 개수. 손상·조작된 EXIF 로 인한 과도한 리스트 할당을 막는다.
+const maxIfdValueCount = 65536;
+
 const _broken = ImportException('파일이 잘렸거나 EXIF 정보가 손상되었습니다');
 
 /// [view] 의 [ifdAt] 에 있는 IFD 를 읽는다. 값 위치는 [base] 를 더한 [view] 안의 위치다.
@@ -38,9 +41,10 @@ Map<int, IfdEntry> readIfd(
     final at = ifdAt + 2 + 12 * i;
     final type = view.getUint16(at + 2, endian);
     final valueCount = view.getUint32(at + 4, endian);
+    if (valueCount > maxIfdValueCount) throw _broken;
     final size = (_typeSizes[type] ?? 1) * valueCount;
     final offset = size <= 4 ? at + 8 : base + view.getUint32(at + 8, endian);
-    if (offset + size > view.lengthInBytes) throw _broken;
+    if (offset < 0 || offset + size > view.lengthInBytes) throw _broken;
     entries[view.getUint16(at, endian)] = (
       type: type,
       count: valueCount,
@@ -165,11 +169,7 @@ Uint8List readMakerNote(Uint8List jpeg) {
   if (makerNote == null) {
     throw const ImportException('사진에 제조사 정보(MakerNote)가 없습니다');
   }
-  return Uint8List.sublistView(
-    tiff,
-    makerNote.offset,
-    makerNote.offset + makerNote.count,
-  );
+  return ifdBytes(tiff, makerNote);
 }
 
 bool _isExif(Uint8List body) =>

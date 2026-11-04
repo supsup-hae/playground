@@ -3,9 +3,13 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
+import 'package:recipe_slot_manager/import/recipe_import.dart';
 
 /// 고른 파일의 이름(확장자 제외)과 바이트. 고르지 않으면 null.
 typedef PickedFile = ({String name, Uint8List bytes});
+
+/// 파일 전체를 메모리에 올릴 때 허용하는 최대 크기 (128 MiB).
+const maxPickedFileBytes = 128 * 1024 * 1024;
 
 const _jpeg = XTypeGroup(
   label: 'JPEG',
@@ -36,10 +40,7 @@ Future<PickedFile?> pickJpegHead() async {
 Future<PickedFile?> pickImage() async {
   final file = await openFile(acceptedTypeGroups: [_images]);
   if (file == null) return null;
-  return (
-    name: p.basenameWithoutExtension(file.name),
-    bytes: await file.readAsBytes(),
-  );
+  return _readWholeFile(file);
 }
 
 const _raf = XTypeGroup(
@@ -53,6 +54,14 @@ const _raf = XTypeGroup(
 Future<PickedFile?> pickRaf() async {
   final file = await openFile(acceptedTypeGroups: [_raf]);
   if (file == null) return null;
+  return _readWholeFile(file);
+}
+
+Future<PickedFile> _readWholeFile(XFile file) async {
+  final length = await file.length();
+  if (length > maxPickedFileBytes) {
+    throw const ImportException('파일이 너무 큽니다 (최대 128MB)');
+  }
   return (
     name: p.basenameWithoutExtension(file.name),
     bytes: await file.readAsBytes(),

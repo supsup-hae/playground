@@ -3,7 +3,7 @@
 create table if not exists public.recipes (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id text not null check (id ~ '^[0-9a-f]{32}$'),
-  body jsonb not null,
+  body jsonb not null check (octet_length(body::text) <= 65536),
   updated_at timestamptz not null,
   deleted_at timestamptz,
   primary key (user_id, id)
@@ -12,7 +12,7 @@ create table if not exists public.recipes (
 create table if not exists public.loadouts (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id text not null check (id ~ '^[0-9a-f]{32}$'),
-  body jsonb not null,
+  body jsonb not null check (octet_length(body::text) <= 65536),
   updated_at timestamptz not null,
   deleted_at timestamptz,
   primary key (user_id, id)

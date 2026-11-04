@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
+import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// 사진 출처 종류.
 enum PhotoSourceKind {
@@ -23,6 +24,8 @@ final class PhotoSource {
     this.indexedAt,
   });
 
+  static const _errorMessage = '사진 출처 형식 오류';
+
   factory PhotoSource.fromJson(Object? json) {
     if (json case {
       'id': final String id,
@@ -34,19 +37,15 @@ final class PhotoSource {
         id: id,
         kind: PhotoSourceKind.values.firstWhere(
           (k) => k.name == kind,
-          orElse: () => throw FormatException('사진 출처 형식 오류', kind),
+          orElse: () => throw FormatException(_errorMessage, kind),
         ),
         name: name,
         location: location,
-        bookmark: _optionalString(json['bookmark'], '사진 출처 형식 오류'),
-        indexedAt: switch (json['indexedAt']) {
-          null => null,
-          final String text => DateTime.parse(text).toUtc(),
-          final other => throw FormatException('사진 출처 형식 오류', other),
-        },
+        bookmark: optionalJsonString(json, 'bookmark', _errorMessage),
+        indexedAt: optionalUtcDateTime(json, 'indexedAt', _errorMessage),
       );
     }
-    throw FormatException('사진 출처 형식 오류', json);
+    throw FormatException(_errorMessage, json);
   }
 
   final String id;
@@ -106,6 +105,8 @@ final class IndexedPhoto {
     this.locationRedacted = false,
   });
 
+  static const _errorMessage = '사진 색인 형식 오류';
+
   factory IndexedPhoto.fromJson(Object? json) {
     if (json case {
       'sourceId': final String sourceId,
@@ -121,11 +122,11 @@ final class IndexedPhoto {
           null => null,
           final info => PhotoInfo.fromJson(info),
         },
-        error: _optionalString(json['error'], '사진 색인 형식 오류'),
+        error: optionalJsonString(json, 'error', _errorMessage),
         locationRedacted: json['locationRedacted'] == true,
       );
     }
-    throw FormatException('사진 색인 형식 오류', json);
+    throw FormatException(_errorMessage, json);
   }
 
   final String sourceId;
@@ -148,12 +149,6 @@ final class IndexedPhoto {
     if (locationRedacted) 'locationRedacted': true,
   };
 }
-
-String? _optionalString(Object? value, String message) => switch (value) {
-  null => null,
-  final String text => text,
-  _ => throw FormatException(message, value),
-};
 
 /// 출처를 읽지 못함(폴더 없음, 권한 없음 등). 화면은 [message] 를 그대로 보인다.
 final class PhotoSourceException implements Exception {

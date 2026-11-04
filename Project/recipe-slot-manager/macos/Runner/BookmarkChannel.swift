@@ -55,6 +55,7 @@ enum BookmarkChannel {
       guard url.startAccessingSecurityScopedResource() else {
         return FlutterError(code: "bookmark", message: "폴더 접근이 거부되었다", details: nil)
       }
+      opened[url.path]?.stopAccessingSecurityScopedResource()
       opened[url.path] = url
       var reply: [String: Any] = ["path": url.path, "stale": stale]
       if stale, let renewed = try? url.bookmarkData(

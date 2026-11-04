@@ -7,7 +7,7 @@ Map<String, double> parseRecipeText(List<String> lines) {
   final explicit = <String, double>{};
   final loose = <String, double>{};
   for (final line in lines) {
-    for (final segment in _normalize(line).split(RegExp(r'[/|]'))) {
+    for (final segment in _normalize(line).split(_segmentSplit)) {
       for (final (key, text) in _labelled(segment)) {
         final target = text.trimLeft().startsWith(':') ? explicit : loose;
         for (final MapEntry(key: id, :value) in _readValue(key, text).entries) {
@@ -28,6 +28,22 @@ Map<String, double> parseRecipeText(List<String> lines) {
 
 /// 필드가 아니라 그레인 세기와 합쳐지는 크기 항목. 크게 1, 작게 0.
 const _grainSize = 'grainSize';
+
+final _segmentSplit = RegExp(r'[/|]');
+final _minusVariants = RegExp('[−–—]');
+final _latinChar = RegExp('[a-z]');
+final _ocrZeroMistake = RegExp(r'(?<=[+\-.\d])o|o(?=[.\d])');
+final _halfFraction = RegExp(r'([+-]?)(\d*)½');
+final _signedNumber = RegExp(r'([+-]?)\s?(\d+(?:\.\d+)?)');
+final _nonNameChar = RegExp('[^a-z0-9+&가-힣]');
+final _drValue = RegExp(r'(?:^|[^\d])(100|200|400)(?!\d)');
+final _kelvinValue = RegExp(r'(\d{4,5})\s*k');
+final _monoWcAfter = RegExp(r'(?:wc|warm)\s*:?\s*([+-]?\d+)');
+final _monoMgAfter = RegExp(r'(?:mg|magenta)\s*:?\s*([+-]?\d+)');
+final _redShiftAfter = RegExp(r'(?<![a-z])(?:red|r|레드|빨강)\s*:?\s*([+-]?\d+)');
+final _redShiftBefore = RegExp(r'([+-]?\d+)\s*(?:red|r|레드|빨강)(?![a-z])');
+final _blueShiftAfter = RegExp(r'(?<![a-z])(?:blue|b|블루|파랑)\s*:?\s*([+-]?\d+)');
+final _blueShiftBefore = RegExp(r'([+-]?\d+)\s*(?:blue|b|블루|파랑)(?![a-z])');
 
 /// 항목 이름 별칭 → 필드 id. `wbShift`·`mono` 는 두 필드를 함께 읽는 이름이다.
 const _labels = {
@@ -130,11 +146,11 @@ final _aliases = [
 
 String _normalize(String line) => line
     .toLowerCase()
-    .replaceAll(RegExp('[−–—]'), '-')
+    .replaceAll(_minusVariants, '-')
     .replaceAll('＋', '+')
     .replaceAll('：', ':');
 
-bool _isLatin(String char) => RegExp('[a-z]').hasMatch(char);
+bool _isLatin(String char) => _latinChar.hasMatch(char);
 
 /// [segment] 에서 항목 이름을 찾아 (필드 id, 다음 이름 전까지의 값 글자) 로 나눈다.
 List<(String, String)> _labelled(String segment) {
@@ -188,8 +204,8 @@ Map<String, double> _readValue(String key, String text) => switch (key) {
   'whiteBalance' => {..._whiteBalance(text), ..._wbShift(text)},
   'wbShift' => _wbShift(text),
   'mono' => {
-    'monoWarmCool': ?_after(text, r'(?:wc|warm)'),
-    'monoMagentaGreen': ?_after(text, r'(?:mg|magenta)'),
+    'monoWarmCool': ?_after(text, _monoWcAfter),
+    'monoMagentaGreen': ?_after(text, _monoMgAfter),
   },
   _ => {key: ?_number(text)},
 };
@@ -197,28 +213,27 @@ Map<String, double> _readValue(String key, String text) => switch (key) {
 /// 숫자 자리에서 OCR 이 섞는 글자를 바로잡고 첫 부호 붙은 숫자를 읽는다.
 double? _number(String text) {
   final fixed = text
-      .replaceAllMapped(RegExp(r'(?<=[+\-.\d])o|o(?=[.\d])'), (_) => '0')
+      .replaceAllMapped(_ocrZeroMistake, (_) => '0')
       .replaceAllMapped(
-        RegExp(r'([+-]?)(\d*)½'),
+        _halfFraction,
         (m) => '${m[1]}${m[2]!.isEmpty ? '0' : m[2]}.5',
       );
-  final match = RegExp(r'([+-]?)\s?(\d+(?:\.\d+)?)').firstMatch(fixed);
+  final match = _signedNumber.firstMatch(fixed);
   if (match == null) return null;
   final number = double.parse(match[2]!);
   return match[1] == '-' ? -number : number;
 }
 
-/// [prefix] 바로 뒤의 부호 붙은 정수.
-double? _after(String text, String prefix) {
-  final match = RegExp('$prefix\\s*:?\\s*([+-]?\\d+)').firstMatch(text);
+/// [pattern] 의 첫 번째 그룹에 매칭된 부호 붙은 정수.
+double? _after(String text, RegExp pattern) {
+  final match = pattern.firstMatch(text);
   return match == null ? null : double.parse(match[1]!);
 }
 
 /// 이름 맞추기용으로 글자만 남긴다. 대소문자·띄어쓰기·마침표·하이픈·괄호·쉼표 차이를 없앤다
 /// ("Classic Neg." · "CLASSIC NEG" · "ClassicNeg" · "classic-neg" 가 같다). `+`·`&` 는 필터와
 /// B&W 에 쓰여 남긴다.
-String _squeeze(String text) =>
-    text.toLowerCase().replaceAll(RegExp('[^a-z0-9+&가-힣]'), '');
+String _squeeze(String text) => text.toLowerCase().replaceAll(_nonNameChar, '');
 
 /// 별칭 표의 이름을 [_squeeze] 해 둔다.
 Map<String, int> _squeezed(Map<String, int> aliases) => {
@@ -352,7 +367,7 @@ double? _grainSizeValue(String text) {
 }
 
 double? _dynamicRange(String text) {
-  final match = RegExp(r'(?:^|[^\d])(100|200|400)(?!\d)').firstMatch(text);
+  final match = _drValue.firstMatch(text);
   return match == null ? null : double.parse(match[1]!);
 }
 
@@ -382,7 +397,7 @@ final _whiteBalanceModes = _squeezed({
 
 /// WB 모드. 색온도(`5600K`)면 색온도 모드와 그 값. 흰색 우선 오토는 필드 표에 없어 뺀다.
 Map<String, double> _whiteBalance(String text) {
-  final kelvin = RegExp(r'(\d{4,5})\s*k').firstMatch(text);
+  final kelvin = _kelvinValue.firstMatch(text);
   if (kelvin != null) {
     return {
       'whiteBalance': 0x8007,
@@ -396,17 +411,15 @@ Map<String, double> _whiteBalance(String text) {
 
 /// `+2 red & -4 blue`, `r+2 b-4`, `레드 +2 블루 -4`.
 Map<String, double> _wbShift(String text) {
-  double? shift(String names) {
-    final after = RegExp('(?<![a-z])(?:$names)\\s*:?\\s*([+-]?\\d+)')
-        .firstMatch(text);
+  double? shift(RegExp afterPattern, RegExp beforePattern) {
+    final after = afterPattern.firstMatch(text);
     if (after != null) return double.parse(after[1]!);
-    final before = RegExp('([+-]?\\d+)\\s*(?:$names)(?![a-z])')
-        .firstMatch(text);
+    final before = beforePattern.firstMatch(text);
     return before == null ? null : double.parse(before[1]!);
   }
 
   return {
-    'wbShiftRed': ?shift('red|r|레드|빨강'),
-    'wbShiftBlue': ?shift('blue|b|블루|파랑'),
+    'wbShiftRed': ?shift(_redShiftAfter, _redShiftBefore),
+    'wbShiftBlue': ?shift(_blueShiftAfter, _blueShiftBefore),
   };
 }

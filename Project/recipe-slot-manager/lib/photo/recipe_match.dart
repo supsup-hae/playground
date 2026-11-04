@@ -94,7 +94,7 @@ RecipeHub recipeHub(List<IndexedPhoto> photos, List<Recipe> recipes) {
 
 /// 찍은 시각 최신순. 시각이 없는 사진은 뒤로 간다.
 List<IndexedPhoto> _newestFirst(List<IndexedPhoto> photos) => List.unmodifiable(
-  [...photos]..sort(
+  <IndexedPhoto>[...photos]..sort(
     (a, b) => switch ((a.info?.shotAt, b.info?.shotAt)) {
       (final x?, final y?) => y.compareTo(x),
       (null, null) => 0,

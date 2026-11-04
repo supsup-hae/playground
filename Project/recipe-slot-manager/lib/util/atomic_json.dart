@@ -39,3 +39,54 @@ Future<T?> readJsonFile<T>(
     return null;
   }
 }
+
+/// JSON 맵의 선택 문자열 칸. 없거나 null 이면 null, 문자열이 아니면 [FormatException].
+String? optionalJsonString(
+  Map<Object?, Object?> json,
+  String key,
+  String errorMessage,
+) => switch (json[key]) {
+  null => null,
+  final String value => value,
+  final other => throw FormatException(errorMessage, other),
+};
+
+/// JSON 맵의 선택 위도·경도(`latitude`, `longitude`). 둘 다 null 이면 null, 둘 중 하나만
+/// 있거나 숫자가 아니면 [FormatException].
+({double latitude, double longitude})? optionalGeoPoint(
+  Map<Object?, Object?> json,
+  String errorMessage,
+) => switch ((json['latitude'], json['longitude'])) {
+  (null, null) => null,
+  (final num latitude, final num longitude) => (
+    latitude: latitude.toDouble(),
+    longitude: longitude.toDouble(),
+  ),
+  final other => throw FormatException(errorMessage, other),
+};
+
+/// ISO 8601 문자열을 UTC 시각으로. 형식이 아니면 [FormatException].
+DateTime parseUtcDateTime(String text, [String errorMessage = '날짜 형식 오류']) =>
+    (DateTime.tryParse(text) ?? (throw FormatException(errorMessage, text)))
+        .toUtc();
+
+/// JSON 맵의 선택 ISO 8601 UTC 시각 칸.
+DateTime? optionalUtcDateTime(
+  Map<Object?, Object?> json,
+  String key,
+  String errorMessage,
+) => switch (json[key]) {
+  null => null,
+  final String text => parseUtcDateTime(text, errorMessage),
+  final other => throw FormatException(errorMessage, other),
+};
+
+/// 2자리 0 채움 문자열 (`05`).
+String padTwo(int value) => value.toString().padLeft(2, '0');
+
+/// UTC 시간대 오프셋 문자열 (`+09:00`, `-05:00`).
+String formatUtcOffset(Duration offset) {
+  final minutes = offset.inMinutes.abs();
+  final sign = offset.isNegative ? '-' : '+';
+  return '$sign${padTwo(minutes ~/ 60)}:${padTwo(minutes % 60)}';
+}

@@ -78,9 +78,7 @@ class FolderReader implements PhotoSourceReader {
         ));
       }
     } on FileSystemException catch (e) {
-      throw PhotoSourceException(
-        '폴더를 읽지 못했습니다: ${source.name} (${e.message}, ${e.path})',
-      );
+      throw PhotoSourceException('폴더를 읽지 못했습니다: ${source.name} (${e.message})');
     }
     return files;
   }
@@ -98,7 +96,10 @@ class FolderReader implements PhotoSourceReader {
           // remove 가 돌려주는 Future(이 열기 자신)를 기다리지 않도록 값을 돌려주지 않는다.
           _opening.remove(source.id);
         }));
-    final path = p.join(base, file.id);
+    final path = p.normalize(p.join(base, file.id));
+    if (!p.isRelative(file.id) || !p.isWithin(p.normalize(base), path)) {
+      throw PhotoSourceException('출처 폴더 밖의 경로입니다: ${file.name}');
+    }
     try {
       final handle = await File(path).open();
       try {

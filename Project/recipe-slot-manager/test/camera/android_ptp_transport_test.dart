@@ -270,6 +270,19 @@ void main() {
       );
     });
 
+    test('최대 허용 길이를 넘는 컨테이너는 PtpTransportException 을 던진다', () async {
+      final oversized = response(PtpResponse.ok, 5);
+      ByteData.sublistView(
+        oversized,
+      ).setUint32(0, AndroidPtpTransport.maxContainerLength + 1, Endian.little);
+      packets.add(oversized);
+
+      await expectLater(
+        AndroidPtpTransport().send(getSlot),
+        throwsA(isA<PtpTransportException>()),
+      );
+    });
+
     test('빈 패킷만 이어지면 PtpTransportException 을 던진다', () async {
       packets.addAll([for (var i = 0; i < 10; i++) Uint8List(0)]);
 

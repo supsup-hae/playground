@@ -1,5 +1,6 @@
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// 상황별 세트: C1–C7 에 넣을 레시피 id. 비운 칸(null)은 카메라 슬롯을 그대로 둔다.
 final class Loadout {
@@ -32,11 +33,7 @@ final class Loadout {
         name: name,
         slots: slots.cast<String?>(),
         updatedAt: parseUtc(updatedAt),
-        deletedAt: switch (json['deletedAt']) {
-          null => null,
-          final String text => parseUtc(text),
-          final other => throw FormatException('deletedAt 형식 오류', other),
-        },
+        deletedAt: optionalUtcDateTime(json, 'deletedAt', 'deletedAt 형식 오류'),
       );
     }
     throw FormatException('세트 형식 오류', json);

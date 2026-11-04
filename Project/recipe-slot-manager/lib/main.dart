@@ -38,6 +38,9 @@ import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/sync_bar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// 앱이 끝날 때까지 유지하는 자동 색인 수명주기 리스너.
+AppLifecycleListener? _autoIndexListener;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final support = await getApplicationSupportDirectory();
@@ -108,8 +111,8 @@ Future<(PhotosSetup, PlaceLogger)> _openPhotos(
     log: log,
     places: places,
   );
-  // 앱이 끝날 때까지 둔다.
-  startAutoIndex(indexer);
+  _autoIndexListener?.dispose();
+  _autoIndexListener = startAutoIndex(indexer);
 
   final PhotosSetup setup = (
     store: photoStore,

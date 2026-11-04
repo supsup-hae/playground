@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -39,7 +40,8 @@ class PhotoThumbnails {
         (await reader.readHead(source, photo.file)).bytes,
       );
     } on PhotoSourceException {
-      _cache.remove(key);
+      // The removed entry is this same future; callers already await it.
+      unawaited(_cache.remove(key));
       return null;
     }
   }

@@ -20,8 +20,8 @@ void main() {
       ),
     );
 
-    expect(find.byType(DialScale), findsNWidgets(2));
     expect(find.byType(DialKnob), findsOneWidget);
+    expect(find.byType(DialScale), findsNWidgets(2));
     expect(find.byType(SlotColumn), findsOneWidget);
     // 노브와 눈금이 같은 하이라이트 값을 나눠 보인다.
     expect(find.text('+1.5'), findsNWidgets(2));

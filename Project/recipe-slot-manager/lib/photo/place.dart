@@ -1,4 +1,5 @@
 import 'package:recipe_slot_manager/photo/photo_info.dart';
+import 'package:recipe_slot_manager/util/atomic_json.dart';
 
 /// [location] 을 소수 넷째 자리(약 10 m)로 반올림한 장소 캐시 키. 예: `35.6587,139.7005`.
 String placeKey(GeoPoint location) =>
@@ -25,21 +26,18 @@ final class Place {
     this.thoroughfare,
   });
 
+  static const _errorMessage = '장소 형식 오류';
+
   factory Place.fromJson(Object? json) {
     if (json is! Map<String, dynamic>) {
-      throw FormatException('장소 형식 오류', json);
+      throw FormatException(_errorMessage, json);
     }
-    String? text(String key) => switch (json[key]) {
-      null => null,
-      final String value => value,
-      final other => throw FormatException('장소 형식 오류', other),
-    };
     return Place(
-      country: text('country'),
-      admin: text('admin'),
-      locality: text('locality'),
-      subLocality: text('subLocality'),
-      thoroughfare: text('thoroughfare'),
+      country: optionalJsonString(json, 'country', _errorMessage),
+      admin: optionalJsonString(json, 'admin', _errorMessage),
+      locality: optionalJsonString(json, 'locality', _errorMessage),
+      subLocality: optionalJsonString(json, 'subLocality', _errorMessage),
+      thoroughfare: optionalJsonString(json, 'thoroughfare', _errorMessage),
     );
   }
 
