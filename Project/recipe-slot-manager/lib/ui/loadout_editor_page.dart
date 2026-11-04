@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -40,13 +42,12 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   ];
 
   /// 고른 슬롯(1부터). 처음에는 레시피가 든 첫 슬롯, 없으면 C1.
-  late var _selected = _slots.indexWhere((id) => id != null) + 1;
+  late var _selected = math.max(1, _slots.indexWhere((id) => id != null) + 1);
 
-  @override
-  void initState() {
-    super.initState();
-    if (_selected == 0) _selected = 1;
-  }
+  /// 지금 넣을 레시피 id. 편집하는 동안 지워진 레시피는 비운다.
+  List<String?> get _liveSlots => [
+    for (var slot = 1; slot <= _slots.length; slot++) _recipeAt(slot)?.id,
+  ];
 
   @override
   void dispose() {
@@ -59,7 +60,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     final saved = await widget.library.saveLoadout(
       widget.loadout.copyWith(
         name: name.isEmpty ? widget.loadout.name : name,
-        slots: _slots,
+        slots: _liveSlots,
         updatedAt: DateTime.now().toUtc(),
       ),
     );
@@ -133,7 +134,11 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             ),
           ),
           Expanded(
-            child: SlotSplit(slots: _slotColumn(), detail: _detail()),
+            child: ListenableBuilder(
+              listenable: widget.library,
+              builder: (context, _) =>
+                  SlotSplit(slots: _slotColumn(), detail: _detail()),
+            ),
           ),
         ],
       ),
@@ -147,7 +152,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
       slots: [
         for (var slot = 1; slot <= _slots.length; slot++)
           (
-            filled: _slots[slot - 1] != null,
+            filled: _recipeAt(slot) != null,
             child: KeyedSubtree(
               key: LoadoutEditorPage.slotKey(slot),
               child: RecipeNameFilm(

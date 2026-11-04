@@ -111,6 +111,26 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('편집하는 동안 지워진 레시피는 비움으로 보이고 저장하지 않는다', (tester) async {
+    final loadout = await prepare(tester);
+    await pump(tester, loadout);
+
+    await tester.runAsync(() => app.library.deleteRecipe('day'));
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.text('세트 저장'));
+
+    expect(app.library.loadouts.single.slots, [
+      'night',
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('삭제하면 세트가 목록에서 빠진다', (tester) async {
     final loadout = await prepare(tester);
     await pump(tester, loadout);

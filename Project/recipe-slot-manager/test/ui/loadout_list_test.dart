@@ -157,6 +157,52 @@ void main() {
     expect(mark('off'), findsNothing);
   });
 
+  testWidgets('이름 정렬은 대소문자를 가리지 않고, 같은 이름은 원래 순서를 지킨다', (tester) async {
+    await tester.runAsync(() async {
+      await loadout('z', 'Banana', List.filled(7, null));
+      await loadout('y', 'apple', List.filled(7, null));
+      await loadout('x', 'Banana', List.filled(7, null));
+    });
+    await pump(tester);
+
+    await tester.tap(find.text('이름'));
+    await tester.pumpAndSettle();
+
+    final listed = app.library.loadouts.map((l) => l.id).toList();
+    final bananas = listed.where((id) => id != 'y').toList();
+    expect(order(tester, ['x', 'y', 'z']), ['y', ...bananas]);
+  });
+
+  testWidgets('휴대폰 폭에서는 카드 단추와 정렬 단추가 44px 이상이고 긴 글도 넘치지 않는다', (tester) async {
+    await tester.runAsync(() async {
+      final long = await app.library.saveRecipe(
+        Recipe(
+          id: 'long',
+          name: 'A very long recipe name for a narrow phone',
+          values: const {'filmSimulation': 0x11},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await loadout('a', '가을', [long.id, ...List.filled(6, null)]);
+    });
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pump(tester, size: const Size(320, 900));
+
+    for (final label in ['편집', '비교·저장', '이름']) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      expect(
+        tester.getSize(button).height,
+        greaterThanOrEqualTo(44),
+        reason: label,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('카드의 편집은 세트 편집을, 비교·저장은 세트 비교를 연다', (tester) async {
     await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
     await pump(tester);

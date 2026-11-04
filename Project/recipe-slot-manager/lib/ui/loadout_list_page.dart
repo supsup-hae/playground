@@ -81,7 +81,10 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
   List<Loadout> _sorted(List<Loadout> loadouts, Map<String, PlaceLog> latest) {
     final order = {for (var i = 0; i < loadouts.length; i++) loadouts[i].id: i};
     return [...loadouts]..sort(switch (_sort) {
-      _Sort.name => (a, b) => a.name.compareTo(b.name),
+      _Sort.name => (a, b) {
+        final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        return byName != 0 ? byName : order[a.id]!.compareTo(order[b.id]!);
+      },
       // 저장한 적 없는 세트는 뒤로. 같은 무리 안에서는 원래 순서를 지킨다.
       _Sort.recent => (a, b) {
         final at = latest[a.id]?.loggedAt, bt = latest[b.id]?.loggedAt;
@@ -242,9 +245,10 @@ class _Header extends StatelessWidget {
             ),
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
             spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _SortToggle(value: sort, onChanged: onSort),
               FilledButton(onPressed: onCreate, child: const Text('새 세트')),
@@ -288,7 +292,7 @@ class _SortToggle extends StatelessWidget {
                 child: TextButton(
                   onPressed: () => onChanged(sort),
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 32),
+                    minimumSize: Size(0, AppBreakpoints.tapHeight(context, 32)),
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                     ),
@@ -338,7 +342,6 @@ class _LoadoutCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onApply;
 
-  static const _buttonSize = Size(0, 34);
   static const _buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.md);
   static const _buttonText = TextStyle(
     fontSize: 12,
@@ -347,6 +350,7 @@ class _LoadoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final buttonSize = Size(0, AppBreakpoints.tapHeight(context, 34));
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -400,7 +404,7 @@ class _LoadoutCard extends StatelessWidget {
                   OutlinedButton(
                     onPressed: onEdit,
                     style: OutlinedButton.styleFrom(
-                      minimumSize: _buttonSize,
+                      minimumSize: buttonSize,
                       padding: _buttonPadding,
                       textStyle: _buttonText,
                     ),
@@ -409,7 +413,7 @@ class _LoadoutCard extends StatelessWidget {
                   FilledButton(
                     onPressed: onApply,
                     style: FilledButton.styleFrom(
-                      minimumSize: _buttonSize,
+                      minimumSize: buttonSize,
                       padding: _buttonPadding,
                       textStyle: _buttonText,
                     ),
@@ -587,9 +591,16 @@ class _SlotLine extends StatelessWidget {
               ),
             ),
             if (recipe != null)
-              Text(
-                filmOf(recipe.values),
-                style: const TextStyle(fontSize: 12, color: AppColors.textDim),
+              Flexible(
+                child: Text(
+                  filmOf(recipe.values),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textDim,
+                  ),
+                ),
               ),
           ],
         ),
