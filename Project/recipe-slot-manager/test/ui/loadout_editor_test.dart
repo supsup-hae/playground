@@ -111,6 +111,15 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('삭제하면 세트가 목록에서 빠진다', (tester) async {
+    final loadout = await prepare(tester);
+    await pump(tester, loadout);
+
+    await TestApp.tapAndWait(tester, find.byTooltip('삭제'));
+
+    expect(app.library.loadouts, isEmpty);
+  });
+
   testWidgets('휴대폰 폭에서도 넘치지 않고 슬롯을 고를 수 있다', (tester) async {
     final loadout = await prepare(tester);
     await pump(tester, loadout, size: const Size(360, 800));

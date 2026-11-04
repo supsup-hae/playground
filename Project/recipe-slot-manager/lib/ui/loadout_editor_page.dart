@@ -29,9 +29,6 @@ class LoadoutEditorPage extends StatefulWidget {
   static const menuKey = ValueKey('loadout-recipe-menu');
   static const nameKey = ValueKey('loadout-name');
 
-  /// 슬롯 줄과 고른 슬롯을 나란히 두는 폭.
-  static const sideBySideWidth = 840.0;
-
   @override
   State<LoadoutEditorPage> createState() => _LoadoutEditorPageState();
 }
@@ -90,12 +87,8 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
 
   Recipe? _recipeAt(int slot) => widget.library.recipeById(_slots[slot - 1]);
 
-  static const _edge = EdgeInsets.fromLTRB(
-    AppSpacing.lg,
-    0,
-    AppSpacing.lg,
-    AppSpacing.lg,
-  );
+  /// 값 묶음 셋을 나란히 두는 폭.
+  static const _threeColumns = 560.0;
 
   @override
   Widget build(BuildContext context) {
@@ -140,38 +133,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             ),
           ),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth < LoadoutEditorPage.sideBySideWidth) {
-                  return ListView(
-                    padding: _edge,
-                    children: [
-                      _slotColumn(),
-                      const SizedBox(height: AppSpacing.lg),
-                      _detail(wide: false),
-                    ],
-                  );
-                }
-                return Padding(
-                  padding: _edge,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.lg,
-                    children: [
-                      SizedBox(
-                        width: 300,
-                        child: SingleChildScrollView(child: _slotColumn()),
-                      ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: _detail(wide: true),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+            child: SlotSplit(slots: _slotColumn(), detail: _detail()),
           ),
         ],
       ),
@@ -188,15 +150,18 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             filled: _slots[slot - 1] != null,
             child: KeyedSubtree(
               key: LoadoutEditorPage.slotKey(slot),
-              child: _SlotName(recipe: _recipeAt(slot)),
+              child: RecipeNameFilm(
+                name: _recipeAt(slot)?.name,
+                film: filmOf(_recipeAt(slot)?.values ?? const {}),
+              ),
             ),
           ),
       ],
     );
   }
 
-  /// 고른 슬롯: 번호와 레시피 메뉴, 레시피의 FILM·WHITE BALANCE·TONE 값.
-  Widget _detail({required bool wide}) {
+  /// 고른 슬롯: 번호와 레시피 메뉴, 레시피의 FILM·WHITE BALANCE·TONE 값(넓으면 3열).
+  Widget _detail() {
     final recipe = _recipeAt(_selected);
     final groups = recipe == null
         ? const <Widget>[]
@@ -211,29 +176,23 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
         Row(
           spacing: AppSpacing.md,
           children: [
-            Text(
-              'C$_selected',
-              style: const TextStyle(
-                fontFamily: AppType.dialFamily,
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                color: AppColors.accent,
-              ),
-            ),
+            SlotNumber(_selected),
             Expanded(child: _menu(recipe)),
           ],
         ),
         if (groups.isNotEmpty)
-          if (wide)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.md,
-                children: [for (final g in groups) Expanded(child: g)],
-              ),
-            )
-          else
-            Column(spacing: AppSpacing.md, children: groups),
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                constraints.maxWidth >= _threeColumns
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.md,
+                      children: [for (final g in groups) Expanded(child: g)],
+                    ),
+                  )
+                : Column(spacing: AppSpacing.md, children: groups),
+          ),
       ],
     );
   }
@@ -304,40 +263,6 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// 슬롯 줄 칸 안의 레시피 이름과 필름. 비었으면 비움.
-class _SlotName extends StatelessWidget {
-  const _SlotName({required this.recipe});
-
-  final Recipe? recipe;
-
-  @override
-  Widget build(BuildContext context) {
-    final recipe = this.recipe;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          recipe?.name ?? '비움',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: recipe == null ? FontWeight.w500 : FontWeight.w600,
-            color: recipe == null ? AppColors.textDim : AppColors.text,
-          ),
-        ),
-        if (recipe != null)
-          Text(
-            filmOf(recipe.values),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-          ),
-      ],
     );
   }
 }

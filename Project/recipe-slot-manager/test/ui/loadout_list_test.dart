@@ -5,6 +5,8 @@ import 'package:recipe_slot_manager/photo/place.dart';
 import 'package:recipe_slot_manager/photo/place_log.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -153,6 +155,21 @@ void main() {
     );
     expect(mark('on'), findsOneWidget);
     expect(mark('off'), findsNothing);
+  });
+
+  testWidgets('카드의 편집은 세트 편집을, 비교·저장은 세트 비교를 연다', (tester) async {
+    await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
+    await pump(tester);
+
+    await tester.tap(find.text('편집'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadoutEditorPage), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('비교·저장'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ApplyLoadoutPage), findsOneWidget);
   });
 
   testWidgets('넓은 창에서는 카드를 두 줄로, 휴대폰 폭에서는 한 줄로 놓는다', (tester) async {
