@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
   const name = path.basename(decodeURIComponent(req.url.split('?')[0]));
   if (name === 'support.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(shim); }
   const p = path.join(dir, name);
-  if (!fs.existsSync(p)) { res.writeHead(404); return res.end(); }
+  if (!fs.existsSync(p) || !fs.statSync(p).isFile()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(p));
 });
 fs.mkdirSync(outDir, { recursive: true });
