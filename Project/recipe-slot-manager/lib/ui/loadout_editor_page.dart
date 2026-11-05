@@ -2,12 +2,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/photo/photo_source.dart';
+import 'package:recipe_slot_manager/photo/recipe_match.dart';
+import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
+import 'package:recipe_slot_manager/ui/photos_setup.dart';
+import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 import 'package:recipe_slot_manager/ui/value_groups.dart';
 
@@ -20,11 +26,16 @@ class LoadoutEditorPage extends StatefulWidget {
     required this.library,
     required this.loadout,
     required this.isNew,
+    this.photos,
   });
 
   final LibraryStore library;
   final Loadout loadout;
   final bool isNew;
+
+  /// Photos indexed on this device. With it, the picked slot shows the
+  /// photos shot with its recipe.
+  final PhotosSetup? photos;
 
   static Key slotKey(int slot) => ValueKey('loadout-slot-$slot');
   static const menuKey = ValueKey('loadout-recipe-menu');
@@ -35,6 +46,51 @@ class LoadoutEditorPage extends StatefulWidget {
 }
 
 class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
+  /// PHOTOS: how many photos were shot with [recipe], and a strip of them
+  /// that opens a photo's detail.
+  Widget _photos(PhotosSetup setup, Recipe recipe) => ListenableBuilder(
+    listenable: setup.store,
+    builder: (context, _) {
+      final shot =
+          recipeHub(setup.store.photos, widget.library.recipes).recipes
+              .where((u) => u.recipe.id == recipe.id)
+              .firstOrNull
+              ?.photos ??
+          const <IndexedPhoto>[];
+      return PlateCard(
+        title: 'PHOTOS',
+        trailing: Text(
+          '${shot.length}',
+          style: PlateCard.titleStyle.copyWith(color: AppColors.plateMuted),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: shot.isEmpty
+              ? const Text(
+                  '사진 없음',
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                )
+              : RecipePhotoStrip(
+                  photos: shot,
+                  thumbnails: setup.thumbnails,
+                  onOpen: (photo) => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PhotoDetailPage(
+                        entry: (
+                          photo: photo,
+                          place: setup.places.placeOf(photo.info?.location),
+                        ),
+                        setup: setup,
+                        library: widget.library,
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      );
+    },
+  );
+
   late final _name = TextEditingController(text: widget.loadout.name);
   late final _slots = [
     for (final id in widget.loadout.slots) widget.library.recipeById(id)?.id,
@@ -178,6 +234,8 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
           ],
         ),
         if (recipe != null) ValueGroups(values: recipe.values),
+        if ((widget.photos, recipe) case (final setup?, final recipe?))
+          _photos(setup, recipe),
       ],
     );
   }

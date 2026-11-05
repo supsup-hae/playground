@@ -15,6 +15,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
+import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 enum _Sort { recent, name }
@@ -28,6 +29,7 @@ class LoadoutListPage extends StatefulWidget {
     required this.session,
     this.placeLogger,
     this.places,
+    this.photos,
   });
 
   final LibraryStore library;
@@ -38,6 +40,9 @@ class LoadoutListPage extends StatefulWidget {
 
   /// 저장 기록 좌표의 장소 이름.
   final PlaceStore? places;
+
+  /// Indexed photos, passed to the editor's PHOTOS plate.
+  final PhotosSetup? photos;
 
   /// 카드 하나의 가장 작은 폭. 넓은 창에서는 카드를 두 줄 이상으로 놓는다.
   static const minCardWidth = 480.0;
@@ -64,6 +69,7 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
         updatedAt: DateTime.now().toUtc(),
       ),
       isNew: true,
+      photos: widget.photos,
     ),
   );
 
@@ -190,6 +196,7 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
           library: widget.library,
           loadout: loadout,
           isNew: false,
+          photos: widget.photos,
         ),
       ),
       onApply: () => _push(
