@@ -215,12 +215,83 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('삭제하면 세트가 목록에서 빠진다', (tester) async {
+  testWidgets('삭제는 한 번 더 묻고, 지운 뒤 5초 동안 되돌릴 수 있다', (tester) async {
     final loadout = await prepare(tester);
-    await pump(tester, loadout);
+    await app.pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LoadoutEditorPage(
+                  library: app.library,
+                  loadout: loadout,
+                  isNew: false,
+                ),
+              ),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
 
-    await TestApp.tapAndWait(tester, find.byTooltip('삭제'));
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(app.library.loadouts, hasLength(1), reason: '취소하면 그대로');
 
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.widgetWithText(FilledButton, '삭제'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(app.library.loadouts, isEmpty);
+    expect(find.byType(LoadoutEditorPage), findsNothing);
+    expect(find.text('"야간" 삭제함'), findsOneWidget);
+
+    await TestApp.tapAndWait(tester, find.text('되돌리기'));
+    expect(app.library.loadouts.single.name, '야간');
+  });
+
+  testWidgets('되돌리기는 5초가 지나면 사라진다', (tester) async {
+    final loadout = await prepare(tester);
+    await app.pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LoadoutEditorPage(
+                  library: app.library,
+                  loadout: loadout,
+                  isNew: false,
+                ),
+              ),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.widgetWithText(FilledButton, '삭제'));
+
+    // The timer starts once the snack bar has slid in, so step through time.
+    for (var i = 0; i < 7; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.text('되돌리기'), findsNothing);
     expect(app.library.loadouts, isEmpty);
   });
 

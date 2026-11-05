@@ -79,6 +79,10 @@ final class Recipe {
     deletedAt: now,
   );
 
+  /// Undoes [markDeleted]; [now] lets sync carry the undo to other devices.
+  Recipe markRestored(DateTime now) =>
+      Recipe(id: id, name: name, tags: tags, values: values, updatedAt: now);
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,

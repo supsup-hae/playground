@@ -11,6 +11,7 @@ import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
+import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
@@ -136,10 +137,12 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     );
   }
 
-  Future<void> _delete() async {
-    await widget.library.deleteLoadout(widget.loadout.id);
-    if (mounted) Navigator.of(context).pop();
-  }
+  Future<void> _delete() => deleteWithUndo(
+    context,
+    name: widget.loadout.name,
+    delete: () => widget.library.deleteLoadout(widget.loadout.id),
+    restore: () => widget.library.restoreLoadout(widget.loadout.id),
+  );
 
   Recipe? _recipeAt(int slot) => widget.library.recipeById(_slots[slot - 1]);
 

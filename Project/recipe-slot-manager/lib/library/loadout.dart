@@ -64,6 +64,10 @@ final class Loadout {
   Loadout markDeleted(DateTime now) =>
       Loadout(id: id, name: name, slots: slots, updatedAt: now, deletedAt: now);
 
+  /// Undoes [markDeleted]; [now] lets sync carry the undo to other devices.
+  Loadout markRestored(DateTime now) =>
+      Loadout(id: id, name: name, slots: slots, updatedAt: now);
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,

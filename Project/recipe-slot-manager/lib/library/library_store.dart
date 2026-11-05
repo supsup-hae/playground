@@ -156,6 +156,22 @@ class LibraryStore extends ChangeNotifier {
     await _writeRecipes();
   }
 
+  /// Brings back a recipe deleted with [deleteRecipe].
+  Future<void> restoreRecipe(String id) async {
+    final recipe = _recipes[id];
+    if (recipe == null || !recipe.isDeleted) return;
+    _recipes[id] = recipe.markRestored(_clock().toUtc());
+    await _writeRecipes();
+  }
+
+  /// Brings back a loadout deleted with [deleteLoadout].
+  Future<void> restoreLoadout(String id) async {
+    final loadout = _loadouts[id];
+    if (loadout == null || !loadout.isDeleted) return;
+    _loadouts[id] = loadout.markRestored(_clock().toUtc());
+    await _writeLoadouts();
+  }
+
   Future<Loadout> saveLoadout(Loadout loadout) async {
     final stamped = loadout.copyWith(updatedAt: _clock().toUtc());
     _loadouts[stamped.id] = stamped;

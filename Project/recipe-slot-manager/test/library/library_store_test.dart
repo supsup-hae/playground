@@ -95,6 +95,32 @@ void main() {
     expect(store.allRecipes.firstWhere((r) => r.id == 'r2').deletedAt, now);
   });
 
+  test('지운 레시피·세트를 되살리면 목록에 돌아오고, 동기화로 전해지게 시각을 새로 찍는다', () async {
+    final store = newStore();
+    await store.saveRecipe(recipe('r1', 'Kodak'));
+    await store.saveLoadout(
+      Loadout(
+        id: 'l1',
+        name: '여행',
+        slots: const ['r1', null, null, null, null, null, null],
+        updatedAt: now,
+      ),
+    );
+    await store.deleteRecipe('r1');
+    await store.deleteLoadout('l1');
+    now = now.add(const Duration(seconds: 3));
+
+    await store.restoreRecipe('r1');
+    await store.restoreLoadout('l1');
+
+    expect(store.recipes.single.deletedAt, isNull);
+    expect(store.recipes.single.updatedAt, now);
+    expect(store.loadouts.single.name, '여행');
+    final reloaded = newStore();
+    await reloaded.load();
+    expect(reloaded.recipes.single.name, 'Kodak');
+  });
+
   test('세트가 삭제된 레시피를 가리키면 그 칸은 비어 있다', () async {
     final store = newStore();
     await store.load();
