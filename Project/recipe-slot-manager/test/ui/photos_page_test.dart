@@ -206,7 +206,9 @@ void main() {
   });
 
   group('기록 보기', () {
-    testWidgets('세트 저장 기록을 날짜별 최신순으로, 장소·세트·레시피 이름과 함께 보인다', (tester) async {
+    testWidgets('세트 저장 기록을 달마다 실버 판에 최신순으로, 때·세트·도시·슬롯 수와 함께 보인다', (
+      tester,
+    ) async {
       await pumpPhotos(tester, logs: true);
 
       await tester.tap(find.text('기록'));
@@ -214,15 +216,43 @@ void main() {
 
       expect(countText('기록 2개'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('2026-03-01')).dy,
-        lessThan(tester.getTopLeft(find.text('2025-10-12')).dy),
+        tester.getTopLeft(find.text('2026. 03')).dy,
+        lessThan(tester.getTopLeft(find.text('2025. 10')).dy),
       );
-      expect(find.text('15:00 · 도쿄 밤'), findsOneWidget);
-      expect(find.text('일본 도쿄도 시부야구 진난 (약 12 m)'), findsOneWidget);
-      expect(find.text('C1 Eterna 밤 · C7 Classic Neg.'), findsOneWidget);
-      expect(find.text('09:00 · 아침 산책'), findsOneWidget);
-      expect(find.text('위치 없음 (위치 권한이 없습니다)'), findsOneWidget);
+      expect(find.text('10. 12  15:00'), findsOneWidget);
+      expect(find.text('도쿄 밤'), findsOneWidget);
+      expect(find.text('시부야구, 일본'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('2개 슬롯')), findsOneWidget);
+      expect(find.text('03. 01  09:00'), findsOneWidget);
+      expect(find.text('위치 없음'), findsWidgets);
       expect(row('Eterna'), findsNothing, reason: '필름 시뮬레이션은 사진에만 쓰는 조건');
+    });
+
+    testWidgets('기록 줄을 누르면 주소·정확도·레시피를 시트로 보인다', (tester) async {
+      await pumpPhotos(tester, logs: true);
+      await tester.tap(find.text('기록'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('도쿄 밤'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      for (final text in [
+        '15:00 · 도쿄 밤',
+        '일본 도쿄도 시부야구 진난 (약 12 m)',
+        'C1 Eterna 밤 · C7 Classic Neg.',
+      ]) {
+        expect(
+          find.descendant(of: sheet, matching: find.text(text)),
+          findsOneWidget,
+        );
+      }
+
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('아침 산책'));
+      await tester.pumpAndSettle();
+      expect(find.text('위치 없음 (위치 권한이 없습니다)'), findsOneWidget);
     });
 
     testWidgets('검색어와 지역 조건을 기록에도 쓴다', (tester) async {
@@ -237,8 +267,8 @@ void main() {
       await tester.enterText(find.byType(TextField), '');
       app.photoFilter.value = const PhotoFilter(country: '일본');
       await tester.pumpAndSettle();
-      expect(find.text('15:00 · 도쿄 밤'), findsOneWidget);
-      expect(find.text('09:00 · 아침 산책'), findsNothing);
+      expect(find.text('도쿄 밤'), findsOneWidget);
+      expect(find.text('아침 산책'), findsNothing);
     });
 
     testWidgets('사진 출처가 없어도 기록을 보이고, 기록이 없으면 안내한다', (tester) async {
@@ -249,7 +279,7 @@ void main() {
 
       await seedLogs(tester);
       await tester.pumpAndSettle();
-      expect(find.text('15:00 · 도쿄 밤'), findsOneWidget);
+      expect(find.text('도쿄 밤'), findsOneWidget);
     });
 
     testWidgets('지도에서 세트 저장 위치를 켜면 기록 점이 보이고, 누르면 그 기록', (tester) async {

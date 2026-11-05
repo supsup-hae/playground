@@ -48,15 +48,7 @@ class _PhotoMapViewState extends State<PhotoMapView> {
     return LatLng(location.latitude, location.longitude);
   }
 
-  void _openLog(PlaceLogEntry entry) => showModalBottomSheet<void>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: PlaceLogTile(entry: entry),
-      ),
-    ),
-  );
+  void _openLog(PlaceLogEntry entry) => showPlaceLog(context, entry);
 
   void _openCluster(List<PhotoEntry> items) {
     if (items.length == 1) return widget.onOpen(items.single);

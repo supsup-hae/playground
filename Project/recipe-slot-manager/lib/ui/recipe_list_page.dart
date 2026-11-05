@@ -537,7 +537,7 @@ class _GroupHead extends StatelessWidget {
                     Text(
                       '$count',
                       style: PlateCard.titleStyle.copyWith(
-                        color: AppColors.textDim,
+                        color: AppColors.plateMuted,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
