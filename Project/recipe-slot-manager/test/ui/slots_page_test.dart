@@ -387,6 +387,25 @@ void main() {
     await closePopup(tester);
   });
 
+  testWidgets('백업이 하나도 없으면 "백업 없음" 이고 복원 단추는 꺼져 있다', (tester) async {
+    await connectAndRead(tester);
+    final files = (await tester.runAsync(store.list))!;
+    for (final file in files) {
+      await tester.runAsync(file.delete);
+    }
+
+    await tapAndWait(tester, find.text('백업에서 복원'));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('백업 없음'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'C1–C7 복원'))
+          .onPressed,
+      isNull,
+    );
+  });
+
   testWidgets('형식이 잘못된 백업은 "읽을 수 없음" 으로 보이고 고를 수 없다', (tester) async {
     await connectAndRead(tester);
     transport.sent.clear();

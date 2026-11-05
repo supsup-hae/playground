@@ -98,9 +98,11 @@ class LogLine extends StatelessWidget {
       ? AppColors.accent
       : AppColors.success;
 
+  bool get failed => dotColor == AppColors.accent;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final line = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
@@ -133,5 +135,7 @@ class LogLine extends StatelessWidget {
         ],
       ),
     );
+    // The dot colour alone does not reach screen readers.
+    return failed ? Semantics(label: '실패', child: line) : line;
   }
 }

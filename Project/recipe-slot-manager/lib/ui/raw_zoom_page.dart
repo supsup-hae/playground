@@ -36,7 +36,7 @@ class _RawZoomPageState extends State<RawZoomPage> {
   @override
   void initState() {
     super.initState();
-    _view.addListener(() => setState(() {}));
+    // The percent label and buttons follow _view through a ListenableBuilder.
   }
 
   @override
@@ -143,7 +143,10 @@ class _RawZoomPageState extends State<RawZoomPage> {
           selected: key == _key,
           button: true,
           child: TextButton(
-            onPressed: () => setState(() => _key = key),
+            onPressed: () => setState(() {
+              _key = key;
+              _view.value = Matrix4.identity();
+            }),
             style: TextButton.styleFrom(
               minimumSize: Size(44, AppBreakpoints.tapHeight(context, 32)),
               backgroundColor: key == _key ? AppColors.chip : null,
@@ -160,35 +163,42 @@ class _RawZoomPageState extends State<RawZoomPage> {
     ],
   );
 
-  Widget _zoomButtons() => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      IconButton.outlined(
-        tooltip: '작게',
-        onPressed: _scale > RawZoomPage.steps.first + 0.01
-            ? () => _step(-1)
-            : null,
-        icon: const Text('−'),
-      ),
-      SizedBox(
-        width: 56,
-        child: Text(
-          '${(_scale * 100).round()}%',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: AppType.dialFamily,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+  Widget _zoomButtons() => ListenableBuilder(
+    listenable: _view,
+    builder: (context, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton.outlined(
+          tooltip: '작게',
+          onPressed: _scale > RawZoomPage.steps.first + 0.01
+              ? () => _step(-1)
+              : null,
+          icon: const Text('−'),
+        ),
+        Semantics(
+          label: '확대 ${(_scale * 100).round()}%',
+          excludeSemantics: true,
+          child: SizedBox(
+            width: 56,
+            child: Text(
+              '${(_scale * 100).round()}%',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ),
-      ),
-      IconButton.outlined(
-        tooltip: '크게',
-        onPressed: _scale < RawZoomPage.steps.last - 0.01
-            ? () => _step(1)
-            : null,
-        icon: const Icon(AppIcons.plus, size: 18),
-      ),
-    ],
+        IconButton.outlined(
+          tooltip: '크게',
+          onPressed: _scale < RawZoomPage.steps.last - 0.01
+              ? () => _step(1)
+              : null,
+          icon: const Icon(AppIcons.plus, size: 18),
+        ),
+      ],
+    ),
   );
 }

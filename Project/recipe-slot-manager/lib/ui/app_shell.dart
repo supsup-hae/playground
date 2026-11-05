@@ -230,15 +230,19 @@ class CameraBar extends StatelessWidget {
                 pulse: connecting,
               ),
               const SizedBox(width: AppSpacing.md),
-              Text(
-                camera ?? '카메라 없음',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: camera == null ? null : AppType.dialFamily,
-                  fontSize: camera == null ? 14 : 16,
-                  fontWeight: FontWeight.w700,
-                  color: camera == null ? AppColors.textMuted : AppColors.text,
+              Flexible(
+                child: Text(
+                  camera ?? '카메라 없음',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: camera == null ? null : AppType.dialFamily,
+                    fontSize: camera == null ? 14 : 16,
+                    fontWeight: FontWeight.w700,
+                    color: camera == null
+                        ? AppColors.textMuted
+                        : AppColors.text,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),

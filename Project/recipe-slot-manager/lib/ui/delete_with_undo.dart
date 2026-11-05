@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -35,14 +37,30 @@ Future<void> deleteWithUndo(
   if (sure != true || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
-  await delete();
+  void tell(String text) =>
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+  try {
+    await delete();
+  } on FileSystemException catch (e) {
+    // The page stays open: nothing was deleted.
+    return tell('삭제하지 못했습니다: ${e.message}');
+  }
   navigator.pop();
   messenger.showSnackBar(
     SnackBar(
       duration: undoTime,
       persist: false,
       content: Text('"$name" 삭제함'),
-      action: SnackBarAction(label: '되돌리기', onPressed: restore),
+      action: SnackBarAction(
+        label: '되돌리기',
+        onPressed: () async {
+          try {
+            await restore();
+          } on FileSystemException catch (e) {
+            tell('되돌리지 못했습니다: ${e.message}');
+          }
+        },
+      ),
     ),
   );
 }

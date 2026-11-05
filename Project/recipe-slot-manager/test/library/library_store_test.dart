@@ -121,6 +121,17 @@ void main() {
     expect(reloaded.recipes.single.name, 'Kodak');
   });
 
+  test('시계가 움직이지 않아도 되살린 시각은 지운 시각보다 늦다', () async {
+    final store = newStore();
+    await store.saveRecipe(recipe('r1', 'Kodak'));
+    await store.deleteRecipe('r1');
+    final deleted = store.allRecipes.single.updatedAt;
+
+    await store.restoreRecipe('r1');
+
+    expect(store.recipes.single.updatedAt.isAfter(deleted), isTrue);
+  });
+
   test('세트가 삭제된 레시피를 가리키면 그 칸은 비어 있다', () async {
     final store = newStore();
     await store.load();

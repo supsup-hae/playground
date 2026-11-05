@@ -156,11 +156,20 @@ class LibraryStore extends ChangeNotifier {
     await _writeRecipes();
   }
 
+  /// Now, but always later than [deleted], so an undo wins over the delete
+  /// on sync even with a coarse clock.
+  DateTime _after(DateTime deleted) {
+    final now = _clock().toUtc();
+    return now.isAfter(deleted)
+        ? now
+        : deleted.add(const Duration(milliseconds: 1));
+  }
+
   /// Brings back a recipe deleted with [deleteRecipe].
   Future<void> restoreRecipe(String id) async {
     final recipe = _recipes[id];
     if (recipe == null || !recipe.isDeleted) return;
-    _recipes[id] = recipe.markRestored(_clock().toUtc());
+    _recipes[id] = recipe.markRestored(_after(recipe.updatedAt));
     await _writeRecipes();
   }
 
@@ -168,7 +177,7 @@ class LibraryStore extends ChangeNotifier {
   Future<void> restoreLoadout(String id) async {
     final loadout = _loadouts[id];
     if (loadout == null || !loadout.isDeleted) return;
-    _loadouts[id] = loadout.markRestored(_clock().toUtc());
+    _loadouts[id] = loadout.markRestored(_after(loadout.updatedAt));
     await _writeLoadouts();
   }
 

@@ -35,22 +35,28 @@ class _RestoreDialogState extends State<_RestoreDialog> {
   /// Backups listed; older ones are rarely what anyone restores.
   static const _shown = 30;
 
-  late final _rows = _load();
+  late final Future<List<_Row>> _rows;
   File? _picked;
 
-  Future<List<_Row>> _load() async {
-    final rows = <_Row>[];
-    for (final file in widget.files.take(_shown)) {
-      SlotBackup? backup;
-      try {
-        backup = await widget.store.load(file);
-      } on FormatException {
-        backup = null;
-      } on FileSystemException {
-        backup = null;
-      }
-      rows.add((file: file, backup: backup));
+  @override
+  void initState() {
+    super.initState();
+    _rows = _load();
+  }
+
+  Future<_Row> _read(File file) async {
+    try {
+      return (file: file, backup: await widget.store.load(file));
+    } on FormatException {
+      return (file: file, backup: null);
+    } on FileSystemException {
+      return (file: file, backup: null);
     }
+  }
+
+  Future<List<_Row>> _load() async {
+    // Future.wait always completes later, so setState never runs in build.
+    final rows = await Future.wait(widget.files.take(_shown).map(_read));
     // The newest readable backup is picked first.
     if (mounted) {
       setState(
