@@ -1,0 +1,419 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/import/file_pick.dart';
+import 'package:recipe_slot_manager/import/fuji_makernote.dart';
+import 'package:recipe_slot_manager/import/jpeg_exif.dart';
+import 'package:recipe_slot_manager/import/recipe_import.dart';
+import 'package:recipe_slot_manager/import/recipe_text_parser.dart';
+import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/import_menu.dart';
+import 'package:recipe_slot_manager/ui/import_parts.dart';
+import 'package:recipe_slot_manager/ui/value_groups.dart';
+
+enum _Ocr { empty, reading, done }
+
+/// Import a recipe from a camera slot, a JPEG's EXIF or an image's text.
+/// The left panel shows the source, the right the values that will be saved
+/// (`design/canvas/ImportScreen.dc.html`). OCR lines and values point at each
+/// other: picking one paints its partner.
+class ImportPage extends StatefulWidget {
+  const ImportPage({
+    super.key,
+    required this.library,
+    required this.session,
+    this.tools = const ImportTools(),
+  });
+
+  final LibraryStore library;
+  final CameraSession session;
+  final ImportTools tools;
+
+  @override
+  State<ImportPage> createState() => _ImportPageState();
+}
+
+class _ImportPageState extends State<ImportPage> {
+  var _source = ImportSource.text;
+  final _name = TextEditingController();
+  Map<String, double> _values = const {};
+
+  /// Shown in the source panel when something stops the import.
+  String? _notice;
+
+  List<SlotSnapshot>? _slots;
+  int? _slot;
+  var _readingCamera = false;
+
+  PickedFile? _photo;
+  Uint8List? _thumbnail;
+
+  var _ocr = _Ocr.empty;
+  PickedFile? _image;
+  RecipeTextRead? _read;
+  int? _line;
+
+  /// Bumped on every new read so a late OCR result for an older image is
+  /// dropped.
+  var _run = 0;
+
+  var _saving = false;
+
+  /// Side by side from this width.
+  static const _twoPanels = 820.0;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  bool get _waiting => _source == ImportSource.text && _ocr != _Ocr.done;
+
+  void _clear() {
+    _run++;
+    _values = const {};
+    _notice = null;
+    _name.clear();
+    _slots = null;
+    _slot = null;
+    _photo = null;
+    _thumbnail = null;
+    _ocr = _Ocr.empty;
+    _image = null;
+    _read = null;
+    _line = null;
+  }
+
+  void _pickSource(ImportSource source) {
+    if (source == _source) return;
+    setState(() {
+      _clear();
+      _source = source;
+    });
+    if (source == ImportSource.cameraSlot) _readCamera();
+  }
+
+  Future<void> _readCamera() async {
+    // A read this page started is still running; its result will show.
+    if (_readingCamera) return;
+    final session = widget.session;
+    setState(_clear);
+    if (!session.connected) {
+      return setState(() => _notice = '카메라를 먼저 연결하세요');
+    }
+    // Reading while another job writes slots could make that job write the
+    // wrong slot.
+    if (session.busy) {
+      return setState(() => _notice = '카메라 작업이 끝난 뒤 다시 시도하세요');
+    }
+    setState(() => _readingCamera = true);
+    var slots = const <SlotSnapshot>[];
+    final failure = await session.run('C1–C7 불러오기', () async {
+      slots = await session.readSlots();
+    });
+    if (!mounted) return;
+    setState(() {
+      _readingCamera = false;
+      if (_source != ImportSource.cameraSlot) return;
+      _notice = failure;
+      _slots = failure == null ? slots : null;
+    });
+  }
+
+  void _pickSlot(SlotSnapshot slot) => setState(() {
+    _slot = slot.slot;
+    _name.text = slot.name;
+    _values = acceptedValues(decodeSlot(slot));
+  });
+
+  Future<void> _pickPhoto() async {
+    final file = await widget.tools.pickJpeg();
+    if (file == null || !mounted || _source != ImportSource.exif) return;
+    try {
+      final values = acceptedValues(
+        decodeFujiRecipe(readFujiTags(readMakerNote(file.bytes))),
+      );
+      setState(() {
+        _clear();
+        _photo = file;
+        _thumbnail = readExifThumbnail(file.bytes);
+        _name.text = fitPresetName(file.name);
+        _values = values;
+        if (values.isEmpty) _notice = '사진에서 레시피 값을 찾지 못했습니다';
+      });
+    } on ImportException catch (e) {
+      setState(() {
+        _clear();
+        _notice = e.message;
+      });
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final file = await widget.tools.pickImage();
+    if (file == null || !mounted || _source != ImportSource.text) return;
+    await _readImage(file);
+  }
+
+  /// Reads [file]'s text and the recipe values in it.
+  Future<void> _readImage(PickedFile file) async {
+    setState(() {
+      _clear();
+      _image = file;
+      _ocr = _Ocr.reading;
+    });
+    final run = _run;
+    List<String> lines;
+    try {
+      lines = await widget.tools.recognizeText(file.bytes);
+    } on ImportException catch (e) {
+      if (!mounted || run != _run) return;
+      return setState(() {
+        _clear();
+        _notice = e.message;
+      });
+    }
+    if (!mounted || run != _run) return;
+    final read = parseRecipeLines(lines);
+    final values = acceptedValues(read.values);
+    setState(() {
+      _ocr = _Ocr.done;
+      _read = read;
+      _values = values;
+      _name.text = fitPresetName(file.name);
+      if (values.isEmpty) _notice = '이미지에서 레시피 항목을 찾지 못했습니다';
+    });
+  }
+
+  /// Line each kept value was read from.
+  Map<String, int> get _lineOf => {
+    for (final MapEntry(:key, :value) in (_read?.lineOf ?? {}).entries)
+      if (_values.containsKey(key)) key: value,
+  };
+
+  void _pickLine(int? line) =>
+      setState(() => _line = line == _line ? null : line);
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final imported = importedRecipe(
+      name: _name.text,
+      values: _values,
+      source: _source,
+    );
+    setState(() => _saving = true);
+    try {
+      await widget.library.saveRecipe(imported.recipe);
+    } on FileSystemException catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _notice = '저장하지 못했습니다: ${e.message}';
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    final navigator = Navigator.of(context)..pop();
+    showSavePopup(
+      navigator.overlay!.context,
+      big: 'v1',
+      sweep: true,
+      done: '가져옴',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('레시피 가져오기')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          SourceCards(source: _source, onPick: _pickSource),
+          const SizedBox(height: AppSpacing.md),
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                constraints.maxWidth >= _twoPanels
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.md,
+                    children: [
+                      Expanded(child: _origin()),
+                      Expanded(child: _target()),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.md,
+                    children: [_origin(), _target()],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The source: C1–C7, the picked photo, or the image and its lines.
+  Widget _origin() {
+    final (title, again, onAgain) = switch (_source) {
+      ImportSource.cameraSlot => (
+        'C1–C7',
+        '다시 읽기',
+        _readingCamera ? null : _readCamera,
+      ),
+      ImportSource.exif => (
+        'PHOTO',
+        '다른 사진',
+        _photo == null ? null : _pickPhoto,
+      ),
+      ImportSource.text => (
+        'TEXT',
+        '다른 이미지',
+        _ocr == _Ocr.empty ? null : () => setState(_clear),
+      ),
+    };
+    return PlateCard(
+      title: title,
+      trailing: onAgain == null
+          ? null
+          : TextButton(
+              onPressed: onAgain,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.plateText,
+                minimumSize: Size(0, AppBreakpoints.tapHeight(context, 28)),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                textStyle: AppType.label.copyWith(fontSize: 12),
+              ),
+              child: Text(again),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ..._originBody(),
+          if (_notice case final notice?) OriginNotice(notice),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _originBody() => switch (_source) {
+    ImportSource.cameraSlot => [
+      if (_readingCamera)
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Center(
+            child: DialSpinLoader(model: widget.session.model ?? '', size: 96),
+          ),
+        )
+      else if (_slots case final slots?)
+        CameraSlotList(slots: slots, picked: _slot, onPick: _pickSlot),
+    ],
+    ImportSource.exif => [
+      if (_photo case final photo?)
+        PickedPhoto(name: photo.name, thumbnail: _thumbnail)
+      else
+        FilePickArea(
+          icon: AppIcons.image,
+          pickLabel: '사진 고르기',
+          onPick: _pickPhoto,
+          formats: 'JPG',
+        ),
+    ],
+    ImportSource.text => [
+      switch ((_ocr, _image, _read)) {
+        (_Ocr.reading, final image?, _) => OcrReading(
+          name: image.name,
+          bytes: image.bytes,
+        ),
+        (_Ocr.done, _, final read?) => OcrLines(
+          lines: read.lines,
+          valued: _lineOf.values.toSet(),
+          picked: _line,
+          onPick: _pickLine,
+        ),
+        _ => FilePickArea(
+          icon: AppIcons.image,
+          pickLabel: '이미지 고르기',
+          onPick: _pickImage,
+          formats: 'JPG   PNG   HEIC   WEBP',
+        ),
+      },
+    ],
+  };
+
+  /// The values to save. Dimmed and untouchable until OCR has read the image.
+  Widget _target() {
+    final lineOf = _lineOf;
+    final ocr = _source == ImportSource.text;
+    final found = _waiting
+        ? ''
+        : ocr
+        ? '${_read?.lines.length ?? 0}줄 중 ${lineOf.values.toSet().length}줄에서 '
+              '${_values.length}개 값'
+        : '${_values.length}개 값';
+    return ExcludeFocus(
+      excluding: _waiting,
+      child: ExcludeSemantics(
+        excluding: _waiting,
+        child: IgnorePointer(
+          ignoring: _waiting,
+          child: AnimatedOpacity(
+            opacity: _waiting ? 0.35 : 1,
+            duration: AppMotion.of(context, AppMotion.fade),
+            curve: AppMotion.ease,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.sm,
+              children: [
+                TextField(
+                  controller: _name,
+                  maxLength: FujiProp.presetNameMaxLength,
+                  decoration: const InputDecoration(labelText: '이름'),
+                ),
+                ValueGroups(
+                  values: _values,
+                  highlighted: {
+                    for (final MapEntry(:key, :value) in lineOf.entries)
+                      if (value == _line) key,
+                  },
+                  onTap: ocr ? (id) => _pickLine(lineOf[id]) : null,
+                  tappable: lineOf.keys.toSet(),
+                ),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    Text(found, style: importNumeric),
+                    FilledButton(
+                      onPressed: _waiting || _saving || _values.isEmpty
+                          ? null
+                          : _save,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, AppBreakpoints.phoneTap),
+                      ),
+                      child: const Text('레시피로 가져오기'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

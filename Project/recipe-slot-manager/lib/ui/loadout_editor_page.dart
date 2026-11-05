@@ -2,15 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
-import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
-import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
+import 'package:recipe_slot_manager/ui/value_groups.dart';
 
 /// 세트 하나를 편집한다: 이름과, 슬롯 C1–C7 마다 넣을 레시피(비우면 카메라 그대로).
 /// 왼쪽 C1–C7 줄에서 슬롯을 고르고, 오른쪽에서 레시피를 바꾸며 FILM·WB·TONE 값을 본다.
@@ -89,7 +88,6 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   Recipe? _recipeAt(int slot) => widget.library.recipeById(_slots[slot - 1]);
 
   /// 값 묶음 셋을 나란히 두는 폭.
-  static const _threeColumns = 560.0;
 
   @override
   Widget build(BuildContext context) {
@@ -168,12 +166,6 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   /// 고른 슬롯: 번호와 레시피 메뉴, 레시피의 FILM·WHITE BALANCE·TONE 값(넓으면 3열).
   Widget _detail() {
     final recipe = _recipeAt(_selected);
-    final groups = recipe == null
-        ? const <Widget>[]
-        : [
-            for (final (title, ids) in slotSections)
-              _ValueGroup(title: title, ids: ids, values: recipe.values),
-          ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.lg,
@@ -185,19 +177,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             Expanded(child: _menu(recipe)),
           ],
         ),
-        if (groups.isNotEmpty)
-          LayoutBuilder(
-            builder: (context, constraints) =>
-                constraints.maxWidth >= _threeColumns
-                ? IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: AppSpacing.md,
-                      children: [for (final g in groups) Expanded(child: g)],
-                    ),
-                  )
-                : Column(spacing: AppSpacing.md, children: groups),
-          ),
+        if (recipe != null) ValueGroups(values: recipe.values),
       ],
     );
   }
@@ -322,54 +302,3 @@ class _MenuLine extends StatelessWidget {
 }
 
 /// FILM·WHITE BALANCE·TONE 중 한 묶음의 값(읽기 전용). 레시피가 정하지 않은 값은 —.
-class _ValueGroup extends StatelessWidget {
-  const _ValueGroup({
-    required this.title,
-    required this.ids,
-    required this.values,
-  });
-
-  final String title;
-  final List<String> ids;
-  final Map<String, double> values;
-
-  /// 시안의 줄 이름. 나머지는 필드의 영문 이름을 대문자로.
-  static const _labels = {'whiteBalance': 'MODE'};
-
-  String _shown(String id) => switch ((fieldById[id], values[id])) {
-    (final field?, final v?) => field.display(v),
-    _ => '—',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final fields = [
-      for (final id in ids)
-        if (fieldById[id] case final field?
-            when values.containsKey(id) || isApplicable(field, values))
-          field,
-    ];
-    final shiftIds = {'wbShiftRed', 'wbShiftBlue'};
-    final hasShift = fields.any((f) => shiftIds.contains(f.id));
-    return PlateCard(
-      title: title,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final field in fields)
-            if (!shiftIds.contains(field.id))
-              PlateValueRow(
-                label: _labels[field.id] ?? field.englishLabel.toUpperCase(),
-                value: _shown(field.id),
-              ),
-          // WB 시프트는 R·B 를 한 줄로.
-          if (hasShift)
-            PlateValueRow(
-              label: 'WB SHIFT',
-              value: 'R ${_shown('wbShiftRed')}  B ${_shown('wbShiftBlue')}',
-            ),
-        ],
-      ),
-    );
-  }
-}

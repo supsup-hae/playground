@@ -64,20 +64,37 @@ class PlateCard extends StatelessWidget {
   }
 }
 
-/// 값 묶음의 읽기 전용 한 줄: 값 이름(영문 대문자)과 값.
+/// One read-only row of a value group: the value's name (English capitals)
+/// and the value. With [onTap] the row can be picked; [selected] paints it.
 class PlateValueRow extends StatelessWidget {
-  const PlateValueRow({super.key, required this.label, required this.value});
+  const PlateValueRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.selected = false,
+    this.onTap,
+  });
 
   final String label;
   final String value;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 36),
+    final row = Container(
+      constraints: BoxConstraints(
+        minHeight: onTap == null ? 36 : AppBreakpoints.tapHeight(context, 36),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.divider)),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.selectedTint : null,
+        border: Border(
+          top: const BorderSide(color: AppColors.divider),
+          left: selected
+              ? const BorderSide(color: AppColors.accent, width: 4)
+              : BorderSide.none,
+        ),
       ),
       child: Row(
         children: [
@@ -85,12 +102,12 @@ class PlateValueRow extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppType.dialFamily,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.2,
-                color: AppColors.textMuted,
+                color: selected ? AppColors.text : AppColors.textMuted,
               ),
             ),
           ),
@@ -111,6 +128,13 @@ class PlateValueRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      child: InkWell(onTap: onTap, child: row),
     );
   }
 }

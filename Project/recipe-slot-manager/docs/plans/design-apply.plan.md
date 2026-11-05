@@ -29,7 +29,7 @@
 | 6 | 세트 목록·편집·비교 | 완료 (편집 화면의 PHOTOS 띠는 9단계 사진과 함께) | `loadout_list_page`, `loadout_editor_page`, `apply_loadout_page` | 카드 머리 실버 판과 홈 점, 카메라 표시, 정렬, 편집 3열(FILM·WB·TONE), 비교 묶음 |
 | 7 | 레시피 목록 분류·버전 | 완료: 버전 기록 `00083c3`, 목록 찾기·태그·CAMERA·필름 묶음 `f666529`, 편집 화면 VERSIONS·이전 버전 불러오기·`v{n+1} 저장`. 뺀 것: 목록·편집 나란히 배치, 필름 색 견본, 편집 머리의 바뀐 값 칩, 바뀐 것 없을 때 저장 막기, 편집 화면 FILM·WB·TONE 판 재배치 | `recipe_list_page`, `recipe_editor_page`, `lib/library/recipe_history.dart`(새, 로컬 파일) | 찾기·태그·묶음 접기, 저장마다 버전 추가, 이전 버전 불러오기 |
 | 7d | 레시피 버전 원격 동기화 (2026-11-05 사용자 요청으로 추가) | 완료 (실제 Supabase 는 미확인) | `lib/sync/sync_service.dart`, `remote_library.dart`, `supabase/recipe-versions.sql`(새 표 `recipe_versions`, 더하기만) | 올리기·받기·건너뛰기, 버전 동기화 실패해도 보관함 동기화 성공, 합친 뒤 20개 |
-| 8 | 가져오기 | 할 일 | `lib/ui/import_menu.dart` → 가져오기 화면 | 출처 카드 셋, OCR 이미지 고르기 → 읽는 중 → 결과, 줄과 값 연결 |
+| 8 | 가져오기 | 완료: 출처 카드 셋, 원본 판(C1–C7·사진·글자 줄), 가져올 값 판, OCR 줄과 값 서로 가리키기, 바로 저장(v1 팝업). 뺀 것: 끌어다 놓는 곳의 점선 테두리(실선) | `lib/ui/import_page.dart`, `import_parts.dart`, `value_groups.dart`(세트 편집과 같이 씀) | 출처 카드 셋, OCR 이미지 고르기 → 읽는 중 → 결과, 줄과 값 연결 |
 | 8b | OCR 이미지 끌어다 놓기·붙여 넣기 (2026-11-05 사용자 요청으로 추가) | 할 일 | 가져오기 화면 | 이미지 파일 놓기, 클립보드 이미지 붙여 넣기 → OCR |
 | 9 | 사진·사진 상세 | 할 일 | `photos_page`, `photo_detail_page`, `photo_map_view`, `place_log_list_view` | 실버 판 거르기, 상세의 레시피 이름·지도 높이 맞춤 |
 | 10 | 공통 상태 | 할 일 | `sync_bar`, `log_panel`, `photo_sources_panel`, 편집 화면 삭제, `raw_preview_page` | 상태 막대 여섯 상태, 로그 접기, 복원 전 백업, 삭제 되돌리기(5초), RAW 결과 크게 보기 |
