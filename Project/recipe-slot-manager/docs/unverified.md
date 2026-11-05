@@ -154,3 +154,11 @@
 - [ ] 화이트밸런스 영어 표기(Auto, Ambience Priority, Daylight, Shade, Fluorescent Light-1/2/3, Incandescent Light, Underwater, Color Temperature)가 X-T5 영문 메뉴와 같은가 — 2026-10-27: 공식 사양 페이지 문구는 검색 결과로만 확인(설명서 사이트는 클라우드에서 열리지 않음)
 - [ ] 형광등 1·2·3 이 Daylight·Warm White·Cool White 순서인가 (OCR 은 이 순서로 읽는다)
 - [ ] 실제 레시피 사진(Fuji X Weekly 카드, SNS 캡처)에서 필름 시뮬레이션 표기 변형을 읽는가 — 시험은 글자 줄 단위로만 했다
+
+## 디자인 7단계 레시피 버전 동기화
+
+준비: Supabase SQL 편집기에서 `supabase/recipe-versions.sql` 실행, 두 기기에서 같은 계정으로 로그인.
+
+- [ ] 한 기기에서 레시피를 두 번 고쳐 저장하고 동기화하면, 다른 기기의 편집 화면 VERSIONS 에 같은 버전이 보이는가
+- [ ] SQL 을 실행하지 않았을 때 레시피·세트 동기화는 되고 로그에 "버전 동기화 실패: …" 가 남는가
+- [ ] 두 기기가 같은 버전을 동시에 올려도(`ignoreDuplicates`) 오류 없이 지나가는가

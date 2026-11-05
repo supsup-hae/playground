@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 
 void main() {
@@ -211,6 +212,33 @@ void main() {
       await store.mergeRemote(recipes: [valued(1)], loadouts: const []);
 
       expect(store.versionsOf('r1'), isEmpty);
+    });
+
+    test('원격 버전을 합치면 같은 버전은 한 번만, 시각 순서로, 최근 20개만 남긴다', () async {
+      final store = newStore();
+      await store.saveRecipe(valued(1));
+      final local = store.versionsOf('r1').single;
+      RecipeVersion at(int minutes) => RecipeVersion(
+        recipeId: 'r1',
+        savedAt: now.subtract(Duration(minutes: minutes)),
+        name: 'Night',
+        values: {'highlight': minutes.toDouble()},
+      );
+
+      final added = await store.mergeRemoteVersions([
+        local,
+        at(5),
+        for (var i = 10; i < 40; i++) at(i),
+      ]);
+
+      final versions = store.versionsOf('r1');
+      expect(added, LibraryStore.maxVersions - 1);
+      expect(versions, hasLength(LibraryStore.maxVersions));
+      expect(versions.last.savedAt, now);
+      expect(versions[versions.length - 2].values['highlight'], 5);
+      final reloaded = newStore();
+      await reloaded.load();
+      expect(reloaded.versionsOf('r1'), hasLength(LibraryStore.maxVersions));
     });
 
     test('깨진 버전 파일은 옮겨 두고 레시피는 그대로 읽는다', () async {

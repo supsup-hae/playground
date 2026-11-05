@@ -1,4 +1,5 @@
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -29,6 +30,7 @@ Future<void> upsertSupabaseChunked(
   String table,
   List<Map<String, Object?>> rows, {
   required String onConflict,
+  bool ignoreDuplicates = false,
 }) async {
   if (rows.isEmpty) return;
   for (var from = 0; from < rows.length; from += supabasePageSize) {
@@ -37,6 +39,7 @@ Future<void> upsertSupabaseChunked(
         .upsert(
           rows.skip(from).take(supabasePageSize).toList(),
           onConflict: onConflict,
+          ignoreDuplicates: ignoreDuplicates,
         );
   }
 }
@@ -59,6 +62,12 @@ abstract interface class RemoteLibrary {
     required List<Recipe> recipes,
     required List<Loadout> loadouts,
   });
+
+  /// Bodies of every recipe version row.
+  Future<List<Object?>> fetchVersions();
+
+  /// Versions never change, so rows with the same key are left as they are.
+  Future<void> upsertVersions(List<RecipeVersion> versions);
 }
 
 /// `supabase/setup.sql` 의 `recipes`·`loadouts` 테이블을 쓰는 구현. 행의 `user_id` 는
@@ -87,6 +96,28 @@ class SupabaseRemoteLibrary implements RemoteLibrary {
         _row(l.id, l.toJson(), l.updatedAt, l.deletedAt),
     ], onConflict: 'user_id,id');
   }
+
+  /// `supabase/recipe-versions.sql` 의 `recipe_versions` 테이블.
+  @override
+  Future<List<Object?>> fetchVersions() =>
+      fetchSupabaseBodies(_client, 'recipe_versions', orderBy: 'key');
+
+  @override
+  Future<void> upsertVersions(List<RecipeVersion> versions) =>
+      upsertSupabaseChunked(
+        _client,
+        'recipe_versions',
+        [
+          for (final v in versions)
+            {
+              'key': v.key,
+              'body': v.toJson(),
+              'saved_at': v.savedAt.toUtc().toIso8601String(),
+            },
+        ],
+        onConflict: 'user_id,key',
+        ignoreDuplicates: true,
+      );
 
   static Map<String, Object?> _row(
     String id,
