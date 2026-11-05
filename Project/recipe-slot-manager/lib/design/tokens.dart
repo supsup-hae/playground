@@ -74,11 +74,17 @@ abstract final class AppBreakpoints {
   /// 휴대폰 폭에서 누르는 칸의 최소 높이(`design/README.md` 의 누르기).
   static const phoneTap = 44.0;
 
-  /// 누르는 칸의 높이: 넓은 창은 [wide], 휴대폰 폭은 [phoneTap] 이상.
+  /// Phone layout: narrow, or short like a phone held sideways. The shell
+  /// switches layout on the same rule.
+  static bool isCompact(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.width < compactWidth || size.height < compactHeight;
+  }
+
+  /// Height of a tap target: [wide] on large windows, at least [phoneTap] in
+  /// the phone layout.
   static double tapHeight(BuildContext context, double wide) =>
-      MediaQuery.sizeOf(context).width < compactWidth && wide < phoneTap
-      ? phoneTap
-      : wide;
+      isCompact(context) && wide < phoneTap ? phoneTap : wide;
 }
 
 /// 모서리. 안에 든 모양은 바깥 반경에서 간격을 뺀 값을 쓴다(카드 [lg] 안 4px 띄운 줄은 [md]).

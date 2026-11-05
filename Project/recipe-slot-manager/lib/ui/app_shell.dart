@@ -98,10 +98,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final compact =
-        size.width < AppBreakpoints.compactWidth ||
-        size.height < AppBreakpoints.compactHeight;
+    final compact = AppBreakpoints.isCompact(context);
     // 휴대폰 아래 탭에 없는 화면을 보던 중 창이 좁아지면 첫 탭을 보인다. 넓어지면 돌아간다.
     final shown = compact && !_phoneIndexes.contains(_index) ? 0 : _index;
     final page = switch (shown) {
@@ -136,7 +133,7 @@ class _AppShellState extends State<AppShell> {
         ),
         const Divider(height: 1),
         Expanded(child: page),
-        LogPanel(log: widget.session.log, compact: compact),
+        LogPanel(log: widget.session.log),
       ],
     );
     final visible = compact ? _phoneIndexes : _allIndexes;
