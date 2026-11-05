@@ -32,7 +32,7 @@
 | 8 | 가져오기 | 완료: 출처 카드 셋, 원본 판(C1–C7·사진·글자 줄), 가져올 값 판, OCR 줄과 값 서로 가리키기, 바로 저장(v1 팝업). 뺀 것: 끌어다 놓는 곳의 점선 테두리(실선) | `lib/ui/import_page.dart`, `import_parts.dart`, `value_groups.dart`(세트 편집과 같이 씀) | 출처 카드 셋, OCR 이미지 고르기 → 읽는 중 → 결과, 줄과 값 연결 |
 | 8b | OCR 이미지 끌어다 놓기·붙여 넣기 (2026-11-05 사용자 요청으로 추가) | 완료 (실기기 미확인). `desktop_drop` 0.8.4(0.9 는 file_selector 와 cross_file 판이 맞지 않음)·`pasteboard` 0.6.0, 둘 다 Apache-2.0 | 가져오기 화면, `lib/import/file_pick.dart` | 이미지 파일 놓기, 클립보드 이미지 붙여 넣기 → OCR |
 | 9 | 사진·사진 상세 | 완료: 거르기 실버 판·조건 칩 `a798d08`, 기록 달 판 `320d2f9`, 상세 SHOT·RECIPE·PLACE와 지도 높이 맞춤 `ce390d0`, 세트 편집 PHOTOS 판. 뺀 것: 사진 칸 위 레시피·장소 이름표, 지도 묶음 아래 사진 띠, 상세의 이전·다음, PHOTOS 의 큰 사진과 넘기기 | `photos_page`, `photo_detail_page`, `photo_map_view`, `place_log_list_view` | 실버 판 거르기, 상세의 레시피 이름·지도 높이 맞춤 |
-| 10 | 공통 상태 | 할 일 | `sync_bar`, `log_panel`, `photo_sources_panel`, 편집 화면 삭제, `raw_preview_page` | 상태 막대 여섯 상태, 로그 접기, 복원 전 백업, 삭제 되돌리기(5초), RAW 결과 크게 보기 |
+| 10 | 공통 상태 | 완료: 위쪽 막대 여섯 상태 `7efbfa7`, 로그 접기 `40d7f22`, 복원 목록(때·이유·슬롯 점) `01d9516`, 삭제 확인·5초 되돌리기 `20e71c6`, RAW 크게 보기·SOURCES 판·빈 목록 `47c806c`. 뺀 것: 사진 읽기 멈추기(앱에 그 기능이 없음), 로그인 화면 재구성, 끌어다 놓는 곳의 점선 | `sync_bar`, `log_panel`, `photo_sources_panel`, 편집 화면 삭제, `raw_preview_page` | 상태 막대 여섯 상태, 로그 접기, 복원 전 백업, 삭제 되돌리기(5초), RAW 결과 크게 보기 |
 
 머지 묶음: 1–3, 4–5, 6–7, 8–10.
 
