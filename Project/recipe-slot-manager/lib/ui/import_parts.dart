@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
@@ -17,15 +18,6 @@ const importNumeric = TextStyle(
   fontWeight: FontWeight.w600,
   letterSpacing: 0.4,
   color: AppColors.textMuted,
-);
-
-/// A picked row: red tint and a 4px red bar on the left (decision A2).
-BoxDecoration pickedRow({required bool on}) => BoxDecoration(
-  color: on ? AppColors.selectedTint : null,
-  borderRadius: BorderRadius.circular(AppRadius.md),
-  border: on
-      ? const Border(left: BorderSide(color: AppColors.accent, width: 4))
-      : null,
 );
 
 /// The three "import from" cards. The picked card has a red tint and a red

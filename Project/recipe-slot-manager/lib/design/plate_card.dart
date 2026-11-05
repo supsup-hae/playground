@@ -138,3 +138,12 @@ class PlateValueRow extends StatelessWidget {
     );
   }
 }
+
+/// A picked row: red tint and a 4px red bar on the left (decision A2).
+BoxDecoration pickedRow({required bool on}) => BoxDecoration(
+  color: on ? AppColors.selectedTint : null,
+  borderRadius: BorderRadius.circular(AppRadius.md),
+  border: on
+      ? const Border(left: BorderSide(color: AppColors.accent, width: 4))
+      : null,
+);

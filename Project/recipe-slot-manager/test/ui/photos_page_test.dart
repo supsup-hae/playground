@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/photo/place_log.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
+import 'package:recipe_slot_manager/ui/photo_filters.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 
@@ -158,6 +159,26 @@ void main() {
 
   Finder countText(String text) => find.text(text);
 
+  /// A filter panel row by its label.
+  Finder row(String label) => find.widgetWithText(PhotoFilterRow, label);
+
+  /// The count shown on a filter panel row.
+  String rowCount(WidgetTester tester, String label) => tester
+      .widget<Text>(
+        find.descendant(
+          of: row(label),
+          matching: find.byKey(PhotoFilterRow.countKey),
+        ),
+      )
+      .data!;
+
+  Future<void> pick(WidgetTester tester, String menu, String option) async {
+    await tester.tap(find.text(menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(option).last);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('다른 기기 사진은 썸네일 자리에 "다른 기기", 상세에 "이 기기에 없는 사진"', (tester) async {
     await seed(tester);
     await tester.runAsync(
@@ -191,7 +212,7 @@ void main() {
       await tester.tap(find.text('기록'));
       await tester.pumpAndSettle();
 
-      expect(countText('기록 2개 · 위치 없음 1개'), findsOneWidget);
+      expect(countText('기록 2개'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('2026-03-01')).dy,
         lessThan(tester.getTopLeft(find.text('2025-10-12')).dy),
@@ -201,11 +222,7 @@ void main() {
       expect(find.text('C1 Eterna 밤 · C7 Classic Neg.'), findsOneWidget);
       expect(find.text('09:00 · 아침 산책'), findsOneWidget);
       expect(find.text('위치 없음 (위치 권한이 없습니다)'), findsOneWidget);
-      expect(
-        find.widgetWithText(FilterChip, 'Eterna 3'),
-        findsNothing,
-        reason: '필름 시뮬레이션은 사진에만 쓰는 조건',
-      );
+      expect(row('Eterna'), findsNothing, reason: '필름 시뮬레이션은 사진에만 쓰는 조건');
     });
 
     testWidgets('검색어와 지역 조건을 기록에도 쓴다', (tester) async {
@@ -215,7 +232,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), '산책');
       await tester.pumpAndSettle();
-      expect(countText('기록 1개 · 위치 없음 1개'), findsOneWidget);
+      expect(countText('기록 1개'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '');
       app.photoFilter.value = const PhotoFilter(country: '일본');
@@ -241,7 +258,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('log-tokyo')), findsNothing);
 
-      await tester.tap(find.widgetWithText(FilterChip, '세트 저장 위치 1'));
+      expect(rowCount(tester, '세트 저장 위치'), '1');
+      await tester.tap(row('세트 저장 위치'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('log-tokyo')));
       await tester.pumpAndSettle();
@@ -259,7 +277,7 @@ void main() {
   testWidgets('목록은 날짜별로 최신순, 날짜 줄에 장소 이름을 보인다', (tester) async {
     await pumpPhotos(tester);
 
-    expect(countText('5장 · 위치 없음 2장'), findsOneWidget);
+    expect(countText('5장'), findsOneWidget);
     final dates = ['2026-03-01', '2025-10-14', '2025-10-12', '날짜 없음'];
     final tops = [
       for (final d in dates) tester.getTopLeft(find.textContaining(d)).dy,
@@ -275,17 +293,23 @@ void main() {
     await tester.enterText(find.byType(TextField), '시부야 eterna');
     await tester.pumpAndSettle();
 
-    expect(countText('2장 · 위치 없음 0장'), findsOneWidget);
+    expect(countText('2장'), findsOneWidget);
   });
 
-  testWidgets('필름 시뮬레이션 칩으로 거른다', (tester) async {
+  testWidgets('필름 판의 줄로 거르고, 걸린 조건 칩을 누르면 푼다', (tester) async {
     await pumpPhotos(tester);
 
-    await tester.tap(find.widgetWithText(FilterChip, 'Classic Neg. 1'));
+    expect(rowCount(tester, 'Classic Neg.'), '1');
+    await tester.tap(row('Classic Neg.'));
     await tester.pumpAndSettle();
 
-    expect(countText('1장 · 위치 없음 0장'), findsOneWidget);
+    expect(countText('1장'), findsOneWidget);
     expect(app.photoFilter.value.films, {classicNeg});
+
+    await tester.tap(find.bySemanticsLabel('Classic Neg. 조건 풀기'));
+    await tester.pumpAndSettle();
+    expect(app.photoFilter.value.films, isEmpty);
+    expect(countText('5장'), findsOneWidget);
   });
 
   testWidgets('레시피 칩은 그 레시피로 찍은 사진 수를 보이고, 누르면 거른다', (tester) async {
@@ -309,11 +333,12 @@ void main() {
     });
     await pumpPhotos(tester);
 
-    expect(find.widgetWithText(FilterChip, '쓰지 않은 레시피 0'), findsNothing);
-    await tester.tap(find.widgetWithText(FilterChip, 'Eterna 밤 3'));
+    expect(row('쓰지 않은 레시피'), findsNothing);
+    expect(rowCount(tester, 'Eterna 밤'), '3');
+    await tester.tap(row('Eterna 밤'));
     await tester.pumpAndSettle();
 
-    expect(countText('3장 · 위치 없음 1장'), findsOneWidget);
+    expect(countText('3장'), findsOneWidget);
     expect(app.photoFilter.value.recipes, {'r1'});
   });
 
@@ -331,68 +356,67 @@ void main() {
     app.photoFilter.value = const PhotoFilter(recipes: {'r1'});
     await pumpPhotos(tester);
 
-    await tester.tap(find.widgetWithText(FilterChip, '바꾼 레시피 0'));
+    expect(rowCount(tester, '바꾼 레시피'), '0');
+    await tester.tap(row('바꾼 레시피'));
     await tester.pumpAndSettle();
 
     expect(app.photoFilter.value.recipes, isEmpty);
   });
 
-  testWidgets('연도를 고른다', (tester) async {
+  testWidgets('연도를 고르면 걸린 조건 칩이 생긴다', (tester) async {
     await pumpPhotos(tester);
 
-    await tester.tap(find.text('연도'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('2025년').last);
-    await tester.pumpAndSettle();
+    await pick(tester, '연도', '2025');
 
-    expect(countText('3장 · 위치 없음 0장'), findsOneWidget);
+    expect(countText('3장'), findsOneWidget);
+    expect(find.bySemanticsLabel('2025년 조건 풀기'), findsOneWidget);
   });
 
-  testWidgets('연도를 고른 뒤 모든 연도를 고르면 해제된다', (tester) async {
+  testWidgets('연도를 고른 뒤 전체를 고르면 해제된다', (tester) async {
     await pumpPhotos(tester);
-    await tester.tap(find.text('연도'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('2025년').last);
-    await tester.pumpAndSettle();
+    await pick(tester, '연도', '2025');
 
-    await tester.tap(find.text('2025년'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('모든 연도'));
-    await tester.pumpAndSettle();
+    await pick(tester, '연도', '전체');
 
-    expect(countText('5장 · 위치 없음 2장'), findsOneWidget);
+    expect(countText('5장'), findsOneWidget);
     expect(app.photoFilter.value.year, isNull);
+  });
+
+  testWidgets('판 머리의 지우기는 그 판의 조건을 모두 푼다', (tester) async {
+    await pumpPhotos(tester);
+    await pick(tester, '연도', '2025');
+    await tester.tap(row('위치 없음'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('DATE & PLACE 지우기'));
+    await tester.pumpAndSettle();
+
+    expect(app.photoFilter.value.year, isNull);
+    expect(app.photoFilter.value.noLocationOnly, isFalse);
   });
 
   testWidgets('지역은 나라 → 광역 → 도시 차례로 고르고, 해제할 수 있다', (tester) async {
     await pumpPhotos(tester);
 
-    await tester.tap(find.text('지역'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('일본').last);
-    await tester.pumpAndSettle();
-    expect(countText('3장 · 위치 없음 0장'), findsOneWidget);
+    await pick(tester, '지역', '일본');
+    expect(countText('3장'), findsOneWidget);
 
-    await tester.tap(find.text('일본'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('도쿄도').last);
-    await tester.pumpAndSettle();
-    expect(countText('2장 · 위치 없음 0장'), findsOneWidget);
+    await pick(tester, '지역', '도쿄도');
+    expect(countText('2장'), findsOneWidget);
+    expect(find.text('일본 › 도쿄도'), findsWidgets);
 
-    await tester.tap(find.text('일본 › 도쿄도'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('지역 해제'));
-    await tester.pumpAndSettle();
-    expect(countText('5장 · 위치 없음 2장'), findsOneWidget);
+    await pick(tester, '지역', '전체');
+    expect(countText('5장'), findsOneWidget);
   });
 
-  testWidgets('위치 없음 칩은 위치 없는 사진만 보인다', (tester) async {
+  testWidgets('위치 없음 줄은 위치 없는 사진만 보인다', (tester) async {
     await pumpPhotos(tester);
 
-    await tester.tap(find.widgetWithText(FilterChip, '위치 없음 2'));
+    expect(rowCount(tester, '위치 없음'), '2');
+    await tester.tap(row('위치 없음'));
     await tester.pumpAndSettle();
 
-    expect(countText('2장 · 위치 없음 2장'), findsOneWidget);
+    expect(countText('2장'), findsOneWidget);
   });
 
   testWidgets('지도에서 묶인 점을 누르면 그 사진 목록, 사진을 누르면 상세', (tester) async {
@@ -439,7 +463,7 @@ void main() {
 
   testWidgets('지도에 찍을 위치가 없으면 위치 동기화를 안내한다', (tester) async {
     await pumpPhotos(tester);
-    await tester.tap(find.widgetWithText(FilterChip, '위치 없음 2'));
+    await tester.tap(row('위치 없음'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('지도'));
@@ -484,7 +508,7 @@ void main() {
 
   testWidgets('찾기 조건은 화면을 다시 만들어도 남는다', (tester) async {
     await pumpPhotos(tester);
-    await tester.tap(find.widgetWithText(FilterChip, 'Classic Neg. 1'));
+    await tester.tap(row('Classic Neg.'));
     await tester.pumpAndSettle();
 
     await app.pumpPage(
@@ -495,7 +519,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(countText('1장 · 위치 없음 0장'), findsOneWidget);
+    expect(countText('1장'), findsOneWidget);
+  });
+
+  testWidgets('좁은 화면에서는 거르기 단추가 걸린 조건 수를 보이고 판을 연다', (tester) async {
+    app.photoFilter.value = const PhotoFilter(noLocationOnly: true);
+    await pumpPhotos(tester, size: const Size(412, 915));
+
+    expect(row('위치 없음'), findsNothing, reason: '판은 접혀 있다');
+    expect(find.bySemanticsLabel('거르기, 조건 1개'), findsOneWidget);
+
+    await tester.tap(find.text('거르기'));
+    await tester.pumpAndSettle();
+    expect(row('위치 없음'), findsOneWidget);
   });
 
   for (final size in const [Size(360, 800), Size(412, 915), Size(915, 412)]) {
