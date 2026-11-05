@@ -93,7 +93,7 @@ class PhotoFilterPanels extends StatelessWidget {
           clear:
               filter.year != null ||
                   _regionLabel(filter) != null ||
-                  filter.noLocationOnly
+                  (!logs && filter.noLocationOnly)
               ? (f) => _noRegion(
                   f.copyWith(year: () => null, noLocationOnly: false),
                 )
@@ -386,11 +386,16 @@ class ActiveFilterChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpacing.sm,
               children: [
-                Text(
-                  label,
-                  style: AppType.label.copyWith(
-                    fontSize: 12,
-                    color: Colors.white,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.label.copyWith(
+                      fontSize: 12,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 const Icon(AppIcons.x, size: 14, color: Colors.white),

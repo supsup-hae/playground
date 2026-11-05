@@ -97,7 +97,6 @@ class _PhotosPageState extends State<PhotosPage> {
         final logEntries = queryPlaceLogs(logs, _setup.places, filter);
         final usages = recipeHub(photos, recipes).recipes;
         final active = activeFilters(filter, usages, logs: showLogs);
-        final panels = _panels();
         return LayoutBuilder(
           builder: (context, constraints) {
             final aside = constraints.maxWidth >= _asideWidth;
@@ -142,7 +141,7 @@ class _PhotosPageState extends State<PhotosPage> {
                                   0,
                                   AppSpacing.lg,
                                 ),
-                                children: [panels],
+                                children: [_panels(usages)],
                               ),
                             ),
                             Expanded(child: main),
@@ -159,7 +158,7 @@ class _PhotosPageState extends State<PhotosPage> {
   }
 
   /// The filter panels for the current view and filter.
-  Widget _panels() {
+  Widget _panels([List<RecipeUsage>? usages]) {
     final filter = _filter.value;
     final photos = _setup.store.photos;
     final logs = _setup.logs.logs;
@@ -169,7 +168,7 @@ class _PhotosPageState extends State<PhotosPage> {
       facets: showLogs
           ? placeLogFacets(logs, _setup.places, filter)
           : photoFacets(photos, _setup.places, filter),
-      recipes: recipeHub(photos, widget.library.recipes).recipes,
+      recipes: usages ?? recipeHub(photos, widget.library.recipes).recipes,
       noLocation: photos
           .where((p) => p.info != null && p.info!.location == null)
           .length,
@@ -224,6 +223,9 @@ class _PhotosPageState extends State<PhotosPage> {
           message: '사진 출처',
           child: OutlinedButton.icon(
             onPressed: _openSources,
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
+            ),
             icon: const Icon(AppIcons.folderOpen, size: 18),
             label: Text('출처 ${_setup.store.sources.length}'),
           ),
@@ -235,6 +237,9 @@ class _PhotosPageState extends State<PhotosPage> {
             excludeSemantics: true,
             child: OutlinedButton(
               onPressed: _openFilters,
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: AppSpacing.sm,

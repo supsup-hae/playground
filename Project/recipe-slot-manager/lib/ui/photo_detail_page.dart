@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -55,6 +56,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
   /// The recipe imported from this page, kept in case it does not match the
   /// photo exactly (values the camera menu does not take are dropped).
   String? _importedId;
+  var _importing = false;
 
   PhotoEntry get entry => widget.entry;
   PhotosSetup get setup => widget.setup;
@@ -77,14 +79,28 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
   }
 
   Future<void> _importRecipe(PhotoInfo info) async {
+    if (_importing) return;
     final imported = importedRecipe(
       name: p.basenameWithoutExtension(entry.photo.file.name),
       values: info.recipe,
       source: ImportSource.exif,
     );
-    final saved = await library.saveRecipe(imported.recipe);
+    setState(() => _importing = true);
+    final Recipe saved;
+    try {
+      saved = await library.saveRecipe(imported.recipe);
+    } on FileSystemException catch (e) {
+      if (!mounted) return;
+      setState(() => _importing = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('저장하지 못했습니다: ${e.message}')));
+      return;
+    }
     if (!mounted) return;
-    setState(() => _importedId = saved.id);
+    setState(() {
+      _importing = false;
+      _importedId = saved.id;
+    });
     showSavePopup(context, big: 'v1', sweep: true, done: '가져옴');
   }
 
@@ -131,12 +147,19 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
                     const SizedBox(height: AppSpacing.sm),
                     recipePlate,
                     const SizedBox(height: AppSpacing.sm),
-                    SizedBox(height: 240, child: _place(info)),
+                    SizedBox(
+                      height: 240,
+                      child: _place(info, interactive: false),
+                    ),
                   ],
                 );
               }
               final photoWidth = width - _asideWidth - AppSpacing.md;
-              final height = math.max(photoWidth * 2 / 3, _minAside);
+              // Larger text makes the plates taller; keep room for the map.
+              final height = math.max(
+                photoWidth * 2 / 3,
+                MediaQuery.textScalerOf(context).scale(_minAside),
+              );
               return ListView(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
@@ -245,7 +268,9 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
           final film => film,
         },
         tail: FilledButton(
-          onPressed: info.recipe.isEmpty ? null : () => _importRecipe(info),
+          onPressed: info.recipe.isEmpty || _importing
+              ? null
+              : () => _importRecipe(info),
           child: const Text('레시피로 가져오기'),
         ),
       ),
@@ -276,7 +301,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
   );
 
   /// A map with a pin where the photo was taken, filling the height left.
-  Widget _place(PhotoInfo info) {
+  /// [interactive] false keeps a page scroll from being caught by the map.
+  Widget _place(PhotoInfo info, {bool interactive = true}) {
     final location = info.location;
     final name = switch (entry.place?.parts) {
       final parts? when parts.isNotEmpty => parts.join(' '),
@@ -303,6 +329,11 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
                       location.longitude,
                     ),
                     initialZoom: 14,
+                    interactionOptions: InteractionOptions(
+                      flags: interactive
+                          ? InteractiveFlag.drag | InteractiveFlag.pinchZoom
+                          : InteractiveFlag.none,
+                    ),
                   ),
                   children: [
                     if (setup.mapTiles) osmTileLayer(),

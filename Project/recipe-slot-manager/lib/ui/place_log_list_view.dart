@@ -63,15 +63,20 @@ class PlaceLogListView extends StatelessWidget {
         child: Row(
           spacing: AppSpacing.md,
           children: [
+            // Fixed width; larger text shrinks to fit instead of wrapping.
             SizedBox(
               width: 92,
-              child: Text(
-                formatMonthDayTime(log.localTime),
-                style: const TextStyle(
-                  fontFamily: AppType.dialFamily,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [FontFeature.tabularFigures()],
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatMonthDayTime(log.localTime),
+                  style: const TextStyle(
+                    fontFamily: AppType.dialFamily,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),

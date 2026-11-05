@@ -501,6 +501,19 @@ void main() {
       expect(find.text('v1  →'), findsOneWidget);
     });
 
+    testWidgets('레시피로 가져오기를 빠르게 두 번 눌러도 한 번만 저장한다', (tester) async {
+      await pumpPhotos(tester);
+      await openA(tester);
+
+      final button = find.text('레시피로 가져오기');
+      await tester.tap(button);
+      await tester.tap(button);
+      await TestApp.settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(app.library.recipes, hasLength(1));
+    });
+
     testWidgets('같은 레시피가 있으면 이름과 버전을 보이고, 누르면 레시피 편집', (tester) async {
       await tester.runAsync(
         () => app.library.saveRecipe(
