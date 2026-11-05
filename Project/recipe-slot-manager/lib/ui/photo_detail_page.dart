@@ -1,23 +1,34 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
-import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
-import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/photo/place.dart';
+import 'package:recipe_slot_manager/photo/recipe_match.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
+import 'package:recipe_slot_manager/ui/photo_map_view.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// 사진을 원본 전체로 읽을 때의 상한.
 const _wholeFile = 64 * 1024 * 1024;
 
-/// 사진 한 장: 사진, 촬영 시각, 장소, 기종, 레시피 값, 레시피로 가져오기.
+/// One photo: the photo, and beside it SHOT (time, model, frame number),
+/// RECIPE (the library recipe it matches, or import its values) and PLACE (a
+/// map filling the height left). On wide screens the info column is as tall
+/// as the photo (`design/canvas/PhotoDetailScreen.dc.html`).
 class PhotoDetailPage extends StatefulWidget {
   const PhotoDetailPage({
     super.key,
@@ -30,17 +41,31 @@ class PhotoDetailPage extends StatefulWidget {
   final PhotosSetup setup;
   final LibraryStore library;
 
+  static const imageKey = ValueKey('photo-detail-image');
+  static const placeKey = ValueKey('photo-detail-place');
+
   @override
   State<PhotoDetailPage> createState() => _PhotoDetailPageState();
 }
 
 class _PhotoDetailPageState extends State<PhotoDetailPage> {
-  /// 사진 원본은 화면을 만들 때 한 번만 읽는다.
+  /// The full photo is read once, when the page is built.
   late final _image = _loadImage();
+
+  /// The recipe imported from this page, kept in case it does not match the
+  /// photo exactly (values the camera menu does not take are dropped).
+  String? _importedId;
 
   PhotoEntry get entry => widget.entry;
   PhotosSetup get setup => widget.setup;
   LibraryStore get library => widget.library;
+
+  /// Side by side from this width.
+  static const _wide = 840.0;
+  static const _asideWidth = 320.0;
+
+  /// The info column is never shorter than this, so the map keeps room.
+  static const _minAside = 440.0;
 
   Future<Uint8List?> _loadImage() async {
     final photo = entry.photo;
@@ -51,105 +76,314 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     return head.bytes;
   }
 
-  void _importRecipe(BuildContext context, PhotoInfo info) {
+  Future<void> _importRecipe(PhotoInfo info) async {
     final imported = importedRecipe(
       name: p.basenameWithoutExtension(entry.photo.file.name),
       values: info.recipe,
       source: ImportSource.exif,
     );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => RecipeEditorPage(
-          library: library,
-          recipe: imported.recipe,
-          isNew: true,
-          note: imported.note,
-        ),
-      ),
-    );
+    final saved = await library.saveRecipe(imported.recipe);
+    if (!mounted) return;
+    setState(() => _importedId = saved.id);
+    showSavePopup(context, big: 'v1', sweep: true, done: '가져옴');
   }
+
+  void _editRecipe(Recipe recipe) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          RecipeEditorPage(library: library, recipe: recipe, isNew: false),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final info = entry.photo.info ?? const PhotoInfo();
-    final recipe = info.recipe;
-    final rows = <(String, String)>[
-      ('촬영 시각', formatShotAt(info) ?? '알 수 없음'),
-      (
-        '장소',
-        switch (entry.place?.parts) {
-          final parts? when parts.isNotEmpty => parts.join(' '),
-          _ => info.location == null ? '위치 없음' : '장소 이름을 아직 받지 않음',
-        },
-      ),
-      (
-        '기종',
-        [
-          ?info.model,
-          if (info.imageCount case final count?) '촬영 번호 $count',
-        ].join(' · '),
-      ),
-      for (final field in recipeFields)
-        if (recipe[field.id] case final value? when isApplicable(field, recipe))
-          (field.label, field.display(value)),
-    ];
     return Scaffold(
-      appBar: AppBar(title: Text(entry.photo.file.name)),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: FilledButton.icon(
-            onPressed: recipe.isEmpty
-                ? null
-                : () => _importRecipe(context, info),
-            icon: const Icon(AppIcons.downloadSimple),
-            label: const Text('레시피로 가져오기'),
+      appBar: AppBar(
+        title: Text(
+          entry.photo.file.name,
+          style: const TextStyle(
+            fontFamily: AppType.dialFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          FutureBuilder(
-            future: _image,
-            builder: (context, snapshot) => SizedBox(
-              height: MediaQuery.sizeOf(context).height * 0.4,
-              child: switch (snapshot.data) {
-                final bytes? => Image.memory(
-                  bytes,
-                  fit: BoxFit.contain,
-                  cacheWidth: 2048,
-                  errorBuilder: (_, _, _) => _NoImage(entry.photo),
-                ),
-                null =>
-                  snapshot.connectionState == ConnectionState.done
-                      ? _NoImage(entry.photo)
-                      : const Center(child: CircularProgressIndicator()),
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          for (final (label, value) in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: ListenableBuilder(
+        listenable: library,
+        builder: (context, _) {
+          final recipe =
+              assignRecipe(info.recipe, library.recipes) ??
+              library.recipeById(_importedId);
+          final shot = _shot(info);
+          final recipePlate = _recipe(info, recipe);
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth - 2 * AppSpacing.lg;
+              if (constraints.maxWidth < _wide) {
+                return ListView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    AspectRatio(aspectRatio: 3 / 2, child: _photo()),
+                    const SizedBox(height: AppSpacing.md),
+                    shot,
+                    const SizedBox(height: AppSpacing.sm),
+                    recipePlate,
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(height: 240, child: _place(info)),
+                  ],
+                );
+              }
+              final photoWidth = width - _asideWidth - AppSpacing.md;
+              final height = math.max(photoWidth * 2 / 3, _minAside);
+              return ListView(
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
                   SizedBox(
-                    width: 120,
-                    child: Text(
-                      label,
-                      style: const TextStyle(color: AppColors.textMuted),
+                    height: height,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.md,
+                      children: [
+                        Expanded(child: _photo()),
+                        SizedBox(
+                          width: _asideWidth,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: AppSpacing.sm,
+                            children: [
+                              shot,
+                              recipePlate,
+                              Expanded(child: _place(info)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Expanded(child: Text(value)),
                 ],
-              ),
-            ),
-        ],
+              );
+            },
+          );
+        },
       ),
     );
   }
+
+  Widget _photo() => Container(
+    key: PhotoDetailPage.imageKey,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: AppColors.recess,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      border: Border.all(color: AppColors.divider),
+    ),
+    child: FutureBuilder(
+      future: _image,
+      builder: (context, snapshot) => switch (snapshot.data) {
+        final bytes? => Image.memory(
+          bytes,
+          fit: BoxFit.contain,
+          cacheWidth: 2048,
+          errorBuilder: (_, _, _) => _NoImage(entry.photo),
+        ),
+        null =>
+          snapshot.connectionState == ConnectionState.done
+              ? _NoImage(entry.photo)
+              : const Center(child: CircularProgressIndicator()),
+      },
+    ),
+  );
+
+  Widget _shot(PhotoInfo info) => PlateCard(
+    title: 'SHOT',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlateValueRow(label: '촬영 시각', value: formatShotAt(info) ?? '알 수 없음'),
+        PlateValueRow(label: '기종', value: info.model ?? '—'),
+        PlateValueRow(
+          label: '촬영 번호',
+          value: switch (info.imageCount) {
+            final count? => '$count',
+            null => '—',
+          },
+        ),
+      ],
+    ),
+  );
+
+  /// The matching recipe's name and version (tap to edit it), or "이름 없음"
+  /// with the photo's film and a button to import its values.
+  Widget _recipe(PhotoInfo info, Recipe? recipe) {
+    final row = switch (recipe) {
+      final recipe? => InkWell(
+        onTap: () => _editRecipe(recipe),
+        child: _recipeRow(
+          name: recipe.name,
+          sub: filmOf(recipe.values),
+          tail: Text(
+            switch (library.versionsOf(recipe.id).length) {
+              0 => '→',
+              final n => 'v$n  →',
+            },
+            style: const TextStyle(
+              fontFamily: AppType.dialFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ),
+      ),
+      null => _recipeRow(
+        name: '이름 없음',
+        muted: true,
+        sub: switch (filmOf(info.recipe)) {
+          '' => '필름 모름',
+          final film => film,
+        },
+        tail: FilledButton(
+          onPressed: info.recipe.isEmpty ? null : () => _importRecipe(info),
+          child: const Text('레시피로 가져오기'),
+        ),
+      ),
+    };
+    return PlateCard(title: 'RECIPE', child: row);
+  }
+
+  Widget _recipeRow({
+    required String name,
+    required String sub,
+    required Widget tail,
+    bool muted = false,
+  }) => Container(
+    constraints: const BoxConstraints(minHeight: 48),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.sm,
+    ),
+    child: Row(
+      spacing: AppSpacing.md,
+      children: [
+        Expanded(
+          child: RecipeNameFilm(name: name, film: sub, dim: muted),
+        ),
+        tail,
+      ],
+    ),
+  );
+
+  /// A map with a pin where the photo was taken, filling the height left.
+  Widget _place(PhotoInfo info) {
+    final location = info.location;
+    final name = switch (entry.place?.parts) {
+      final parts? when parts.isNotEmpty => parts.join(' '),
+      _ => location == null ? '위치 없음' : '장소 이름을 아직 받지 않음',
+    };
+    return PlateCard(
+      key: PhotoDetailPage.placeKey,
+      title: 'PLACE',
+      fill: true,
+      child: location == null
+          ? Center(
+              child: Text(
+                name,
+                style: const TextStyle(color: AppColors.textMuted),
+              ),
+            )
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                FlutterMap(
+                  options: MapOptions(
+                    initialCenter: LatLng(
+                      location.latitude,
+                      location.longitude,
+                    ),
+                    initialZoom: 14,
+                  ),
+                  children: [
+                    if (setup.mapTiles) osmTileLayer(),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: LatLng(location.latitude, location.longitude),
+                          width: 20,
+                          height: 20,
+                          child: const _Pin(),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                Positioned(
+                  left: AppSpacing.sm,
+                  right: AppSpacing.sm,
+                  bottom: AppSpacing.sm,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.background.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.label,
+                        ),
+                        Text(
+                          formatGeoPoint(location),
+                          style: const TextStyle(
+                            fontFamily: AppType.dialFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Align(
+                  alignment: Alignment.topRight,
+                  child: OsmAttribution(),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Where the photo was taken: a red dot ringed with the page colour.
+class _Pin extends StatelessWidget {
+  const _Pin();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.accent,
+      shape: BoxShape.circle,
+      border: Border.all(color: AppColors.background, width: 3),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.accent.withValues(alpha: 0.6),
+          blurRadius: 12,
+          spreadRadius: 2,
+        ),
+      ],
+    ),
+  );
 }
 
 class _NoImage extends StatelessWidget {

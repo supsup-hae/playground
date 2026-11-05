@@ -467,19 +467,70 @@ void main() {
     expect(find.byType(PhotoDetailPage), findsOneWidget);
   });
 
-  testWidgets('상세는 시각·장소·레시피를 보이고, 레시피로 가져오면 편집 화면이 열린다', (tester) async {
-    await pumpPhotos(tester);
+  group('사진 상세', () {
+    Future<void> openA(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('photo-a.jpg')));
+      await tester.pumpAndSettle();
+    }
 
-    await tester.tap(find.byKey(const ValueKey('photo-a.jpg')));
-    await tester.pumpAndSettle();
+    testWidgets('SHOT·RECIPE·PLACE 판에 시각·기종·레시피·장소를 보인다', (tester) async {
+      await pumpPhotos(tester);
+      await openA(tester);
 
-    expect(find.text('2025-10-12 15:26 (+09:00)'), findsOneWidget);
-    expect(find.text('일본 도쿄도 시부야구 진난'), findsOneWidget);
-    expect(find.text('Eterna'), findsOneWidget);
-    await tester.tap(find.text('레시피로 가져오기'));
-    await tester.pumpAndSettle();
+      for (final title in ['SHOT', 'RECIPE', 'PLACE']) {
+        expect(find.text(title), findsOneWidget);
+      }
+      expect(find.text('2025-10-12 15:26 (+09:00)'), findsOneWidget);
+      expect(find.text('X-T5'), findsOneWidget);
+      expect(find.text('일본 도쿄도 시부야구 진난'), findsOneWidget);
+      expect(find.text('이름 없음'), findsOneWidget);
+      expect(find.text('Eterna'), findsOneWidget);
+    });
 
-    expect(find.byType(RecipeEditorPage), findsOneWidget);
+    testWidgets('같은 레시피가 없으면 레시피로 가져와 바로 저장하고, 그 레시피를 보인다', (tester) async {
+      await pumpPhotos(tester);
+      await openA(tester);
+
+      await TestApp.tapAndWait(tester, find.text('레시피로 가져오기'));
+      await tester.pumpAndSettle();
+
+      final saved = app.library.recipes.single;
+      expect(saved.name, 'a');
+      expect(saved.values['highlight'], -2);
+      expect(find.text('a'), findsOneWidget);
+      expect(find.text('v1  →'), findsOneWidget);
+    });
+
+    testWidgets('같은 레시피가 있으면 이름과 버전을 보이고, 누르면 레시피 편집', (tester) async {
+      await tester.runAsync(
+        () => app.library.saveRecipe(
+          Recipe(
+            id: 'r1',
+            name: 'Eterna 밤',
+            values: {'filmSimulation': eterna.toDouble(), 'highlight': -2},
+            updatedAt: DateTime.utc(2026),
+          ),
+        ),
+      );
+      await pumpPhotos(tester);
+      await openA(tester);
+
+      expect(find.text('Eterna 밤'), findsOneWidget);
+      await tester.tap(find.text('v1  →'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RecipeEditorPage), findsOneWidget);
+    });
+
+    testWidgets('넓은 화면에서 정보 판은 사진과 높이가 같고, 남는 높이는 지도가 쓴다', (tester) async {
+      await pumpPhotos(tester);
+      await openA(tester);
+
+      final photo = tester.getRect(find.byKey(PhotoDetailPage.imageKey));
+      final place = tester.getRect(find.byKey(PhotoDetailPage.placeKey));
+      expect(place.bottom, moreOrLessEquals(photo.bottom, epsilon: 1));
+      expect(place.left, greaterThan(photo.right));
+    });
   });
 
   testWidgets('조건에 맞는 사진이 없으면 그렇다고 알린다', (tester) async {

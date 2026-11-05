@@ -142,15 +142,23 @@ class SlotSplit extends StatelessWidget {
 
 /// 슬롯 줄 칸의 레시피 이름과 필름. 이름이 없으면 흐린 비움.
 class RecipeNameFilm extends StatelessWidget {
-  const RecipeNameFilm({super.key, required this.name, required this.film});
+  const RecipeNameFilm({
+    super.key,
+    required this.name,
+    required this.film,
+    this.dim = false,
+  });
 
   /// null 이면 빈 슬롯.
   final String? name;
   final String film;
 
+  /// Dims the name like an empty slot (e.g. a photo with no library recipe).
+  final bool dim;
+
   @override
   Widget build(BuildContext context) {
-    final empty = name == null;
+    final empty = name == null || dim;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,

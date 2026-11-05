@@ -8,11 +8,15 @@ class PlateCard extends StatelessWidget {
     required this.title,
     this.trailing,
     required this.child,
+    this.fill = false,
   });
 
   final String title;
   final Widget? trailing;
   final Widget child;
+
+  /// When true, [child] takes the height left under the head.
+  final bool fill;
 
   static const titleStyle = TextStyle(
     fontFamily: AppType.dialFamily,
@@ -57,7 +61,7 @@ class PlateCard extends StatelessWidget {
               ],
             ),
           ),
-          child,
+          if (fill) Expanded(child: child) else child,
         ],
       ),
     );
