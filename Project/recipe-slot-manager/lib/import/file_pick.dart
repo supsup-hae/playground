@@ -1,6 +1,9 @@
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
+import 'package:pasteboard/pasteboard.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
@@ -41,6 +44,51 @@ Future<PickedFile?> pickImage() async {
   final file = await openFile(acceptedTypeGroups: [_images]);
   if (file == null) return null;
   return _readWholeFile(file);
+}
+
+/// Reads a file dropped on the screen, like [pickImage]. Not one of the
+/// image types [pickImage] offers → [ImportException].
+Future<PickedFile> readDroppedImage(DropItem item) async {
+  final ext = p.extension(item.name).toLowerCase().replaceFirst('.', '');
+  if (!(_images.extensions ?? const []).contains(ext)) {
+    throw const ImportException('이미지 파일이 아닙니다 (JPG·PNG·HEIC·WEBP)');
+  }
+  // macOS sandbox: a file dropped from outside needs its bookmark opened.
+  final bookmark = item.extraAppleBookmark;
+  final scoped =
+      bookmark != null &&
+      bookmark.isNotEmpty &&
+      await DesktopDrop.instance.startAccessingSecurityScopedResource(
+        bookmark: bookmark,
+      );
+  try {
+    return await _readWholeFile(item);
+  } on FileSystemException catch (e) {
+    throw ImportException('파일을 읽지 못했습니다: ${e.osError?.message ?? e.message}');
+  } finally {
+    if (scoped) {
+      await DesktopDrop.instance.stopAccessingSecurityScopedResource(
+        bookmark: bookmark,
+      );
+    }
+  }
+}
+
+/// The image on the clipboard, or null when there is none.
+Future<PickedFile?> pasteImage() async {
+  final Uint8List? bytes;
+  try {
+    bytes = await Pasteboard.image;
+  } on MissingPluginException {
+    throw const ImportException('이 기기에서는 이미지 붙여 넣기를 지원하지 않습니다');
+  } on PlatformException catch (e) {
+    throw ImportException('클립보드를 읽지 못했습니다: ${e.message ?? e.code}');
+  }
+  if (bytes == null || bytes.isEmpty) return null;
+  if (bytes.length > maxPickedFileBytes) {
+    throw const ImportException('파일이 너무 큽니다 (최대 128MB)');
+  }
+  return (name: '붙여 넣은 이미지', bytes: bytes);
 }
 
 const _raf = XTypeGroup(

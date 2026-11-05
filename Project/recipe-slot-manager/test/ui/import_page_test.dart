@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart';
@@ -17,11 +19,15 @@ import '../support/test_app.dart';
 void main() {
   late TestApp app;
   PickedFile? picked;
+  PickedFile? pasted;
+  var pastes = 0;
   late Future<List<String>> Function() recognized;
 
   setUp(() {
     app = TestApp();
     picked = null;
+    pasted = null;
+    pastes = 0;
     recognized = () async => const [];
   });
   tearDown(() => app.dispose());
@@ -29,6 +35,10 @@ void main() {
   ImportTools tools() => ImportTools(
     pickJpeg: () async => picked,
     pickImage: () async => picked,
+    pasteImage: () async {
+      pastes++;
+      return pasted;
+    },
     recognizeText: (_) => recognized(),
   );
 
@@ -282,6 +292,111 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('이미지 고르기'), findsOneWidget);
+      expect(canImport(tester), isFalse);
+    });
+  });
+
+  group('이미지 받기', () {
+    const lines = ['Film Simulation: Eterna', 'Shadow: -1'];
+
+    /// Drops [name]; with [exists] it is a real file in a temp folder.
+    Future<void> drop(
+      WidgetTester tester,
+      String name, {
+      bool exists = true,
+    }) async {
+      final path = exists
+          ? await tester.runAsync(() async {
+              final dir = await Directory.systemTemp.createTemp('drop');
+              addTearDown(() => dir.delete(recursive: true));
+              final file = File('${dir.path}/$name');
+              await file.writeAsBytes([1, 2, 3, 4]);
+              return file.path;
+            })
+          : '/없는 폴더/$name';
+      final target = tester.widget<DropTarget>(find.byType(DropTarget));
+      target.onDragDone!(
+        DropDoneDetails(
+          files: [DropItemFile(path!, name: name)],
+          localPosition: Offset.zero,
+          globalPosition: Offset.zero,
+        ),
+      );
+      await TestApp.settle(tester);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('"붙여 넣기" 는 클립보드의 이미지를 읽는다', (tester) async {
+      pasted = (name: '붙여 넣은 이미지', bytes: Uint8List(4));
+      recognized = () async => lines;
+      await open(tester);
+
+      await TestApp.tapAndWait(tester, find.text('붙여 넣기'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Shadow: -1'), findsOneWidget);
+      expect(canImport(tester), isTrue);
+    });
+
+    testWidgets('클립보드에 이미지가 없으면 알린다', (tester) async {
+      await open(tester);
+
+      await TestApp.tapAndWait(tester, find.text('붙여 넣기'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('클립보드에 이미지가 없습니다'), findsOneWidget);
+      expect(find.text('이미지 고르기'), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+V 로 붙여 넣고, 이름 칸에서는 글자 붙여 넣기를 막지 않는다', (tester) async {
+      pasted = (name: '붙여 넣은 이미지', bytes: Uint8List(4));
+      recognized = () async => lines;
+      await open(tester);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await TestApp.settle(tester);
+      await tester.pumpAndSettle();
+      expect(pastes, 1);
+      expect(find.text('Shadow: -1'), findsOneWidget);
+
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await TestApp.settle(tester);
+      expect(pastes, 1, reason: '이름 칸에 있을 때는 이미지를 읽지 않는다');
+    });
+
+    testWidgets('이미지 파일을 놓으면 이미지 글자로 바꿔 읽는다', (tester) async {
+      recognized = () async => lines;
+      await tester.runAsync(app.session.connect);
+      await open(tester);
+      await source(tester, '카메라');
+
+      await drop(tester, 'card.png');
+
+      expect(find.text('Shadow: -1'), findsOneWidget);
+      expect(find.text('card'), findsOneWidget, reason: '확장자 뺀 파일 이름');
+    });
+
+    testWidgets('놓은 파일을 읽지 못하면 알린다', (tester) async {
+      await open(tester);
+
+      await drop(tester, 'gone.png', exists: false);
+
+      expect(find.textContaining('파일을 읽지 못했습니다'), findsOneWidget);
+      expect(find.text('이미지 고르기'), findsOneWidget);
+    });
+
+    testWidgets('이미지가 아닌 파일을 놓으면 알린다', (tester) async {
+      await open(tester);
+
+      await drop(tester, 'notes.txt');
+
+      expect(find.textContaining('이미지 파일이 아닙니다'), findsOneWidget);
       expect(canImport(tester), isFalse);
     });
   });

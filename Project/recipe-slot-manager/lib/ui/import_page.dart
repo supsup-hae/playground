@@ -1,7 +1,9 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -46,6 +48,10 @@ class ImportPage extends StatefulWidget {
 class _ImportPageState extends State<ImportPage> {
   var _source = ImportSource.text;
   final _name = TextEditingController();
+  final _nameFocus = FocusNode();
+
+  /// True while a file is dragged over the screen.
+  var _dragging = false;
   Map<String, double> _values = const {};
 
   /// Shown in the source panel when something stops the import.
@@ -75,6 +81,7 @@ class _ImportPageState extends State<ImportPage> {
   @override
   void dispose() {
     _name.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -166,6 +173,48 @@ class _ImportPageState extends State<ImportPage> {
     await _readImage(file);
   }
 
+  Future<void> _paste() async {
+    final PickedFile? file;
+    try {
+      file = await widget.tools.pasteImage();
+    } on ImportException catch (e) {
+      if (mounted) setState(() => _notice = e.message);
+      return;
+    }
+    if (!mounted) return;
+    if (file == null) {
+      return setState(() => _notice = '클립보드에 이미지가 없습니다');
+    }
+    _pickSource(ImportSource.text);
+    await _readImage(file);
+  }
+
+  Future<void> _drop(DropDoneDetails details) async {
+    setState(() => _dragging = false);
+    final item = details.files.firstOrNull;
+    if (item == null) return;
+    _pickSource(ImportSource.text);
+    try {
+      final file = await readDroppedImage(item);
+      if (mounted) await _readImage(file);
+    } on ImportException catch (e) {
+      if (mounted) setState(() => _notice = e.message);
+    }
+  }
+
+  /// ⌘V / Ctrl+V pastes an image, except while the name field has focus
+  /// (there it pastes text as usual).
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final paste =
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyV &&
+        (HardwareKeyboard.instance.isMetaPressed ||
+            HardwareKeyboard.instance.isControlPressed);
+    if (!paste || _nameFocus.hasFocus) return KeyEventResult.ignored;
+    _paste();
+    return KeyEventResult.handled;
+  }
+
   /// Reads [file]'s text and the recipe values in it.
   Future<void> _readImage(PickedFile file) async {
     setState(() {
@@ -238,30 +287,42 @@ class _ImportPageState extends State<ImportPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('레시피 가져오기')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          SourceCards(source: _source, onPick: _pickSource),
-          const SizedBox(height: AppSpacing.md),
-          LayoutBuilder(
-            builder: (context, constraints) =>
-                constraints.maxWidth >= _twoPanels
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.md,
-                    children: [
-                      Expanded(child: _origin()),
-                      Expanded(child: _target()),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.md,
-                    children: [_origin(), _target()],
-                  ),
-          ),
-        ],
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: DropTarget(
+          onDragEntered: (_) => setState(() => _dragging = true),
+          onDragExited: (_) => setState(() => _dragging = false),
+          onDragDone: _drop,
+          child: _body(),
+        ),
       ),
+    );
+  }
+
+  Widget _body() {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        SourceCards(source: _source, onPick: _pickSource),
+        const SizedBox(height: AppSpacing.md),
+        LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth >= _twoPanels
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.md,
+                  children: [
+                    Expanded(child: _origin()),
+                    Expanded(child: _target()),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.md,
+                  children: [_origin(), _target()],
+                ),
+        ),
+      ],
     );
   }
 
@@ -348,6 +409,16 @@ class _ImportPageState extends State<ImportPage> {
           pickLabel: '이미지 고르기',
           onPick: _pickImage,
           formats: 'JPG   PNG   HEIC   WEBP',
+          highlight: _dragging,
+          extra: OutlinedButton.icon(
+            onPressed: _paste,
+            icon: const Icon(AppIcons.clipboardText, size: 18),
+            label: Text(switch (defaultTargetPlatform) {
+              TargetPlatform.macOS => '붙여 넣기  ⌘V',
+              TargetPlatform.windows || TargetPlatform.linux => '붙여 넣기  Ctrl V',
+              _ => '붙여 넣기',
+            }),
+          ),
         ),
       },
     ],
@@ -379,6 +450,7 @@ class _ImportPageState extends State<ImportPage> {
               children: [
                 TextField(
                   controller: _name,
+                  focusNode: _nameFocus,
                   maxLength: FujiProp.presetNameMaxLength,
                   decoration: const InputDecoration(labelText: '이름'),
                 ),

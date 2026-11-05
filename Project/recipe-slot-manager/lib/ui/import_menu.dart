@@ -8,16 +8,19 @@ import 'package:recipe_slot_manager/import/text_recognizer.dart' as ocr;
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
 
-/// 가져오기가 쓰는 바깥 기능(파일 고르기, 글자 인식). 시험은 가짜로 바꾼다.
+/// Outside services import uses (file pick, clipboard, text recognition).
+/// Tests replace them with fakes.
 class ImportTools {
   const ImportTools({
     this.pickJpeg = pick.pickJpegHead,
     this.pickImage = pick.pickImage,
+    this.pasteImage = pick.pasteImage,
     this.recognizeText = ocr.recognizeText,
   });
 
   final Future<pick.PickedFile?> Function() pickJpeg;
   final Future<pick.PickedFile?> Function() pickImage;
+  final Future<pick.PickedFile?> Function() pasteImage;
   final Future<List<String>> Function(Uint8List image) recognizeText;
 }
 
