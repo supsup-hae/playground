@@ -16,7 +16,12 @@ class SlotBackupStore {
   final Directory directory;
   final DateTime Function() _clock;
 
-  Future<File> save(String model, List<SlotSnapshot> slots) async {
+  /// [reason] says why the backup was taken (e.g. before saving a loadout).
+  Future<File> save(
+    String model,
+    List<SlotSnapshot> slots, {
+    String? reason,
+  }) async {
     final createdAt = _clock().toUtc();
     final file = File(
       p.join(directory.path, 'slots-${_stamp(createdAt)}.json'),
@@ -24,6 +29,7 @@ class SlotBackupStore {
     return writeJsonAtomically(file, {
       'model': model,
       'createdAt': createdAt.toIso8601String(),
+      'reason': ?reason,
       'slots': [for (final slot in slots) slot.toJson()],
     });
   }
@@ -59,6 +65,7 @@ class SlotBackupStore {
       return SlotBackup(
         model: model,
         createdAt: DateTime.parse(createdAt),
+        reason: optionalJsonString(json, 'reason', '백업 이유 형식 오류'),
         slots: snapshots,
       );
     }
@@ -76,9 +83,13 @@ final class SlotBackup {
     required this.model,
     required this.createdAt,
     required this.slots,
+    this.reason,
   });
 
   final String model;
   final DateTime createdAt;
+
+  /// Why it was taken. Null in backups made before reasons were kept.
+  final String? reason;
   final List<SlotSnapshot> slots;
 }

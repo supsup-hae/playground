@@ -99,9 +99,9 @@ class CameraSession extends ChangeNotifier {
 
   /// 카메라에서 7슬롯을 새로 읽어 백업으로 남기고, 읽은 값을 돌려준다.
   /// 쓰기·복원 직전에 부른다.
-  Future<List<SlotSnapshot>> backupFromCamera() async {
+  Future<List<SlotSnapshot>> backupFromCamera({String? reason}) async {
     final slots = await readSlots();
-    final file = await backups.save(_model ?? 'unknown', slots);
+    final file = await backups.save(_model ?? 'unknown', slots, reason: reason);
     log.add('백업 저장: ${file.uri.pathSegments.last}');
     return slots;
   }

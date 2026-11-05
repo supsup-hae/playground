@@ -12,6 +12,7 @@ import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/restore_dialog.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// 사용자 설정(C1–C7): 슬롯을 골라 값을 묶음별로 보고, 값을 바꾸거나 저장한 레시피로 바꿔
@@ -129,7 +130,7 @@ class _SlotsPageState extends State<SlotsPage> {
       if (_snapshot(slot) case final shown?) {
         encodeValues(rename ?? '', written, base: shown);
       }
-      final fresh = await _session.backupFromCamera();
+      final fresh = await _session.backupFromCamera(reason: 'C$slot 저장 전');
       final current = fresh.firstWhere((s) => s.slot == slot);
       final target = encodeValues(rename ?? '', written, base: current);
       name = target.name;
@@ -198,21 +199,7 @@ class _SlotsPageState extends State<SlotsPage> {
       return;
     }
     if (!mounted) return;
-    final file = await showDialog<File>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('복원할 백업'),
-        children: [
-          if (files.isEmpty)
-            const Padding(padding: EdgeInsets.all(16), child: Text('백업이 없습니다')),
-          for (final file in files)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, file),
-              child: Text(file.uri.pathSegments.last),
-            ),
-        ],
-      ),
-    );
+    final file = await showRestoreDialog(context, _session.backups, files);
     if (file == null) return;
     var restored = false;
     final failure = await _run('복원', () async {
@@ -223,7 +210,7 @@ class _SlotsPageState extends State<SlotsPage> {
         );
         return;
       }
-      await _session.backupFromCamera();
+      await _session.backupFromCamera(reason: '복원 전');
       final results = await _session.camera.restore(backup.slots);
       restored = true;
       _pending.clear();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/place.dart';
@@ -103,45 +104,7 @@ class PlaceLogListView extends StatelessWidget {
                 ),
               ),
             ),
-            _SlotDots(filled),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// C1–C7 in a dark groove: lit dots for slots that held a recipe.
-class _SlotDots extends StatelessWidget {
-  const _SlotDots(this.filled);
-
-  final List<bool> filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = filled.where((f) => f).length;
-    return Semantics(
-      label: '$count개 슬롯',
-      excludeSemantics: true,
-      child: Container(
-        height: 12,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        decoration: const BoxDecoration(
-          color: AppColors.recess,
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs,
-          children: [
-            for (final on in filled)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: on ? AppColors.accent : AppColors.lineStrong,
-                ),
-                child: const SizedBox.square(dimension: 4),
-              ),
+            SlotDots(filled),
           ],
         ),
       ),
