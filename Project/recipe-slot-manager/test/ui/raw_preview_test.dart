@@ -6,6 +6,7 @@ import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/raw_preview_page.dart';
+import 'package:recipe_slot_manager/ui/raw_zoom_page.dart';
 
 import '../support/test_app.dart';
 
@@ -163,6 +164,42 @@ void main() {
       startsWith('결과 A 크게 보기'),
     );
     semantics.dispose();
+  });
+
+  testWidgets('결과를 누르면 화면 전체로 크게 보고, A·B 를 바꾸고, 배율을 단계로 바꾼다', (tester) async {
+    await addRecipes(tester);
+    await tester.runAsync(app.session.connect);
+    await pumpPreview(tester);
+    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
+    await pick(tester, 'recipe-a', 'Summer');
+    await pick(tester, 'recipe-b', 'Night');
+    await TestApp.tapAndWait(tester, find.text('현상'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('result-a')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RawZoomPage), findsOneWidget);
+    expect(find.text('Summer'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('크게'));
+    await tester.pumpAndSettle();
+    expect(find.text('150%'), findsOneWidget);
+    await tester.tap(find.byTooltip('크게'));
+    await tester.pumpAndSettle();
+    expect(find.text('200%'), findsOneWidget);
+    await tester.tap(find.byTooltip('작게'));
+    await tester.pumpAndSettle();
+    expect(find.text('150%'), findsOneWidget);
+
+    await tester.tap(find.text('B'));
+    await tester.pumpAndSettle();
+    expect(find.text('Night'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('닫기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RawZoomPage), findsNothing);
   });
 
   testWidgets('보관함에 레시피가 없으면 만들거나 가져오라고 알린다', (tester) async {

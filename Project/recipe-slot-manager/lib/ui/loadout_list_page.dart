@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -141,7 +142,7 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
             ),
             Expanded(
               child: loadouts.isEmpty
-                  ? const Center(child: Text('세트가 없습니다'))
+                  ? const EmptyState('세트 없음')
                   : LayoutBuilder(
                       builder: (context, constraints) =>
                           _grid(constraints.maxWidth, loadouts, latest),

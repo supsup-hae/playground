@@ -7,6 +7,8 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart' as pick;
 import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/ui/raw_zoom_page.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// 내 RAF 한 장에 레시피 A·B 를 적용해 카메라가 현상한 결과를 나란히 본다.
 class RawPreviewPage extends StatefulWidget {
@@ -30,7 +32,6 @@ class RawPreviewPage extends StatefulWidget {
 /// 비교 화면과 확대 화면에서 결과 JPEG 를 풀어 그리는 폭. 4000만 화소 원본을 그대로 풀면
 /// 한 장에 약 160 MB 를 쓴다.
 const _previewWidth = 2048;
-const _zoomWidth = 4096;
 
 class _RawPreviewPageState extends State<RawPreviewPage> {
   /// 비교할 레시피 id. 키는 'a'·'b'.
@@ -73,17 +74,23 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
     }
   }
 
-  void _zoom(Uint8List jpeg) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => Scaffold(
-        appBar: AppBar(),
-        body: InteractiveViewer(
-          maxScale: 8,
-          child: Center(child: Image.memory(jpeg, cacheWidth: _zoomWidth)),
-        ),
+  void _zoom(String shown) {
+    final results = <String, RawZoomResult>{
+      for (final key in ['a', 'b'])
+        if ((_results[key], widget.library.recipeById(_recipes[key])) case (
+          final jpeg?,
+          final recipe?,
+        ))
+          key: (recipe: recipe.name, film: filmOf(recipe.values), jpeg: jpeg),
+    };
+    if (!results.containsKey(shown)) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => RawZoomPage(results: results, shown: shown),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +232,7 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
             label: '결과 ${key.toUpperCase()} 크게 보기',
             child: GestureDetector(
               key: ValueKey('result-$key'),
-              onTap: () => _zoom(jpeg),
+              onTap: () => _zoom(key),
               child: Image.memory(
                 jpeg,
                 cacheWidth: _previewWidth,

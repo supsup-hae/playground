@@ -38,3 +38,23 @@ class SlotDots extends StatelessWidget {
     );
   }
 }
+
+/// An empty list: an unlit C1–C7 groove and a short name for what is missing
+/// (`design/canvas/SystemScreens.dc.html` EMPTY).
+class EmptyState extends StatelessWidget {
+  const EmptyState(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.md,
+      children: [
+        ExcludeSemantics(child: SlotDots(List.filled(7, false))),
+        Text(label, style: AppType.label),
+      ],
+    ),
+  );
+}
