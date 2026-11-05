@@ -147,7 +147,6 @@ void main() {
   testWidgets('글꼴을 크게 키운 좁은 화면에서도 카메라 막대가 넘치지 않는다', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.runAsync(app.session.connect);
     await app.pumpShell(
       tester,
       size: phoneSizes['화면 크기 확대']!,

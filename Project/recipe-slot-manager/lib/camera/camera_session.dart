@@ -20,6 +20,11 @@ class CameraSession extends ChangeNotifier {
   String? _model;
   var _busy = false;
   List<SlotSnapshot>? _lastSlots;
+  ({String model, String reason})? _lost;
+
+  /// The camera this app was connected to and why the link dropped. Null
+  /// before the first connection and after connecting again.
+  ({String model, String reason})? get lost => _lost;
 
   /// 연결된 카메라 모델 이름. 연결 전에는 null.
   String? get model => _model;
@@ -41,6 +46,7 @@ class CameraSession extends ChangeNotifier {
       await action();
     } on PtpTransportException catch (e) {
       failure = e.message;
+      if (_model case final model?) _lost = (model: model, reason: e.message);
       _model = null;
       // 플랫폼 쪽 세션이 열린 채 남으면 다음 연결이 그 세션을 그대로 돌려받는다.
       try {
@@ -70,7 +76,9 @@ class CameraSession extends ChangeNotifier {
 
   /// 플랫폼이 카메라가 빠졌다고 알리면 부른다. 연결 버튼을 다시 쓸 수 있게 된다.
   void markDisconnected() {
-    if (_model == null) return;
+    final model = _model;
+    if (model == null) return;
+    _lost = (model: model, reason: '카메라 연결이 끊겼습니다');
     _model = null;
     _lastSlots = null;
     log.add('카메라 연결이 끊겼습니다');
@@ -79,6 +87,7 @@ class CameraSession extends ChangeNotifier {
 
   Future<void> connect() => run('연결', () async {
     _model = await camera.connect();
+    _lost = null;
   });
 
   /// 카메라에서 C1–C7 을 읽고 [lastSlots] 로 기억한다.

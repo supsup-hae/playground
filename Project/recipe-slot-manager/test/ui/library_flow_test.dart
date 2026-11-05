@@ -31,7 +31,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull, reason: '$cell 번 칸');
     }
-    expect(find.text('카메라 연결 안 됨'), findsOneWidget);
+    expect(find.text('카메라 없음'), findsOneWidget);
   });
 
   testWidgets('새 레시피에서 흑백 시뮬레이션을 고르면 컬러 대신 모노 필드가 보이고, 저장된다', (tester) async {

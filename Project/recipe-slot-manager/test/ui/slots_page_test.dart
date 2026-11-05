@@ -348,7 +348,14 @@ void main() {
     await tapAndWait(tester, find.text('C7에 저장'));
 
     expect(find.text('저장 못 함'), findsOneWidget);
-    expect(find.text('USB 연결이 끊겼습니다'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SavePopup),
+        matching: find.text('USB 연결이 끊겼습니다'),
+      ),
+      findsOneWidget,
+      reason: '위쪽 막대에도 같은 이유가 보인다',
+    );
 
     transport.failure = null;
     await tester.tap(find.text('다시 시도'));

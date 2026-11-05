@@ -66,6 +66,22 @@ void main() {
     expect(app.transport.disconnects, 1, reason: '플랫폼 쪽 세션도 닫는다');
   });
 
+  test('연결을 잃으면 그 카메라와 이유를 기억하고, 다시 연결하면 잊는다', () async {
+    expect(app.session.lost, isNull, reason: '처음부터 없던 카메라는 잃은 것이 아니다');
+    await app.session.connect();
+    app.transport.failure = const PtpTransportException('USB 연결이 끊어졌습니다');
+
+    await app.session.run('불러오기', app.session.readSlots);
+
+    expect(app.session.lost, (model: 'X-T5', reason: 'USB 연결이 끊어졌습니다'));
+    app.transport.failure = null;
+    await app.session.connect();
+    expect(app.session.lost, isNull);
+
+    app.session.markDisconnected();
+    expect(app.session.lost, (model: 'X-T5', reason: '카메라 연결이 끊겼습니다'));
+  });
+
   test('저장 뒤 다시 읽은 값이 쓴 값과 다르면 속성마다 불일치를 로그에 남긴다', () {
     final result = SlotWriteResult(
       slot: 7,

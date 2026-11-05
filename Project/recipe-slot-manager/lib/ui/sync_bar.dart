@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/sync/sync_service.dart';
+import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// 셸 상단의 동기화 버튼. 설정이 없으면 비활성, 로그인 전이면 로그인 버튼을 보인다.
+/// Sync status on the top bar: "동기화 HH:mm" (tap to sync), "동기화 중",
+/// or "로그인 안 함" with a sign-in button. Disabled without a Supabase setup.
 class SyncBar extends StatelessWidget {
   const SyncBar({super.key, required this.sync, required this.auth});
 
@@ -26,29 +29,49 @@ class SyncBar extends StatelessWidget {
       stream: auth.onAuthStateChange,
       builder: (context, _) {
         if (auth.currentSession == null) {
-          return TextButton(
-            onPressed: () async {
-              final signedIn = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(builder: (_) => SignInPage(auth: auth)),
-              );
-              if (signedIn ?? false) await sync.sync();
-            },
-            child: const Text('로그인'),
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.sm,
+            children: [
+              const Text('로그인 안 함', style: _status),
+              OutlinedButton(
+                onPressed: () async {
+                  final signedIn = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(builder: (_) => SignInPage(auth: auth)),
+                  );
+                  if (signedIn ?? false) await sync.sync();
+                },
+                child: const Text('로그인'),
+              ),
+            ],
           );
         }
+        // Tap the status to sync now.
         return ListenableBuilder(
           listenable: sync,
-          builder: (context, _) => OutlinedButton.icon(
+          builder: (context, _) => TextButton.icon(
             onPressed: sync.syncing ? null : sync.sync,
-            icon: const Icon(AppIcons.arrowsClockwise, size: 18),
-            label: Text(switch (sync.lastSyncAt) {
-              final at? =>
-                '동기화됨 ${at.toLocal().toIso8601String().substring(11, 16)}',
-              null => '동기화',
-            }),
+            icon: const Icon(AppIcons.arrowsClockwise, size: 16),
+            label: Text(
+              switch ((sync.syncing, sync.lastSyncAt)) {
+                (true, _) => '동기화 중',
+                (_, final at?) => '동기화 ${formatTime(at.toLocal())}',
+                _ => '동기화',
+              },
+              style: _status.copyWith(
+                color: sync.syncing ? AppColors.text : AppColors.textMuted,
+              ),
+            ),
           ),
         );
       },
     );
   }
 }
+
+const _status = TextStyle(
+  fontFamily: AppType.dialFamily,
+  fontSize: 14,
+  fontWeight: FontWeight.w600,
+  color: AppColors.textMuted,
+);
