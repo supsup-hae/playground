@@ -162,4 +162,30 @@ void main() {
 
     expect(parseRecipeText(lines), {'filmSimulation': 0x0B, 'color': 3});
   });
+
+  test('값마다 그 값을 읽은 줄 번호를 알려 준다', () {
+    final read = parseRecipeLines([
+      'Kodachrome 64',
+      'Film Simulation: Classic Chrome',
+      'White Balance: Daylight, +2 Red & -5 Blue',
+      'Shadow: +0.5',
+      'ISO: up to 6400',
+    ]);
+
+    expect(read.values, parseRecipeText(read.lines));
+    expect(read.lineOf, {
+      'filmSimulation': 1,
+      'whiteBalance': 2,
+      'wbShiftRed': 2,
+      'wbShiftBlue': 2,
+      'shadow': 3,
+    });
+  });
+
+  test('뒤에 다시 적은 값은 처음 읽은 줄을 지킨다', () {
+    final read = parseRecipeLines(['Color: +2', 'Color: -1']);
+
+    expect(read.values, {'color': 2});
+    expect(read.lineOf, {'color': 0});
+  });
 }

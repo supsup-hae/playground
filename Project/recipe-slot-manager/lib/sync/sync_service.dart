@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:recipe_slot_manager/camera/camera_log.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/sync/photo_sync.dart';
 import 'package:recipe_slot_manager/sync/remote_library.dart';
@@ -92,6 +93,7 @@ class SyncService extends ChangeNotifier {
         '병합 $merged, 업로드 ${upRecipes.length + upLoadouts.length}, '
         '건너뜀 ${recipes.skipped + loadouts.skipped}',
       );
+      await _syncVersions();
       await _syncPhotos();
       return true;
     } on Exception catch (e) {
@@ -100,6 +102,36 @@ class SyncService extends ChangeNotifier {
     } finally {
       _syncing = false;
       notifyListeners();
+    }
+  }
+
+  /// Versions sync after the library and never fail it: the table comes from
+  /// a separate SQL file that may not be set up yet.
+  Future<void> _syncVersions() async {
+    try {
+      final bodies = await remote.fetchVersions();
+      final versions = <RecipeVersion>[];
+      var skipped = 0;
+      for (final body in bodies) {
+        try {
+          versions.add(RecipeVersion.fromJson(body));
+        } on FormatException {
+          skipped++;
+        }
+      }
+      final merged = await library.mergeRemoteVersions(versions);
+      final remoteKeys = {for (final v in versions) v.key};
+      final up = [
+        for (final v in library.allVersions)
+          if (!remoteKeys.contains(v.key)) v,
+      ];
+      await remote.upsertVersions(up);
+      log.add(
+        '버전 동기화: 다운로드 ${bodies.length}, 병합 $merged, '
+        '업로드 ${up.length}, 건너뜀 $skipped',
+      );
+    } on Exception catch (e) {
+      log.add('버전 동기화 실패: $e');
     }
   }
 

@@ -48,15 +48,7 @@ class _PhotoMapViewState extends State<PhotoMapView> {
     return LatLng(location.latitude, location.longitude);
   }
 
-  void _openLog(PlaceLogEntry entry) => showModalBottomSheet<void>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: PlaceLogTile(entry: entry),
-      ),
-    ),
-  );
+  void _openLog(PlaceLogEntry entry) => showPlaceLog(context, entry);
 
   void _openCluster(List<PhotoEntry> items) {
     if (items.length == 1) return widget.onOpen(items.single);
@@ -154,14 +146,10 @@ class _PhotoMapViewState extends State<PhotoMapView> {
         },
       ),
       children: [
-        if (widget.tiles)
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'dev.supsuphae.recipe_slot_manager',
-          ),
+        if (widget.tiles) osmTileLayer(),
         MarkerLayer(markers: _markers(clusters, logs)),
         if (points.isEmpty) const _NoLocationHint(),
-        const _OsmAttribution(),
+        const OsmAttribution(),
       ],
     );
   }
@@ -245,8 +233,15 @@ class _NoLocationHint extends StatelessWidget {
 }
 
 /// OSM 저작권 표시. 좁은 화면에서도 줄을 바꿔 들어가도록 직접 그린다.
-class _OsmAttribution extends StatelessWidget {
-  const _OsmAttribution();
+/// OpenStreetMap tiles. The photo map and the photo detail use it.
+TileLayer osmTileLayer() => TileLayer(
+  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  userAgentPackageName: 'dev.supsuphae.recipe_slot_manager',
+);
+
+/// The credit OpenStreetMap tiles require.
+class OsmAttribution extends StatelessWidget {
+  const OsmAttribution({super.key});
 
   @override
   Widget build(BuildContext context) => const Align(

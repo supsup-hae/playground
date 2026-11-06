@@ -50,6 +50,17 @@ void main() {
     expect(backup.slots.map((s) => s.toJson()), slots.map((s) => s.toJson()));
   });
 
+  test('왜 남긴 백업인지 함께 저장하고, 이유가 없는 예전 백업도 읽는다', () async {
+    final file = await store.save('X-T5', slots, reason: '세트 저장 전');
+    expect((await store.load(file)).reason, '세트 저장 전');
+
+    final old = File(p.join(root.path, 'old.json'))
+      ..writeAsStringSync(
+        '{"model": "X-T5", "createdAt": "2026-01-01T00:00:00.000Z", "slots": []}',
+      );
+    expect((await store.load(old)).reason, isNull);
+  });
+
   test('목록은 최신 백업이 먼저 온다', () async {
     final older = await store.save('X-T5', slots);
     now = now.add(const Duration(minutes: 1));

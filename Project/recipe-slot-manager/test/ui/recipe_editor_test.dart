@@ -115,6 +115,21 @@ void main() {
     expect(app.library.versionsOf('r'), hasLength(4));
   });
 
+  testWidgets('삭제는 한 번 더 묻고, 지운 뒤 되돌릴 수 있다', (tester) async {
+    await seed(tester);
+    await open(tester);
+
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.widgetWithText(FilledButton, '삭제'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(app.library.recipes, isEmpty);
+    expect(find.byType(RecipeEditorPage), findsNothing);
+    await TestApp.tapAndWait(tester, find.text('되돌리기'));
+    expect(app.library.recipes.single.name, 'Night 2');
+  });
+
   testWidgets('새 레시피에는 버전 목록이 없다', (tester) async {
     await open(tester, isNew: true);
 

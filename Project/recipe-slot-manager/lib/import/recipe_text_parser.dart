@@ -2,28 +2,44 @@
 /// 이름을 읽고, 한 줄에 여러 항목이 있어도 된다. 읽지 못한 항목은 빠진다.
 ///
 /// 돌려주는 값은 읽은 그대로라서 범위·선택지 검사는 하지 않는다 (`acceptedValues` 가 한다).
-Map<String, double> parseRecipeText(List<String> lines) {
+Map<String, double> parseRecipeText(List<String> lines) =>
+    parseRecipeLines(lines).values;
+
+/// What [parseRecipeLines] read: the values and, for each value, the index of
+/// the line it came from.
+typedef RecipeTextRead = ({
+  List<String> lines,
+  Map<String, double> values,
+  Map<String, int> lineOf,
+});
+
+/// [parseRecipeText] that also says which line each value came from, so the
+/// import screen can link a value to its source line.
+RecipeTextRead parseRecipeLines(List<String> lines) {
   // 이름 뒤에 `:` 가 붙은 항목을 먼저 쓴다. 제목 줄의 낱말("Color Recipe 2")은 밀린다.
-  final explicit = <String, double>{};
-  final loose = <String, double>{};
-  for (final line in lines) {
+  final explicit = <String, (double, int)>{};
+  final loose = <String, (double, int)>{};
+  for (final (index, line) in lines.indexed) {
     for (final segment in _normalize(line).split(_segmentSplit)) {
       for (final (key, text) in _labelled(segment)) {
         final target = text.trimLeft().startsWith(':') ? explicit : loose;
         for (final MapEntry(key: id, :value) in _readValue(key, text).entries) {
-          target.putIfAbsent(id, () => value);
+          target.putIfAbsent(id, () => (value, index));
         }
       }
     }
   }
-  final values = {...loose, ...explicit};
+  final read = {...loose, ...explicit};
+  final values = {for (final e in read.entries) e.key: e.value.$1};
+  final lineOf = {for (final e in read.entries) e.key: e.value.$2};
   // 크기를 따로 적은 줄("Grain Size: Large")은 세기에 합친다. 끔이면 크기는 뜻이 없다.
   final large = values.remove(_grainSize) == 1;
+  lineOf.remove(_grainSize);
   if (values['grain'] case final grain?
       when large && (grain == 2 || grain == 3)) {
     values['grain'] = grain + 2;
   }
-  return values;
+  return (lines: lines, values: values, lineOf: lineOf);
 }
 
 /// 필드가 아니라 그레인 세기와 합쳐지는 크기 항목. 크게 1, 작게 0.

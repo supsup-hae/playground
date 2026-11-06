@@ -122,11 +122,63 @@ class LibraryStore extends ChangeNotifier {
     return true;
   }
 
+  /// Adds remote versions this device does not have, keeps each recipe's
+  /// versions in save order and trims to [maxVersions]. Returns how many new
+  /// versions were kept.
+  Future<int> mergeRemoteVersions(List<RecipeVersion> remote) async {
+    final known = {for (final v in allVersions) v.key};
+    final added = <String>{};
+    for (final v in remote) {
+      if (!known.add(v.key)) continue;
+      (_versions[v.recipeId] ??= []).add(v);
+      added.add(v.key);
+    }
+    if (added.isEmpty) return 0;
+    for (final id in {for (final v in remote) v.recipeId}) {
+      final list = _versions[id]!
+        ..sort((a, b) => a.savedAt.compareTo(b.savedAt));
+      if (list.length > maxVersions) {
+        list.removeRange(0, list.length - maxVersions);
+      }
+    }
+    await _writeFile(_historyFile, _historyJson);
+    notifyListeners();
+    return allVersions.where((v) => added.contains(v.key)).length;
+  }
+
+  /// Every version on this device. Sync uploads the ones the remote lacks.
+  Iterable<RecipeVersion> get allVersions => _versions.values.expand((l) => l);
+
   Future<void> deleteRecipe(String id) async {
     final recipe = _recipes[id];
     if (recipe == null) return;
     _recipes[id] = recipe.markDeleted(_clock().toUtc());
     await _writeRecipes();
+  }
+
+  /// Now, but always later than [deleted], so an undo wins over the delete
+  /// on sync even with a coarse clock.
+  DateTime _after(DateTime deleted) {
+    final now = _clock().toUtc();
+    return now.isAfter(deleted)
+        ? now
+        : deleted.add(const Duration(milliseconds: 1));
+  }
+
+  /// Brings back a recipe deleted with [deleteRecipe].
+  Future<void> restoreRecipe(String id) async {
+    final recipe = _recipes[id];
+    if (recipe == null || !recipe.isDeleted) return;
+    _recipes[id] = recipe.markRestored(_after(recipe.updatedAt));
+    await _writeRecipes();
+  }
+
+  /// Brings back a loadout deleted with [deleteLoadout].
+  Future<void> restoreLoadout(String id) async {
+    final loadout = _loadouts[id];
+    if (loadout == null || !loadout.isDeleted) return;
+    _loadouts[id] = loadout.markRestored(_after(loadout.updatedAt));
+    await _writeLoadouts();
   }
 
   Future<Loadout> saveLoadout(Loadout loadout) async {

@@ -283,7 +283,8 @@ void main() {
               .writeAsString(content),
     );
     await tapAndWait(tester, find.text('백업에서 복원'));
-    await tapAndWait(tester, find.text('slots-20990101-000000-000.json'));
+    // The newest backup (this file) is picked first.
+    await tapAndWait(tester, find.text('C1–C7 복원'));
   }
 
   testWidgets('카메라가 없으면 점이 도는 대기 다이얼을 보인다', (tester) async {
@@ -348,7 +349,14 @@ void main() {
     await tapAndWait(tester, find.text('C7에 저장'));
 
     expect(find.text('저장 못 함'), findsOneWidget);
-    expect(find.text('USB 연결이 끊겼습니다'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SavePopup),
+        matching: find.text('USB 연결이 끊겼습니다'),
+      ),
+      findsOneWidget,
+      reason: '위쪽 막대에도 같은 이유가 보인다',
+    );
 
     transport.failure = null;
     await tester.tap(find.text('다시 시도'));
@@ -379,13 +387,57 @@ void main() {
     await closePopup(tester);
   });
 
-  testWidgets('형식이 잘못된 백업은 쓰지 않고 로그에 남긴다', (tester) async {
+  testWidgets('백업이 하나도 없으면 "백업 없음" 이고 복원 단추는 꺼져 있다', (tester) async {
+    await connectAndRead(tester);
+    final files = (await tester.runAsync(store.list))!;
+    for (final file in files) {
+      await tester.runAsync(file.delete);
+    }
+
+    await tapAndWait(tester, find.text('백업에서 복원'));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('백업 없음'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'C1–C7 복원'))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('형식이 잘못된 백업은 "읽을 수 없음" 으로 보이고 고를 수 없다', (tester) async {
     await connectAndRead(tester);
     transport.sent.clear();
 
     await restoreFrom(tester, '{"model": "X-T5", "slots": "broken"}');
 
-    expect(find.textContaining('복원 실패'), findsOneWidget);
+    expect(find.text('읽을 수 없음'), findsOneWidget);
+    expect(transport.propWrites, isEmpty);
+  });
+
+  testWidgets('복원할 백업은 최신이 위에, 때·이유·든 슬롯과 함께 보이고, 닫으면 아무것도 쓰지 않는다', (
+    tester,
+  ) async {
+    await connectAndRead(tester);
+    await tester.runAsync(
+      () => app.session.backupFromCamera(reason: '세트 저장 전'),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.runAsync(() => app.session.backupFromCamera(reason: '복원 전'));
+    transport.sent.clear();
+
+    await tapAndWait(tester, find.text('백업에서 복원'));
+
+    expect(
+      tester.getTopLeft(find.text('복원 전')).dy,
+      lessThan(tester.getTopLeft(find.text('세트 저장 전')).dy),
+    );
+    expect(find.bySemanticsLabel(RegExp('7개 슬롯')), findsNWidgets(2));
+    await tapAndWait(tester, find.text('닫기'));
+    expect(find.text('C1–C7 복원'), findsNothing);
     expect(transport.propWrites, isEmpty);
   });
 

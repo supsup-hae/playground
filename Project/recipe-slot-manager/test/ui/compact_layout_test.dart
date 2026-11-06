@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/ui/log_panel.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -81,14 +83,19 @@ void main() {
       testWidgets('로그는 한 줄로 접혀 있다가 누르면 펼쳐진다', (tester) async {
         await tester.runAsync(app.session.connect);
         await app.pumpShell(tester, size: size);
-        final log = find.byKey(const ValueKey('log-panel'));
-        final folded = tester.getSize(log).height;
-        expect(folded, greaterThanOrEqualTo(kMinInteractiveDimension));
+        final log = find.byKey(LogPanel.panelKey);
+        expect(
+          tester.getSize(log).height,
+          greaterThanOrEqualTo(AppBreakpoints.phoneTap),
+        );
+        await tester.runAsync(() async => app.session.log.add('두 번째 줄'));
+        await tester.pump();
+        expect(find.byType(LogLine), findsOneWidget, reason: '접힌 한 줄');
 
         await tester.tap(log);
         await tester.pumpAndSettle();
 
-        expect(tester.getSize(log).height, greaterThan(folded));
+        expect(find.byType(LogLine), findsNWidgets(2));
         expect(tester.takeException(), isNull);
       });
 
@@ -147,7 +154,6 @@ void main() {
   testWidgets('글꼴을 크게 키운 좁은 화면에서도 카메라 막대가 넘치지 않는다', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.runAsync(app.session.connect);
     await app.pumpShell(
       tester,
       size: phoneSizes['화면 크기 확대']!,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_index_store.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -82,44 +83,73 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            Row(
-              children: [
-                const Expanded(child: Text('사진 출처', style: AppType.label)),
-                TextButton.icon(
-                  onPressed: progress == null ? _add : null,
-                  icon: const Icon(AppIcons.plus),
-                  label: const Text('추가'),
-                ),
-              ],
+            PlateCard(
+              title: 'SOURCES',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (sources.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: Text(
+                        '사진 폴더를 추가하세요. 휴대폰에서는 XApp 사진이 저장된 폴더를 고르면 됩니다.',
+                        style: TextStyle(color: AppColors.textMuted),
+                      ),
+                    ),
+                  for (final source in sources)
+                    _sourceTile(source, progress == null),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: const BoxDecoration(
+                      border: Border(top: BorderSide(color: AppColors.divider)),
+                    ),
+                    child: Row(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        if (progress == null) ...[
+                          OutlinedButton.icon(
+                            onPressed: _add,
+                            icon: const Icon(AppIcons.plus, size: 18),
+                            label: const Text('추가'),
+                          ),
+                          const Spacer(),
+                        ] else
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: AppSpacing.xs,
+                              children: [
+                                Text(
+                                  '${progress.name}   ${progress.done} / '
+                                  '${progress.total}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: AppType.dialFamily,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                LinearProgressIndicator(
+                                  value: progress.total == 0
+                                      ? null
+                                      : progress.done / progress.total,
+                                ),
+                              ],
+                            ),
+                          ),
+                        FilledButton(
+                          onPressed: sources.isNotEmpty && progress == null
+                              ? _indexAll
+                              : null,
+                          child: const Text('새 사진 읽기'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            if (sources.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Text(
-                  '사진 폴더를 추가하세요. 휴대폰에서는 XApp 사진이 저장된 폴더를 고르면 됩니다.',
-                  style: TextStyle(color: AppColors.textMuted),
-                ),
-              ),
-            for (final source in sources) _sourceTile(source, progress == null),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(
-              onPressed: sources.isNotEmpty && progress == null
-                  ? _indexAll
-                  : null,
-              child: const Text('새 사진 읽기'),
-            ),
-            if (progress != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              LinearProgressIndicator(
-                value: progress.total == 0
-                    ? null
-                    : progress.done / progress.total,
-              ),
-              Text(
-                '${progress.name} ${progress.done} / ${progress.total}',
-                style: const TextStyle(color: AppColors.textMuted),
-              ),
-            ],
             if (redacted) ...[
               const SizedBox(height: AppSpacing.md),
               _locationNotice(),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
@@ -72,6 +73,13 @@ void main() {
 
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
+
+  testWidgets('레시피가 없으면 빈 C1–C7 홈과 "레시피 없음"', (tester) async {
+    await pump(tester);
+
+    expect(find.text('레시피 없음'), findsOneWidget);
+    expect(find.byType(SlotDots), findsOneWidget);
+  });
 
   testWidgets('필름 묶음은 카메라 메뉴 순서로 접혀 있고, 머리를 누르면 편다', (tester) async {
     await seed(tester);

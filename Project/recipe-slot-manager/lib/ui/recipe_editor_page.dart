@@ -14,6 +14,7 @@ import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 
 /// 레시피 하나를 편집한다. 값을 정하지 않은 필드는 "카메라 값 유지"다.
@@ -120,10 +121,12 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     );
   }
 
-  Future<void> _delete() async {
-    await widget.library.deleteRecipe(widget.recipe.id);
-    if (mounted) Navigator.of(context).pop();
-  }
+  Future<void> _delete() => deleteWithUndo(
+    context,
+    name: widget.recipe.name,
+    delete: () => widget.library.deleteRecipe(widget.recipe.id),
+    restore: () => widget.library.restoreRecipe(widget.recipe.id),
+  );
 
   @override
   Widget build(BuildContext context) {

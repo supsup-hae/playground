@@ -1,0 +1,68 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
+import 'package:recipe_slot_manager/ui/app_shell.dart';
+
+import '../support/test_app.dart';
+
+void main() {
+  late TestApp app;
+
+  setUp(() => app = TestApp());
+  tearDown(() => app.dispose());
+
+  Future<void> pump(WidgetTester tester) =>
+      app.pumpPage(tester, Scaffold(body: CameraBar(session: app.session)));
+
+  String state(WidgetTester tester) =>
+      tester.getSemantics(find.byKey(CameraBar.dotKey)).label;
+
+  testWidgets('카메라가 없으면 "카메라 없음" 과 연결 단추', (tester) async {
+    await pump(tester);
+
+    expect(find.text('카메라 없음'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '연결'), findsOneWidget);
+    expect(state(tester), '카메라 없음');
+  });
+
+  testWidgets('연결하는 동안 "연결 중" 이고 단추가 없다', (tester) async {
+    final opening = Completer<void>();
+    await pump(tester);
+    unawaited(app.session.run('연결', () => opening.future));
+    await tester.pump();
+
+    expect(find.text('연결 중'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(state(tester), '연결 중');
+    opening.complete();
+    await TestApp.settle(tester);
+  });
+
+  testWidgets('연결되면 기종을 보이고 연결 단추가 없다', (tester) async {
+    await tester.runAsync(app.session.connect);
+    await pump(tester);
+
+    expect(find.text('X-T5'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(state(tester), '연결됨');
+  });
+
+  testWidgets('연결을 잃으면 그 기종과 이유, 다시 연결 단추', (tester) async {
+    await tester.runAsync(app.session.connect);
+    await pump(tester);
+    app.transport.failure = const PtpTransportException('USB 연결이 끊어졌습니다');
+    await tester.runAsync(() => app.session.run('불러오기', app.session.readSlots));
+    await tester.pump();
+
+    expect(find.text('X-T5'), findsOneWidget);
+    expect(find.text('USB 연결이 끊어졌습니다'), findsOneWidget);
+    expect(state(tester), '연결 끊김');
+
+    app.transport.failure = null;
+    await TestApp.tapAndWait(tester, find.text('다시 연결'));
+    expect(find.text('USB 연결이 끊어졌습니다'), findsNothing);
+    expect(state(tester), '연결됨');
+  });
+}

@@ -8,11 +8,15 @@ class PlateCard extends StatelessWidget {
     required this.title,
     this.trailing,
     required this.child,
+    this.fill = false,
   });
 
   final String title;
   final Widget? trailing;
   final Widget child;
+
+  /// When true, [child] takes the height left under the head.
+  final bool fill;
 
   static const titleStyle = TextStyle(
     fontFamily: AppType.dialFamily,
@@ -57,27 +61,44 @@ class PlateCard extends StatelessWidget {
               ],
             ),
           ),
-          child,
+          if (fill) Expanded(child: child) else child,
         ],
       ),
     );
   }
 }
 
-/// 값 묶음의 읽기 전용 한 줄: 값 이름(영문 대문자)과 값.
+/// One read-only row of a value group: the value's name (English capitals)
+/// and the value. With [onTap] the row can be picked; [selected] paints it.
 class PlateValueRow extends StatelessWidget {
-  const PlateValueRow({super.key, required this.label, required this.value});
+  const PlateValueRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.selected = false,
+    this.onTap,
+  });
 
   final String label;
   final String value;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 36),
+    final row = Container(
+      constraints: BoxConstraints(
+        minHeight: onTap == null ? 36 : AppBreakpoints.tapHeight(context, 36),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.divider)),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.selectedTint : null,
+        border: Border(
+          top: const BorderSide(color: AppColors.divider),
+          left: selected
+              ? const BorderSide(color: AppColors.accent, width: 4)
+              : BorderSide.none,
+        ),
       ),
       child: Row(
         children: [
@@ -85,12 +106,12 @@ class PlateValueRow extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppType.dialFamily,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.2,
-                color: AppColors.textMuted,
+                color: selected ? AppColors.text : AppColors.textMuted,
               ),
             ),
           ),
@@ -112,5 +133,21 @@ class PlateValueRow extends StatelessWidget {
         ],
       ),
     );
+    if (onTap == null) return row;
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      child: InkWell(onTap: onTap, child: row),
+    );
   }
 }
+
+/// A picked row: red tint and a 4px red bar on the left (decision A2).
+BoxDecoration pickedRow({required bool on}) => BoxDecoration(
+  color: on ? AppColors.selectedTint : null,
+  borderRadius: BorderRadius.circular(AppRadius.md),
+  border: on
+      ? const Border(left: BorderSide(color: AppColors.accent, width: 4))
+      : null,
+);

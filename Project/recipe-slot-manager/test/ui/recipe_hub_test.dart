@@ -125,7 +125,7 @@ void main() {
 
     expect(find.byType(PhotosPage), findsOneWidget);
     expect(app.photoFilter.value.recipes, {'night'});
-    expect(find.text('2장 · 위치 없음 1장'), findsOneWidget);
+    expect(find.text('2장'), findsOneWidget);
   });
 
   testWidgets('보관함에 없는 설정은 이름 없는 설정으로, "레시피로 저장" 은 그 값으로 편집 화면을 연다', (

@@ -98,10 +98,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final compact =
-        size.width < AppBreakpoints.compactWidth ||
-        size.height < AppBreakpoints.compactHeight;
+    final compact = AppBreakpoints.isCompact(context);
     // 휴대폰 아래 탭에 없는 화면을 보던 중 창이 좁아지면 첫 탭을 보인다. 넓어지면 돌아간다.
     final shown = compact && !_phoneIndexes.contains(_index) ? 0 : _index;
     final page = switch (shown) {
@@ -116,6 +113,7 @@ class _AppShellState extends State<AppShell> {
         session: widget.session,
         placeLogger: widget.placeLogger,
         places: widget.photos.places,
+        photos: widget.photos,
       ),
       2 => SlotsPage(session: widget.session, library: widget.library),
       3 => RawPreviewPage(
@@ -135,7 +133,7 @@ class _AppShellState extends State<AppShell> {
         ),
         const Divider(height: 1),
         Expanded(child: page),
-        LogPanel(log: widget.session.log, compact: compact),
+        LogPanel(log: widget.session.log),
       ],
     );
     final visible = compact ? _phoneIndexes : _allIndexes;
@@ -180,8 +178,11 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// 카메라 모델과 연결 버튼. 작업 중이면 진행 표시를 보인다.
-/// [showMark] 면 맨 앞에 브랜드 마크를 둔다(레일이 없는 휴대폰 배치).
+/// The top bar: a state dot, the camera, a note (connecting, or why the
+/// link dropped), then [actions] (sync) and the connect button. Six states
+/// with the sync bar: no camera, connecting, connected and synced, syncing,
+/// signed out, lost (`design/canvas/SystemScreens.dc.html`).
+/// [showMark] puts the brand mark first.
 class CameraBar extends StatelessWidget {
   const CameraBar({
     super.key,
@@ -194,67 +195,171 @@ class CameraBar extends StatelessWidget {
   final List<Widget> actions;
   final bool showMark;
 
+  static const dotKey = ValueKey('camera-state-dot');
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: session,
-      builder: (context, _) => Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            if (showMark) ...[
-              const BrandMark(size: 28),
-              const SizedBox(width: AppSpacing.md),
-            ],
-            Icon(
-              AppIcons.camera,
-              color: session.connected ? AppColors.text : AppColors.textMuted,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: Text(
-                session.model ?? '카메라 연결 안 됨',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      builder: (context, _) {
+        final connecting = session.busy && !session.connected;
+        final lost = session.connected || connecting ? null : session.lost;
+        final (state, color) = switch ((session.connected, connecting, lost)) {
+          (true, _, _) => ('연결됨', AppColors.success),
+          (_, true, _) => ('연결 중', AppColors.text),
+          (_, _, _?) => ('연결 끊김', AppColors.accent),
+          _ => ('카메라 없음', AppColors.faint),
+        };
+        final camera = session.model ?? lost?.model;
+        final note = connecting ? '연결 중' : lost?.reason ?? '';
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              if (showMark) ...[
+                const BrandMark(size: 28),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              _StateDot(
+                key: dotKey,
+                label: state,
+                color: color,
+                pulse: connecting,
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            // 글꼴이 커서 버튼이 다 들어가지 않으면 가로로 밀어 볼 수 있게 한다.
-            Flexible(
-              flex: 3,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  reverse: true,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (session.busy)
-                        const Padding(
-                          padding: EdgeInsets.only(right: AppSpacing.md),
-                          child: SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      ...actions,
-                      const SizedBox(width: AppSpacing.sm),
-                      FilledButton(
-                        onPressed: session.connected || session.busy
-                            ? null
-                            : session.connect,
-                        child: const Text('연결'),
-                      ),
-                    ],
+              const SizedBox(width: AppSpacing.md),
+              Flexible(
+                child: Text(
+                  camera ?? '카메라 없음',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: camera == null ? null : AppType.dialFamily,
+                    fontSize: camera == null ? 14 : 16,
+                    fontWeight: FontWeight.w700,
+                    color: camera == null
+                        ? AppColors.textMuted
+                        : AppColors.text,
                   ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  note,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+              // With large text the buttons scroll sideways instead of overflowing.
+              Flexible(
+                flex: 3,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.sm,
+                      children: [
+                        if (session.busy && session.connected)
+                          const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ...actions,
+                        if (!session.connected && !connecting)
+                          FilledButton(
+                            onPressed: session.connect,
+                            child: Text(lost == null ? '연결' : '다시 연결'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The camera state as a dot; it pulses while connecting.
+class _StateDot extends StatefulWidget {
+  const _StateDot({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.pulse,
+  });
+
+  final String label;
+  final Color color;
+  final bool pulse;
+
+  @override
+  State<_StateDot> createState() => _StateDotState();
+}
+
+class _StateDotState extends State<_StateDot>
+    with SingleTickerProviderStateMixin {
+  late final _blink = AnimationController(
+    vsync: this,
+    duration: AppMotion.slide,
+    value: 1,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(_StateDot old) {
+    super.didUpdateWidget(old);
+    _follow();
+  }
+
+  void _follow() {
+    final still = AppMotion.of(context, AppMotion.fade) == Duration.zero;
+    if (widget.pulse && !still) {
+      if (!_blink.isAnimating) _blink.repeat(reverse: true);
+    } else {
+      _blink
+        ..stop()
+        ..value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _blink.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: widget.label,
+      child: FadeTransition(
+        opacity: Tween(begin: 0.3, end: 1.0).animate(_blink),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: widget.color,
+            shape: BoxShape.circle,
+          ),
+          child: const SizedBox.square(dimension: 8),
         ),
       ),
     );

@@ -1,71 +1,141 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_log.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/ui/formats.dart';
 
-/// 화면 하단의 작업 로그. 최근 30줄을 새것부터 보인다.
-///
-/// [compact] 면 마지막 한 줄만 보이다가 누르면 펼친다.
+/// The work log above the bottom bar: folded to its latest line, and tapped
+/// open to show recent lines above it (`design/canvas/SystemScreens.dc.html`).
 class LogPanel extends StatefulWidget {
-  const LogPanel({super.key, required this.log, this.compact = false});
+  const LogPanel({super.key, required this.log});
 
   final CameraLog log;
-  final bool compact;
+
+  static const panelKey = ValueKey('log-panel');
 
   @override
   State<LogPanel> createState() => _LogPanelState();
 }
 
 class _LogPanelState extends State<LogPanel> {
-  static const _expandedHeight = 140.0;
+  static const _openHeight = 190.0;
+  static const _shown = 30;
 
-  /// 접힌 상태도 손가락으로 누를 수 있는 최소 크기를 지킨다.
-  static const _foldedHeight = kMinInteractiveDimension;
-
-  var _expanded = false;
+  var _open = false;
 
   @override
   Widget build(BuildContext context) {
-    final folded = widget.compact && !_expanded;
     return ListenableBuilder(
       listenable: widget.log,
       builder: (context, _) {
-        final lines = [
-          for (final (time, message) in widget.log.entries.reversed.take(
-            folded ? 1 : 30,
-          ))
-            Text(
-              '${time.toIso8601String().substring(11, 19)}  $message',
-              maxLines: folded ? 1 : null,
-              overflow: folded ? TextOverflow.ellipsis : null,
-              style: AppType.numeric.copyWith(
-                fontSize: 12,
-                color: AppColors.textMuted,
+        final entries = widget.log.entries;
+        final latest = entries.lastOrNull;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_open)
+              Container(
+                constraints: const BoxConstraints(maxHeight: _openHeight),
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.line)),
+                ),
+                child: Semantics(
+                  label: '작업 로그',
+                  child: ListView(
+                    // Newest next to the folded line.
+                    reverse: true,
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xs,
+                    ),
+                    children: [
+                      for (final (time, message)
+                          in entries.reversed.skip(1).take(_shown))
+                        LogLine(time: time, message: message),
+                    ],
+                  ),
+                ),
+              ),
+            Semantics(
+              button: true,
+              label: _open ? '로그 접기' : '로그 펼치기',
+              child: InkWell(
+                key: LogPanel.panelKey,
+                onTap: () => setState(() => _open = !_open),
+                child: Container(
+                  constraints: BoxConstraints(
+                    minHeight: AppBreakpoints.tapHeight(context, 30),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(top: BorderSide(color: AppColors.line)),
+                  ),
+                  child: latest == null
+                      ? null
+                      : LogLine(time: latest.$1, message: latest.$2),
+                ),
               ),
             ),
-        ];
-        final panel = Container(
-          key: const ValueKey('log-panel'),
-          height: folded ? _foldedHeight : _expandedHeight,
-          width: double.infinity,
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.line)),
-          ),
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: folded
-              ? Align(alignment: Alignment.centerLeft, child: lines.firstOrNull)
-              : ListView(children: lines),
-        );
-        if (!widget.compact) return panel;
-        return Semantics(
-          button: true,
-          label: _expanded ? '로그 접기' : '로그 펼치기',
-          child: GestureDetector(
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: panel,
-          ),
+          ],
         );
       },
     );
+  }
+}
+
+/// One log line: time, a green or red dot, the message.
+class LogLine extends StatelessWidget {
+  const LogLine({super.key, required this.time, required this.message});
+
+  final DateTime time;
+  final String message;
+
+  /// shortcut: log entries carry no level, so failures are told by wording;
+  /// add a level to CameraLog when other wording needs a red dot.
+  Color get dotColor => message.contains('실패') || message.contains('끊겼')
+      ? AppColors.accent
+      : AppColors.success;
+
+  bool get failed => dotColor == AppColors.accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      child: Row(
+        spacing: AppSpacing.md,
+        children: [
+          Text(
+            formatTime(time),
+            style: const TextStyle(
+              fontFamily: AppType.dialFamily,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              fontFeatures: [FontFeature.tabularFigures()],
+              color: AppColors.textDim,
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            child: const SizedBox.square(dimension: 6),
+          ),
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: AppColors.text),
+            ),
+          ),
+        ],
+      ),
+    );
+    // The dot colour alone does not reach screen readers.
+    return failed ? Semantics(label: '실패', child: line) : line;
   }
 }

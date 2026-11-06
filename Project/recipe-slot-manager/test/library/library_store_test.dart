@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 
 void main() {
@@ -92,6 +93,43 @@ void main() {
 
     expect(store.recipes.map((r) => r.name), ['Acros']);
     expect(store.allRecipes.firstWhere((r) => r.id == 'r2').deletedAt, now);
+  });
+
+  test('지운 레시피·세트를 되살리면 목록에 돌아오고, 동기화로 전해지게 시각을 새로 찍는다', () async {
+    final store = newStore();
+    await store.saveRecipe(recipe('r1', 'Kodak'));
+    await store.saveLoadout(
+      Loadout(
+        id: 'l1',
+        name: '여행',
+        slots: const ['r1', null, null, null, null, null, null],
+        updatedAt: now,
+      ),
+    );
+    await store.deleteRecipe('r1');
+    await store.deleteLoadout('l1');
+    now = now.add(const Duration(seconds: 3));
+
+    await store.restoreRecipe('r1');
+    await store.restoreLoadout('l1');
+
+    expect(store.recipes.single.deletedAt, isNull);
+    expect(store.recipes.single.updatedAt, now);
+    expect(store.loadouts.single.name, '여행');
+    final reloaded = newStore();
+    await reloaded.load();
+    expect(reloaded.recipes.single.name, 'Kodak');
+  });
+
+  test('시계가 움직이지 않아도 되살린 시각은 지운 시각보다 늦다', () async {
+    final store = newStore();
+    await store.saveRecipe(recipe('r1', 'Kodak'));
+    await store.deleteRecipe('r1');
+    final deleted = store.allRecipes.single.updatedAt;
+
+    await store.restoreRecipe('r1');
+
+    expect(store.recipes.single.updatedAt.isAfter(deleted), isTrue);
   });
 
   test('세트가 삭제된 레시피를 가리키면 그 칸은 비어 있다', () async {
@@ -211,6 +249,33 @@ void main() {
       await store.mergeRemote(recipes: [valued(1)], loadouts: const []);
 
       expect(store.versionsOf('r1'), isEmpty);
+    });
+
+    test('원격 버전을 합치면 같은 버전은 한 번만, 시각 순서로, 최근 20개만 남긴다', () async {
+      final store = newStore();
+      await store.saveRecipe(valued(1));
+      final local = store.versionsOf('r1').single;
+      RecipeVersion at(int minutes) => RecipeVersion(
+        recipeId: 'r1',
+        savedAt: now.subtract(Duration(minutes: minutes)),
+        name: 'Night',
+        values: {'highlight': minutes.toDouble()},
+      );
+
+      final added = await store.mergeRemoteVersions([
+        local,
+        at(5),
+        for (var i = 10; i < 40; i++) at(i),
+      ]);
+
+      final versions = store.versionsOf('r1');
+      expect(added, LibraryStore.maxVersions - 1);
+      expect(versions, hasLength(LibraryStore.maxVersions));
+      expect(versions.last.savedAt, now);
+      expect(versions[versions.length - 2].values['highlight'], 5);
+      final reloaded = newStore();
+      await reloaded.load();
+      expect(reloaded.versionsOf('r1'), hasLength(LibraryStore.maxVersions));
     });
 
     test('깨진 버전 파일은 옮겨 두고 레시피는 그대로 읽는다', () async {

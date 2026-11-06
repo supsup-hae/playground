@@ -5,6 +5,7 @@ import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
+import 'package:recipe_slot_manager/ui/photo_filters.dart';
 import 'package:recipe_slot_manager/ui/photo_list_view.dart';
 import 'package:recipe_slot_manager/ui/photo_map_view.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
@@ -13,9 +14,10 @@ import 'package:recipe_slot_manager/ui/place_log_list_view.dart';
 
 enum _View { list, map, logs }
 
-/// 사진 찾기: 목록·지도·기록 전환, 검색어, 연도·지역·위치 없음·레시피·필름 시뮬레이션 필터.
-/// 기록은 세트 저장 기록이며 연도·지역·검색어만 쓴다. 지도에는 기록 점을 겹칠 수 있다.
-/// 출처 관리는 오른쪽 위 버튼의 시트에 있다.
+/// Photo browse: list, map and log views; search; filter panels (date and
+/// place, recipe, film) beside the results, or in a sheet on narrow screens.
+/// The log view (loadout save records) uses only date, place and search. The
+/// map can show save places too. Sources are managed in a sheet.
 class PhotosPage extends StatefulWidget {
   const PhotosPage({super.key, required this.setup, required this.library});
 
@@ -28,7 +30,10 @@ class PhotosPage extends StatefulWidget {
 
 class _PhotosPageState extends State<PhotosPage> {
   var _view = _View.list;
-  var _logsOnMap = false;
+
+  /// Map view: show loadout save places too. A notifier so the filter sheet
+  /// follows it.
+  final _logsOnMap = ValueNotifier(false);
   late final _search = TextEditingController(text: _filter.value.text);
 
   PhotosSetup get _setup => widget.setup;
@@ -62,6 +67,7 @@ class _PhotosPageState extends State<PhotosPage> {
   @override
   void dispose() {
     _search.dispose();
+    _logsOnMap.dispose();
     super.dispose();
   }
 
@@ -74,6 +80,7 @@ class _PhotosPageState extends State<PhotosPage> {
         _setup.logs,
         widget.library,
         _filter,
+        _logsOnMap,
       ]),
       builder: (context, _) {
         final filter = _filter.value;
@@ -88,79 +95,210 @@ class _PhotosPageState extends State<PhotosPage> {
           recipes: recipes,
         );
         final logEntries = queryPlaceLogs(logs, _setup.places, filter);
-        final facets = showLogs
-            ? placeLogFacets(logs, _setup.places, filter)
-            : photoFacets(photos, _setup.places, filter);
-        final noLocation = photos
-            .where((p) => p.info != null && p.info!.location == null)
-            .length;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _toolbar(),
-            ListenableBuilder(
-              listenable: _setup.indexer,
-              builder: (context, _) => switch (_setup.indexer.progress) {
-                final progress? => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _progress(progress),
+        final usages = recipeHub(photos, recipes).recipes;
+        final active = activeFilters(filter, usages, logs: showLogs);
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final aside = constraints.maxWidth >= _asideWidth;
+            final main = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _countRow(
+                  showLogs ? '기록 ${logEntries.length}개' : '${entries.length}장',
+                  active,
                 ),
-                null => const SizedBox.shrink(),
-              },
-            ),
-            _searchField(showLogs),
-            _filterRow(
-              filter,
-              facets,
-              showLogs ? const [] : recipeHub(photos, recipes).recipes,
-              logEntries,
-              noLocation,
-            ),
-            _countLine(entries, logEntries),
-            Expanded(child: _body(entries, logEntries)),
-          ],
+                Expanded(child: _body(entries, logEntries)),
+              ],
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _header(
+                  showLogs: showLogs,
+                  filterCount: aside ? null : active.length,
+                ),
+                ListenableBuilder(
+                  listenable: _setup.indexer,
+                  builder: (context, _) => switch (_setup.indexer.progress) {
+                    final progress? => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _progress(progress),
+                    ),
+                    null => const SizedBox.shrink(),
+                  },
+                ),
+                Expanded(
+                  child: aside
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: _panelWidth,
+                              child: ListView(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.lg,
+                                  AppSpacing.sm,
+                                  0,
+                                  AppSpacing.lg,
+                                ),
+                                children: [_panels(usages)],
+                              ),
+                            ),
+                            Expanded(child: main),
+                          ],
+                        )
+                      : main,
+                ),
+              ],
+            );
+          },
         );
       },
     );
   }
 
-  Widget _toolbar() => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.lg,
-      AppSpacing.md,
-      AppSpacing.sm,
-      0,
-    ),
-    child: Row(
+  /// The filter panels for the current view and filter.
+  Widget _panels([List<RecipeUsage>? usages]) {
+    final filter = _filter.value;
+    final photos = _setup.store.photos;
+    final logs = _setup.logs.logs;
+    final showLogs = _view == _View.logs;
+    return PhotoFilterPanels(
+      filter: filter,
+      facets: showLogs
+          ? placeLogFacets(logs, _setup.places, filter)
+          : photoFacets(photos, _setup.places, filter),
+      recipes: usages ?? recipeHub(photos, widget.library.recipes).recipes,
+      noLocation: photos
+          .where((p) => p.info != null && p.info!.location == null)
+          .length,
+      logs: showLogs,
+      onChange: _update,
+      logsOnMap: _view == _View.map
+          ? (
+              on: _logsOnMap.value,
+              count: queryPlaceLogs(
+                logs,
+                _setup.places,
+                filter,
+              ).where((e) => e.log.location != null).length,
+              toggle: () => _logsOnMap.value = !_logsOnMap.value,
+            )
+          : null,
+    );
+  }
+
+  /// From this width the filter panels sit beside the results.
+  static const _asideWidth = 840.0;
+  static const _panelWidth = 300.0;
+
+  /// Search, view, sources and (narrow) the filter button that opens the
+  /// panels in a sheet.
+  Widget _header({required bool showLogs, required int? filterCount}) {
+    final search = TextField(
+      controller: _search,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(AppIcons.magnifyingGlass),
+        hintText: showLogs ? '장소, 세트, 레시피 이름' : '장소, 레시피, 필름 이름',
+        isDense: true,
+      ),
+      onChanged: (text) => _update((f) => f.copyWith(text: text)),
+    );
+    final buttons = Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         SegmentedButton<_View>(
+          showSelectedIcon: false,
           segments: const [
-            ButtonSegment(
-              value: _View.list,
-              icon: Icon(AppIcons.squaresFour),
-              label: Text('목록'),
-            ),
-            ButtonSegment(
-              value: _View.map,
-              icon: Icon(AppIcons.mapTrifold),
-              label: Text('지도'),
-            ),
-            ButtonSegment(
-              value: _View.logs,
-              icon: Icon(AppIcons.clockCounterClockwise),
-              label: Text('기록'),
-            ),
+            ButtonSegment(value: _View.list, label: Text('목록')),
+            ButtonSegment(value: _View.map, label: Text('지도')),
+            ButtonSegment(value: _View.logs, label: Text('기록')),
           ],
           selected: {_view},
           onSelectionChanged: (s) => setState(() => _view = s.first),
         ),
-        const Spacer(),
-        IconButton(
-          tooltip: '사진 출처',
-          onPressed: _openSources,
-          icon: const Icon(AppIcons.folderOpen),
+        Tooltip(
+          message: '사진 출처',
+          child: OutlinedButton.icon(
+            onPressed: _openSources,
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
+            ),
+            icon: const Icon(AppIcons.folderOpen, size: 18),
+            label: Text('출처 ${_setup.store.sources.length}'),
+          ),
         ),
+        if (filterCount case final count?)
+          Semantics(
+            label: count == 0 ? '거르기' : '거르기, 조건 $count개',
+            button: true,
+            excludeSemantics: true,
+            child: OutlinedButton(
+              onPressed: _openFilters,
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.sm,
+                children: [
+                  const Text('거르기'),
+                  if (count > 0) _CountBadge(count),
+                ],
+              ),
+            ),
+          ),
       ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth >= _oneLine
+            ? Row(
+                spacing: AppSpacing.md,
+                children: [
+                  Expanded(child: search),
+                  buttons,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.sm,
+                children: [search, buttons],
+              ),
+      ),
+    );
+  }
+
+  /// Header fits one line from this width.
+  static const _oneLine = 720.0;
+
+  /// Narrow screens: the filter panels in a sheet that follows the filter.
+  void _openFilters() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.8,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          _filter,
+          _logsOnMap,
+          _setup.store,
+          _setup.logs,
+          widget.library,
+        ]),
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [_panels()],
+        ),
+      ),
     ),
   );
 
@@ -177,106 +315,31 @@ class _PhotosPageState extends State<PhotosPage> {
     ),
   ];
 
-  Widget _searchField(bool showLogs) => Padding(
+  /// How many were found, and the filters that are on as red chips.
+  Widget _countRow(String count, List<ActiveFilter> active) => Padding(
     padding: const EdgeInsets.fromLTRB(
       AppSpacing.lg,
       AppSpacing.sm,
       AppSpacing.lg,
       0,
     ),
-    child: TextField(
-      controller: _search,
-      decoration: InputDecoration(
-        prefixIcon: const Icon(AppIcons.magnifyingGlass),
-        hintText: showLogs ? '장소·세트·레시피 검색' : '장소·파일·시뮬레이션 검색',
-        isDense: true,
-      ),
-      onChanged: (text) => _update((f) => f.copyWith(text: text)),
-    ),
-  );
-
-  /// 연도·지역 메뉴와 칩. 지도에서는 기록 겹치기 칩, 기록 보기에서는 사진 전용 칩을 숨긴다.
-  /// 레시피 칩은 그 레시피로 찍은 사진이 있거나 고른 것만 보인다(사진이 없어져도 해제할 수 있게).
-  Widget _filterRow(
-    PhotoFilter filter,
-    PhotoFacets facets,
-    List<RecipeUsage> recipes,
-    List<PlaceLogEntry> logs,
-    int noLocation,
-  ) => SizedBox(
-    height: 56,
-    child: ListView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
+    child: Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _yearMenu(filter, facets),
-        const SizedBox(width: AppSpacing.sm),
-        _regionMenu(filter, facets),
-        if (_view == _View.map) ...[
-          const SizedBox(width: AppSpacing.sm),
-          FilterChip(
-            label: Text(
-              '세트 저장 위치 ${logs.where((e) => e.log.location != null).length}',
-            ),
-            selected: _logsOnMap,
-            onSelected: (on) => setState(() => _logsOnMap = on),
+        Text(
+          count,
+          style: const TextStyle(
+            fontFamily: AppType.dialFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            fontFeatures: [FontFeature.tabularFigures()],
           ),
-        ],
-        if (_view != _View.logs) ...[
-          const SizedBox(width: AppSpacing.sm),
-          FilterChip(
-            label: Text('위치 없음 $noLocation'),
-            selected: filter.noLocationOnly,
-            onSelected: (on) => _update((f) => f.copyWith(noLocationOnly: on)),
-          ),
-        ],
-        for (final (:recipe, :photos) in recipes)
-          if (photos.isNotEmpty || filter.recipes.contains(recipe.id)) ...[
-            const SizedBox(width: AppSpacing.sm),
-            FilterChip(
-              label: Text('${recipe.name} ${photos.length}'),
-              selected: filter.recipes.contains(recipe.id),
-              onSelected: (on) => _update(
-                (f) => f.copyWith(
-                  recipes: on
-                      ? {...f.recipes, recipe.id}
-                      : ({...f.recipes}..remove(recipe.id)),
-                ),
-              ),
-            ),
-          ],
-        for (final MapEntry(key: code, value: count)
-            in facets.films.entries) ...[
-          const SizedBox(width: AppSpacing.sm),
-          FilterChip(
-            label: Text('${filmName(code)} $count'),
-            selected: filter.films.contains(code),
-            onSelected: (on) => _update(
-              (f) => f.copyWith(
-                films: on ? {...f.films, code} : ({...f.films}..remove(code)),
-              ),
-            ),
-          ),
-        ],
+        ),
+        for (final (:label, :off) in active)
+          ActiveFilterChip(label: label, onOff: () => _update(off)),
       ],
-    ),
-  );
-
-  Widget _countLine(
-    List<PhotoEntry> entries,
-    List<PlaceLogEntry> logs,
-  ) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-    child: Text(
-      _view == _View.logs
-          ? '기록 ${logs.length}개 · 위치 없음 '
-                '${logs.where((e) => e.log.location == null).length}개'
-          : '${entries.length}장 · 위치 없음 '
-                '${entries.where((e) => e.photo.info?.location == null).length}장',
-      style: const TextStyle(color: AppColors.textMuted),
     ),
   );
 
@@ -297,7 +360,7 @@ class _PhotosPageState extends State<PhotosPage> {
         ),
       );
     }
-    final mapLogs = _logsOnMap ? logs : const <PlaceLogEntry>[];
+    final mapLogs = _logsOnMap.value ? logs : const <PlaceLogEntry>[];
     if (entries.isEmpty && (_view == _View.list || mapLogs.isEmpty)) {
       return const _Message('조건에 맞는 사진이 없습니다');
     }
@@ -310,77 +373,12 @@ class _PhotosPageState extends State<PhotosPage> {
     }
     return PhotoMapView(
       // 조건이나 기록 겹치기가 바뀌면 찾은 점에 맞춰 화면을 다시 맞춘다.
-      key: ValueKey((_filter.value, _logsOnMap)),
+      key: ValueKey((_filter.value, _logsOnMap.value)),
       entries: entries,
       logs: mapLogs,
       thumbnails: _setup.thumbnails,
       onOpen: _open,
       tiles: _setup.mapTiles,
-    );
-  }
-
-  /// "모든 연도" 메뉴 값. 메뉴는 null 값을 닫기로 처리하므로 쓰지 않는 연도로 나타낸다.
-  static const _allYears = 0;
-
-  Widget _yearMenu(PhotoFilter filter, PhotoFacets facets) =>
-      PopupMenuButton<int>(
-        tooltip: '연도',
-        onSelected: (year) => _update(
-          (f) => f.copyWith(year: () => year == _allYears ? null : year),
-        ),
-        itemBuilder: (_) => [
-          const PopupMenuItem(value: _allYears, child: Text('모든 연도')),
-          for (final year in facets.years)
-            PopupMenuItem(value: year, child: Text('$year년')),
-        ],
-        child: Chip(
-          avatar: const Icon(AppIcons.calendarBlank, size: 18),
-          label: Text(filter.year == null ? '연도' : '${filter.year}년'),
-        ),
-      );
-
-  Widget _regionMenu(PhotoFilter filter, PhotoFacets facets) {
-    final (choices, pick) = switch (filter) {
-      PhotoFilter(country: null) => (
-        facets.countries,
-        (String v) => _update((f) => f.copyWith(country: () => v)),
-      ),
-      PhotoFilter(admin: null) => (
-        facets.admins,
-        (String v) => _update((f) => f.copyWith(admin: () => v)),
-      ),
-      PhotoFilter(locality: null) => (
-        facets.localities,
-        (String v) => _update((f) => f.copyWith(locality: () => v)),
-      ),
-      _ => (const <String>[], (String _) {}),
-    };
-    final label = [?filter.country, ?filter.admin, ?filter.locality];
-    return PopupMenuButton<String>(
-      tooltip: '지역',
-      onSelected: (value) {
-        if (value.isEmpty) {
-          _update(
-            (f) => f.copyWith(
-              country: () => null,
-              admin: () => null,
-              locality: () => null,
-            ),
-          );
-        } else {
-          pick(value);
-        }
-      },
-      itemBuilder: (_) => [
-        for (final choice in choices)
-          PopupMenuItem(value: choice, child: Text(choice)),
-        if (filter.country != null)
-          const PopupMenuItem(value: '', child: Text('지역 해제')),
-      ],
-      child: Chip(
-        avatar: const Icon(AppIcons.mapPin, size: 18),
-        label: Text(label.isEmpty ? '지역' : label.join(' › ')),
-      ),
     );
   }
 }
@@ -393,5 +391,33 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Text(text, style: const TextStyle(color: AppColors.textMuted)),
+  );
+}
+
+/// The red count on the filter button.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 20),
+    height: 20,
+    alignment: Alignment.center,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+    decoration: const BoxDecoration(
+      color: AppColors.chip,
+      borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+    ),
+    child: Text(
+      '$count',
+      style: const TextStyle(
+        fontFamily: AppType.dialFamily,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+    ),
   );
 }

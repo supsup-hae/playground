@@ -1,6 +1,6 @@
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 
-/// One saved version of a recipe. Kept on this device only; never synced.
+/// One saved version of a recipe. Synced as its own rows; never changed.
 final class RecipeVersion {
   RecipeVersion({
     required this.recipeId,
@@ -34,6 +34,9 @@ final class RecipeVersion {
 
   final String recipeId;
   final DateTime savedAt;
+
+  /// Same version on every device: recipe id and save time.
+  String get key => '$recipeId|${savedAt.toUtc().toIso8601String()}';
   final String name;
   final Map<String, double> values;
 

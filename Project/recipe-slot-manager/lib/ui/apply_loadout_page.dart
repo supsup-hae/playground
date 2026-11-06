@@ -76,7 +76,9 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     await logger?.prepare();
     final recipes = widget.library.slotRecipes(widget.loadout);
     final failure = await _session.run('C1–C7에 저장', () async {
-      final fresh = await _session.backupFromCamera();
+      final fresh = await _session.backupFromCamera(
+        reason: '세트 "${widget.loadout.name}" 저장 전',
+      );
       final targets = [
         for (var i = 0; i < fresh.length; i++)
           switch (recipes[i]) {

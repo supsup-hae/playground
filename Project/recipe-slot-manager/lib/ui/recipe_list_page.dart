@@ -3,6 +3,7 @@ import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -163,7 +164,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
             ),
             Expanded(
               child: recipes.isEmpty && hub.unnamed.isEmpty
-                  ? const Center(child: Text('레시피가 없습니다'))
+                  ? const EmptyState('레시피 없음')
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.lg,
@@ -537,7 +538,7 @@ class _GroupHead extends StatelessWidget {
                     Text(
                       '$count',
                       style: PlateCard.titleStyle.copyWith(
-                        color: AppColors.textDim,
+                        color: AppColors.plateMuted,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),

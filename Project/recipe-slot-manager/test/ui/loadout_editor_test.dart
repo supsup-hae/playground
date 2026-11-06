@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/photo/photo_info.dart';
+import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
+import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
+import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
 
 import '../support/test_app.dart';
 
@@ -38,12 +43,91 @@ void main() {
     return saved!;
   }
 
-  Future<void> pump(WidgetTester tester, Loadout loadout, {Size? size}) =>
-      app.pumpPage(
-        tester,
-        LoadoutEditorPage(library: app.library, loadout: loadout, isNew: false),
-        size: size ?? TestApp.largeWindow,
+  Future<void> pump(
+    WidgetTester tester,
+    Loadout loadout, {
+    Size? size,
+    bool photos = false,
+  }) => app.pumpPage(
+    tester,
+    LoadoutEditorPage(
+      library: app.library,
+      loadout: loadout,
+      isNew: false,
+      photos: photos ? app.photos() : null,
+    ),
+    size: size ?? TestApp.largeWindow,
+  );
+
+  /// Two photos shot with "Night", one with other settings.
+  Future<void> seedPhotos(WidgetTester tester) => tester.runAsync(() async {
+    await app.photoStore.saveSource(
+      const PhotoSource(
+        id: 's1',
+        kind: PhotoSourceKind.folder,
+        name: 'X-T5',
+        location: '/photos',
+      ),
+    );
+    IndexedPhoto photo(String name, Map<String, double> values) => IndexedPhoto(
+      sourceId: 's1',
+      file: (id: name, name: name, size: 1, modifiedMs: 1),
+      info: PhotoInfo(shotAt: DateTime.utc(2025, 10, 12), recipe: values),
+    );
+    const night = {'filmSimulation': 0x11 * 1.0, 'highlight': 1.5};
+    await app.photoStore.replacePhotos('s1', [
+      photo('n1.jpg', night),
+      photo('n2.jpg', night),
+      photo('x.jpg', const {'filmSimulation': 1}),
+    ]);
+  });
+
+  group('PHOTOS', () {
+    Finder plate() => find.ancestor(
+      of: find.text('PHOTOS'),
+      matching: find.byType(PlateCard),
+    );
+
+    testWidgets('고른 슬롯의 레시피로 찍은 사진 수와 사진 줄을 보이고, 누르면 사진 상세', (tester) async {
+      final loadout = await prepare(tester);
+      await seedPhotos(tester);
+      await pump(tester, loadout, photos: true);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: plate(), matching: find.text('2')),
+        findsOneWidget,
       );
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(RecipePhotoStrip),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PhotoDetailPage), findsOneWidget);
+    });
+
+    testWidgets('그 레시피로 찍은 사진이 없으면 "사진 없음"', (tester) async {
+      final loadout = await prepare(tester);
+      await seedPhotos(tester);
+      await pump(tester, loadout, photos: true);
+      await tester.tap(find.byKey(LoadoutEditorPage.slotKey(3)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('사진 없음'), findsOneWidget);
+      expect(find.byType(RecipePhotoStrip), findsNothing);
+    });
+
+    testWidgets('사진 설정이 없으면 판을 보이지 않는다', (tester) async {
+      final loadout = await prepare(tester);
+      await pump(tester, loadout);
+
+      expect(find.text('PHOTOS'), findsNothing);
+    });
+  });
 
   testWidgets('고른 슬롯의 번호, 레시피, FILM·WHITE BALANCE·TONE 값을 보인다', (tester) async {
     final loadout = await prepare(tester);
@@ -131,12 +215,83 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('삭제하면 세트가 목록에서 빠진다', (tester) async {
+  testWidgets('삭제는 한 번 더 묻고, 지운 뒤 5초 동안 되돌릴 수 있다', (tester) async {
     final loadout = await prepare(tester);
-    await pump(tester, loadout);
+    await app.pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LoadoutEditorPage(
+                  library: app.library,
+                  loadout: loadout,
+                  isNew: false,
+                ),
+              ),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
 
-    await TestApp.tapAndWait(tester, find.byTooltip('삭제'));
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(app.library.loadouts, hasLength(1), reason: '취소하면 그대로');
 
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.widgetWithText(FilledButton, '삭제'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(app.library.loadouts, isEmpty);
+    expect(find.byType(LoadoutEditorPage), findsNothing);
+    expect(find.text('"야간" 삭제함'), findsOneWidget);
+
+    await TestApp.tapAndWait(tester, find.text('되돌리기'));
+    expect(app.library.loadouts.single.name, '야간');
+  });
+
+  testWidgets('되돌리기는 5초가 지나면 사라진다', (tester) async {
+    final loadout = await prepare(tester);
+    await app.pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LoadoutEditorPage(
+                  library: app.library,
+                  loadout: loadout,
+                  isNew: false,
+                ),
+              ),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.widgetWithText(FilledButton, '삭제'));
+
+    // The timer starts once the snack bar has slid in, so step through time.
+    for (var i = 0; i < 7; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.text('되돌리기'), findsNothing);
     expect(app.library.loadouts, isEmpty);
   });
 
