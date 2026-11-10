@@ -176,8 +176,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).dock, isFalse);
-    expect(find.text('C7에 저장'), findsOneWidget, reason: '고른 슬롯이 남는다');
-    expect(find.text('Recipe 7'), findsOneWidget);
+    expect(find.text('C7 · Recipe 7'), findsOneWidget, reason: '고른 슬롯이 남는다');
   });
 
   testWidgets('디자인 화면을 보다가 창이 좁아지면 첫 탭을, 넓어지면 디자인을 다시 보인다', (tester) async {

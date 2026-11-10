@@ -13,6 +13,7 @@ import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 
 import '../support/fake_ptp_transport.dart';
@@ -49,13 +50,35 @@ void main() {
     await tapAndWait(tester, find.text('C1–C7 불러오기'));
   }
 
+  /// The slot pane's list (the first scrollable may be a sideways chip row).
+  final paneScroll = find
+      .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+      .first;
+
+  /// Picks [slot]; on phones also opens its editor from the summary card.
   Future<void> selectSlot(WidgetTester tester, int slot) async {
     await tester.tap(find.byKey(SlotsPage.slotKey(slot)));
+    await tester.pumpAndSettle();
+    if (find.byType(SettingsPlates).evaluate().isNotEmpty) return;
+    final edit = find.text('C$slot 설정 편집 →');
+    // Building it is not enough: it must be on screen to take the tap.
+    await tester.scrollUntilVisible(edit, 100, scrollable: paneScroll);
+    await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
     await tester.pumpAndSettle();
   }
 
   /// [field] 줄을 고르고, 그 묶음의 선택지에서 [option] 을 누른다.
   Future<void> choose(WidgetTester tester, String field, String option) async {
+    // Large text pushes the row below the fold, where the list has not built it.
+    await tester.scrollUntilVisible(
+      find.byKey(SlotsPage.rowKey(field)),
+      100,
+      scrollable: paneScroll,
+    );
+    await tester.ensureVisible(find.byKey(SlotsPage.rowKey(field)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(SlotsPage.rowKey(field)));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -258,21 +281,43 @@ void main() {
       await tapAndWait(tester, find.text('C1–C7 불러오기'));
       await selectSlot(tester, 5);
       await choose(tester, 'grain', 'Off');
+      await tester.scrollUntilVisible(
+        find.text('C5에 저장'),
+        -100,
+        scrollable: paneScroll,
+      );
 
       expect(tester.takeException(), isNull);
       expect(find.text('C5에 저장'), findsOneWidget);
     });
   }
 
-  testWidgets('휴대폰 폭에서는 위쪽 C1–C7 탭으로 슬롯을 고른다', (tester) async {
+  testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {
+    await connectAndRead(tester);
+
+    expect(find.text('사용자 설정 X-T5'), findsOneWidget);
+  });
+
+  testWidgets('휴대폰 폭에서는 C1–C7 목록에서 고르고, 설정 편집으로 들어갔다 돌아온다', (tester) async {
     await tester.runAsync(app.session.connect);
     await pumpPage(tester, size: const Size(412, 915));
     await tapAndWait(tester, find.text('C1–C7 불러오기'));
 
-    await selectSlot(tester, 3);
+    await tester.tap(find.byKey(SlotsPage.slotKey(3)));
+    await tester.pumpAndSettle();
+    expect(find.text('C3 · Recipe 3'), findsOneWidget, reason: '고른 슬롯 요약');
+    expect(find.byType(SettingsPlates), findsNothing);
 
-    expect(find.text('Recipe 3'), findsOneWidget);
+    await tester.ensureVisible(find.text('C3 설정 편집 →'));
+    await tester.tap(find.text('C3 설정 편집 →'));
+    await tester.pumpAndSettle();
+    expect(find.text('C3 설정 편집'), findsOneWidget);
+    expect(find.byType(SettingsPlates), findsOneWidget);
     expect(find.text('C3에 저장'), findsOneWidget);
+
+    await tester.tap(find.text('사용자 설정 목록'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPlates), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

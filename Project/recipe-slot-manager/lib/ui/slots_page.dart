@@ -53,6 +53,9 @@ class _SlotsPageState extends State<SlotsPage> {
   /// 묶음 이름 → 고른 값 줄(필드).
   final _picked = <String, String>{};
 
+  /// Phones: the picked slot's editor is open over the C1–C7 list.
+  var _editing = false;
+
   /// 슬롯 번호 → 카메라 값. 지금 의미 없는 필드도 둔다(설정을 바꿔 볼 때 보이도록).
   var _camera = <int, Map<String, double>>{};
 
@@ -363,34 +366,56 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  /// 넓은 화면: 왼쪽 C1–C7 줄과 아래 단추, 오른쪽 고른 슬롯.
+  String get _title => ['사용자 설정', ?_session.model].join(' ');
+
+  /// 넓은 화면(Figma 23:2): 화면 제목 아래 한 틀 안에 왼쪽 C1–C7 줄과 단추, 오른쪽 고른 슬롯.
   Widget _wide() {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.md,
         children: [
-          SizedBox(
-            width: 300,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: SlotColumn(
-                      selected: _selected,
-                      onSelect: (slot) => setState(() => _selected = slot),
-                      slots: [for (final s in _slots) _slotCell(s)],
+          Text(_title, style: AppType.screenTitle),
+          Expanded(
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 300,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: SlotColumn(
+                                selected: _selected,
+                                onSelect: (slot) =>
+                                    setState(() => _selected = slot),
+                                slots: [for (final s in _slots) _slotCell(s)],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _actionRow(),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                _actionRow(),
-              ],
+                  const VerticalDivider(width: 1),
+                  Expanded(child: _pane()),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(child: _pane()),
         ],
       ),
     );
@@ -434,38 +459,56 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  /// 좁은 화면: 위에 단추와 C1–C7 탭, 아래 고른 슬롯.
+  /// 좁은 화면(Figma 98:55366, 98:55530): C1–C7 목록과 고른 슬롯 요약, 단추. 요약의
+  /// "설정 편집" 으로 그 슬롯의 편집을 열고, 위의 단추나 뒤로 가기로 목록에 돌아온다.
   Widget _compact() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (_editing) {
+      final slot = (_snapshot(_selected) ?? _slots.first).slot;
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _editing = false);
+        },
+        child: _pane(
+          lead: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: () => setState(() => _editing = false),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.xs,
+                  children: [Text('←'), Text('사용자 설정 목록')],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text('C$slot 설정 편집', style: AppType.screenTitle),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.sm,
-            AppSpacing.sm,
-            AppSpacing.sm,
-            0,
-          ),
-          child: _actionRow(),
-        ),
+        Text(_title, style: AppType.screenTitle),
+        const SizedBox(height: AppSpacing.md),
+        const Text('C1–C7', style: AppType.label),
         const SizedBox(height: AppSpacing.sm),
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.line)),
-          ),
-          child: Row(
-            children: [
-              for (final snapshot in _slots) Expanded(child: _tab(snapshot)),
-            ],
-          ),
-        ),
-        Expanded(child: _pane()),
+        for (final snapshot in _slots) _row(snapshot),
+        const SizedBox(height: AppSpacing.lg),
+        _summary(),
+        const SizedBox(height: AppSpacing.md),
+        _actionRow(),
       ],
     );
   }
 
-  Widget _tab(SlotSnapshot snapshot) {
+  /// 휴대폰 목록의 슬롯 한 줄: C 번호, 이름과 필름, 쓰지 않은 변경 점. 고른 줄은 빨간 막대.
+  Widget _row(SlotSnapshot snapshot) {
     final on = snapshot.slot == _selected;
+    final name = _names[snapshot.slot] ?? snapshot.name;
     return Semantics(
       selected: on,
       button: true,
@@ -475,18 +518,22 @@ class _SlotsPageState extends State<SlotsPage> {
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
-          height: 44,
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 64),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
-            color: on ? AppColors.surfaceRaised : Colors.transparent,
+            color: on ? AppColors.surfaceRaised : null,
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border(
-              top: BorderSide(
+              left: BorderSide(
                 color: on ? AppColors.accent : Colors.transparent,
-                width: 3,
+                width: 4,
               ),
             ),
           ),
-          child: Stack(
-            alignment: Alignment.center,
+          child: Row(
+            spacing: AppSpacing.lg,
             children: [
               Text(
                 'C${snapshot.slot}',
@@ -497,8 +544,29 @@ class _SlotsPageState extends State<SlotsPage> {
                   color: on ? AppColors.accent : AppColors.textMuted,
                 ),
               ),
-              if (_hasChanges(snapshot))
-                const Positioned(top: 4, right: 6, child: _PendingDot()),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? '이름 없는 설정' : name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      filmOf(_valuesOf(snapshot)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_hasChanges(snapshot)) const _PendingDot(),
             ],
           ),
         ),
@@ -506,20 +574,66 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  /// 고른 슬롯: 머리와 FILM·WHITE BALANCE·TONE 묶음.
-  Widget _pane() {
+  /// 고른 슬롯 요약 카드: 번호와 이름, 바뀐 값 하나, 설정 편집 단추.
+  Widget _summary() {
+    final snapshot = _snapshot(_selected) ?? _slots.first;
+    final slot = snapshot.slot;
+    final name = _names[slot] ?? snapshot.name;
+    final changes = _changesOf(snapshot);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          Text(
+            'C$slot · ${name.isEmpty ? '이름 없는 설정' : name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (changes.isNotEmpty)
+            Text(
+              [
+                changeText(changes.first),
+                if (changes.length > 1) '+${changes.length - 1}',
+              ].join('  '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          FilledButton(
+            onPressed: () => setState(() => _editing = true),
+            child: Text('C$slot 설정 편집 →'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 이름을 바꿨으면 그것부터, 이어 카메라 값과 달라진 값.
+  List<SlotChange> _changesOf(SlotSnapshot snapshot) => [
+    if (_names[snapshot.slot] case final renamed?)
+      (field: null, before: snapshot.name, after: renamed),
+    ...fieldChanges(_cameraOf(snapshot), _valuesOf(snapshot)),
+  ];
+
+  /// 고른 슬롯: [lead] 아래 머리와 FILM·WHITE BALANCE·TONE 묶음.
+  Widget _pane({List<Widget> lead = const []}) {
     final snapshot = _snapshot(_selected) ?? _slots.first;
     final camera = _cameraOf(snapshot);
     final values = _valuesOf(snapshot);
     final slot = snapshot.slot;
     final renamed = _names[slot];
-    final changes = <SlotChange>[
-      if (renamed != null) (field: null, before: snapshot.name, after: renamed),
-      ...fieldChanges(camera, values),
-    ];
+    final changes = _changesOf(snapshot);
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       children: [
+        ...lead,
         SlotHeader(
           slot: slot,
           name: renamed ?? snapshot.name,
