@@ -19,19 +19,6 @@ void main() {
     expect(highlight.markAngle(2) + highlight.discRotation(2), -90);
   });
 
-  group('valueAfterTurn', () {
-    test('판을 시계 방향으로 돌리면 작은 값, 반대면 큰 값이 인덱스로 온다', () {
-      expect(highlight.valueAfterTurn(0, 37.5), -1);
-      expect(highlight.valueAfterTurn(0, -37.5), 1);
-    });
-
-    test('칸에 맞추고 범위 밖으로 나가지 않는다', () {
-      expect(highlight.valueAfterTurn(0, -25), 0.5, reason: '0.67칸 → 0.5');
-      expect(highlight.valueAfterTurn(0, -1000), 4);
-      expect(highlight.valueAfterTurn(0, 1000), -2);
-    });
-  });
-
   test('snap 은 칸에 맞추고 범위 안으로 자른다', () {
     expect(highlight.snap(1.3), 1.5);
     expect(highlight.snap(9), 4);

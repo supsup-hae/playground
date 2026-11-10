@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -87,30 +85,39 @@ void main() {
     expect(find.text('−3'), findsOneWidget);
   });
 
-  testWidgets('판을 시계 방향으로 90° 돌리면 작은 값(Clarity 는 30° 당 1)이 인덱스로 온다', (
-    tester,
-  ) async {
-    await pumpKnob(tester);
-    final c = center(tester);
+  for (final x in [-44.0, 0.0, 44.0]) {
+    testWidgets('노브 어디서든(가로 $x) 위로 밀면 값이 오르고 아래로 밀면 내린다', (tester) async {
+      await pumpKnob(tester);
+      final c = center(tester);
 
-    final gesture = await tester.startGesture(c + const Offset(0, -40));
-    for (final deg in [15, 30, 45, 60, 75, 90]) {
-      final a = deg * math.pi / 180;
-      await gesture.moveTo(c + Offset(40 * math.sin(a), -40 * math.cos(a)));
-      await tester.pump();
-    }
-    await gesture.up();
-    await tester.pumpAndSettle();
+      // Starts below the centre and crosses it: the value must not jump.
+      final up = await tester.startGesture(c + Offset(x, 20));
+      for (var i = 0; i < 5; i++) {
+        await up.moveBy(const Offset(0, -8));
+        await tester.pump();
+      }
+      await up.up();
+      await tester.pumpAndSettle();
+      expect(changes, [1, 2, 3, 4, 5], reason: '8px 마다 한 칸, 가운데를 지나도 튀지 않는다');
 
-    expect(changes.last, -3);
-  });
+      changes.clear();
+      final down = await tester.startGesture(c + Offset(x, -20));
+      for (var i = 0; i < 5; i++) {
+        await down.moveBy(const Offset(0, 8));
+        await tester.pump();
+      }
+      await down.up();
+      await tester.pumpAndSettle();
+      expect(changes.last, 0);
+      expect(changes, [...changes]..sort((a, b) => b.compareTo(a)));
+    });
+  }
 
-  testWidgets('스크롤 목록 안에서도 노브를 아래로 밀면 판이 돌고 목록은 스크롤되지 않는다', (tester) async {
+  testWidgets('스크롤 목록 안에서도 노브를 아래로 밀면 값이 내리고 목록은 스크롤되지 않는다', (tester) async {
     await pumpKnob(tester);
     final c = center(tester);
     final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
 
-    // 왼쪽 인덱스 근처에서 아래로 = 반시계 방향 → 큰 값이 인덱스로 온다.
     final gesture = await tester.startGesture(c + const Offset(-44, -20));
     for (var i = 1; i <= 8; i++) {
       await gesture.moveBy(const Offset(0, 6));
@@ -119,7 +126,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(changes.last, greaterThan(0));
+    expect(changes.last, lessThan(0));
     expect(scrollable.position.pixels, 0);
   });
 
@@ -227,27 +234,21 @@ void main() {
     expect(find.text('+1'), findsOneWidget);
   });
 
-  testWidgets('끝 값을 넘겨 돌렸다가 되돌리면 멈춤 없이 바로 끝 값에서 벗어난다', (tester) async {
+  testWidgets('끝 값을 넘겨 밀었다가 되돌리면 멈춤 없이 바로 끝 값에서 벗어난다', (tester) async {
     await pumpKnob(tester);
     final c = center(tester);
-    Offset onRing(int deg) {
-      final a = deg * math.pi / 180;
-      return c + Offset(40 * math.sin(a), -40 * math.cos(a));
-    }
 
-    final gesture = await tester.startGesture(onRing(0));
-    // 시계 방향으로 240° 돌린다. 끝 값 -5 는 시계 150° 에서 닿으므로 훨씬 넘긴 셈이다.
-    for (var deg = 10; deg <= 240; deg += 10) {
-      await gesture.moveTo(onRing(deg));
+    // The centre is the reset button, so start on the disc.
+    final gesture = await tester.startGesture(c + const Offset(0, -30));
+    // 10 steps of 8 px down; -5 is reached after 5.
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, 8));
       await tester.pump();
     }
     expect(changes.last, -5);
 
-    // 반시계로 30° 되돌리면 한 칸(-4)에 바로 와야 한다.
-    for (var deg = 230; deg >= 210; deg -= 10) {
-      await gesture.moveTo(onRing(deg));
-      await tester.pump();
-    }
+    await gesture.moveBy(const Offset(0, -8));
+    await tester.pump();
     await gesture.up();
     await tester.pumpAndSettle();
 
