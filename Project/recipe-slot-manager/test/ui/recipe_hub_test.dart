@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 
 import '../support/test_app.dart';
 
@@ -101,40 +102,42 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('고른 레시피의 PHOTOS 판에 찍은 사진 수·자주 찍은 도시·사진 줄을 보인다', (tester) async {
+  testWidgets('고른 레시피의 PHOTOS 판에 사진 수·큰 사진과 장소·사진 줄을 보인다', (tester) async {
     await pumpHub(tester);
 
     await pick(tester, '아직 안 찍은 레시피');
-    expect(find.text('아직 이 레시피로 찍은 사진이 없습니다'), findsOneWidget);
+    expect(find.text('사진 없음'), findsOneWidget);
 
     await pick(tester, '도쿄 밤');
-    expect(find.text('사진 2장 · 시부야구, 일본'), findsOneWidget);
+    expect(find.text('2장'), findsOneWidget);
     expect(find.byType(RecipePhotoStrip), findsOneWidget);
+    // The newest photo (b.jpg) has no place; step to a.jpg, shot in Shibuya.
+    await tester.tap(find.byTooltip('다음 사진'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('시부야구'), findsOneWidget);
   });
 
-  testWidgets('사진 줄의 사진을 누르면 사진 상세', (tester) async {
+  testWidgets('큰 사진을 누르면 사진 상세', (tester) async {
     await pumpHub(tester);
     await pick(tester, '도쿄 밤');
 
-    final strip = find.byType(RecipePhotoStrip);
-    await tester.ensureVisible(strip);
+    final viewer = find.byKey(RecipePhotosPlate.viewerKey);
+    await tester.ensureVisible(viewer);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: strip, matching: find.byType(InkWell)).first,
-    );
+    await tester.tap(viewer);
     await tester.pumpAndSettle();
 
     expect(find.byType(PhotoDetailPage), findsOneWidget);
     expect(find.text('b.jpg'), findsOneWidget, reason: '최신 사진이 앞');
   });
 
-  testWidgets('"사진 보기" 는 사진 탭으로 가서 그 레시피로 거른다', (tester) async {
+  testWidgets('"모두 보기" 는 사진 탭으로 가서 그 레시피로 거른다', (tester) async {
     await pumpHub(tester);
     await pick(tester, '도쿄 밤');
 
-    await tester.ensureVisible(find.text('사진 보기'));
+    await tester.ensureVisible(find.text('모두 보기'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('사진 보기'));
+    await tester.tap(find.text('모두 보기'));
     await tester.pumpAndSettle();
 
     expect(find.byType(PhotosPage), findsOneWidget);

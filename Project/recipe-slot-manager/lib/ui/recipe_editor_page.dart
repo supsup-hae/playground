@@ -13,9 +13,8 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
-import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
-import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -278,12 +277,14 @@ class _RecipeEditorState extends State<RecipeEditor> {
         if ((widget.photos, widget.shot) case (final photos?, final shot?)
             when !widget.isNew) ...[
           const SizedBox(height: AppSpacing.sm),
-          _PhotosPlate(
+          RecipePhotosPlate(
+            photos: shot,
+            setup: photos,
             library: widget.library,
-            recipe: widget.recipe,
-            photos: photos,
-            shot: shot,
-            onShowPhotos: widget.onShowPhotos,
+            onShowAll: switch (widget.onShowPhotos) {
+              final show? => () => show(widget.recipe.id),
+              null => null,
+            },
           ),
         ],
       ],
@@ -411,106 +412,6 @@ class _RecipeEditorState extends State<RecipeEditor> {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// PHOTOS plate: how many photos were shot with the recipe, the city most of
-/// them were shot in, a strip of the newest, and "사진 보기".
-class _PhotosPlate extends StatelessWidget {
-  const _PhotosPlate({
-    required this.library,
-    required this.recipe,
-    required this.photos,
-    required this.shot,
-    required this.onShowPhotos,
-  });
-
-  final LibraryStore library;
-  final Recipe recipe;
-  final PhotosSetup photos;
-  final List<IndexedPhoto> shot;
-  final ValueChanged<String>? onShowPhotos;
-
-  void _open(BuildContext context, IndexedPhoto photo) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PhotoDetailPage(
-          entry: (
-            photo: photo,
-            place: photos.places.placeOf(photo.info?.location),
-          ),
-          setup: photos,
-          library: library,
-        ),
-      ),
-    );
-  }
-
-  /// The city (else region) most photos were shot in, or null.
-  String? _frequentCity(List<IndexedPhoto> shot) {
-    final counts = <String, int>{};
-    for (final photo in shot) {
-      final city = photos.places.placeOf(photo.info?.location)?.cityLabel;
-      if (city != null && city.isNotEmpty) {
-        counts[city] = (counts[city] ?? 0) + 1;
-      }
-    }
-    if (counts.isEmpty) return null;
-    return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: photos.places,
-      builder: (context, _) {
-        final show = onShowPhotos;
-        return PlateCard(
-          title: 'PHOTOS',
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: shot.isEmpty
-                ? const Text(
-                    '아직 이 레시피로 찍은 사진이 없습니다',
-                    style: TextStyle(color: AppColors.textMuted),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.sm,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              [
-                                '사진 ${shot.length}장',
-                                ?_frequentCity(shot),
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          if (show != null)
-                            TextButton(
-                              onPressed: () => show(recipe.id),
-                              child: const Text('사진 보기'),
-                            ),
-                        ],
-                      ),
-                      RecipePhotoStrip(
-                        photos: shot,
-                        thumbnails: photos.thumbnails,
-                        onOpen: (photo) => _open(context, photo),
-                      ),
-                    ],
-                  ),
-          ),
-        );
-      },
     );
   }
 }
