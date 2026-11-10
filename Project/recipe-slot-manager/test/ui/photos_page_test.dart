@@ -473,6 +473,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('목록에서 연 상세는 몇 번째인지 보이고 이전·다음 사진으로 넘긴다', (tester) async {
+      await pumpPhotos(tester);
+      await openA(tester);
+
+      final counter = find.textContaining(RegExp(r'^\d+ / \d+$'));
+      expect(counter, findsOneWidget);
+      final first = tester.widget<Text>(counter).data!;
+      await tester.tap(find.byTooltip('다음 사진'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PhotoDetailPage), findsOneWidget);
+      expect(tester.widget<Text>(counter).data, isNot(first));
+      await tester.tap(find.byTooltip('이전 사진'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(counter).data, first);
+    });
+
     testWidgets('SHOT·RECIPE·PLACE 판에 시각·기종·레시피·장소를 보인다', (tester) async {
       await pumpPhotos(tester);
       await openA(tester);

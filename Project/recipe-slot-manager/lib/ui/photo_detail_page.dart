@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -36,11 +37,16 @@ class PhotoDetailPage extends StatefulWidget {
     required this.entry,
     required this.setup,
     required this.library,
+    this.siblings = const [],
   });
 
   final PhotoEntry entry;
   final PhotosSetup setup;
   final LibraryStore library;
+
+  /// The list [entry] was opened from. With it the head shows the position
+  /// and steps to the photo before or after (Figma 32:2).
+  final List<PhotoEntry> siblings;
 
   static const imageKey = ValueKey('photo-detail-image');
   static const placeKey = ValueKey('photo-detail-place');
@@ -111,6 +117,45 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     ),
   );
 
+  /// `3 / 184` with the photo before and after; null outside a list.
+  Widget? _stepper() {
+    final all = widget.siblings;
+    final at = all.indexWhere((e) => e.photo == entry.photo);
+    if (at < 0 || all.length < 2) return null;
+    void go(int to) => Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoDetailPage(
+          entry: all[to],
+          setup: setup,
+          library: library,
+          siblings: all,
+        ),
+      ),
+    );
+    Widget step(String tooltip, int to, int quarterTurns) => IconButton(
+      tooltip: tooltip,
+      onPressed: to < 0 || to >= all.length ? null : () => go(to),
+      icon: RotatedBox(
+        quarterTurns: quarterTurns,
+        child: const Icon(AppIcons.caretDown),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${at + 1} / ${all.length}',
+            style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
+          ),
+          step('이전 사진', at - 1, 1),
+          step('다음 사진', at + 1, 3),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final info = entry.photo.info ?? const PhotoInfo();
@@ -125,6 +170,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
             letterSpacing: 0.4,
           ),
         ),
+        actions: [?_stepper()],
       ),
       body: ListenableBuilder(
         listenable: library,

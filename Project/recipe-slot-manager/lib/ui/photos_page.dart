@@ -43,12 +43,18 @@ class _PhotosPageState extends State<PhotosPage> {
   void _update(PhotoFilter Function(PhotoFilter f) change) =>
       _filter.value = change(_filter.value);
 
-  void _open(PhotoEntry entry) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          PhotoDetailPage(entry: entry, setup: _setup, library: widget.library),
-    ),
-  );
+  /// Opens [entry]; [shown] lets the detail step through the same list.
+  void _open(PhotoEntry entry, List<PhotoEntry> shown) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PhotoDetailPage(
+            entry: entry,
+            setup: _setup,
+            library: widget.library,
+            siblings: shown,
+          ),
+        ),
+      );
 
   void _openSources() => showModalBottomSheet<void>(
     context: context,
@@ -376,7 +382,7 @@ class _PhotosPageState extends State<PhotosPage> {
       return PhotoListView(
         entries: entries,
         thumbnails: _setup.thumbnails,
-        onOpen: _open,
+        onOpen: (entry) => _open(entry, entries),
       );
     }
     return PhotoMapView(
@@ -385,7 +391,7 @@ class _PhotosPageState extends State<PhotosPage> {
       entries: entries,
       logs: mapLogs,
       thumbnails: _setup.thumbnails,
-      onOpen: _open,
+      onOpen: (entry) => _open(entry, entries),
       tiles: _setup.mapTiles,
     );
   }
