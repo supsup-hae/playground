@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
+
+/// A screen title (Figma "Screen Title") over [child], which takes the rest
+/// of the height.
+class TitledScreen extends StatelessWidget {
+  const TitledScreen({super.key, required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.md,
+        children: [
+          Text(title, style: AppType.screenTitle),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// A list beside what is picked in it, in one frame (Figma 23:2, 25:2, 27:2,
+/// 28:2).
+class FramedSplit extends StatelessWidget {
+  const FramedSplit({
+    super.key,
+    required this.side,
+    required this.main,
+    this.sideWidth = defaultSideWidth,
+  });
+
+  static const defaultSideWidth = 300.0;
+
+  final Widget side;
+  final Widget main;
+  final double sideWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: AppDecor.panel,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: sideWidth, child: side),
+          const VerticalDivider(width: 1),
+          Expanded(child: main),
+        ],
+      ),
+    );
+  }
+}
+
+/// "← [label]": goes back from an editor to its list on phones (Figma
+/// 98:55530, 98:56954).
+class ListBackButton extends StatelessWidget {
+  const ListBackButton(this.label, {super.key, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs,
+          children: [const Text('←'), Text(label)],
+        ),
+      ),
+    );
+  }
+}

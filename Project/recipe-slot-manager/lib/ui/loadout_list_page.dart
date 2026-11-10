@@ -281,11 +281,7 @@ class _SortToggle extends StatelessWidget {
       container: true,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.line),
-        ),
+        decoration: AppDecor.panel,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.xs,
@@ -453,13 +449,7 @@ class _CardHead extends StatelessWidget {
     final filled = recipes.where((r) => r != null).length;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.plateHighlight, AppColors.plateShade],
-        ),
-      ),
+      decoration: const BoxDecoration(gradient: AppDecor.plate),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,

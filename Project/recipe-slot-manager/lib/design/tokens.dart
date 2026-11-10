@@ -56,6 +56,30 @@ abstract final class AppColors {
   static const silver = Color(0xFFCFCBC4);
 }
 
+/// Shared decorations, so a frame or plate looks the same everywhere.
+abstract final class AppDecor {
+  /// A framed panel: cards, plates and the list-and-editor frame.
+  static const panel = BoxDecoration(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+    border: Border.fromBorderSide(BorderSide(color: AppColors.line)),
+  );
+
+  /// A sunken well: option groups and inline fields.
+  static const well = BoxDecoration(
+    color: AppColors.background,
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+    border: Border.fromBorderSide(BorderSide(color: AppColors.line)),
+  );
+
+  /// The silver plate head, lighter at the top.
+  static const plate = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppColors.plateHighlight, AppColors.plateShade],
+  );
+}
+
 abstract final class AppSpacing {
   static const xs = 4.0;
   static const sm = 8.0;

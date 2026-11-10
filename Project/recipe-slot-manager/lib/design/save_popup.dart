@@ -303,13 +303,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
       height: _plateHeight,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.plateHighlight, AppColors.plateShade],
-        ),
-      ),
+      decoration: const BoxDecoration(gradient: AppDecor.plate),
       child: Text(
         widget.big,
         style: style,

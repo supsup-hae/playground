@@ -265,11 +265,7 @@ class _FilterMenu extends StatelessWidget {
       child: Container(
         height: AppBreakpoints.tapHeight(context, 40),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.line),
-        ),
+        decoration: AppDecor.well,
         child: Row(
           spacing: AppSpacing.md,
           children: [

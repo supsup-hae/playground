@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/recipe_history.dart';
@@ -249,17 +250,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         if (widget.onBack case final back?)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: back,
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.xs,
-                children: [Text('←'), Text('레시피 목록')],
-              ),
-            ),
-          ),
+          ListBackButton('레시피 목록', onPressed: back),
         _header(changes, compact ? null : save),
         if (widget.note case final note?)
           Padding(

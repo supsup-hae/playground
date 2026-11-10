@@ -285,11 +285,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.line),
-        ),
+        decoration: AppDecor.well,
         child: Row(
           spacing: AppSpacing.sm,
           children: [

@@ -4,6 +4,7 @@ import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -59,7 +60,6 @@ class _RecipeListPageState extends State<RecipeListPage> {
 
   /// List and editor side by side from this width (Figma 28:2).
   static const _sideBySide = 840.0;
-  static const _listWidth = 300.0;
 
   /// Side by side: the recipe being edited, or a new one not saved yet.
   String? _selectedId;
@@ -191,33 +191,9 @@ class _RecipeListPageState extends State<RecipeListPage> {
             selected: _draft == null ? shown?.id : null,
           );
           if (!wide) return list;
-          return Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.md,
-              children: [
-                const Text('레시피', style: AppType.screenTitle),
-                Expanded(
-                  child: Container(
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: AppColors.line),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(width: _listWidth, child: list),
-                        const VerticalDivider(width: 1),
-                        Expanded(child: _editor(shown, hub)),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          return TitledScreen(
+            title: '레시피',
+            child: FramedSplit(side: list, main: _editor(shown, hub)),
           );
         },
       ),
@@ -561,11 +537,7 @@ class _GroupHead extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.plateHighlight, AppColors.plateShade],
-              ),
+              gradient: AppDecor.plate,
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.sm),

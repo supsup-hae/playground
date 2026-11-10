@@ -6,6 +6,7 @@ import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -370,53 +371,28 @@ class _SlotsPageState extends State<SlotsPage> {
 
   /// 넓은 화면(Figma 23:2): 화면 제목 아래 한 틀 안에 왼쪽 C1–C7 줄과 단추, 오른쪽 고른 슬롯.
   Widget _wide() {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.md,
-        children: [
-          Text(_title, style: AppType.screenTitle),
-          Expanded(
-            child: Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppColors.line),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: 300,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: SingleChildScrollView(
-                              child: SlotColumn(
-                                selected: _selected,
-                                onSelect: (slot) =>
-                                    setState(() => _selected = slot),
-                                slots: [for (final s in _slots) _slotCell(s)],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          _actionRow(),
-                        ],
-                      ),
-                    ),
+    return TitledScreen(
+      title: _title,
+      child: FramedSplit(
+        side: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: SlotColumn(
+                    selected: _selected,
+                    onSelect: (slot) => setState(() => _selected = slot),
+                    slots: [for (final s in _slots) _slotCell(s)],
                   ),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: _pane()),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: AppSpacing.md),
+              _actionRow(),
+            ],
           ),
-        ],
+        ),
+        main: _pane(),
       ),
     );
   }
@@ -471,16 +447,9 @@ class _SlotsPageState extends State<SlotsPage> {
         },
         child: _pane(
           lead: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                onPressed: () => setState(() => _editing = false),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.xs,
-                  children: [Text('←'), Text('사용자 설정 목록')],
-                ),
-              ),
+            ListBackButton(
+              '사용자 설정 목록',
+              onPressed: () => setState(() => _editing = false),
             ),
             const SizedBox(height: AppSpacing.md),
             Text('C$slot 설정 편집', style: AppType.screenTitle),
@@ -582,11 +551,7 @@ class _SlotsPageState extends State<SlotsPage> {
     final changes = _changesOf(snapshot);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.line),
-      ),
+      decoration: AppDecor.panel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,

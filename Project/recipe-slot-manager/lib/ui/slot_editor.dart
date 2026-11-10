@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
@@ -99,7 +100,6 @@ class SlotSplit extends StatelessWidget {
 
   /// 슬롯 줄과 고른 슬롯을 나란히 두는 폭.
   static const sideBySideWidth = 840.0;
-  static const _slotsWidth = 300.0;
   static const _edge = EdgeInsets.fromLTRB(
     AppSpacing.lg,
     0,
@@ -124,31 +124,14 @@ class SlotSplit extends StatelessWidget {
         // One frame around the slots and the picked slot (Figma 25:2, 27:2).
         return Padding(
           padding: _edge,
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.line),
+          child: FramedSplit(
+            side: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: slots,
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: _slotsWidth,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: slots,
-                  ),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: detail,
-                  ),
-                ),
-              ],
+            main: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: detail,
             ),
           ),
         );
@@ -495,11 +478,7 @@ class SlotSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.line),
-      ),
+      decoration: AppDecor.panel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -507,13 +486,7 @@ class SlotSection extends StatelessWidget {
             height: 32,
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.plateHighlight, AppColors.plateShade],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: AppDecor.plate),
             child: Text(
               title,
               style: const TextStyle(

@@ -184,11 +184,7 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
             child: Container(
               key: KnobSelector.frameKey,
               padding: const EdgeInsets.all(_inset),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.line),
-              ),
+              decoration: AppDecor.well,
               child: vertical
                   ? Column(
                       spacing: _gap,

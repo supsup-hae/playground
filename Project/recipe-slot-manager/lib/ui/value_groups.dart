@@ -72,22 +72,12 @@ class ValueGroups extends StatelessWidget {
     );
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.line),
-      ),
+      decoration: AppDecor.panel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.plateHighlight, AppColors.plateShade],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: AppDecor.plate),
             child: IntrinsicHeight(
               child: columns(
                 (g) => Container(
