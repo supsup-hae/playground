@@ -83,7 +83,7 @@ void main() {
       }, recipe.values);
 
       expect(changes.map((c) => (c.field.id, c.before, c.after)), [
-        ('filmSimulation', 'Classic Neg.', 'Nostalgic Neg.'),
+        ('filmSimulation', 'CLASSIC Neg.', 'NOSTALGIC Neg.'),
         ('highlight', '-1', '+1.5'),
       ]);
     });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
@@ -599,16 +600,9 @@ class SlotSection extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Flexible(
-                child: Text(
+                child: PlateValueText(
                   _shown(field, value),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: changed ? AppColors.plateText : AppColors.text,
-                  ),
+                  color: changed ? AppColors.plateText : AppColors.text,
                 ),
               ),
             ],

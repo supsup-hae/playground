@@ -159,8 +159,9 @@ const monochromeSimulations = {
   0x0F,
 };
 
-/// 값 이름은 카메라 영문 메뉴 표기를 따른다.
-const _effects = [(1, 'Off'), (2, 'Weak'), (3, 'Strong')];
+/// Option names follow the official X-T5 manual (English menu); the slot
+/// codes come from FilmKit and are checked on a real X-T5 where noted.
+const _effects = [(1, 'OFF'), (2, 'WEAK'), (3, 'STRONG')];
 
 /// 레시피 필드 표. 편집 화면과 비교 목록은 이 순서를 따른다.
 /// 값과 인코딩은 FilmKit(MIT) 자료 기준이며 X-T5 에서 확인되지 않았다.
@@ -171,26 +172,26 @@ const recipeFields = <RecipeField>[
     englishLabel: 'Film Simulation',
     prop: 0xD192,
     choices: [
-      (0x01, 'Provia'),
-      (0x02, 'Velvia'),
-      (0x03, 'Astia'),
-      (0x0B, 'Classic Chrome'),
-      (0x14, 'Reala Ace'),
+      (0x01, 'PROVIA/STANDARD'),
+      (0x02, 'Velvia/VIVID'),
+      (0x03, 'ASTIA/SOFT'),
+      (0x0B, 'CLASSIC CHROME'),
+      (0x14, 'REALA ACE'),
       (0x04, 'PRO Neg. Hi'),
       (0x05, 'PRO Neg. Std'),
-      (0x11, 'Classic Neg.'),
-      (0x13, 'Nostalgic Neg.'),
-      (0x10, 'Eterna'),
-      (0x12, 'Eterna Bleach Bypass'),
-      (0x0C, 'Acros'),
-      (0x0D, 'Acros + Ye'),
-      (0x0E, 'Acros + R'),
-      (0x0F, 'Acros + G'),
-      (0x06, 'Monochrome'),
-      (0x07, 'Monochrome + Ye'),
-      (0x08, 'Monochrome + R'),
-      (0x09, 'Monochrome + G'),
-      (0x0A, 'Sepia'),
+      (0x11, 'CLASSIC Neg.'),
+      (0x13, 'NOSTALGIC Neg.'),
+      (0x10, 'ETERNA/CINEMA'),
+      (0x12, 'ETERNA BLEACH BYPASS'),
+      (0x0C, 'ACROS'),
+      (0x0D, 'ACROS+Ye FILTER'),
+      (0x0E, 'ACROS+R FILTER'),
+      (0x0F, 'ACROS+G FILTER'),
+      (0x06, 'MONOCHROME'),
+      (0x07, 'MONOCHROME+Ye FILTER'),
+      (0x08, 'MONOCHROME+R FILTER'),
+      (0x09, 'MONOCHROME+G FILTER'),
+      (0x0A, 'SEPIA'),
     ],
   ),
   ScaleField(
@@ -219,11 +220,11 @@ const recipeFields = <RecipeField>[
     englishLabel: 'Grain Effect',
     prop: 0xD195,
     choices: [
-      (1, 'Off'),
-      (2, 'Weak, Small'),
-      (3, 'Strong, Small'),
-      (4, 'Weak, Large'),
-      (5, 'Strong, Large'),
+      (1, 'OFF'),
+      (2, 'WEAK, SMALL'),
+      (3, 'STRONG, SMALL'),
+      (4, 'WEAK, LARGE'),
+      (5, 'STRONG, LARGE'),
     ],
   ),
   ChoiceField(
@@ -253,19 +254,19 @@ const recipeFields = <RecipeField>[
     englishLabel: 'White Balance',
     prop: 0xD199,
     choices: [
-      // 공식 사양 표기: Auto, Ambience Priority, Daylight, Shade, Fluorescent Light,
-      // Incandescent Light, Underwater, Color Temperature. 형광등 1·2·3 이 Daylight·Warm White·
-      // Cool White 중 어느 것인지는 확인하지 못해 번호로 적는다.
-      (0x0002, 'Auto'),
-      (0x8021, 'Ambience Priority'),
-      (0x0004, 'Daylight'),
-      (0x8006, 'Shade'),
-      (0x8001, 'Fluorescent Light-1'),
-      (0x8002, 'Fluorescent Light-2'),
-      (0x8003, 'Fluorescent Light-3'),
-      (0x0006, 'Incandescent Light'),
-      (0x0008, 'Underwater'),
-      (wbColorTemperature, 'Color Temperature'),
+      // Manual order and names. FLUORESCENT LIGHT-1·2·3 are "daylight",
+      // "warm white" and "cool white" tubes. WHITE PRIORITY and CUSTOM 1–3 are
+      // left out: their slot codes are not known yet (docs/unverified.md).
+      (0x0002, 'AUTO'),
+      (0x8021, 'AMBIENCE PRIORITY'),
+      (0x0004, 'DAYLIGHT'),
+      (0x8006, 'SHADE'),
+      (0x8001, 'FLUORESCENT LIGHT-1'),
+      (0x8002, 'FLUORESCENT LIGHT-2'),
+      (0x8003, 'FLUORESCENT LIGHT-3'),
+      (0x0006, 'INCANDESCENT'),
+      (0x0008, 'UNDERWATER'),
+      (wbColorTemperature, 'COLOR TEMPERATURE'),
     ],
   ),
   ScaleField(

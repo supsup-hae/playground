@@ -124,7 +124,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(SlotsPage.rowKey('grain')),
-        matching: find.text('Strong, Large'),
+        matching: find.text('STRONG, LARGE'),
       ),
       findsOneWidget,
     );
@@ -143,12 +143,12 @@ void main() {
     final save = find.widgetWithText(FilledButton, 'C5에 저장');
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
 
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
-    expect(find.text('GRAIN EFFECT  Strong, Large → Off'), findsOneWidget);
+    expect(find.text('GRAIN EFFECT  STRONG, LARGE → OFF'), findsOneWidget);
     expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
 
-    await choose(tester, 'grain', 'Strong, Large');
+    await choose(tester, 'grain', 'STRONG, LARGE');
     expect(find.textContaining('→'), findsNothing);
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
   });
@@ -156,7 +156,7 @@ void main() {
   testWidgets('값을 바꿔 쓰면 백업을 먼저 남기고 카메라에 쓴다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('C5에 저장'));
 
@@ -171,7 +171,7 @@ void main() {
     // 화면에서 읽은 뒤 카메라 본체에서 C5 섀도가 바뀐 상황.
     transport.slots[5]![shadow] = u16(77);
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('C5에 저장'));
 
@@ -186,15 +186,15 @@ void main() {
   testWidgets('한 슬롯을 써도 다른 슬롯의 수정은 남는다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 4);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('C5에 저장'));
     await closePopup(tester);
     await selectSlot(tester, 4);
 
-    expect(find.text('GRAIN EFFECT  Weak, Large → Off'), findsOneWidget);
+    expect(find.text('GRAIN EFFECT  WEAK, LARGE → OFF'), findsOneWidget);
     final save = find.widgetWithText(FilledButton, 'C4에 저장');
     expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
   });
@@ -263,13 +263,13 @@ void main() {
   testWidgets('쓰지 않은 변경이 있으면 복원 전에 버릴지 묻고, 취소하면 남긴다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('백업에서 복원'));
     expect(find.textContaining('저장하지 않은 변경'), findsOneWidget);
     await tapAndWait(tester, find.text('취소'));
 
-    expect(find.text('GRAIN EFFECT  Strong, Large → Off'), findsOneWidget);
+    expect(find.text('GRAIN EFFECT  STRONG, LARGE → OFF'), findsOneWidget);
   });
 
   for (final scale in [1.6, 2.0]) {
@@ -280,7 +280,7 @@ void main() {
       await pumpPage(tester, size: const Size(360, 800));
       await tapAndWait(tester, find.text('C1–C7 불러오기'));
       await selectSlot(tester, 5);
-      await choose(tester, 'grain', 'Off');
+      await choose(tester, 'grain', 'OFF');
       await tester.scrollUntilVisible(
         find.text('C5에 저장'),
         -100,
@@ -362,7 +362,7 @@ void main() {
   testWidgets('슬롯을 쓰면 그 슬롯 번호와 이름으로 저장 팝업을 띄우고, 잠시 뒤 닫는다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 7);
-    await choose(tester, 'filmSimulation', 'Monochrome');
+    await choose(tester, 'filmSimulation', 'MONOCHROME');
 
     await tapAndWait(tester, find.text('C7에 저장'));
 
@@ -388,7 +388,7 @@ void main() {
   testWidgets('쓰기가 실패하면 실패 팝업을 띄우고, 다시 시도로 다시 쓴다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 7);
-    await choose(tester, 'filmSimulation', 'Monochrome');
+    await choose(tester, 'filmSimulation', 'MONOCHROME');
     transport.failure = const PtpTransportException('USB 연결이 끊겼습니다');
 
     await tapAndWait(tester, find.text('C7에 저장'));

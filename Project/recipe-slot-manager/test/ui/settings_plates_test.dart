@@ -10,7 +10,7 @@ void main() {
   late Map<String, String> picked;
 
   const camera = {
-    'filmSimulation': 16.0, // Eterna
+    'filmSimulation': 16.0, // ETERNA/CINEMA
     'dynamicRange': 400.0,
     'whiteBalance': 2.0, // Auto
     'wbShiftRed': 0.0,
@@ -57,20 +57,20 @@ void main() {
 
     expect(find.text('Color'), findsOneWidget);
     expect(find.text('B&W'), findsOneWidget);
-    expect(find.text('Eterna'), findsWidgets);
-    expect(find.text('Acros'), findsNothing);
+    expect(find.text('ETERNA/CINEMA'), findsWidgets);
+    expect(find.text('ACROS'), findsNothing);
 
     await tester.tap(find.text('B&W'));
     await tester.pump();
-    expect(find.text('Acros'), findsOneWidget);
-    expect(find.text('Velvia'), findsNothing);
+    expect(find.text('ACROS'), findsOneWidget);
+    expect(find.text('Velvia/VIVID'), findsNothing);
     expect(values['filmSimulation'], 16, reason: '계열만 바꿔서는 값이 바뀌지 않는다');
 
-    await tester.tap(find.text('Acros'));
+    await tester.tap(find.text('ACROS'));
     await tester.pump();
     expect(
       fieldById['filmSimulation']!.display(values['filmSimulation']!),
-      'Acros',
+      'ACROS',
     );
   });
 
@@ -78,11 +78,11 @@ void main() {
     await pump(tester);
 
     for (final mode in [
-      'Auto',
-      'Ambience',
-      'Daylight',
-      'Shade',
-      'Fluorescent',
+      'AUTO',
+      'AMBIENCE PRIORITY',
+      'DAYLIGHT',
+      'SHADE',
+      'FLUORESCENT LIGHT',
     ]) {
       expect(find.text(mode), findsOneWidget);
     }
@@ -90,17 +90,17 @@ void main() {
     await tester.pump();
     expect(values['whiteBalance'], 2, reason: '형광등이 아니면 FL 은 눌리지 않는다');
 
-    await tester.tap(find.text('Fluorescent'));
+    await tester.tap(find.text('FLUORESCENT LIGHT'));
     await tester.pump();
     expect(values['whiteBalance'], 0x8001);
     await tester.tap(find.text('FL 2'));
     await tester.pump();
     expect(values['whiteBalance'], 0x8002);
-    await tester.tap(find.text('Fluorescent'));
+    await tester.tap(find.text('FLUORESCENT LIGHT'));
     await tester.pump();
     expect(values['whiteBalance'], 0x8002, reason: '형광등을 다시 눌러도 FL 2 그대로');
 
-    await tester.tap(find.text('Daylight'));
+    await tester.tap(find.text('DAYLIGHT'));
     await tester.pump();
     expect(values['whiteBalance'], 0x0004);
   });
@@ -109,7 +109,7 @@ void main() {
     await pump(tester);
     expect(find.text('COLOR TEMP'), findsNothing);
 
-    await tester.tap(find.text('Color Temp'));
+    await tester.tap(find.text('COLOR TEMPERATURE'));
     await tester.pump();
 
     expect(values['whiteBalance'], wbColorTemperature);

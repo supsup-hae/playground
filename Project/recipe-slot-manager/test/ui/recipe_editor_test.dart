@@ -144,7 +144,7 @@ void main() {
     await seed(tester);
     await open(tester);
 
-    await tester.tap(find.text('Daylight'));
+    await tester.tap(find.text('DAYLIGHT'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('WHITE BALANCE'), findsWidgets);

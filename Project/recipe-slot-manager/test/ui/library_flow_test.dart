@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('B&W'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Acros'));
+    await tester.tap(find.text('ACROS'));
     await tester.pumpAndSettle();
 
     expect(find.text('COLOR'), findsNothing);
@@ -72,7 +72,8 @@ void main() {
       );
     }
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ACROS'));
+    // The group head comes first; the editor beside shows ACROS too.
+    await tester.tap(find.text('ACROS').first);
     await tester.pumpAndSettle();
     expect(find.text('Mono'), findsWidgets, reason: '목록과 옆 편집에 저장한 레시피');
   });

@@ -112,20 +112,7 @@ class PlateValueRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              value,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontFamily: AppType.dialFamily,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                fontFeatures: [FontFeature.tabularFigures()],
-                color: AppColors.text,
-              ),
-            ),
-          ),
+          Flexible(child: PlateValueText(value)),
         ],
       ),
     );
@@ -147,3 +134,31 @@ BoxDecoration pickedRow({required bool on}) => BoxDecoration(
       ? const Border(left: BorderSide(color: AppColors.accent, width: 4))
       : null,
 );
+
+/// A plate row's value in dial type, right-aligned. Long names (ETERNA
+/// BLEACH BYPASS) shrink to fit instead of being cut off.
+class PlateValueText extends StatelessWidget {
+  const PlateValueText(this.value, {super.key, this.color = AppColors.text});
+
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(
+        value,
+        maxLines: 1,
+        style: TextStyle(
+          fontFamily: AppType.dialFamily,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
+          color: color,
+        ),
+      ),
+    );
+  }
+}

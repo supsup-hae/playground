@@ -131,16 +131,13 @@ class _WhiteBalancePlate extends StatelessWidget {
   static const _fluorescent = [0x8001, 0x8002, 0x8003];
   static const _listWidth = 184.0;
 
-  /// Figma shows the modes by short names. Fluorescent stands for FL 1–3.
-  static const _modes = [
-    (0x0002, 'Auto'),
-    (0x8021, 'Ambience'),
-    (0x0004, 'Daylight'),
-    (0x8006, 'Shade'),
-    (0x8001, 'Fluorescent'),
-    (0x0006, 'Incandescent'),
-    (0x0008, 'Underwater'),
-    (wbColorTemperature, 'Color Temp'),
+  /// The field's modes, with FLUORESCENT LIGHT-1–3 as one row (FL 1–3 sit
+  /// under the list).
+  static final _modes = [
+    for (final (code, name)
+        in (fieldById['whiteBalance']! as ChoiceField).choices)
+      if (!_fluorescent.skip(1).contains(code))
+        (code, code == _fluorescent.first ? 'FLUORESCENT LIGHT' : name),
   ];
 
   void _set(String id, double value) => onChanged(fieldById[id]!, value);

@@ -26,7 +26,7 @@ void main() {
     info: PhotoInfo(shotAt: shotAt, location: location, recipe: values),
   );
 
-  // 필름 시뮬레이션 0x10 은 Eterna, 0x11 은 Classic Neg.
+  // 필름 시뮬레이션 0x10 은 ETERNA/CINEMA, 0x11 은 CLASSIC Neg.
   const night = {'filmSimulation': 16.0, 'highlight': -1.0, 'shadow': 1.0};
   const day = {'filmSimulation': 17.0, 'color': 2.0};
 
@@ -156,7 +156,7 @@ void main() {
     await TestApp.tapAndWait(tester, find.text('저장'));
 
     final saved = app.library.recipes.firstWhere(
-      (r) => r.name == 'Classic Neg.',
+      (r) => r.name == 'CLASSIC Neg.',
     );
     expect(saved.values, day);
   });

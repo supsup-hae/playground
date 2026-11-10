@@ -464,12 +464,12 @@ class _RecipeListPageState extends State<RecipeListPage> {
     ];
     String filmGroup(Recipe r) => switch (filmOf(r.values)) {
       '' => _noFilm,
-      final film => film.split(' + ').first.toUpperCase(),
+      final film => _filmGroupOf(film),
     };
     final films = {
       for (final (_, name)
           in (fieldById['filmSimulation']! as ChoiceField).choices)
-        name.split(' + ').first.toUpperCase(),
+        _filmGroupOf(name),
       // Film codes the menu does not know still get a group.
       for (final item in items)
         if (filmGroup(item.usage.recipe) case final film when film != _noFilm)
@@ -505,6 +505,11 @@ class _RecipeListPageState extends State<RecipeListPage> {
         '${field.label} ${field.display(values[field.id]!)}',
   ].take(4).join(' · ');
 }
+
+/// A film's group: the name before a filter or alias (`ACROS+R FILTER` and
+/// `ACROS` are both ACROS, `PROVIA/STANDARD` is PROVIA).
+String _filmGroupOf(String film) =>
+    film.split(RegExp('[/+]')).first.trim().toUpperCase();
 
 typedef _Item = ({RecipeUsage usage, int? slot});
 

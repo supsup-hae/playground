@@ -181,3 +181,13 @@
 - [ ] 로그인한 상태에서 위쪽 막대의 "동기화 HH:mm" 를 누르면 "동기화 중" 이 되었다가 시각이 바뀐다(Supabase 인증은 시험에서 가짜로 두지 못했다)
 - [ ] 백업에서 복원 목록의 이유("C3 저장 전", "세트 … 저장 전", "복원 전")가 실제 저장·복원 뒤 맞게 남는다
 - [ ] RAW 크게 보기에서 휠·두 손가락 확대와 단추 배율이 함께 맞게 움직인다
+
+## X-T5 매뉴얼 값 검수 (2026-11-10)
+
+공식 매뉴얼(IMAGE QUALITY SETTING, https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/)과 앱 값을 맞췄다. 이름·순서·범위는 `test/recipe/manual_values_test.dart` 가 지킨다. 아래는 매뉴얼에 있으나 카메라 슬롯 코드를 몰라 앱이 아직 다루지 못하는 것이다. 카메라에서 그 값으로 슬롯을 저장한 뒤 앱으로 읽으면, 지금은 그 칸이 "카메라 값을 읽지 못했습니다"로 보인다.
+
+- [ ] WB **WHITE PRIORITY**, **CUSTOM 1–3** 의 슬롯 코드(D199). FilmKit 표에도 없다
+- [ ] DR **AUTO** 의 슬롯 코드(D190). FilmKit 은 100·200·400 만 안다
+- [ ] **D RANGE PRIORITY**(OFF·WEAK·STRONG·AUTO)가 슬롯 속성 중 어디인지. FilmKit 은 "값은 추측"이라 적고 속성 위치는 없다. 매뉴얼은 OFF 가 아니면 TONE CURVE·DYNAMIC RANGE 가 자동이 된다고 한다
+- [ ] 모노크롬 색상 WC·MG(−18–+18)와 WB 시프트 R·B(−9–+9) 범위. 매뉴얼 웹 페이지에 숫자가 없어 FilmKit 값 그대로다
+
