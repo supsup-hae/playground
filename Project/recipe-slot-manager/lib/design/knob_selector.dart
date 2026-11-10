@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
-/// 카메라 모드 다이얼처럼 정해진 선택지 중 하나를 고르는 가로 세그먼트.
-/// 누르거나 ←→ 키로 옮기고, 바뀐 값은 [onChanged] 로 알린다.
+/// One of a fixed set of choices, like a camera mode dial (Figma "Option").
+/// The options sit in one dark frame. Horizontal rows each fill the frame's
+/// width; [Axis.vertical] stacks full-width rows (the WB mode list). Tap or use
+/// the arrow keys to move; changes are reported with [onChanged].
 class KnobSelector<T> extends StatefulWidget {
   const KnobSelector({
     super.key,
@@ -11,14 +13,34 @@ class KnobSelector<T> extends StatefulWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.showLabel = true,
+    this.axis = Axis.horizontal,
+    this.equalWidths = false,
+    this.enabled = true,
   });
+
+  /// The options' frame. Tests measure it.
+  static const frameKey = ValueKey('knob-selector-frame');
 
   final String label;
 
-  /// (값, 보이는 이름) 목록.
+  /// (value, shown name) pairs.
   final List<(T, String)> options;
-  final T value;
+
+  /// The picked value. Null or a value not in [options] picks nothing.
+  final T? value;
   final ValueChanged<T> onChanged;
+
+  /// Shows [label] above the frame. Value plates already name the field.
+  final bool showLabel;
+  final Axis axis;
+
+  /// Every option in a row gets the same width (the Color/B&W toggle).
+  final bool equalWidths;
+
+  /// When false the options are faint and cannot be picked (FL 1–3 when the
+  /// white balance is not fluorescent).
+  final bool enabled;
 
   @override
   State<KnobSelector<T>> createState() => _KnobSelectorState<T>();
@@ -26,6 +48,13 @@ class KnobSelector<T> extends StatefulWidget {
 
 class _KnobSelectorState<T> extends State<KnobSelector<T>> {
   final _focus = FocusNode();
+
+  static const _gap = 2.0;
+  static const _inset = 2.0;
+  static const _textStyle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+  );
 
   @override
   void dispose() {
@@ -42,44 +71,138 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
       return KeyEventResult.ignored;
     }
     final index = widget.options.indexWhere((o) => o.$1 == widget.value);
+    final vertical = widget.axis == Axis.vertical;
     final next = switch (event.logicalKey) {
-      LogicalKeyboardKey.arrowRight => index + 1,
-      LogicalKeyboardKey.arrowLeft => index - 1,
+      LogicalKeyboardKey.arrowRight when !vertical => index + 1,
+      LogicalKeyboardKey.arrowLeft when !vertical => index - 1,
+      LogicalKeyboardKey.arrowDown when vertical => index + 1,
+      LogicalKeyboardKey.arrowUp when vertical => index - 1,
       _ => null,
     };
-    if (next == null) return KeyEventResult.ignored;
-    if (next >= 0 && next < widget.options.length) {
-      _select(widget.options[next].$1);
+    // Past either end the key is left to move focus on.
+    if (next == null ||
+        !widget.enabled ||
+        next < 0 ||
+        next >= widget.options.length) {
+      return KeyEventResult.ignored;
     }
+    _select(widget.options[next].$1);
     return KeyEventResult.handled;
+  }
+
+  Widget _option(T value, String name, {required bool vertical}) => _Segment(
+    name: name,
+    style: _textStyle,
+    selected: value == widget.value,
+    enabled: widget.enabled,
+    vertical: vertical,
+    onTap: () {
+      _focus.requestFocus();
+      _select(value);
+    },
+  );
+
+  static double _measure(String text, TextStyle style, TextScaler scaler) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  /// Packs the options into rows that fit [width], then widens each row's
+  /// options by the same amount so the row fills the frame.
+  Widget _rows(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    // Measure in the font the options are drawn in.
+    final style = DefaultTextStyle.of(context).style.merge(_textStyle);
+    final basis = [
+      for (final (_, name) in widget.options)
+        _measure(name, style, scaler) + AppSpacing.md * 2 + 1,
+    ];
+    final rows = <List<int>>[[]];
+    var used = 0.0;
+    for (var i = 0; i < basis.length; i++) {
+      final need = basis[i] + (rows.last.isEmpty ? 0 : _gap);
+      if (rows.last.isNotEmpty && used + need > width) {
+        rows.add([]);
+        used = 0;
+      }
+      used += rows.last.isEmpty ? basis[i] : basis[i] + _gap;
+      rows.last.add(i);
+    }
+    return Column(
+      spacing: _gap,
+      children: [for (final row in rows) _row(row, basis, width)],
+    );
+  }
+
+  Widget _row(List<int> row, List<double> basis, double width) {
+    final gaps = _gap * (row.length - 1);
+    final room = width - gaps;
+    final extra =
+        (room - row.fold(0.0, (sum, i) => sum + basis[i])) / row.length;
+    return Row(
+      spacing: _gap,
+      children: [
+        for (final i in row)
+          SizedBox(
+            width: widget.equalWidths ? room / row.length : basis[i] + extra,
+            child: _option(
+              widget.options[i].$1,
+              widget.options[i].$2,
+              vertical: false,
+            ),
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final vertical = widget.axis == Axis.vertical;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(widget.label.toUpperCase(), style: AppType.label),
-        const SizedBox(height: AppSpacing.xs),
+        if (widget.showLabel) ...[
+          Text(widget.label.toUpperCase(), style: AppType.label),
+          const SizedBox(height: AppSpacing.xs),
+        ],
         Focus(
           focusNode: _focus,
           includeSemantics: false,
           onKeyEvent: _onKey,
-          child: Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final (value, name) in widget.options)
-                _Segment(
-                  name: name,
-                  selected: value == widget.value,
-                  onTap: () {
-                    _focus.requestFocus();
-                    _select(value);
-                  },
-                ),
-            ],
+          // Names the group for screen readers, also when the label is hidden.
+          child: Semantics(
+            container: true,
+            label: widget.label,
+            child: Container(
+              key: KnobSelector.frameKey,
+              padding: const EdgeInsets.all(_inset),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: vertical
+                  ? Column(
+                      spacing: _gap,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (value, name) in widget.options)
+                          _option(value, name, vertical: true),
+                      ],
+                    )
+                  : LayoutBuilder(
+                      builder: (context, constraints) =>
+                          _rows(context, constraints.maxWidth),
+                    ),
+            ),
           ),
         ),
       ],
@@ -90,42 +213,52 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
 class _Segment extends StatelessWidget {
   const _Segment({
     required this.name,
+    required this.style,
     required this.selected,
+    required this.enabled,
+    required this.vertical,
     required this.onTap,
   });
 
   final String name;
+  final TextStyle style;
   final bool selected;
+  final bool enabled;
+  final bool vertical;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final Color color;
+    if (selected) {
+      color = Colors.white;
+    } else if (enabled) {
+      color = AppColors.textMuted;
+    } else {
+      color = AppColors.faint;
+    }
     return Semantics(
       container: true,
       button: true,
+      enabled: enabled,
       selected: selected,
       child: InkWell(
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          // 고른 칸은 시안처럼 짙은 빨강 칩에 흰 글자(6:1)다.
+          height: AppBreakpoints.tapHeight(context, vertical ? 30 : 34),
+          alignment: vertical ? Alignment.centerLeft : Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          // The picked option is a dark red chip with white text (6:1).
           decoration: BoxDecoration(
-            color: selected ? AppColors.chip : AppColors.surface,
+            color: selected ? AppColors.chip : null,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: selected ? AppColors.chip : AppColors.line,
-            ),
           ),
           child: Text(
             name,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.text,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.copyWith(color: color),
           ),
         ),
       ),

@@ -13,6 +13,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/restore_dialog.dart';
+import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// 사용자 설정(C1–C7): 슬롯을 골라 값을 묶음별로 보고, 값을 바꾸거나 저장한 레시피로 바꿔
@@ -531,37 +532,17 @@ class _SlotsPageState extends State<SlotsPage> {
           onChangeTap: _goTo,
           onSave: _idle && changes.isNotEmpty ? () => _writeSlot(slot) : null,
         ),
-        for (final (title, ids) in slotSections)
-          if (_sectionFields(ids, values) case final fields
-              when fields.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SlotSection(
-              title: title,
-              fields: fields,
-              values: values,
-              camera: camera,
-              picked: _pickedIn(title, fields),
-              rowKey: SlotsPage.rowKey,
-              onPick: (id) => setState(() => _picked[title] = id),
-              onChanged: (field, value) => _setValue(snapshot, field, value),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.sm),
+        SettingsPlates(
+          values: values,
+          camera: camera,
+          picked: _picked,
+          rowKey: SlotsPage.rowKey,
+          onPick: (plate, id) => setState(() => _picked[plate] = id),
+          onChanged: (field, value) => _setValue(snapshot, field, value),
+        ),
       ],
     );
-  }
-
-  List<RecipeField> _sectionFields(
-    List<String> ids,
-    Map<String, double> values,
-  ) => [
-    for (final id in ids)
-      if (fieldById[id] case final field? when isApplicable(field, values))
-        field,
-  ];
-
-  String _pickedIn(String title, List<RecipeField> fields) {
-    final picked = _picked[title];
-    return fields.any((f) => f.id == picked) ? picked! : fields.first.id;
   }
 }
 

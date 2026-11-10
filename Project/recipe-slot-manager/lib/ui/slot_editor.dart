@@ -389,7 +389,9 @@ class _ChangeChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 40),
+          ),
           alignment: Alignment.center,
           child: Container(
             constraints: const BoxConstraints(minHeight: 30),
@@ -440,11 +442,17 @@ class SlotSection extends StatelessWidget {
     required this.onPick,
     required this.onChanged,
     required this.rowKey,
+    this.rowsWidth = 280,
   });
 
-  /// 줄을 옆에 두고 편집기를 붙이는 카드 폭.
-  static const _sideBySide = 560.0;
-  static const _rowsWidth = 280.0;
+  /// Plate rows use the Figma's shorter names where the full one is cut off.
+  static const _shortLabels = {'colorChromeFxBlue': 'FX Blue'};
+
+  /// Narrowest editor beside the rows; narrower cards put it under them.
+  static const _editorMinWidth = 180.0;
+
+  /// Width of the value rows when the editor sits beside them.
+  final double rowsWidth;
 
   final String title;
   final List<RecipeField> fields;
@@ -500,7 +508,7 @@ class SlotSection extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: _editor(),
               );
-              if (constraints.maxWidth < _sideBySide) {
+              if (constraints.maxWidth < rowsWidth + _editorMinWidth) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [rows, const Divider(height: 1), editor],
@@ -509,7 +517,7 @@ class SlotSection extends StatelessWidget {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: _rowsWidth, child: rows),
+                  SizedBox(width: rowsWidth, child: rows),
                   Expanded(
                     child: DecoratedBox(
                       decoration: const BoxDecoration(
@@ -558,7 +566,9 @@ class SlotSection extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 40),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
             color: fill,
@@ -571,10 +581,13 @@ class SlotSection extends StatelessWidget {
             ),
           ),
           child: Row(
+            // Both may shrink, so a long label never pushes the value away;
+            // a short one leaves the value at the right edge as in Figma.
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
-                  field.englishLabel.toUpperCase(),
+                  (_shortLabels[field.id] ?? field.englishLabel).toUpperCase(),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: AppType.dialFamily,
@@ -633,6 +646,7 @@ class SlotSection extends StatelessWidget {
         field: field,
         value: value,
         resetValue: camera[field.id],
+        showLabel: false,
         onChanged: (v) => onChanged(field, v),
       ),
     );

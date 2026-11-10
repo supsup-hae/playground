@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
+import 'package:recipe_slot_manager/design/dial_knob.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/settings_plates.dart';
+
+void main() {
+  late Map<String, double> values;
+  late Map<String, String> picked;
+
+  const camera = {
+    'filmSimulation': 16.0, // Eterna
+    'dynamicRange': 400.0,
+    'whiteBalance': 2.0, // Auto
+    'wbShiftRed': 0.0,
+    'wbShiftBlue': -2.0,
+    'highlight': -1.0,
+    'shadow': 0.0,
+  };
+
+  Future<void> pump(WidgetTester tester, {double width = 1000}) async {
+    tester.view
+      ..physicalSize = Size(width, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => SingleChildScrollView(
+              child: SettingsPlates(
+                values: values,
+                camera: camera,
+                picked: picked,
+                rowKey: (id) => ValueKey('row-$id'),
+                onPick: (section, id) =>
+                    setState(() => picked = {...picked, section: id}),
+                onChanged: (field, value) =>
+                    setState(() => values = {...values, field.id: value}),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  setUp(() {
+    values = {...camera};
+    picked = const {};
+  });
+
+  testWidgets('필름은 Color/B&W 로 나눠 고르고, 지금 값의 계열이 먼저 펼쳐진다', (tester) async {
+    await pump(tester);
+
+    expect(find.text('Color'), findsOneWidget);
+    expect(find.text('B&W'), findsOneWidget);
+    expect(find.text('Eterna'), findsWidgets);
+    expect(find.text('Acros'), findsNothing);
+
+    await tester.tap(find.text('B&W'));
+    await tester.pump();
+    expect(find.text('Acros'), findsOneWidget);
+    expect(find.text('Velvia'), findsNothing);
+    expect(values['filmSimulation'], 16, reason: '계열만 바꿔서는 값이 바뀌지 않는다');
+
+    await tester.tap(find.text('Acros'));
+    await tester.pump();
+    expect(
+      fieldById['filmSimulation']!.display(values['filmSimulation']!),
+      'Acros',
+    );
+  });
+
+  testWidgets('WB 는 모드 목록에서 고르고, 형광등은 FL 1–3 으로 나눈다', (tester) async {
+    await pump(tester);
+
+    for (final mode in [
+      'Auto',
+      'Ambience',
+      'Daylight',
+      'Shade',
+      'Fluorescent',
+    ]) {
+      expect(find.text(mode), findsOneWidget);
+    }
+    await tester.tap(find.text('FL 2'));
+    await tester.pump();
+    expect(values['whiteBalance'], 2, reason: '형광등이 아니면 FL 은 눌리지 않는다');
+
+    await tester.tap(find.text('Fluorescent'));
+    await tester.pump();
+    expect(values['whiteBalance'], 0x8001);
+    await tester.tap(find.text('FL 2'));
+    await tester.pump();
+    expect(values['whiteBalance'], 0x8002);
+    await tester.tap(find.text('Fluorescent'));
+    await tester.pump();
+    expect(values['whiteBalance'], 0x8002, reason: '형광등을 다시 눌러도 FL 2 그대로');
+
+    await tester.tap(find.text('Daylight'));
+    await tester.pump();
+    expect(values['whiteBalance'], 0x0004);
+  });
+
+  testWidgets('색온도 모드면 K 눈금이 나온다', (tester) async {
+    await pump(tester);
+    expect(find.text('COLOR TEMP'), findsNothing);
+
+    await tester.tap(find.text('Color Temp'));
+    await tester.pump();
+
+    expect(values['whiteBalance'], wbColorTemperature);
+    values = {...values, 'colorTemperature': 5500};
+    await pump(tester);
+    expect(find.textContaining('5500'), findsWidgets);
+  });
+
+  testWidgets('WB 시프트는 격자와 화살표로 R·B 를 옮긴다', (tester) async {
+    await pump(tester);
+    expect(find.text('R 0  B −2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('B 올리기'));
+    await tester.pump();
+    expect(values['wbShiftBlue'], -1);
+    await tester.tap(find.byTooltip('R 올리기'));
+    await tester.pump();
+    expect(values['wbShiftRed'], 1);
+
+    // Grid cells are 10 px apart around the centre; up is +B, right is +R.
+    final grid = tester.getCenter(find.byKey(SettingsPlates.wbShiftKey));
+    await tester.tapAt(grid + const Offset(-30, -40));
+    await tester.pump();
+    expect(values['wbShiftRed'], -3);
+    expect(values['wbShiftBlue'], 4);
+    expect(find.text('R −3  B +4'), findsOneWidget);
+  });
+
+  testWidgets('TONE 은 고른 줄의 다이얼을 옆에 둔다', (tester) async {
+    await pump(tester);
+
+    expect(find.byType(DialKnob), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('row-shadow')));
+    await tester.pump();
+    expect(picked['TONE'], 'shadow');
+  });
+
+  testWidgets('넓으면 WB 와 TONE 을 나란히, 좁으면 위아래로 둔다', (tester) async {
+    double top(String title) =>
+        tester.getTopLeft(find.byKey(SettingsPlates.plateKey(title))).dy;
+
+    await pump(tester);
+    expect(top('WHITE BALANCE'), top('TONE'));
+    expect(top('FILM'), lessThan(top('TONE')));
+
+    await pump(tester, width: 500);
+    expect(top('WHITE BALANCE'), lessThan(top('TONE')));
+    expect(tester.takeException(), isNull);
+  });
+}

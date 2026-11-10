@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/design/dial_scale.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/util/step_value.dart';
 
@@ -30,6 +31,7 @@ class FieldValueEditor extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.resetValue,
+    this.showLabel = true,
   });
 
   final RecipeField field;
@@ -37,12 +39,21 @@ class FieldValueEditor extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final double? resetValue;
 
+  /// Shows the field name above choices. Value plates already name it.
+  final bool showLabel;
+
   @override
   Widget build(BuildContext context) {
     final label = field.englishLabel;
     return switch (field) {
+      ChoiceField(id: 'filmSimulation', :final choices) => FilmPicker(
+        choices: choices,
+        value: value,
+        onChanged: onChanged,
+      ),
       ChoiceField(:final choices) => KnobSelector<double>(
         label: label,
+        showLabel: showLabel,
         options: [for (final (code, name) in choices) (code.toDouble(), name)],
         value: value,
         onChanged: onChanged,
@@ -70,5 +81,66 @@ class FieldValueEditor extends StatelessWidget {
                 onChanged: onChanged,
               ),
     };
+  }
+}
+
+/// Film simulation picker (Figma 23:162): a Color/B&W toggle over the films of
+/// that kind. The toggle only changes which films show; the value changes
+/// when a film is tapped.
+class FilmPicker extends StatefulWidget {
+  const FilmPicker({
+    super.key,
+    required this.choices,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final List<(int, String)> choices;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<FilmPicker> createState() => _FilmPickerState();
+}
+
+class _FilmPickerState extends State<FilmPicker> {
+  late var _mono = _isMono(widget.value);
+
+  static bool _isMono(double value) =>
+      monochromeSimulations.contains(value.toInt());
+
+  @override
+  void didUpdateWidget(FilmPicker old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) _mono = _isMono(widget.value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
+      children: [
+        KnobSelector<bool>(
+          label: 'Film type',
+          showLabel: false,
+          equalWidths: true,
+          options: const [(false, 'Color'), (true, 'B&W')],
+          value: _mono,
+          onChanged: (mono) => setState(() => _mono = mono),
+        ),
+        KnobSelector<double>(
+          label: 'Film Simulation',
+          showLabel: false,
+          options: [
+            for (final (code, name) in widget.choices)
+              if (monochromeSimulations.contains(code) == _mono)
+                (code.toDouble(), name),
+          ],
+          value: widget.value,
+          onChanged: widget.onChanged,
+        ),
+      ],
+    );
   }
 }
