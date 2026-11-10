@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -209,15 +210,17 @@ class _PhotosPageState extends State<PhotosPage> {
       runSpacing: AppSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        SegmentedButton<_View>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: _View.list, label: Text('목록')),
-            ButtonSegment(value: _View.map, label: Text('지도')),
-            ButtonSegment(value: _View.logs, label: Text('기록')),
+        KnobSelector<_View>(
+          label: '보기',
+          showLabel: false,
+          fill: false,
+          options: const [
+            (_View.list, '목록'),
+            (_View.map, '지도'),
+            (_View.logs, '기록'),
           ],
-          selected: {_view},
-          onSelectionChanged: (s) => setState(() => _view = s.first),
+          value: _view,
+          onChanged: (view) => setState(() => _view = view),
         ),
         Tooltip(
           message: '사진 출처',
@@ -264,6 +267,7 @@ class _PhotosPageState extends State<PhotosPage> {
             ? Row(
                 spacing: AppSpacing.md,
                 children: [
+                  const Text('사진', style: AppType.screenTitle),
                   Expanded(child: search),
                   buttons,
                 ],
@@ -271,7 +275,11 @@ class _PhotosPageState extends State<PhotosPage> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.sm,
-                children: [search, buttons],
+                children: [
+                  const Text('사진', style: AppType.screenTitle),
+                  search,
+                  buttons,
+                ],
               ),
       ),
     );

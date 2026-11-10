@@ -17,6 +17,7 @@ class KnobSelector<T> extends StatefulWidget {
     this.axis = Axis.horizontal,
     this.equalWidths = false,
     this.enabled = true,
+    this.fill = true,
   });
 
   /// The options' frame. Tests measure it.
@@ -37,6 +38,10 @@ class KnobSelector<T> extends StatefulWidget {
 
   /// Every option in a row gets the same width (the Color/B&W toggle).
   final bool equalWidths;
+
+  /// Rows fill the available width. When false the frame hugs its options
+  /// (the photos view switch next to other buttons).
+  final bool fill;
 
   /// When false the options are faint and cannot be picked (FL 1–3 when the
   /// white balance is not fluorescent).
@@ -144,9 +149,11 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
   Widget _row(List<int> row, List<double> basis, double width) {
     final gaps = _gap * (row.length - 1);
     final room = width - gaps;
-    final extra =
-        (room - row.fold(0.0, (sum, i) => sum + basis[i])) / row.length;
+    final extra = widget.fill
+        ? (room - row.fold(0.0, (sum, i) => sum + basis[i])) / row.length
+        : 0.0;
     return Row(
+      mainAxisSize: widget.fill ? MainAxisSize.max : MainAxisSize.min,
       spacing: _gap,
       children: [
         for (final i in row)
@@ -166,7 +173,9 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
   Widget build(BuildContext context) {
     final vertical = widget.axis == Axis.vertical;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: widget.fill
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.showLabel) ...[

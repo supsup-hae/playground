@@ -145,6 +145,36 @@ void main() {
       expect(frame.right - last.right, closeTo(3, 0.5), reason: '틀 선 1 + 안쪽 2');
     });
 
+    testWidgets('fill 이 거짓이면 틀이 칸 폭만큼만 차지한다', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 600,
+              child: Wrap(
+                children: [
+                  KnobSelector<int>(
+                    label: '보기',
+                    showLabel: false,
+                    fill: false,
+                    options: const [(0, '목록'), (1, '지도')],
+                    value: 0,
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byKey(KnobSelector.frameKey)).width,
+        lessThan(300),
+      );
+    });
+
     testWidgets('세로 목록은 칸을 위에서 아래로 쌓고 ↑↓ 키로 옮긴다', (tester) async {
       String? picked;
       await tester.pumpWidget(
