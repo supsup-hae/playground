@@ -465,6 +465,9 @@ class _CompareLine extends StatelessWidget {
   final String before;
   final String after;
 
+  /// The after pill is at least this wide so short values line up.
+  static const _afterMinWidth = 96.0;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -480,6 +483,7 @@ class _CompareLine extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           Expanded(
+            flex: 2,
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
@@ -492,35 +496,62 @@ class _CompareLine extends StatelessWidget {
               ),
             ),
           ),
+          // Before → after hug the right edge (Figma 25:2) in the larger
+          // share of the row; on phones both shrink instead of overflowing.
           Flexible(
-            child: Text(
-              before,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: const TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-          const Icon(AppIcons.arrowRight, size: 14, color: AppColors.textMuted),
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.plate,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Text(
-                after,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: AppType.dialFamily,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.plateText,
+            flex: 3,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: AppSpacing.sm,
+              children: [
+                Flexible(
+                  child: Text(
+                    before,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 ),
-              ),
+                const Icon(
+                  AppIcons.arrowRight,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+                Flexible(
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: _afterMinWidth),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.plate,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    // Long names shrink rather than lose their end.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        after,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: AppType.dialFamily,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.plateText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

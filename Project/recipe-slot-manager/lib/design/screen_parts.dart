@@ -38,20 +38,23 @@ class ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final head = [
-      if (Navigator.of(context).canPop()) const BackButton(),
-      Flexible(
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppType.screenTitle,
-        ),
-      ),
-    ];
-    if (trailing.isEmpty || !AppBreakpoints.isCompact(context)) {
-      return Row(spacing: AppSpacing.md, children: [...head, ...trailing]);
+    final back = [if (Navigator.of(context).canPop()) const BackButton()];
+    final text = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppType.screenTitle,
+    );
+    // Wide: the title keeps its width so [trailing] (often Expanded) gets the
+    // rest and ends at the right edge.
+    if (!AppBreakpoints.isCompact(context)) {
+      return Row(
+        spacing: AppSpacing.md,
+        children: [...back, text, ...trailing],
+      );
     }
+    final head = [...back, Flexible(child: text)];
+    if (trailing.isEmpty) return Row(spacing: AppSpacing.md, children: head);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.sm,

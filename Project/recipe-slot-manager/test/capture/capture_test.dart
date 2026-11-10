@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 
@@ -132,6 +133,12 @@ void main() {
         await TestApp.settle(tester);
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         await _shot(tester, 'app-1-${size.width.toInt()}-c');
+        final c4 = find.byKey(ApplyLoadoutPage.slotKey(4));
+        if (c4.evaluate().isEmpty) return;
+        await tester.ensureVisible(c4);
+        await tester.tap(c4);
+        await tester.pumpAndSettle();
+        await _shot(tester, 'app-1-${size.width.toInt()}-d');
       });
     }
   }
