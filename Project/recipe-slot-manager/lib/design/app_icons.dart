@@ -15,6 +15,8 @@ abstract final class AppIcons {
   static const calendarBlank = IconData(0xe10a, fontFamily: _family);
   static const camera = IconData(0xe10e, fontFamily: _family);
   static const caretDown = IconData(0xe136, fontFamily: _family);
+  static const caretLeft = IconData(0xe138, fontFamily: _family);
+  static const caretRight = IconData(0xe13a, fontFamily: _family);
   static const check = IconData(0xe182, fontFamily: _family);
   static const clipboardText = IconData(0xe198, fontFamily: _family);
   static const clockCounterClockwise = IconData(0xe1a0, fontFamily: _family);
@@ -30,7 +32,9 @@ abstract final class AppIcons {
   static const mapPin = IconData(0xe316, fontFamily: _family);
   static const mapTrifold = IconData(0xe31a, fontFamily: _family);
   static const palette = IconData(0xe6c8, fontFamily: _family);
+  static const plugs = IconData(0xeb56, fontFamily: _family);
   static const plus = IconData(0xe3d4, fontFamily: _family);
+  static const power = IconData(0xe3da, fontFamily: _family);
   static const squaresFour = IconData(0xe464, fontFamily: _family);
   static const stack = IconData(0xe466, fontFamily: _family);
   static const textAa = IconData(0xe6ee, fontFamily: _family);

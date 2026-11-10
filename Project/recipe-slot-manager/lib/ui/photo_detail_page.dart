@@ -132,13 +132,10 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
         ),
       ),
     );
-    Widget step(String tooltip, int to, int quarterTurns) => IconButton(
+    Widget step(String tooltip, int to, IconData icon) => IconButton(
       tooltip: tooltip,
       onPressed: to < 0 || to >= all.length ? null : () => go(to),
-      icon: RotatedBox(
-        quarterTurns: quarterTurns,
-        child: const Icon(AppIcons.caretDown),
-      ),
+      icon: Icon(icon),
     );
     return Padding(
       padding: const EdgeInsets.only(right: AppSpacing.sm),
@@ -153,8 +150,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
               style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
             ),
           ),
-          step('이전 사진', at - 1, 1),
-          step('다음 사진', at + 1, 3),
+          step('이전 사진', at - 1, AppIcons.caretLeft),
+          step('다음 사진', at + 1, AppIcons.caretRight),
         ],
       ),
     );

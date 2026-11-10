@@ -340,6 +340,24 @@ void main() {
     expect(tester.widget<DialSpinLoader>(loader).waiting, isTrue);
   });
 
+  testWidgets('카메라가 없으면 연결 대기 안내와 케이블·전원 확인 카드를 보인다(55:2)', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('카메라 연결 대기'), findsOneWidget);
+    expect(find.text('USB 케이블 연결'), findsOneWidget);
+    expect(find.text('카메라 전원 확인'), findsOneWidget);
+    expect(find.text('C1–C7 불러오기'), findsNothing, reason: '카메라가 없으면 읽을 수 없다');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('휴대폰 폭·글자 2배에서도 연결 대기 안내가 넘치지 않는다', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpPage(tester, size: const Size(360, 800));
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 슬롯을 보인다', (tester) async {
     await pumpPage(tester);
     await tapAndWait(tester, find.text('연결'));

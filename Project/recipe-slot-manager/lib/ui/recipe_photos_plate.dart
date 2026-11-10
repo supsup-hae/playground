@@ -124,7 +124,7 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
       ?place?.cityLabel,
       if (shotAt != null) formatDate(shotAt.toLocal()),
     ].join(', ');
-    Widget arrow(String tooltip, int to, int quarterTurns) => IconButton.filled(
+    Widget arrow(String tooltip, int to, IconData icon) => IconButton.filled(
       tooltip: tooltip,
       style: IconButton.styleFrom(
         backgroundColor: AppColors.background.withValues(alpha: 0.7),
@@ -133,10 +133,7 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
       onPressed: to < 0 || to >= photos.length
           ? null
           : () => setState(() => _at = to),
-      icon: RotatedBox(
-        quarterTurns: quarterTurns,
-        child: const Icon(AppIcons.caretDown),
-      ),
+      icon: Icon(icon),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -161,11 +158,11 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
             ),
             Align(
               alignment: Alignment.centerLeft,
-              child: arrow('이전 사진', _at - 1, 1),
+              child: arrow('이전 사진', _at - 1, AppIcons.caretLeft),
             ),
             Align(
               alignment: Alignment.centerRight,
-              child: arrow('다음 사진', _at + 1, 3),
+              child: arrow('다음 사진', _at + 1, AppIcons.caretRight),
             ),
             Positioned(
               left: AppSpacing.sm,

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
@@ -331,36 +332,46 @@ class _SlotsPageState extends State<SlotsPage> {
     ],
   );
 
-  /// 슬롯이 비었을 때: 카메라가 없으면 대기 다이얼, 읽는 중이면 기종 다이얼 로딩, 아니면 안내.
-  /// 낮은 칸에서는 다이얼만 줄이고, 안내 글은 글자 크기 설정대로 줄을 바꾼다.
+  /// No slots yet: without a camera the waiting dial and how to connect
+  /// (Figma 55:2), while reading the model's dial, otherwise a prompt to
+  /// read. On short screens the dial shrinks and the rest scrolls.
   Widget _empty() {
     final model = _session.model;
-    final (Widget? dial, String? hint) = switch (model) {
-      null => (const DialSpinLoader.waiting(), '위에서 카메라를 연결한 뒤 C1–C7을 불러오세요'),
-      _ when _session.busy => (DialSpinLoader(model: model), null),
-      _ => (null, 'C1–C7을 불러오세요'),
+    final Widget? dial = switch (model) {
+      null => const DialSpinLoader.waiting(),
+      _ when _session.busy => DialSpinLoader(model: model),
+      _ => null,
+    };
+    final Widget? below = switch (model) {
+      null => const _NoCameraGuide(),
+      _ when _session.busy => null,
+      _ => Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.lg,
+        children: [
+          const Text('C1–C7을 불러오세요', textAlign: TextAlign.center),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.center,
+            children: _actions(loaded: false),
+          ),
+        ],
+      ),
     };
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xl,
           children: [
             if (dial != null)
               Flexible(
                 child: FittedBox(fit: BoxFit.scaleDown, child: dial),
               ),
-            if (hint != null) ...[
-              if (dial != null) const SizedBox(height: AppSpacing.xl),
-              Text(hint, textAlign: TextAlign.center),
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                alignment: WrapAlignment.center,
-                children: _actions(loaded: false),
-              ),
-            ],
+            if (below != null)
+              Flexible(child: SingleChildScrollView(child: below)),
           ],
         ),
       ),
@@ -641,6 +652,99 @@ class _PendingDot extends StatelessWidget {
           color: AppColors.plate,
           shape: BoxShape.circle,
         ),
+      ),
+    );
+  }
+}
+
+/// How to get the camera talking (Figma 55:2): a note and two checks.
+class _NoCameraGuide extends StatelessWidget {
+  const _NoCameraGuide();
+
+  static const _maxWidth = 440.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: AppDecor.panel,
+            child: const Column(
+              spacing: AppSpacing.sm,
+              children: [
+                Text(
+                  '카메라 연결 대기',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'USB 케이블과 카메라 전원을 확인해 주세요',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+          const Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.center,
+            children: [
+              _Check(
+                icon: AppIcons.plugs,
+                title: 'USB 케이블 연결',
+                body: '컴퓨터와 카메라를 연결해 주세요',
+              ),
+              _Check(
+                icon: AppIcons.power,
+                title: '카메라 전원 확인',
+                body: '카메라 전원이 켜져 있는지 확인해 주세요',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Check extends StatelessWidget {
+  const _Check({required this.icon, required this.title, required this.body});
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  static const _width = 216.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: _width,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: AppDecor.panel,
+      child: Column(
+        spacing: AppSpacing.xs,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            decoration: const BoxDecoration(
+              color: AppColors.plate,
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.plateText),
+          ),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+        ],
       ),
     );
   }
