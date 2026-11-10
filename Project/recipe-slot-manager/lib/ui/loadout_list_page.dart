@@ -569,7 +569,7 @@ class _SlotLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final recipe = this.recipe;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 32),
+      constraints: const BoxConstraints(minHeight: 44),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         child: Row(
@@ -588,31 +588,42 @@ class _SlotLine extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Text(
-                recipe?.name ?? '비움',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: recipe == null
-                      ? FontWeight.w500
-                      : FontWeight.w600,
-                  color: recipe == null ? AppColors.textDim : AppColors.text,
-                ),
+              // Name left, film at the right edge (Figma 26:2); both shrink.
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                spacing: AppSpacing.md,
+                children: [
+                  Flexible(
+                    child: Text(
+                      recipe?.name ?? '비움',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: recipe == null
+                            ? FontWeight.w500
+                            : FontWeight.w600,
+                        color: recipe == null
+                            ? AppColors.textDim
+                            : AppColors.text,
+                      ),
+                    ),
+                  ),
+                  if (recipe != null)
+                    Flexible(
+                      child: Text(
+                        filmOf(recipe.values),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textDim,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (recipe != null)
-              Flexible(
-                child: Text(
-                  filmOf(recipe.values),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textDim,
-                  ),
-                ),
-              ),
           ],
         ),
       ),

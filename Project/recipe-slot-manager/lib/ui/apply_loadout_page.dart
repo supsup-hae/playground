@@ -142,65 +142,82 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('세트 비교·저장')),
-      body: Column(
-        children: [
-          CameraBar(session: _session),
-          const Divider(height: 1),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: Listenable.merge([_session, widget.library]),
-              builder: (context, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _header(),
-                  Expanded(child: _body()),
-                ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            CameraBar(session: _session),
+            const Divider(height: 1),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([_session, widget.library]),
+                builder: (context, _) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _header(),
+                    Expanded(child: _body()),
+                  ],
+                ),
               ),
             ),
-          ),
-          LogPanel(log: _session.log),
-        ],
+            LogPanel(log: _session.log),
+          ],
+        ),
       ),
     );
   }
 
-  /// 세트 이름, 걸린 시간, 저장 단추.
+  /// Title and set name, time taken, save (Figma 25:2, one row).
   Widget _header() {
     final elapsed = _elapsed;
     final slow = elapsed != null && elapsed > ApplyLoadoutPage.targetDuration;
+    final title = [
+      if (Navigator.of(context).canPop()) const BackButton(),
+      const Text('세트 비교·저장', style: AppType.screenTitle),
+      Expanded(
+        child: Text(
+          widget.loadout.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textMuted,
+          ),
+        ),
+      ),
+    ];
+    final save = [
+      if (elapsed != null)
+        Text(
+          '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}초',
+          style: AppType.numeric.copyWith(
+            color: slow ? AppColors.danger : AppColors.success,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      FilledButton(
+        onPressed: _current == null || _session.busy ? null : _write,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+        child: const Text('C1–C7 전체에 저장'),
+      ),
+    ];
+    // Figma 25:2 keeps it on one row; phones put the save button under it.
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Row(
-        spacing: AppSpacing.md,
-        children: [
-          Expanded(
-            child: Text(
-              widget.loadout.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textMuted,
-              ),
-            ),
-          ),
-          if (elapsed != null)
-            Text(
-              '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}초',
-              style: AppType.numeric.copyWith(
-                color: slow ? AppColors.danger : AppColors.success,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          FilledButton(
-            onPressed: _current == null || _session.busy ? null : _write,
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            child: const Text('C1–C7 전체에 저장'),
-          ),
-        ],
-      ),
+      child: AppBreakpoints.isCompact(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.sm,
+              children: [
+                Row(spacing: AppSpacing.md, children: title),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  spacing: AppSpacing.md,
+                  children: save,
+                ),
+              ],
+            )
+          : Row(spacing: AppSpacing.md, children: [...title, ...save]),
     );
   }
 

@@ -42,14 +42,72 @@ class ValueGroups extends StatelessWidget {
     ];
     return LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth >= threeColumns
-          ? IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.md,
-                children: [for (final g in groups) Expanded(child: g)],
+          ? _joined(groups)
+          : Column(
+              spacing: AppSpacing.md,
+              children: [
+                for (final g in groups) PlateCard(title: g.title, child: g),
+              ],
+            ),
+    );
+  }
+
+  /// One plate whose silver head names the three columns (Figma 27:2).
+  Widget _joined(List<_ValueGroup> groups) {
+    Widget columns(Widget Function(_ValueGroup g) cell) => Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, g) in groups.indexed)
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: i == 0
+                    ? null
+                    : const Border(left: BorderSide(color: AppColors.line)),
               ),
-            )
-          : Column(spacing: AppSpacing.md, children: groups),
+              child: cell(g),
+            ),
+          ),
+      ],
+    );
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.plateHighlight, AppColors.plateShade],
+              ),
+            ),
+            child: IntrinsicHeight(
+              child: columns(
+                (g) => Container(
+                  constraints: const BoxConstraints(minHeight: 32),
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: Text(
+                    g.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: PlateCard.titleStyle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IntrinsicHeight(child: columns((g) => g)),
+        ],
+      ),
     );
   }
 }
@@ -72,7 +130,10 @@ class _ValueGroup extends StatelessWidget {
   final Set<String>? tappable;
 
   /// Row names from the design; the rest use the field's English label.
-  static const _labels = {'whiteBalance': 'MODE'};
+  static const _labels = {
+    'whiteBalance': 'MODE',
+    'colorChromeFxBlue': 'FX BLUE',
+  };
   static const _shiftIds = {'wbShiftRed', 'wbShiftBlue'};
 
   String _shown(String id) => switch ((fieldById[id], values[id])) {
@@ -98,29 +159,26 @@ class _ValueGroup extends StatelessWidget {
           field,
     ];
     final hasShift = fields.any((f) => _shiftIds.contains(f.id));
-    return PlateCard(
-      title: title,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final field in fields)
-            if (!_shiftIds.contains(field.id))
-              PlateValueRow(
-                label: _labels[field.id] ?? field.englishLabel.toUpperCase(),
-                value: _shown(field.id),
-                selected: highlighted.contains(field.id),
-                onTap: _tap([field.id]),
-              ),
-          // WB shift shows R and B on one row.
-          if (hasShift)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final field in fields)
+          if (!_shiftIds.contains(field.id))
             PlateValueRow(
-              label: 'WB SHIFT',
-              value: 'R ${_shown('wbShiftRed')}  B ${_shown('wbShiftBlue')}',
-              selected: highlighted.any(_shiftIds.contains),
-              onTap: _tap(_shiftIds),
+              label: _labels[field.id] ?? field.englishLabel.toUpperCase(),
+              value: _shown(field.id),
+              selected: highlighted.contains(field.id),
+              onTap: _tap([field.id]),
             ),
-        ],
-      ),
+        // WB shift shows R and B on one row.
+        if (hasShift)
+          PlateValueRow(
+            label: 'WB SHIFT',
+            value: 'R ${_shown('wbShiftRed')}  B ${_shown('wbShiftBlue')}',
+            selected: highlighted.any(_shiftIds.contains),
+            onTap: _tap(_shiftIds),
+          ),
+      ],
     );
   }
 }

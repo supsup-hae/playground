@@ -121,18 +121,35 @@ class SlotSplit extends StatelessWidget {
             ],
           );
         }
+        // One frame around the slots and the picked slot (Figma 25:2, 27:2).
         return Padding(
           padding: _edge,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.lg,
-            children: [
-              SizedBox(
-                width: _slotsWidth,
-                child: SingleChildScrollView(child: slots),
-              ),
-              Expanded(child: SingleChildScrollView(child: detail)),
-            ],
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: _slotsWidth,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: slots,
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: detail,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

@@ -151,53 +151,62 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isNew ? '새 세트' : '세트 편집'),
-        actions: [
-          if (!widget.isNew)
-            IconButton(
-              tooltip: '삭제',
-              onPressed: _delete,
-              icon: const Icon(AppIcons.trash),
-            ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-            child: Row(
-              spacing: AppSpacing.md,
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: LoadoutEditorPage.nameKey,
-                    controller: _name,
-                    decoration: const InputDecoration(labelText: '이름'),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Title, name, save in one row (Figma 27:2).
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Row(
+                spacing: AppSpacing.md,
+                children: [
+                  if (Navigator.of(context).canPop()) const BackButton(),
+                  Text(
+                    widget.isNew ? '새 세트' : '세트 편집',
+                    style: AppType.screenTitle,
                   ),
-                ),
-                FilledButton(
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                  child: const Text('세트 저장'),
-                ),
-              ],
+                  Expanded(
+                    child: TextField(
+                      key: LoadoutEditorPage.nameKey,
+                      controller: _name,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        prefixIcon: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                          ),
+                          child: Text('이름', style: AppType.label),
+                        ),
+                        prefixIconConstraints: BoxConstraints(),
+                      ),
+                    ),
+                  ),
+                  if (!widget.isNew)
+                    IconButton(
+                      tooltip: '삭제',
+                      onPressed: _delete,
+                      icon: const Icon(AppIcons.trash),
+                    ),
+                  FilledButton(
+                    onPressed: _save,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    child: const Text('세트 저장'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: widget.library,
-              builder: (context, _) =>
-                  SlotSplit(slots: _slotColumn(), detail: _detail()),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: widget.library,
+                builder: (context, _) =>
+                    SlotSplit(slots: _slotColumn(), detail: _detail()),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

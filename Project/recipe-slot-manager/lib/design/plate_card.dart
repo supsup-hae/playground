@@ -100,9 +100,11 @@ class PlateValueRow extends StatelessWidget {
               : BorderSide.none,
         ),
       ),
+      // Value at the right edge (Figma 27:2); either side may shrink.
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
+          Flexible(
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
