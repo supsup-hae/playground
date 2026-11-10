@@ -64,7 +64,7 @@ void main() {
   testWidgets('카메라가 연결되지 않았으면 RAF 를 보내지 않고 알린다', (tester) async {
     await pumpPreview(tester);
 
-    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
+    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
 
     expect(find.text('카메라를 먼저 연결하세요'), findsOneWidget);
     expect(app.transport.raf, isNull);
@@ -75,13 +75,15 @@ void main() {
     await tester.runAsync(app.session.connect);
     await pumpPreview(tester);
 
-    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
-    expect(find.textContaining('DSCF0042'), findsOneWidget);
+    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
+    expect(find.text('DSCF0042'), findsOneWidget);
+    expect(find.text('1.0 KB'), findsOneWidget, reason: 'RAF 크기');
+    expect(find.text('다른 RAF 고르기'), findsOneWidget);
     expect(app.transport.raf, hasLength(1024));
 
     await pick(tester, 'recipe-a', 'Summer');
     await pick(tester, 'recipe-b', 'Night');
-    await TestApp.tapAndWait(tester, find.text('현상'));
+    await TestApp.tapAndWait(tester, find.text('A·B 현상'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('result-a')), findsOneWidget);
@@ -97,10 +99,10 @@ void main() {
     await tester.runAsync(app.session.connect);
     await pumpPreview(tester, size: const Size(412, 915));
 
-    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
+    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
     await pick(tester, 'recipe-a', 'Summer');
     await pick(tester, 'recipe-b', 'Night');
-    await TestApp.tapAndWait(tester, find.text('현상'));
+    await TestApp.tapAndWait(tester, find.text('A·B 현상'));
     await tester.pumpAndSettle();
 
     final a = tester.getCenter(find.byKey(const ValueKey('result-a')));
@@ -114,10 +116,10 @@ void main() {
     await tester.runAsync(app.session.connect);
     await pumpPreview(tester);
 
-    final button = find.widgetWithText(FilledButton, '현상');
+    final button = find.widgetWithText(FilledButton, 'A·B 현상');
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
 
-    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
+    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
 
     await pick(tester, 'recipe-a', 'Summer');
@@ -130,9 +132,9 @@ void main() {
     app.transport.developResult = (_) => Uint8List.fromList([1, 2, 3]);
     await pumpPreview(tester);
 
-    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
+    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
     await pick(tester, 'recipe-a', 'Summer');
-    await TestApp.tapAndWait(tester, find.text('현상'));
+    await TestApp.tapAndWait(tester, find.text('A·B 현상'));
 
     expect(
       app.session.log.entries.map((e) => e.$2),
@@ -146,9 +148,9 @@ void main() {
     await addRecipes(tester);
     await tester.runAsync(app.session.connect);
     await pumpPreview(tester);
-    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
+    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
     await pick(tester, 'recipe-a', 'Summer');
-    await TestApp.tapAndWait(tester, find.text('현상'));
+    await TestApp.tapAndWait(tester, find.text('A·B 현상'));
     await tester.pumpAndSettle();
 
     final image = tester.widget<Image>(
@@ -170,10 +172,10 @@ void main() {
     await addRecipes(tester);
     await tester.runAsync(app.session.connect);
     await pumpPreview(tester);
-    await TestApp.tapAndWait(tester, find.text('RAF 선택'));
+    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
     await pick(tester, 'recipe-a', 'Summer');
     await pick(tester, 'recipe-b', 'Night');
-    await TestApp.tapAndWait(tester, find.text('현상'));
+    await TestApp.tapAndWait(tester, find.text('A·B 현상'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('result-a')));
@@ -202,9 +204,32 @@ void main() {
     expect(find.byType(RawZoomPage), findsNothing);
   });
 
-  testWidgets('보관함에 레시피가 없으면 만들거나 가져오라고 알린다', (tester) async {
+  testWidgets('보관함에 레시피가 없으면 A·B 메뉴가 "레시피 없음"', (tester) async {
     await pumpPreview(tester);
 
-    expect(find.textContaining('보관함에 레시피가 없습니다'), findsOneWidget);
+    expect(find.text('레시피 없음'), findsNWidgets(2));
+  });
+
+  testWidgets('레시피 A·B 판에 고른 레시피의 값 8가지를 보인다', (tester) async {
+    await addRecipes(tester);
+    await pumpPreview(tester);
+
+    expect(find.text('레시피 A'), findsOneWidget);
+    expect(find.text('레시피 B'), findsOneWidget);
+    await pick(tester, 'recipe-a', 'Summer');
+
+    for (final label in [
+      'FILM',
+      'DR',
+      'GRAIN',
+      'WB',
+      'HIGHLIGHT',
+      'SHADOW',
+      'COLOR',
+      'CLARITY',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: '고른 A 에만 $label');
+    }
+    expect(find.text('+1'), findsOneWidget, reason: 'Summer 의 HIGHLIGHT');
   });
 }

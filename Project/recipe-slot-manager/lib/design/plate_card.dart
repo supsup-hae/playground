@@ -9,9 +9,13 @@ class PlateCard extends StatelessWidget {
     this.trailing,
     required this.child,
     this.fill = false,
+    this.titleColor,
   });
 
   final String title;
+
+  /// Overrides the head text colour (the red "레시피 A" on the RAW screen).
+  final Color? titleColor;
   final Widget? trailing;
   final Widget child;
 
@@ -44,7 +48,7 @@ class PlateCard extends StatelessWidget {
                   child: Text(
                     title,
                     overflow: TextOverflow.ellipsis,
-                    style: titleStyle,
+                    style: titleStyle.copyWith(color: titleColor),
                   ),
                 ),
                 ?trailing,
