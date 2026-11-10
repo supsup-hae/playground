@@ -3,7 +3,7 @@
 ## Summary
 앱 화면을 Figma 파일 `e822HT1jJWk7yKyVgqPuto` 의 "화면 시안" 페이지에 맞춘다. 지금까지는 HTML 시안(`design/canvas/`)을 보고 옮겼고, `design-apply.plan.md` 에서 뺀 것(레시피 목록·편집 나란히, 편집 화면 FILM·WB·TONE 판, WB 시프트 격자)과 Figma 에서 새로 그린 휴대폰·태블릿 프레임이 앱에 없다.
 
-비교는 `test/capture/`(올리지 않음)로 앱 화면을 PNG 로 찍어 Figma 프레임 화면과 나란히 본다. 값은 `design/README.md`·`lib/design/tokens.dart` 단계 안에서만 고른다.
+비교는 `test/capture/`(변수가 없으면 건너뜀)로 앱 화면을 PNG 로 찍어 Figma 프레임 화면과 나란히 본다. 값은 `design/README.md`·`lib/design/tokens.dart` 단계 안에서만 고른다.
 
 ## 단계
 
