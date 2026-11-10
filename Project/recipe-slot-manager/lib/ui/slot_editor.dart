@@ -278,7 +278,7 @@ class _SlotHeaderState extends State<SlotHeader> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final change in shown)
-                _ChangeChip(
+                ChangeChip(
                   text: changeText(change),
                   onTap: () => widget.onChangeTap(change),
                 ),
@@ -373,8 +373,9 @@ class _SlotHeaderState extends State<SlotHeader> {
   }
 }
 
-class _ChangeChip extends StatelessWidget {
-  const _ChangeChip({required this.text, required this.onTap});
+/// Silver pill naming one changed value (`HIGHLIGHT −1 → +0.5`).
+class ChangeChip extends StatelessWidget {
+  const ChangeChip({super.key, required this.text, required this.onTap});
 
   final String text;
   final VoidCallback onTap;
@@ -443,7 +444,15 @@ class SlotSection extends StatelessWidget {
     required this.onChanged,
     required this.rowKey,
     this.rowsWidth = 280,
+    this.unsetText = '카메라 값을 읽지 못했습니다',
+    this.onClear,
   });
+
+  /// Shown in the editor when the picked field has no value.
+  final String unsetText;
+
+  /// Clears a value back to "keep the camera's" (recipes). Null hides it.
+  final ValueChanged<RecipeField>? onClear;
 
   /// Plate rows use the Figma's shorter names where the full one is cut off.
   static const _shortLabels = {'colorChromeFxBlue': 'FX Blue'};
@@ -626,29 +635,44 @@ class SlotSection extends StatelessWidget {
     if (value == null) {
       return Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
-              '카메라 값을 읽지 못했습니다',
-              style: TextStyle(color: AppColors.textMuted),
+              unsetText,
+              style: const TextStyle(color: AppColors.textMuted),
             ),
           ),
           TextButton(
+            key: ValueKey('set-${field.id}'),
             onPressed: () => onChanged(field, fieldStartValue(field)),
             child: const Text('설정'),
           ),
         ],
       );
     }
-    return Align(
-      alignment: Alignment.topLeft,
-      child: FieldValueEditor(
-        key: ValueKey('editor-${field.id}'),
-        field: field,
-        value: value,
-        resetValue: camera[field.id],
-        showLabel: false,
-        onChanged: (v) => onChanged(field, v),
-      ),
+    final clear = onClear;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: FieldValueEditor(
+              key: ValueKey('editor-${field.id}'),
+              field: field,
+              value: value,
+              resetValue: camera[field.id],
+              showLabel: false,
+              onChanged: (v) => onChanged(field, v),
+            ),
+          ),
+        ),
+        if (clear != null)
+          IconButton(
+            tooltip: '카메라 설정 유지',
+            onPressed: () => clear(field),
+            icon: const Icon(AppIcons.x, size: 16),
+          ),
+      ],
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -18,7 +19,13 @@ class SettingsPlates extends StatelessWidget {
     required this.onPick,
     required this.onChanged,
     required this.rowKey,
+    this.unsetText = '카메라 값을 읽지 못했습니다',
+    this.onClear,
   });
+
+  /// See [SlotSection.unsetText] and [SlotSection.onClear].
+  final String unsetText;
+  final ValueChanged<RecipeField>? onClear;
 
   static Key plateKey(String title) => ValueKey('plate-$title');
 
@@ -60,6 +67,8 @@ class SettingsPlates extends StatelessWidget {
       rowKey: rowKey,
       onPick: (fieldId) => onPick(title, fieldId),
       onChanged: onChanged,
+      unsetText: unsetText,
+      onClear: onClear,
     );
   }
 
@@ -69,6 +78,7 @@ class SettingsPlates extends StatelessWidget {
       key: plateKey('WHITE BALANCE'),
       values: values,
       onChanged: onChanged,
+      onClear: onClear,
     );
     final tone = _section('TONE', rowsWidth: 260);
     return LayoutBuilder(
@@ -103,10 +113,20 @@ class _WhiteBalancePlate extends StatelessWidget {
     super.key,
     required this.values,
     required this.onChanged,
+    required this.onClear,
   });
 
   final Map<String, double> values;
   final void Function(RecipeField field, double value) onChanged;
+  final ValueChanged<RecipeField>? onClear;
+
+  /// Fields this plate sets; clearing the plate clears them all.
+  static const _ids = [
+    'whiteBalance',
+    'colorTemperature',
+    'wbShiftRed',
+    'wbShiftBlue',
+  ];
 
   static const _fluorescent = [0x8001, 0x8002, 0x8003];
   static const _listWidth = 184.0;
@@ -170,8 +190,25 @@ class _WhiteBalancePlate extends StatelessWidget {
       blue: values['wbShiftBlue'],
       onChanged: _set,
     );
+    final clear = onClear;
     return PlateCard(
       title: 'WHITE BALANCE',
+      trailing: clear == null || !_ids.any(values.containsKey)
+          ? null
+          : IconButton(
+              tooltip: '카메라 설정 유지',
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                for (final id in _ids) {
+                  if (values.containsKey(id)) clear(fieldById[id]!);
+                }
+              },
+              icon: const Icon(
+                AppIcons.x,
+                size: 14,
+                color: AppColors.plateText,
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

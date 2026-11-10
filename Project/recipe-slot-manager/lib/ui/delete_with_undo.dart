@@ -6,13 +6,15 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 /// How long a delete can be undone.
 const undoTime = Duration(seconds: 5);
 
-/// Recipe and loadout delete: asks once more, deletes, closes the page and
-/// offers "되돌리기" for [undoTime] (`design/canvas/SystemScreens.dc.html`).
+/// Recipe and loadout delete: asks once more, deletes, closes the page (when
+/// [close]) and offers "되돌리기" for [undoTime]
+/// (`design/canvas/SystemScreens.dc.html`).
 Future<void> deleteWithUndo(
   BuildContext context, {
   required String name,
   required Future<void> Function() delete,
   required Future<void> Function() restore,
+  bool close = true,
 }) async {
   final sure = await showDialog<bool>(
     context: context,
@@ -45,7 +47,8 @@ Future<void> deleteWithUndo(
     // The page stays open: nothing was deleted.
     return tell('삭제하지 못했습니다: ${e.message}');
   }
-  navigator.pop();
+  // An editor shown beside its list has no page of its own to close.
+  if (close) navigator.pop();
   messenger.showSnackBar(
     SnackBar(
       duration: undoTime,

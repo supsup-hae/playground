@@ -14,14 +14,14 @@ import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/import_menu.dart';
-import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
+import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
-import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
-/// Recipe hub: each library recipe with the photos shot with it, plus photos
-/// shot with settings not in the library. Recipes on the camera (last read
+/// Recipes (Figma 28:2, 98:56719): the library, plus settings found only in
+/// photos. Wide windows edit the picked recipe beside the list; narrow ones
+/// open the editor as a page. Recipes on the camera (last read
 /// C1–C7) sit in an open CAMERA group; the rest are grouped by film
 /// simulation in camera menu order. Search and tag chips narrow the list.
 class RecipeListPage extends StatefulWidget {
@@ -57,55 +57,111 @@ class _RecipeListPageState extends State<RecipeListPage> {
   /// Groups the user opened. CAMERA starts open, as in the design.
   var _open = {_camera};
 
+  /// List and editor side by side from this width (Figma 28:2).
+  static const _sideBySide = 840.0;
+  static const _listWidth = 300.0;
+
+  /// Side by side: the recipe being edited, or a new one not saved yet.
+  String? _selectedId;
+  ({Recipe recipe, String? note})? _draft;
+
+  /// Whether the editor beside the list has edits not saved yet.
+  final _dirty = ValueNotifier(false);
+
   @override
   void dispose() {
     _query.dispose();
+    _dirty.dispose();
     super.dispose();
   }
 
   LibraryStore get library => widget.library;
   PhotosSetup get photos => widget.photos;
 
-  void _edit(BuildContext context, Recipe recipe, {required bool isNew}) {
+  /// Asks before edits beside the list would be thrown away.
+  Future<bool> _mayLeave(BuildContext context) async {
+    if (!_dirty.value) return true;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('저장하지 않은 변경을 버릴까요?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('버리기'),
+          ),
+        ],
+      ),
+    );
+    return leave ?? false;
+  }
+
+  /// Side by side the editor opens beside the list; otherwise as a page.
+  Future<void> _edit(
+    BuildContext context,
+    Recipe recipe, {
+    required bool isNew,
+    required bool wide,
+    String? note,
+    List<IndexedPhoto>? shot,
+  }) async {
+    if (wide) {
+      if (!await _mayLeave(context)) return;
+      _dirty.value = false;
+      setState(() {
+        _draft = isNew ? (recipe: recipe, note: note) : null;
+        _selectedId = isNew ? _selectedId : recipe.id;
+      });
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            RecipeEditorPage(library: library, recipe: recipe, isNew: isNew),
+        builder: (_) => RecipeEditorPage(
+          library: library,
+          recipe: recipe,
+          isNew: isNew,
+          note: note,
+          photos: photos,
+          shot: shot,
+          onShowPhotos: widget.onShowPhotos,
+        ),
       ),
     );
   }
 
-  void _saveUnnamed(BuildContext context, UnnamedSetting setting) {
+  Future<void> _newRecipe(BuildContext context, {required bool wide}) => _edit(
+    context,
+    Recipe(
+      id: newRecipeId(),
+      name: '새 레시피',
+      values: const {},
+      updatedAt: DateTime.now().toUtc(),
+    ),
+    isNew: true,
+    wide: wide,
+  );
+
+  Future<void> _saveUnnamed(
+    BuildContext context,
+    UnnamedSetting setting, {
+    required bool wide,
+  }) {
     final film = setting.values['filmSimulation'];
     final imported = importedRecipe(
       name: film == null ? '' : filmName(film.toInt()),
       values: setting.values,
       source: ImportSource.exif,
     );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => RecipeEditorPage(
-          library: library,
-          recipe: imported.recipe,
-          isNew: true,
-          note: imported.note,
-        ),
-      ),
-    );
-  }
-
-  void _openPhoto(BuildContext context, IndexedPhoto photo) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PhotoDetailPage(
-          entry: (
-            photo: photo,
-            place: photos.places.placeOf(photo.info?.location),
-          ),
-          setup: photos,
-          library: library,
-        ),
-      ),
+    return _edit(
+      context,
+      imported.recipe,
+      isNew: true,
+      wide: wide,
+      note: imported.note,
     );
   }
 
@@ -118,239 +174,230 @@ class _RecipeListPageState extends State<RecipeListPage> {
         photos.store,
         photos.places,
       ]),
-      builder: (context, _) {
-        final recipes = library.recipes;
-        final hub = recipeHub(photos.store.photos, recipes);
-        final groups = _groups(hub.recipes);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              // 폭이 모자라면(큰 글꼴) 버튼이 다음 줄로 내려간다.
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  Text('레시피 ${recipes.length}개', style: AppType.label),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      ImportMenu(
-                        library: library,
-                        session: widget.session,
-                        tools: widget.importTools,
-                      ),
-                      FilledButton.icon(
-                        onPressed: () => _edit(
-                          context,
-                          Recipe(
-                            id: newRecipeId(),
-                            name: '새 레시피',
-                            values: const {},
-                            updatedAt: DateTime.now().toUtc(),
-                          ),
-                          isNew: true,
-                        ),
-                        icon: const Icon(AppIcons.plus),
-                        label: const Text('새 레시피'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: recipes.isEmpty && hub.unnamed.isEmpty
-                  ? const EmptyState('레시피 없음')
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        0,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                      ),
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          // Phones held sideways are wide but short: they keep the page.
+          final wide =
+              constraints.maxWidth >= _sideBySide &&
+              !AppBreakpoints.isCompact(context);
+          final hub = recipeHub(photos.store.photos, library.recipes);
+          final groups = _groups(hub.recipes);
+          final shown = wide ? _shown(groups) : null;
+          final list = _list(
+            context,
+            hub,
+            groups,
+            wide: wide,
+            selected: _draft == null ? shown?.id : null,
+          );
+          if (!wide) return list;
+          return Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.md,
+              children: [
+                const Text('레시피', style: AppType.screenTitle),
+                Expanded(
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (recipes.isNotEmpty) _finder(recipes),
-                        if (groups.isEmpty && recipes.isNotEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(AppSpacing.lg),
-                            child: Text(
-                              '맞는 레시피가 없습니다',
-                              style: TextStyle(color: AppColors.textMuted),
-                            ),
-                          ),
-                        for (final group in groups) ...[
-                          _GroupHead(
-                            title: group.title,
-                            count: group.items.length,
-                            open: group.open,
-                            onTap: group.locked
-                                ? null
-                                : () => setState(
-                                    () => _open = _open.contains(group.title)
-                                        ? ({..._open}..remove(group.title))
-                                        : {..._open, group.title},
-                                  ),
-                          ),
-                          if (group.open)
-                            for (final (:usage, :slot) in group.items)
-                              _recipeCard(context, usage, slot: slot),
-                        ],
-                        if (hub.unnamed.isNotEmpty) ...[
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              0,
-                              AppSpacing.xl,
-                              0,
-                              AppSpacing.sm,
-                            ),
-                            child: Text('이름 없는 설정', style: AppType.label),
-                          ),
-                          for (final setting in hub.unnamed)
-                            _unnamedCard(context, setting),
-                        ],
+                        SizedBox(width: _listWidth, child: list),
+                        const VerticalDivider(width: 1),
+                        Expanded(child: _editor(shown, hub)),
                       ],
                     ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _recipeCard(
-    BuildContext context,
-    RecipeUsage usage, {
-    required int? slot,
-  }) {
-    final (:recipe, photos: shot) = usage;
-    final meta = _meta(recipe);
-    return Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            title: Text(recipe.name),
-            subtitle: meta.isEmpty ? null : Text(meta),
-            trailing: slot == null
-                ? null
-                : Text(
-                    'C$slot',
-                    style: AppType.label.copyWith(
-                      fontFamily: AppType.dialFamily,
-                      color: AppColors.accent,
-                    ),
                   ),
-            onTap: () => _edit(context, recipe, isNew: false),
-          ),
-          if (shot.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.md,
-              ),
-              child: Text(
-                '아직 이 레시피로 찍은 사진이 없습니다',
-                style: TextStyle(color: AppColors.textMuted),
-              ),
-            )
-          else
-            ..._photoRows(
-              context,
-              shot,
-              info: ['사진 ${shot.length}장', ?_frequentCity(shot)].join(' · '),
-              action: TextButton(
-                onPressed: () => widget.onShowPhotos(recipe.id),
-                child: const Text('사진 보기'),
-              ),
+                ),
+              ],
             ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _unnamedCard(BuildContext context, UnnamedSetting setting) => Card(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// The recipe beside the list: the draft, else the picked one, else the
+  /// first listed. The fallback is pinned so that searching, filtering or a
+  /// camera read does not swap the recipe being edited.
+  Recipe? _shown(List<_Group> groups) {
+    if (_draft case final draft?) return draft.recipe;
+    final picked = library.recipeById(_selectedId ?? '');
+    if (picked != null) return picked;
+    final first =
+        groups.firstOrNull?.items.firstOrNull?.usage.recipe ??
+        library.recipes.firstOrNull;
+    _selectedId = first?.id;
+    return first;
+  }
+
+  Widget _editor(Recipe? recipe, RecipeHub hub) {
+    if (recipe == null) return const SizedBox.shrink();
+    final draft = _draft;
+    final isNew = draft != null;
+    final last = library.versionsOf(recipe.id).lastOrNull?.savedAt;
+    return RecipeEditor(
+      // A save adds a version; the new key starts the editor afresh from it.
+      // The newest time, not the count: only the last 20 versions are kept.
+      key: ValueKey(
+        isNew ? 'new-${recipe.id}' : '${recipe.id}-${last?.toIso8601String()}',
+      ),
+      library: library,
+      recipe: recipe,
+      isNew: isNew,
+      note: draft?.note,
+      photos: photos,
+      shot: [
+        for (final usage in hub.recipes)
+          if (usage.recipe.id == recipe.id) ...usage.photos,
+      ],
+      dirty: _dirty,
+      onShowPhotos: widget.onShowPhotos,
+      onSaved: (saved) => setState(() {
+        _draft = null;
+        _selectedId = saved.id;
+      }),
+    );
+  }
+
+  /// Search, tags, the grouped recipes and settings found only in photos,
+  /// then "새 레시피" and import (Figma 28:2 left, 98:56719).
+  Widget _list(
+    BuildContext context,
+    RecipeHub hub,
+    List<_Group> groups, {
+    required bool wide,
+    required String? selected,
+  }) {
+    final recipes = library.recipes;
+    final empty = recipes.isEmpty && hub.unnamed.isEmpty;
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        ListTile(
-          title: Text(switch (setting.values['filmSimulation']) {
-            final code? => filmName(code.toInt()),
-            null => '필름 시뮬레이션 모름',
-          }),
-          subtitle: Text(_valuesSummary(setting.values)),
+        if (!wide)
+          const Padding(
+            padding: EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text('레시피', style: AppType.screenTitle),
+          ),
+        if (recipes.isNotEmpty) _finder(recipes),
+        if (empty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+            child: EmptyState('레시피 없음'),
+          ),
+        if (groups.isEmpty && recipes.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.all(AppSpacing.lg),
+            child: Text(
+              '맞는 레시피가 없습니다',
+              style: TextStyle(color: AppColors.textMuted),
+            ),
+          ),
+        for (final group in groups) ...[
+          _GroupHead(
+            title: group.title,
+            count: group.items.length,
+            open: group.open,
+            onTap: group.locked
+                ? null
+                : () => setState(
+                    () => _open = _open.contains(group.title)
+                        ? ({..._open}..remove(group.title))
+                        : {..._open, group.title},
+                  ),
+          ),
+          if (group.open)
+            for (final (:usage, :slot) in group.items)
+              _RecipeRow(
+                name: usage.recipe.name,
+                meta: _meta(usage.recipe),
+                slot: slot,
+                selected: wide && usage.recipe.id == selected,
+                thumbnail: _thumbnail(usage.photos),
+                onTap: () => _edit(
+                  context,
+                  usage.recipe,
+                  isNew: false,
+                  wide: wide,
+                  shot: usage.photos,
+                ),
+              ),
+        ],
+        if (hub.unnamed.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(0, AppSpacing.xl, 0, AppSpacing.sm),
+            child: Text('이름 없는 설정', style: AppType.label),
+          ),
+          for (final setting in hub.unnamed)
+            _RecipeRow(
+              name: switch (setting.values['filmSimulation']) {
+                final code? => filmName(code.toInt()),
+                null => '필름 시뮬레이션 모름',
+              },
+              meta: [
+                '사진 ${setting.photos.length}장',
+                _valuesSummary(setting.values),
+              ].where((t) => t.isNotEmpty).join(' · '),
+              slot: null,
+              selected: false,
+              thumbnail: _thumbnail(setting.photos),
+              trailing: IconButton(
+                tooltip: '레시피로 저장',
+                onPressed: () => _saveUnnamed(context, setting, wide: wide),
+                icon: const Icon(AppIcons.bookmarkSimple),
+              ),
+              onTap: () => _saveUnnamed(context, setting, wide: wide),
+            ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        OutlinedButton.icon(
+          onPressed: () => _newRecipe(context, wide: wide),
+          icon: const Icon(AppIcons.plus),
+          label: const Text('새 레시피'),
         ),
-        ..._photoRows(
-          context,
-          setting.photos,
-          info: [
-            '사진 ${setting.photos.length}장',
-            ?_frequentCity(setting.photos),
-          ].join(' · '),
-          action: TextButton.icon(
-            onPressed: () => _saveUnnamed(context, setting),
-            icon: const Icon(AppIcons.bookmarkSimple),
-            label: const Text('레시피로 저장'),
+        const SizedBox(height: AppSpacing.sm),
+        Align(
+          child: ImportMenu(
+            library: library,
+            session: widget.session,
+            tools: widget.importTools,
           ),
         ),
       ],
-    ),
-  );
+    );
+  }
 
-  /// 사진 수·도시 줄과 버튼, 그 아래 사진 줄.
-  List<Widget> _photoRows(
-    BuildContext context,
-    List<IndexedPhoto> shot, {
-    required String info,
-    required Widget action,
-  }) => [
-    Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.lg, right: AppSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              info,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-          action,
-        ],
+  /// The newest photo shot with it, drawn small; a blank tile without one.
+  Widget _thumbnail(List<IndexedPhoto> shot) {
+    final photo = shot.firstOrNull;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: SizedBox(
+        width: 40,
+        height: 28,
+        child: photo == null
+            ? const ColoredBox(color: AppColors.surfaceRaised)
+            // Drawn larger and scaled down so the placeholder icon fits.
+            : FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: 120,
+                  height: 84,
+                  child: PhotoThumbnail(
+                    photo: photo,
+                    thumbnails: photos.thumbnails,
+                  ),
+                ),
+              ),
       ),
-    ),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.md,
-      ),
-      child: RecipePhotoStrip(
-        photos: shot,
-        thumbnails: photos.thumbnails,
-        onOpen: (photo) => _openPhoto(context, photo),
-      ),
-    ),
-  ];
-
-  /// 사진을 가장 많이 찍은 도시(없으면 광역)와 나라. 장소 이름을 아는 사진이 없으면 null.
-  String? _frequentCity(List<IndexedPhoto> shot) {
-    final counts = <String, int>{};
-    for (final photo in shot) {
-      final city = photos.places.placeOf(photo.info?.location)?.cityLabel;
-      if (city != null && city.isNotEmpty) {
-        counts[city] = (counts[city] ?? 0) + 1;
-      }
-    }
-    if (counts.isEmpty) return null;
-    return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    );
   }
 
   /// 'v{versions}   #tag #tag'. Versions are left out when there are none.
@@ -395,13 +442,13 @@ class _RecipeListPageState extends State<RecipeListPage> {
               runSpacing: AppSpacing.xs,
               children: [
                 for (final tag in tags)
-                  FilterChip(
-                    label: Text('#$tag'),
-                    selected: _tags.contains(tag),
-                    onSelected: (on) => setState(
-                      () => _tags = on
-                          ? {..._tags, tag}
-                          : ({..._tags}..remove(tag)),
+                  _TagToggle(
+                    tag: tag,
+                    on: _tags.contains(tag),
+                    onTap: () => setState(
+                      () => _tags = _tags.contains(tag)
+                          ? ({..._tags}..remove(tag))
+                          : {..._tags, tag},
                     ),
                   ),
               ],
@@ -556,6 +603,148 @@ class _GroupHead extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One recipe in the list: the newest photo shot with it, name, versions and
+/// tags, and the camera slot it is in. The picked one has a red bar.
+class _RecipeRow extends StatelessWidget {
+  const _RecipeRow({
+    required this.name,
+    required this.meta,
+    required this.slot,
+    required this.selected,
+    required this.thumbnail,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final String name;
+  final String meta;
+  final int? slot;
+  final bool selected;
+  final Widget thumbnail;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.fade),
+          curve: AppMotion.ease,
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 56),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.selectedTint : null,
+            border: Border(
+              left: BorderSide(
+                color: selected ? AppColors.accent : Colors.transparent,
+                width: 4,
+              ),
+            ),
+          ),
+          child: Row(
+            spacing: AppSpacing.md,
+            children: [
+              thumbnail,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (meta.isNotEmpty)
+                      Text(
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (slot case final slot?)
+                Text(
+                  'C$slot',
+                  style: const TextStyle(
+                    fontFamily: AppType.dialFamily,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accent,
+                  ),
+                ),
+              ?trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tag filter: plain muted text that becomes a red chip when on.
+class _TagToggle extends StatelessWidget {
+  const _TagToggle({required this.tag, required this.on, required this.onTap});
+
+  final String tag;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: on,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.fade),
+          curve: AppMotion.ease,
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 30),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          decoration: BoxDecoration(
+            color: on ? AppColors.chip : null,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          // A shrink-wrapped row centres the text without stretching wide.
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '#$tag',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: on ? Colors.white : AppColors.textMuted,
+                ),
+              ),
+            ],
           ),
         ),
       ),

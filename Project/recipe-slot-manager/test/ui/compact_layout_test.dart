@@ -105,7 +105,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '레시피 편집');
 
-        await tester.pageBack();
+        await tester.tap(find.text('레시피 목록'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(NotchNavBar.cellKey(1)));
         await tester.pumpAndSettle();

@@ -44,22 +44,24 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('set-filmSimulation')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('B&W'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Acros'));
     await tester.pumpAndSettle();
 
     expect(find.text('COLOR'), findsNothing);
     expect(find.text('MONO WC'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'B&W');
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Mono');
     await TestApp.tapAndWait(tester, find.text('저장'));
 
     final saved = app.library.recipes.single;
-    expect(saved.name, 'B&W');
+    expect(saved.name, 'Mono');
     expect(saved.values, {'filmSimulation': 0x0C});
     final popup = find.byType(SavePopup);
     expect(popup, findsOneWidget, reason: '레시피 저장 팝업');
     expect(
-      find.descendant(of: popup, matching: find.text('B&W')),
+      find.descendant(of: popup, matching: find.text('Mono')),
       findsOneWidget,
     );
     for (var slot = 1; slot <= 7; slot++) {
@@ -72,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ACROS'));
     await tester.pumpAndSettle();
-    expect(find.text('B&W'), findsOneWidget, reason: '목록으로 돌아온다');
+    expect(find.text('Mono'), findsWidgets, reason: '목록과 옆 편집에 저장한 레시피');
   });
 
   testWidgets('레시피 이름은 카메라 슬롯이 받는 25자까지만 들어간다', (tester) async {

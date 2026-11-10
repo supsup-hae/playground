@@ -138,6 +138,13 @@ abstract final class AppType {
     color: AppColors.text,
   );
 
+  /// Screen name at the top left (Figma "Screen Title", Text/Title 20).
+  static const screenTitle = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    color: AppColors.text,
+  );
+
   /// 카메라 메뉴처럼 작고 자간이 넓은 항목 이름.
   static const label = TextStyle(
     fontSize: 12,

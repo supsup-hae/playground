@@ -1,50 +1,123 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
-import 'package:recipe_slot_manager/design/dial_knob.dart';
-import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
-import 'package:recipe_slot_manager/design/dial_scale.dart';
-import 'package:recipe_slot_manager/design/field_editor.dart';
-import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/recipe_history.dart';
+import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
+import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
+import 'package:recipe_slot_manager/ui/photos_setup.dart';
+import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/settings_plates.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
-/// 레시피 하나를 편집한다. 값을 정하지 않은 필드는 "카메라 값 유지"다.
-/// 지금 필름 시뮬레이션·WB 에서 의미 없는 필드는 숨기고, 저장할 때도 뺀다.
-class RecipeEditorPage extends StatefulWidget {
+/// A recipe editor as its own page (phones, and from photo detail or import):
+/// a back button over [RecipeEditor]. Saving or deleting closes the page.
+class RecipeEditorPage extends StatelessWidget {
   const RecipeEditorPage({
     super.key,
     required this.library,
     required this.recipe,
     required this.isNew,
     this.note,
+    this.photos,
+    this.shot,
+    this.onShowPhotos,
+  });
+
+  final LibraryStore library;
+  final Recipe recipe;
+  final bool isNew;
+  final String? note;
+  final PhotosSetup? photos;
+  final List<IndexedPhoto>? shot;
+  final ValueChanged<String>? onShowPhotos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: RecipeEditor(
+          library: library,
+          recipe: recipe,
+          isNew: isNew,
+          note: note,
+          photos: photos,
+          shot: shot,
+          onShowPhotos: onShowPhotos,
+          onBack: () => Navigator.of(context).pop(),
+          onSaved: (_) => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Edits one recipe (Figma 28:2 right side, 98:56954): version and name,
+/// changed values, save, the FILM / WHITE BALANCE / TONE plates, VERSIONS and
+/// the photos shot with it. A field without a value keeps the camera's.
+/// Fields that mean nothing for the film or WB are hidden and not saved.
+class RecipeEditor extends StatefulWidget {
+  const RecipeEditor({
+    super.key,
+    required this.library,
+    required this.recipe,
+    required this.isNew,
+    required this.onSaved,
+    this.note,
+    this.photos,
+    this.shot,
+    this.dirty,
+    this.onShowPhotos,
+    this.onBack,
   });
 
   final LibraryStore library;
   final Recipe recipe;
   final bool isNew;
 
-  /// 화면 위에 보일 안내 (가져온 출처와 읽은 항목 수).
+  /// Called with the saved recipe. A page closes itself here.
+  final ValueChanged<Recipe> onSaved;
+
+  /// Where the recipe came from and how many values were read (imports).
   final String? note;
 
+  /// Thumbnails and places for the PHOTOS plate.
+  final PhotosSetup? photos;
+
+  /// Photos shot with the recipe, newest first. With [photos] it shows the
+  /// PHOTOS plate.
+  final List<IndexedPhoto>? shot;
+
+  /// Set to whether there are edits not saved yet.
+  final ValueNotifier<bool>? dirty;
+
+  /// Opens the photos tab filtered to the recipe id.
+  final ValueChanged<String>? onShowPhotos;
+
+  /// Shows "← 레시피 목록" when the editor is a page of its own.
+  final VoidCallback? onBack;
+
   @override
-  State<RecipeEditorPage> createState() => _RecipeEditorPageState();
+  State<RecipeEditor> createState() => _RecipeEditorState();
 }
 
-class _RecipeEditorPageState extends State<RecipeEditorPage> {
+class _RecipeEditorState extends State<RecipeEditor> {
   late final _name = TextEditingController(text: widget.recipe.name);
-  late var _tags = widget.recipe.tags.join(', ');
+  late final _tags = TextEditingController(
+    text: widget.recipe.tags.map((t) => '#$t').join(' '),
+  );
   late final _values = Map<String, double>.of(widget.recipe.values);
+  final _picked = <String, String>{};
 
-  /// Saved versions, oldest first. Saving pops the page, so read once.
+  /// Saved versions, oldest first. A save re-keys the editor, so read once.
   late final _versions = widget.isNew
       ? const <RecipeVersion>[]
       : widget.library.versionsOf(widget.recipe.id);
@@ -55,6 +128,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
   @override
   void dispose() {
     _name.dispose();
+    _tags.dispose();
     super.dispose();
   }
 
@@ -62,6 +136,20 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     final name = _name.text.trim();
     return name.isEmpty ? widget.recipe.name : name;
   }
+
+  List<String> get _savedTags => [
+    ...{
+      for (final tag in _tags.text.split(RegExp(r'[\s,]+')))
+        if (tag.replaceFirst(RegExp('^#+'), '') case final t when t.isNotEmpty)
+          t,
+    },
+  ];
+
+  /// Tells [RecipeEditor.dirty] whether anything differs from the recipe.
+  void _markDirty() => widget.dirty?.value =
+      _savedName != widget.recipe.name ||
+      !listEquals(_savedTags, widget.recipe.tags) ||
+      !mapEquals(_savedValues, widget.recipe.values);
 
   /// Values to save: fields that mean nothing for the film/WB are dropped.
   Map<String, double> get _savedValues => {
@@ -80,6 +168,24 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     return 'v${_versions.length + 1} 저장';
   }
 
+  /// What differs from the saved recipe, name first.
+  List<SlotChange> get _changes {
+    final saved = widget.recipe.values;
+    final now = _savedValues;
+    String shown(RecipeField f, double? v) => v == null ? '—' : f.display(v);
+    return [
+      if (!widget.isNew && _savedName != widget.recipe.name)
+        (field: null, before: widget.recipe.name, after: _savedName),
+      for (final field in recipeFields)
+        if (saved[field.id] != now[field.id])
+          (
+            field: field,
+            before: shown(field, saved[field.id]),
+            after: shown(field, now[field.id]),
+          ),
+    ];
+  }
+
   void _load(int index) => setState(() {
     final version = _versions[index];
     _viewing = index == _versions.length - 1 ? null : index;
@@ -87,6 +193,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     _values
       ..clear()
       ..addAll(version.values);
+    _markDirty();
   });
 
   void _set(RecipeField field, double? value) => setState(() {
@@ -95,289 +202,324 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     } else {
       _values[field.id] = value;
     }
+    _markDirty();
   });
 
   Future<void> _save() async {
+    // Taken before the await: the save rebuilds the list, which may replace
+    // this editor before it returns.
+    final navigator = Navigator.of(context);
+    final onSaved = widget.onSaved;
+    final done = widget.isNew ? '저장' : '수정 완료';
     final saved = await widget.library.saveRecipe(
       widget.recipe.copyWith(
         name: _savedName,
-        tags: [
-          for (final tag in _tags.split(','))
-            if (tag.trim().isNotEmpty) tag.trim(),
-        ],
+        tags: _savedTags,
         values: _savedValues,
         updatedAt: DateTime.now().toUtc(),
       ),
     );
-    if (!mounted) return;
-    final navigator = Navigator.of(context)..pop();
-    // 레시피는 어느 슬롯에도 쓸 수 있으므로 C1–C7 점이 차례로 모두 켜진다.
+    widget.dirty?.value = false;
+    onSaved(saved);
+    if (!navigator.mounted) return;
+    // A recipe fits any slot, so every C1–C7 dot lights in turn.
     showSavePopup(
       navigator.overlay!.context,
       big: saved.name,
       sans: true,
       sweep: true,
-      done: widget.isNew ? '저장' : '수정 완료',
+      done: done,
     );
   }
 
   Future<void> _delete() => deleteWithUndo(
     context,
     name: widget.recipe.name,
+    close: widget.onBack != null,
     delete: () => widget.library.deleteRecipe(widget.recipe.id),
     restore: () => widget.library.restoreRecipe(widget.recipe.id),
   );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isNew ? '새 레시피' : '레시피 편집'),
-        actions: [
-          if (!widget.isNew)
-            IconButton(
-              tooltip: '삭제',
-              onPressed: _delete,
-              icon: const Icon(AppIcons.trash),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: FilledButton(onPressed: _save, child: Text(_saveLabel)),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        children: [
-          if (widget.note case final note?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              child: Text(
-                note,
-                style: const TextStyle(color: AppColors.textMuted),
+    final changes = _changes;
+    final compact = AppBreakpoints.isCompact(context);
+    final save = FilledButton(onPressed: _save, child: Text(_saveLabel));
+    final list = ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: [
+        if (widget.onBack case final back?)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: back,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xs,
+                children: [Text('←'), Text('레시피 목록')],
               ),
             ),
-          TextFormField(
-            key: const ValueKey('recipe-name'),
-            controller: _name,
-            maxLength: FujiProp.presetNameMaxLength,
-            decoration: const InputDecoration(labelText: '이름'),
-            onChanged: (_) => setState(() {}),
           ),
-          TextFormField(
-            initialValue: _tags,
-            decoration: const InputDecoration(labelText: '태그 (쉼표로 구분)'),
-            onChanged: (v) => _tags = v,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          ..._fieldEditors(),
-          if (_versions.isNotEmpty)
-            _VersionList(versions: _versions, viewing: _viewing, onPick: _load),
-        ],
-      ),
-    );
-  }
-
-  /// 필드 표 순서대로 편집기를 놓는다. 이어지는 다이얼 필드는 카드 묶음 하나로 모은다.
-  List<Widget> _fieldEditors() {
-    final editors = <Widget>[];
-    var dials = <Widget>[];
-    void flushDials() {
-      if (dials.isEmpty) return;
-      editors.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-          child: Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            children: dials,
-          ),
-        ),
-      );
-      dials = [];
-    }
-
-    for (final field in recipeFields) {
-      if (!isApplicable(field, _values)) continue;
-      if (usesDial(field)) {
-        dials.add(
-          _DialCard(
-            key: ValueKey('dial-${field.id}'),
-            field: field,
-            value: _values[field.id],
-            glintDelay: Duration(milliseconds: 700 * dials.length),
-            onChanged: (v) => _set(field, v),
-          ),
-        );
-        continue;
-      }
-      flushDials();
-      editors.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-          child: _FieldEditor(
-            field: field,
-            value: _values[field.id],
-            onChanged: (v) => _set(field, v),
-          ),
-        ),
-      );
-    }
-    flushDials();
-    return editors;
-  }
-}
-
-/// 다이얼 필드 하나. 값을 정하지 않았으면 "카메라 설정 유지" 와 설정 단추를 보인다.
-class _DialCard extends StatelessWidget {
-  const _DialCard({
-    super.key,
-    required this.field,
-    required this.value,
-    required this.glintDelay,
-    required this.onChanged,
-  });
-
-  /// 360px 휴대폰에서도 한 줄에 두 장이 들어가는 폭.
-  static const width = 150.0;
-
-  final RecipeField field;
-  final double? value;
-  final Duration glintDelay;
-  final ValueChanged<double?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = this.value;
-    final (min, max, step) = switch (field) {
-      ScaleField(:final min, :final max, :final step) => (min, max, step),
-      TableField(:final min, :final max, :final step) => (min, max, step),
-      ChoiceField() => throw StateError('선택지는 다이얼이 아니다'),
-    };
-    return Container(
-      width: width,
-      padding: const EdgeInsets.fromLTRB(4, AppSpacing.md, 4, AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: value == null
-          ? Column(
-              children: [
-                Text(
-                  field.englishLabel.toUpperCase(),
-                  style: AppType.dialLabel,
-                ),
-                SizedBox(
-                  height: DialKnobMetrics.boxSize.height,
-                  child: const Center(
-                    child: Text(
-                      '카메라 설정 유지',
-                      style: TextStyle(color: AppColors.textMuted),
-                    ),
-                  ),
-                ),
-                TextButton(
-                  key: ValueKey('set-${field.id}'),
-                  onPressed: () => onChanged(fieldStartValue(field)),
-                  child: const Text('설정'),
-                ),
-              ],
-            )
-          : Stack(
-              children: [
-                DialKnob(
-                  label: field.englishLabel,
-                  value: value,
-                  min: min,
-                  max: max,
-                  step: step,
-                  format: field.display,
-                  resetValue: fieldStartValue(field),
-                  glintDelay: glintDelay,
-                  onChanged: onChanged,
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: IconButton(
-                    tooltip: '카메라 설정 유지',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => onChanged(null),
-                    icon: const Icon(AppIcons.x, size: 16),
-                  ),
-                ),
-              ],
+        _header(changes, compact ? null : save),
+        if (widget.note case final note?)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              note,
+              style: const TextStyle(color: AppColors.textMuted),
             ),
-    );
-  }
-}
-
-class _FieldEditor extends StatelessWidget {
-  const _FieldEditor({
-    required this.field,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final RecipeField field;
-  final double? value;
-  final ValueChanged<double?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = this.value;
-    if (value == null) {
-      return Row(
-        children: [
-          Expanded(child: Text(field.label)),
-          const Text('카메라 설정 유지', style: TextStyle(color: AppColors.textMuted)),
-          const SizedBox(width: AppSpacing.sm),
-          TextButton(
-            key: ValueKey('set-${field.id}'),
-            onPressed: () => onChanged(fieldStartValue(field)),
-            child: const Text('설정'),
+          ),
+        const SizedBox(height: AppSpacing.md),
+        SettingsPlates(
+          values: _values,
+          camera: widget.recipe.values,
+          picked: _picked,
+          rowKey: (id) => ValueKey('row-$id'),
+          unsetText: '카메라 설정 유지',
+          onPick: (plate, id) => setState(() => _picked[plate] = id),
+          onChanged: _set,
+          onClear: (field) => _set(field, null),
+        ),
+        if (_versions.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _VersionList(versions: _versions, viewing: _viewing, onPick: _load),
+        ],
+        if ((widget.photos, widget.shot) case (final photos?, final shot?)
+            when !widget.isNew) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _PhotosPlate(
+            library: widget.library,
+            recipe: widget.recipe,
+            photos: photos,
+            shot: shot,
+            onShowPhotos: widget.onShowPhotos,
           ),
         ],
-      );
-    }
-    final editor = switch (field) {
-      ChoiceField(:final choices) => KnobSelector<double>(
-        label: field.label,
-        options: [for (final (code, name) in choices) (code.toDouble(), name)],
-        value: value,
-        onChanged: onChanged,
-      ),
-      ScaleField(:final min, :final max, :final step) => DialScale(
-        label: field.label,
-        value: value,
-        min: min,
-        max: max,
-        step: step,
-        format: field.display,
-        onChanged: onChanged,
-      ),
-      TableField(:final min, :final max, :final step) => DialScale(
-        label: field.label,
-        value: value,
-        min: min,
-        max: max,
-        step: step,
-        format: field.display,
-        onChanged: onChanged,
-      ),
-    };
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      ],
+    );
+    if (!compact) return list;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: editor),
-        IconButton(
-          tooltip: '카메라 설정 유지',
-          onPressed: () => onChanged(null),
-          icon: const Icon(AppIcons.x, size: 18),
+        Expanded(child: list),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: save,
         ),
       ],
+    );
+  }
+
+  /// `v3  CAFE-ETERNA / Eterna · #카페 #실내`, the changed values, delete and
+  /// [save] (on phones the save button sits at the bottom instead).
+  Widget _header(List<SlotChange> changes, Widget? save) {
+    final film = filmOf(_values);
+    final version = widget.isNew
+        ? null
+        : 'v${_viewing == null ? _versions.length : _viewing! + 1}';
+    final title = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (version != null && _versions.isNotEmpty) ...[
+          Text(
+            version,
+            style: AppType.dialValue.copyWith(color: AppColors.accent),
+          ),
+          const SizedBox(width: AppSpacing.md),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const ValueKey('recipe-name'),
+                controller: _name,
+                maxLength: FujiProp.presetNameMaxLength,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  counterText: '',
+                  hintText: '이름',
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                onChanged: (_) => setState(_markDirty),
+              ),
+              Row(
+                children: [
+                  if (film.isNotEmpty)
+                    Flexible(
+                      child: Text(
+                        '$film · ',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.textMuted),
+                      ),
+                    ),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('recipe-tags'),
+                      controller: _tags,
+                      onChanged: (_) => _markDirty(),
+                      style: const TextStyle(color: AppColors.textMuted),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        hintText: '#태그',
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (!widget.isNew)
+          IconButton(
+            tooltip: '삭제',
+            onPressed: _delete,
+            icon: const Icon(AppIcons.trash),
+          ),
+        ?save,
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        title,
+        if (changes.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              ChangeChip(text: changeText(changes.first), onTap: () {}),
+              if (changes.length > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    '+${changes.length - 1}',
+                    style: const TextStyle(color: AppColors.textMuted),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// PHOTOS plate: how many photos were shot with the recipe, the city most of
+/// them were shot in, a strip of the newest, and "사진 보기".
+class _PhotosPlate extends StatelessWidget {
+  const _PhotosPlate({
+    required this.library,
+    required this.recipe,
+    required this.photos,
+    required this.shot,
+    required this.onShowPhotos,
+  });
+
+  final LibraryStore library;
+  final Recipe recipe;
+  final PhotosSetup photos;
+  final List<IndexedPhoto> shot;
+  final ValueChanged<String>? onShowPhotos;
+
+  void _open(BuildContext context, IndexedPhoto photo) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoDetailPage(
+          entry: (
+            photo: photo,
+            place: photos.places.placeOf(photo.info?.location),
+          ),
+          setup: photos,
+          library: library,
+        ),
+      ),
+    );
+  }
+
+  /// The city (else region) most photos were shot in, or null.
+  String? _frequentCity(List<IndexedPhoto> shot) {
+    final counts = <String, int>{};
+    for (final photo in shot) {
+      final city = photos.places.placeOf(photo.info?.location)?.cityLabel;
+      if (city != null && city.isNotEmpty) {
+        counts[city] = (counts[city] ?? 0) + 1;
+      }
+    }
+    if (counts.isEmpty) return null;
+    return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: photos.places,
+      builder: (context, _) {
+        final show = onShowPhotos;
+        return PlateCard(
+          title: 'PHOTOS',
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: shot.isEmpty
+                ? const Text(
+                    '아직 이 레시피로 찍은 사진이 없습니다',
+                    style: TextStyle(color: AppColors.textMuted),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              [
+                                '사진 ${shot.length}장',
+                                ?_frequentCity(shot),
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                          if (show != null)
+                            TextButton(
+                              onPressed: () => show(recipe.id),
+                              child: const Text('사진 보기'),
+                            ),
+                        ],
+                      ),
+                      RecipePhotoStrip(
+                        photos: shot,
+                        thumbnails: photos.thumbnails,
+                        onOpen: (photo) => _open(context, photo),
+                      ),
+                    ],
+                  ),
+          ),
+        );
+      },
     );
   }
 }
