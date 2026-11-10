@@ -25,22 +25,39 @@ class TitledScreen extends StatelessWidget {
   }
 }
 
-/// A page's head row: back (when there is a page to go back to), the title,
-/// then [trailing] (Figma 25:2, 27:2, 29:2).
+/// A page's head: back (when there is a page to go back to), the title, then
+/// [trailing] on the same row (Figma 25:2, 27:2, 29:2). On phones [trailing]
+/// moves to a row of its own so neither gets squeezed.
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader(this.title, {super.key, this.trailing = const []});
 
   final String title;
+
+  /// Widgets after the title, laid out in a [Row] (they may use [Expanded]).
   final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      spacing: AppSpacing.md,
+    final head = [
+      if (Navigator.of(context).canPop()) const BackButton(),
+      Flexible(
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.screenTitle,
+        ),
+      ),
+    ];
+    if (trailing.isEmpty || !AppBreakpoints.isCompact(context)) {
+      return Row(spacing: AppSpacing.md, children: [...head, ...trailing]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
       children: [
-        if (Navigator.of(context).canPop()) const BackButton(),
-        Text(title, style: AppType.screenTitle),
-        ...trailing,
+        Row(spacing: AppSpacing.md, children: head),
+        Row(spacing: AppSpacing.md, children: trailing),
       ],
     );
   }

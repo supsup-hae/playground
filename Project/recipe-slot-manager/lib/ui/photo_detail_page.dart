@@ -145,9 +145,13 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '${at + 1} / ${all.length}',
-            style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
+          Semantics(
+            label: '${all.length}장 중 ${at + 1}번째',
+            excludeSemantics: true,
+            child: Text(
+              '${at + 1} / ${all.length}',
+              style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
+            ),
           ),
           step('이전 사진', at - 1, 1),
           step('다음 사진', at + 1, 3),

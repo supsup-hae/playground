@@ -189,6 +189,13 @@ void main() {
       expect(transport.fetchedHandles, [FakePtpTransport.resultHandle + 1]);
     });
 
+    test('보낸 RAF 의 크기를 이름과 함께 기억한다', () async {
+      expect(developer.rafSize, isNull);
+      await developer.loadRaf(raf);
+
+      expect(developer.rafSize, raf.length);
+    });
+
     test('다시 연결하면 RAF 를 다시 보내야 한다', () async {
       await developer.loadRaf(raf);
 
@@ -196,6 +203,7 @@ void main() {
 
       expect(developer.rafLoaded, isFalse);
       expect(developer.rafName, isNull);
+      expect(developer.rafSize, isNull);
       await expectLater(
         developer.develop({'highlight': 1}),
         throwsA(isA<RawDevelopException>()),

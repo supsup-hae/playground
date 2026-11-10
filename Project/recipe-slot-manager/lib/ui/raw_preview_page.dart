@@ -46,9 +46,6 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
   final _recipes = <String, String?>{'a': null, 'b': null};
   final _results = <String, Uint8List?>{'a': null, 'b': null};
 
-  /// Size of the RAF sent, for the file bar.
-  int? _rafSize;
-
   CameraSession get _session => widget.session;
 
   void _tell(String message) =>
@@ -67,7 +64,7 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
     );
     if (!mounted) return;
     if (failure != null) _tell(failure);
-    setState(() => _rafSize = failure == null ? file.bytes.length : null);
+    setState(() {});
   }
 
   Future<void> _develop() async {
@@ -129,7 +126,7 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
             children: [
               _RafBar(
                 name: widget.developer.rafName,
-                size: _rafSize,
+                size: widget.developer.rafSize,
                 onPick: busy ? null : _loadRaf,
                 onDevelop: canDevelop ? _develop : null,
               ),

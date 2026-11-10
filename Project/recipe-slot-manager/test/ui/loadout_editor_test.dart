@@ -305,4 +305,37 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text(shadowMinusOne), findsOneWidget);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('목록에서 연 편집은 휴대폰 폭·글자 $scale배에서도 머리가 넘치지 않는다', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final loadout = await prepare(tester);
+      await app.pumpPage(
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => LoadoutEditorPage(
+                    library: app.library,
+                    loadout: loadout,
+                    isNew: false,
+                  ),
+                ),
+              ),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+        size: const Size(360, 800),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

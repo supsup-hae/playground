@@ -167,7 +167,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     );
   }
 
-  /// Title and set name, time taken, save (Figma 25:2, one row).
+  /// Title and set name, time taken, save (Figma 25:2).
   Widget _header() {
     final elapsed = _elapsed;
     final slow = elapsed != null && elapsed > ApplyLoadoutPage.targetDuration;
@@ -203,20 +203,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     // Figma 25:2 keeps it on one row; phones put the save button under it.
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: AppBreakpoints.isCompact(context)
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.sm,
-              children: [
-                ScreenHeader('세트 비교·저장', trailing: name),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  spacing: AppSpacing.md,
-                  children: save,
-                ),
-              ],
-            )
-          : ScreenHeader('세트 비교·저장', trailing: [...name, ...save]),
+      child: ScreenHeader('세트 비교·저장', trailing: [...name, ...save]),
     );
   }
 

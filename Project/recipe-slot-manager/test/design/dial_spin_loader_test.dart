@@ -43,6 +43,16 @@ void main() {
     expect(find.text('X-T5'), findsOneWidget);
   });
 
+  testWidgets('읽는 중에는 기종 아래 무엇을 하는지 글로 보이고, 대기 중에는 보이지 않는다', (tester) async {
+    await _pump(tester, const DialSpinLoader(model: 'X-T5'));
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('카메라 설정을 읽는 중'), findsOneWidget);
+    expect(find.text('C1–C7 사용자 설정을 불러오고 있어요'), findsOneWidget);
+
+    await _pump(tester, const DialSpinLoader.waiting());
+    expect(find.text('카메라 설정을 읽는 중'), findsNothing);
+  });
+
   testWidgets('화면 읽기는 무엇을 하는 중인지 한 번에 알린다', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester, const DialSpinLoader(model: 'X-T5'));

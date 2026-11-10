@@ -50,9 +50,14 @@ class RawDeveloper {
   String? get rafName => rafLoaded ? _rafName : null;
   String? _rafName;
 
+  /// Size in bytes of the RAF on the camera, or null like [rafName].
+  int? get rafSize => rafLoaded ? _rafSize : null;
+  int? _rafSize;
+
   Future<void> loadRaf(Uint8List raf, {String name = 'RAF'}) async {
     _baseProfile = null;
     _rafName = name;
+    _rafSize = raf.length;
     final watch = Stopwatch()..start();
     await _expectOk(
       'RAF 정보 보내기',
