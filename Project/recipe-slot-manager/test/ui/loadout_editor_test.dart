@@ -125,6 +125,25 @@ void main() {
       expect(find.text('1 / 2'), findsOneWidget, reason: '그 사진들 안에서 넘긴다');
     });
 
+    testWidgets('다른 슬롯을 봤다가 돌아오면 큰 사진은 그 레시피의 최신 사진부터', (tester) async {
+      final loadout = await prepare(tester);
+      await seedPhotos(tester);
+      await pump(tester, loadout, photos: true);
+      await tester.pumpAndSettle();
+      String shown() =>
+          tester.widget<Text>(find.byKey(RecipePhotosPlate.nameKey)).data!;
+      final newest = shown();
+
+      await tester.tap(find.byTooltip('다음 사진'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(LoadoutEditorPage.slotKey(3)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(LoadoutEditorPage.slotKey(1)));
+      await tester.pumpAndSettle();
+
+      expect(shown(), newest);
+    });
+
     testWidgets('그 레시피로 찍은 사진이 없으면 "사진 없음"', (tester) async {
       final loadout = await prepare(tester);
       await seedPhotos(tester);

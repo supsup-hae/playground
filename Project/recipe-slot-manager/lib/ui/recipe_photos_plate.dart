@@ -46,8 +46,11 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
   @override
   void didUpdateWidget(RecipePhotosPlate old) {
     super.didUpdateWidget(old);
-    // Another recipe or fewer photos: start again at the newest.
-    if (_at >= widget.photos.length) _at = 0;
+    // Keep showing the same photo when the list changes (a new photo was
+    // indexed); if it is gone, go back to the newest.
+    final shown = _at < old.photos.length ? old.photos[_at] : null;
+    final at = shown == null ? -1 : widget.photos.indexOf(shown);
+    _at = at < 0 ? 0 : at;
   }
 
   PhotoEntry _entry(IndexedPhoto photo) =>
@@ -156,14 +159,16 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: arrow('이전 사진', _at - 1, AppIcons.caretLeft),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: arrow('다음 사진', _at + 1, AppIcons.caretRight),
-            ),
+            if (photos.length > 1) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: arrow('이전 사진', _at - 1, AppIcons.caretLeft),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: arrow('다음 사진', _at + 1, AppIcons.caretRight),
+              ),
+            ],
             Positioned(
               left: AppSpacing.sm,
               right: AppSpacing.sm,

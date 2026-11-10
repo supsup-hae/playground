@@ -51,6 +51,8 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   Widget _photos(PhotosSetup setup, Recipe recipe) => ListenableBuilder(
     listenable: setup.store,
     builder: (context, _) => RecipePhotosPlate(
+      // A slot with another recipe starts at its newest photo.
+      key: ValueKey(recipe.id),
       photos:
           recipeHub(setup.store.photos, widget.library.recipes).recipes
               .where((u) => u.recipe.id == recipe.id)

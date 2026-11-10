@@ -171,10 +171,9 @@ class _WhiteBalancePlate extends StatelessWidget {
             showLabel: false,
             equalWidths: true,
             enabled: fluorescent,
-            options: const [
-              (0x8001, 'FL 1'),
-              (0x8002, 'FL 2'),
-              (0x8003, 'FL 3'),
+            options: [
+              for (final (i, code) in _fluorescent.indexed)
+                (code, 'FL ${i + 1}'),
             ],
             value: fluorescent ? wb : null,
             onChanged: (v) => _set('whiteBalance', v.toDouble()),
