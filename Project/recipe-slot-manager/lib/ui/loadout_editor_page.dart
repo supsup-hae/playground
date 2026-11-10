@@ -5,6 +5,7 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -158,14 +159,9 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             // Title, name, save in one row (Figma 27:2).
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Row(
-                spacing: AppSpacing.md,
-                children: [
-                  if (Navigator.of(context).canPop()) const BackButton(),
-                  Text(
-                    widget.isNew ? '새 세트' : '세트 편집',
-                    style: AppType.screenTitle,
-                  ),
+              child: ScreenHeader(
+                widget.isNew ? '새 세트' : '세트 편집',
+                trailing: [
                   Expanded(
                     child: TextField(
                       key: LoadoutEditorPage.nameKey,

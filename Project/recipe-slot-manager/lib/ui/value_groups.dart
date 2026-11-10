@@ -25,7 +25,11 @@ class ValueGroups extends StatelessWidget {
   /// Field ids [onTap] applies to. Null means every row.
   final Set<String>? tappable;
 
-  static const threeColumns = 560.0;
+  /// From this width the three plates share one head (Figma 27:2).
+  static const _joinedWidth = 840.0;
+
+  /// From this width FILM sits over WHITE BALANCE beside TONE (Figma 29:2).
+  static const _splitWidth = 560.0;
 
   @override
   Widget build(BuildContext context) {
@@ -40,15 +44,32 @@ class ValueGroups extends StatelessWidget {
           tappable: tappable,
         ),
     ];
+    Widget plate(_ValueGroup g) => PlateCard(title: g.title, child: g);
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth >= threeColumns
-          ? _joined(groups)
-          : Column(
-              spacing: AppSpacing.md,
-              children: [
-                for (final g in groups) PlateCard(title: g.title, child: g),
-              ],
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (width >= _joinedWidth) return _joined(groups);
+        if (width < _splitWidth) {
+          return Column(
+            spacing: AppSpacing.md,
+            children: [for (final g in groups) plate(g)],
+          );
+        }
+        final [film, ...rest] = groups;
+        return Column(
+          spacing: AppSpacing.md,
+          children: [
+            plate(film),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.md,
+                children: [for (final g in rest) Expanded(child: plate(g))],
+              ),
             ),
+          ],
+        );
+      },
     );
   }
 

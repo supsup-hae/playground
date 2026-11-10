@@ -25,6 +25,27 @@ class TitledScreen extends StatelessWidget {
   }
 }
 
+/// A page's head row: back (when there is a page to go back to), the title,
+/// then [trailing] (Figma 25:2, 27:2, 29:2).
+class ScreenHeader extends StatelessWidget {
+  const ScreenHeader(this.title, {super.key, this.trailing = const []});
+
+  final String title;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: AppSpacing.md,
+      children: [
+        if (Navigator.of(context).canPop()) const BackButton(),
+        Text(title, style: AppType.screenTitle),
+        ...trailing,
+      ],
+    );
+  }
+}
+
 /// A list beside what is picked in it, in one frame (Figma 23:2, 25:2, 27:2,
 /// 28:2).
 class FramedSplit extends StatelessWidget {

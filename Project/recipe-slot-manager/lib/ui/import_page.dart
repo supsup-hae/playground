@@ -10,6 +10,7 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart';
 import 'package:recipe_slot_manager/import/fuji_makernote.dart';
@@ -286,15 +287,16 @@ class _ImportPageState extends State<ImportPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('레시피 가져오기')),
-      body: Focus(
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: DropTarget(
-          onDragEntered: (_) => setState(() => _dragging = true),
-          onDragExited: (_) => setState(() => _dragging = false),
-          onDragDone: _drop,
-          child: _body(),
+      body: SafeArea(
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: _onKey,
+          child: DropTarget(
+            onDragEntered: (_) => setState(() => _dragging = true),
+            onDragExited: (_) => setState(() => _dragging = false),
+            onDragDone: _drop,
+            child: _body(),
+          ),
         ),
       ),
     );
@@ -304,6 +306,8 @@ class _ImportPageState extends State<ImportPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        const ScreenHeader('레시피 가져오기'),
+        const SizedBox(height: AppSpacing.md),
         SourceCards(source: _source, onPick: _pickSource),
         const SizedBox(height: AppSpacing.md),
         LayoutBuilder(

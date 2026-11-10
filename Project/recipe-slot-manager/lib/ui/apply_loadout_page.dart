@@ -8,6 +8,7 @@ import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -170,9 +171,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   Widget _header() {
     final elapsed = _elapsed;
     final slow = elapsed != null && elapsed > ApplyLoadoutPage.targetDuration;
-    final title = [
-      if (Navigator.of(context).canPop()) const BackButton(),
-      const Text('세트 비교·저장', style: AppType.screenTitle),
+    final name = [
       Expanded(
         child: Text(
           widget.loadout.name,
@@ -209,7 +208,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.sm,
               children: [
-                Row(spacing: AppSpacing.md, children: title),
+                ScreenHeader('세트 비교·저장', trailing: name),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   spacing: AppSpacing.md,
@@ -217,7 +216,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                 ),
               ],
             )
-          : Row(spacing: AppSpacing.md, children: [...title, ...save]),
+          : ScreenHeader('세트 비교·저장', trailing: [...name, ...save]),
     );
   }
 
