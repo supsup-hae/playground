@@ -5,6 +5,7 @@ import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
 /// RAW 현상이 카메라에서 실패한 경우. 화면은 [message] 를 그대로 보인다.
 final class RawDevelopException implements Exception {
@@ -107,7 +108,8 @@ class RawDeveloper {
       final dr?,
     )) {
       camera.log.add(
-        '다이내믹 레인지: RAF 를 DR$dr 으로 찍어 DR${wanted.toInt()} 대신 DR$dr 으로 현상',
+        '다이내믹 레인지: RAF 를 DR$dr 으로 찍어 '
+        '${fieldById['dynamicRange']!.display(wanted)} 대신 DR$dr 으로 현상',
       );
     }
     await _expectOk(

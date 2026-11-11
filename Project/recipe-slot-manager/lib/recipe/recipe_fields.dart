@@ -306,7 +306,9 @@ const recipeFields = <RecipeField>[
     label: '다이내믹 레인지',
     englishLabel: 'Dynamic Range',
     prop: 0xD190,
-    choices: [(100, 'DR100'), (200, 'DR200'), (400, 'DR400')],
+    // AUTO is 800: an X-T5 RAF shot at DR AUTO carries 800 in the D185 profile,
+    // which FilmKit says uses the slot encoding. Not yet read from a slot.
+    choices: [(800, 'AUTO'), (100, 'DR100'), (200, 'DR200'), (400, 'DR400')],
   ),
   ScaleField(
     id: 'highlight',

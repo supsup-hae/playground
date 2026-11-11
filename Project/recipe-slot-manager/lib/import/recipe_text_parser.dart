@@ -383,6 +383,9 @@ double? _grainSizeValue(String text) {
 }
 
 double? _dynamicRange(String text) {
+  // "D-Range Priority" is another setting; its AUTO is not DR AUTO.
+  if (text.contains('priority')) return null;
+  if (_hasAny(text, ['auto', '오토', '자동'])) return 800;
   final match = _drValue.firstMatch(text);
   return match == null ? null : double.parse(match[1]!);
 }

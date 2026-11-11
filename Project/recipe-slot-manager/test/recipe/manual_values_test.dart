@@ -65,6 +65,11 @@ void main() {
     ]);
   });
 
+  test('다이내믹 레인지는 AUTO 와 100·200·400 이고 AUTO 는 800 이다', () {
+    expect(names('dynamicRange'), ['AUTO', 'DR100', 'DR200', 'DR400']);
+    expect(fieldById['dynamicRange']!.display(800), 'AUTO');
+  });
+
   test('눈금 범위는 매뉴얼과 같다', () {
     ({double min, double max, double step}) range(String id) =>
         switch (fieldById[id]!) {
