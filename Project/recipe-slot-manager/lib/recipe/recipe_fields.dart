@@ -255,10 +255,15 @@ const recipeFields = <RecipeField>[
     prop: 0xD199,
     choices: [
       // Manual order and names. FLUORESCENT LIGHT-1·2·3 are "daylight",
-      // "warm white" and "cool white" tubes. WHITE PRIORITY and CUSTOM 1–3 are
-      // left out: their slot codes are not known yet (docs/unverified.md).
+      // "warm white" and "cool white" tubes. CUSTOM 1–3 codes come from
+      // libgphoto2's Fuji white balance table. WHITE PRIORITY is left out:
+      // its code is not known yet (docs/unverified.md).
       (0x0002, 'AUTO'),
       (0x8021, 'AMBIENCE PRIORITY'),
+      (0x8008, 'CUSTOM 1'),
+      (0x8009, 'CUSTOM 2'),
+      (0x800A, 'CUSTOM 3'),
+      (wbColorTemperature, 'COLOR TEMPERATURE'),
       (0x0004, 'DAYLIGHT'),
       (0x8006, 'SHADE'),
       (0x8001, 'FLUORESCENT LIGHT-1'),
@@ -266,7 +271,6 @@ const recipeFields = <RecipeField>[
       (0x8003, 'FLUORESCENT LIGHT-3'),
       (0x0006, 'INCANDESCENT'),
       (0x0008, 'UNDERWATER'),
-      (wbColorTemperature, 'COLOR TEMPERATURE'),
     ],
   ),
   ScaleField(

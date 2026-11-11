@@ -186,8 +186,10 @@
 
 공식 매뉴얼(IMAGE QUALITY SETTING, https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/)과 앱 값을 맞췄다. 이름·순서·범위는 `test/recipe/manual_values_test.dart` 가 지킨다. 아래는 매뉴얼에 있으나 카메라 슬롯 코드를 몰라 앱이 아직 다루지 못하는 것이다. 카메라에서 그 값으로 슬롯을 저장한 뒤 앱으로 읽으면, 지금은 그 칸이 "카메라 값을 읽지 못했습니다"로 보인다.
 
-- [ ] WB **WHITE PRIORITY**, **CUSTOM 1–3** 의 슬롯 코드(D199). FilmKit 표에도 없다
-- [ ] DR **AUTO** 의 슬롯 코드(D190). FilmKit 은 100·200·400 만 안다
-- [ ] **D RANGE PRIORITY**(OFF·WEAK·STRONG·AUTO)가 슬롯 속성 중 어디인지. FilmKit 은 "값은 추측"이라 적고 속성 위치는 없다. 매뉴얼은 OFF 가 아니면 TONE CURVE·DYNAMIC RANGE 가 자동이 된다고 한다
+- [ ] WB **CUSTOM 1–3** 을 슬롯에 쓰고 읽기: 코드 0x8008·0x8009·0x800A 는 libgphoto2 의 후지 WB 표(카메라 WB 속성) 값이다. 슬롯 속성(D199)도 같은 값인지는 실기기로 확인해야 한다
+- [ ] WB **WHITE PRIORITY** 의 슬롯 코드(D199). FilmKit·libgphoto2 표에 없다
+- [ ] DR **AUTO** 의 슬롯 코드(D190). FilmKit·libgphoto2 는 100·200·400 만 안다
+- [ ] **D RANGE PRIORITY** 가 슬롯 속성 중 어디인지. libgphoto2 는 카메라 속성 0xD02E 를 X-T5 에서 확인했다고 적지만, 슬롯(D18E–D1A5) 안의 자리는 모른다. 매뉴얼은 OFF 가 아니면 TONE CURVE·DYNAMIC RANGE 가 자동이 된다고 한다
 - [ ] 모노크롬 색상 WC·MG(−18–+18)와 WB 시프트 R·B(−9–+9) 범위. 매뉴얼 웹 페이지에 숫자가 없어 FilmKit 값 그대로다
 
+코드 알아내는 법: 카메라에서 그 값(예: WHITE PRIORITY)으로 사용자 설정 슬롯을 저장한 뒤 앱에서 C1–C7 을 읽으면, 사용자 설정 화면의 그 칸에 "앱이 모르는 값 0x…" 로 코드가 보인다. 그 코드를 `lib/recipe/recipe_fields.dart` 의 선택지에 더하고 `test/recipe/manual_values_test.dart` 를 고친다.

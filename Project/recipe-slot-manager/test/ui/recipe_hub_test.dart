@@ -112,6 +112,8 @@ void main() {
     expect(find.text('2장'), findsOneWidget);
     expect(find.byType(RecipePhotoStrip), findsOneWidget);
     // The newest photo (b.jpg) has no place; step to a.jpg, shot in Shibuya.
+    await tester.ensureVisible(find.byTooltip('다음 사진'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('다음 사진'));
     await tester.pumpAndSettle();
     expect(find.textContaining('시부야구'), findsOneWidget);

@@ -159,4 +159,40 @@ void main() {
     expect(top('WHITE BALANCE'), lessThan(top('TONE')));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('모르는 WB 코드는 모드를 고르기 전까지만 보인다', (tester) async {
+    values = {...camera}..remove('whiteBalance');
+    tester.view
+      ..physicalSize = const Size(1000, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => SingleChildScrollView(
+              child: SettingsPlates(
+                values: values,
+                camera: camera,
+                picked: picked,
+                unknown: values.containsKey('whiteBalance')
+                    ? const {}
+                    : const {'whiteBalance': 0x8020},
+                rowKey: (id) => ValueKey('row-$id'),
+                onPick: (_, _) {},
+                onChanged: (field, value) =>
+                    setState(() => values = {...values, field.id: value}),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('앱이 모르는 값 0x8020'), findsOneWidget);
+    await tester.tap(find.text('DAYLIGHT'));
+    await tester.pump();
+    expect(find.text('앱이 모르는 값 0x8020'), findsNothing);
+  });
 }

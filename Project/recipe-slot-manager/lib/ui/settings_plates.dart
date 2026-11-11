@@ -21,7 +21,11 @@ class SettingsPlates extends StatelessWidget {
     required this.rowKey,
     this.unsetText = '카메라 값을 읽지 못했습니다',
     this.onClear,
+    this.unknown = const {},
   });
+
+  /// See [SlotSection.unknown].
+  final Map<String, int> unknown;
 
   /// See [SlotSection.unsetText] and [SlotSection.onClear].
   final String unsetText;
@@ -69,6 +73,7 @@ class SettingsPlates extends StatelessWidget {
       onChanged: onChanged,
       unsetText: unsetText,
       onClear: onClear,
+      unknown: unknown,
     );
   }
 
@@ -79,6 +84,7 @@ class SettingsPlates extends StatelessWidget {
       values: values,
       onChanged: onChanged,
       onClear: onClear,
+      unknownMode: unknown['whiteBalance'],
     );
     final tone = _section('TONE', rowsWidth: 260);
     return LayoutBuilder(
@@ -114,11 +120,15 @@ class _WhiteBalancePlate extends StatelessWidget {
     required this.values,
     required this.onChanged,
     required this.onClear,
+    required this.unknownMode,
   });
 
   final Map<String, double> values;
   final void Function(RecipeField field, double value) onChanged;
   final ValueChanged<RecipeField>? onClear;
+
+  /// The camera's WB code when the app cannot name it.
+  final int? unknownMode;
 
   /// Fields this plate sets; clearing the plate clears them all.
   static const _ids = [
@@ -166,6 +176,11 @@ class _WhiteBalancePlate extends StatelessWidget {
             value: fluorescent ? 0x8001 : wb,
             onChanged: (v) => _set('whiteBalance', v.toDouble()),
           ),
+          if (unknownMode case final raw? when wb == null)
+            Text(
+              unknownCodeText(raw),
+              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
           KnobSelector<int>(
             label: 'Fluorescent light',
             showLabel: false,

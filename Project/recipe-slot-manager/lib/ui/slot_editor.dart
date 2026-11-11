@@ -4,6 +4,7 @@ import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
@@ -63,6 +64,10 @@ List<SlotChange> fieldChanges(
         after: _shown(field, after),
       ),
 ];
+
+/// What the screen shows for a camera code the app cannot name, so the code
+/// can be looked up (docs/unverified.md).
+String unknownCodeText(int raw) => '앱이 모르는 값 0x${propLabel(raw)}';
 
 /// 값의 필름 이름. 없으면 빈 글.
 String filmOf(Map<String, double> values) {
@@ -447,7 +452,11 @@ class SlotSection extends StatelessWidget {
     this.rowsWidth = 280,
     this.unsetText = '카메라 값을 읽지 못했습니다',
     this.onClear,
+    this.unknown = const {},
   });
+
+  /// Raw codes the camera holds that the app cannot name, by field id.
+  final Map<String, int> unknown;
 
   /// Shown in the editor when the picked field has no value.
   final String unsetText;
@@ -601,7 +610,9 @@ class SlotSection extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Flexible(
                 child: PlateValueText(
-                  _shown(field, value),
+                  value == null && unknown.containsKey(field.id)
+                      ? '?'
+                      : _shown(field, value),
                   color: changed ? AppColors.plateText : AppColors.text,
                 ),
               ),
@@ -620,10 +631,10 @@ class SlotSection extends StatelessWidget {
       return Row(
         children: [
           Expanded(
-            child: Text(
-              unsetText,
-              style: const TextStyle(color: AppColors.textMuted),
-            ),
+            child: Text(switch (unknown[field.id]) {
+              final raw? => unknownCodeText(raw),
+              null => unsetText,
+            }, style: const TextStyle(color: AppColors.textMuted)),
           ),
           TextButton(
             key: ValueKey('set-${field.id}'),

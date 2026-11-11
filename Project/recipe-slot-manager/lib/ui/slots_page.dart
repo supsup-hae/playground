@@ -628,6 +628,7 @@ class _SlotsPageState extends State<SlotsPage> {
           camera: camera,
           picked: _picked,
           rowKey: SlotsPage.rowKey,
+          unknown: unknownCodes(snapshot),
           onPick: (plate, id) => setState(() => _picked[plate] = id),
           onChanged: (field, value) => _setValue(snapshot, field, value),
         ),

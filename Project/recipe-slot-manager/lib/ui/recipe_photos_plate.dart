@@ -48,8 +48,13 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
     super.didUpdateWidget(old);
     // Keep showing the same photo when the list changes (a new photo was
     // indexed); if it is gone, go back to the newest.
+    // Lists are rebuilt with new objects, so match by source and file id.
     final shown = _at < old.photos.length ? old.photos[_at] : null;
-    final at = shown == null ? -1 : widget.photos.indexOf(shown);
+    final at = shown == null
+        ? -1
+        : widget.photos.indexWhere(
+            (p) => p.sourceId == shown.sourceId && p.file.id == shown.file.id,
+          );
     _at = at < 0 ? 0 : at;
   }
 

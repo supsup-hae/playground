@@ -47,10 +47,14 @@ void main() {
     ]);
   });
 
-  test('화이트밸런스는 매뉴얼 표기다(앱이 코드를 아는 것만)', () {
+  test('화이트밸런스는 매뉴얼 순서와 표기다(WHITE PRIORITY 는 코드를 몰라 뺀다)', () {
     expect(names('whiteBalance'), [
       'AUTO',
       'AMBIENCE PRIORITY',
+      'CUSTOM 1',
+      'CUSTOM 2',
+      'CUSTOM 3',
+      'COLOR TEMPERATURE',
       'DAYLIGHT',
       'SHADE',
       'FLUORESCENT LIGHT-1',
@@ -58,7 +62,6 @@ void main() {
       'FLUORESCENT LIGHT-3',
       'INCANDESCENT',
       'UNDERWATER',
-      'COLOR TEMPERATURE',
     ]);
   });
 

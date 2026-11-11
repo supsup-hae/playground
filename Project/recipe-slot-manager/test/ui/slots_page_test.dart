@@ -332,6 +332,14 @@ void main() {
     await tapAndWait(tester, find.text('C1–C7 복원'));
   }
 
+  testWidgets('카메라 값이 앱이 모르는 코드면 그 코드를 보인다', (tester) async {
+    // The fake camera puts the slot number in every property: WB 0x0001 is
+    // not a mode the app knows.
+    await connectAndRead(tester);
+
+    expect(find.textContaining('앱이 모르는 값 0x0001'), findsWidgets);
+  });
+
   testWidgets('카메라가 없으면 점이 도는 대기 다이얼을 보인다', (tester) async {
     await pumpPage(tester);
 

@@ -54,6 +54,17 @@ Map<String, double> decodeSlotAll(SlotSnapshot slot) => {
     if (_rawOf(slot, field.prop) case final raw?) field.id: ?field.decode(raw),
 };
 
+/// Choice fields whose slot value is a code the app does not know (WHITE
+/// PRIORITY, DR AUTO …), by field id, with the raw code. [decodeSlotAll]
+/// leaves these out; this lets the screen show what the camera holds.
+Map<String, int> unknownCodes(SlotSnapshot slot) => {
+  for (final field in recipeFields)
+    if (field is ChoiceField)
+      if (_rawOf(slot, field.prop) case final raw?
+          when field.decode(raw) == null)
+        field.id: raw,
+};
+
 int? _rawOf(SlotSnapshot slot, int prop) {
   final bytes = slot.props[prop];
   if (bytes == null || bytes.length != 2) return null;
