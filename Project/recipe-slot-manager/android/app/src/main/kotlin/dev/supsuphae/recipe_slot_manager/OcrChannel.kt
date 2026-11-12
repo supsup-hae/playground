@@ -6,6 +6,7 @@ import android.media.ExifInterface
 import android.os.Handler
 import android.os.Looper
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import io.flutter.plugin.common.MethodCall
@@ -42,10 +43,34 @@ class OcrChannel : MethodChannel.MethodCallHandler {
             }
             recognizer.process(InputImage.fromBitmap(bitmap, rotationOf(bytes)))
                 .addOnSuccessListener { text ->
-                    result.success(text.textBlocks.flatMap { block -> block.lines.map { it.text } })
+                    result.success(rows(text.textBlocks.flatMap { it.lines }))
                 }
                 .addOnFailureListener { e -> result.error("ocr", e.message, null) }
         }
+    }
+
+    /**
+     * Lines top to bottom. Text on the same row (a name on the left and its value on the
+     * right, or a row of tiles) is joined left to right with a tab, so the reader can pair
+     * them. A row is text whose middle is within half a letter height. Lines without a box
+     * keep their own row, in the order ML Kit gave them.
+     */
+    private fun rows(lines: List<Text.Line>): List<String> {
+        val boxed = lines.filter { it.boundingBox != null }.sortedBy { it.boundingBox!!.centerY() }
+        val rows = mutableListOf<MutableList<Text.Line>>()
+        for (line in boxed) {
+            val box = line.boundingBox!!
+            val first = rows.lastOrNull()?.first()?.boundingBox
+            if (first != null &&
+                kotlin.math.abs(first.centerY() - box.centerY()) < minOf(first.height(), box.height()) / 2
+            ) {
+                rows.last().add(line)
+            } else {
+                rows.add(mutableListOf(line))
+            }
+        }
+        return rows.map { row -> row.sortedBy { it.boundingBox!!.left }.joinToString("\t") { it.text } } +
+            lines.filter { it.boundingBox == null }.map { it.text }
     }
 
     /** 긴 변이 [MAX_SIDE] 이하가 되도록 2의 거듭제곱 배율로 줄여 읽는다. */
