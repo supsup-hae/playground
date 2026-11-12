@@ -31,6 +31,9 @@ final class PtpChannel: NSObject {
     case "connect": connect(result)
     case "send": send(call.arguments, result)
     case "disconnect": disconnect(result)
+    case "watch":
+      startBrowsing()
+      result(nil)
     default: result(FlutterMethodNotImplemented)
     }
   }
@@ -55,14 +58,17 @@ final class PtpChannel: NSObject {
 
     // 브라우저를 멈췄다 다시 켜면 이미 빠진 카메라가 devices 에 남아 있다가 뒤늦게 didRemove 가 온다.
     // 그래서 한 번 켠 브라우저는 앱이 끝날 때까지 멈추지 않는다.
-    if !browser.isBrowsing {
-      browser.delegate = self
-      browser.browsedDeviceTypeMask = ICDeviceTypeMask(
-        rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)!
-      browser.start()
-    }
+    startBrowsing()
     // 이미 찾아 둔 카메라에는 didAdd 가 다시 오지 않는다.
     browser.devices?.forEach(adopt)
+  }
+
+  private func startBrowsing() {
+    guard !browser.isBrowsing else { return }
+    browser.delegate = self
+    browser.browsedDeviceTypeMask = ICDeviceTypeMask(
+      rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)!
+    browser.start()
   }
 
   /// 대기 중인 connect 에 결과를 한 번만 돌려주고 그 연결의 시간 제한을 취소한다.
@@ -158,6 +164,10 @@ final class PtpChannel: NSObject {
 
 extension PtpChannel: ICDeviceBrowserDelegate {
   func deviceBrowser(_ browser: ICDeviceBrowser, didAdd device: ICDevice, moreComing: Bool) {
+    // Tell Dart a Fujifilm camera appeared; it decides whether to connect.
+    if pendingConnect == nil, camera == nil, device.usbVendorID == Self.fujifilmVendorID {
+      channel?.invokeMethod("attached", arguments: nil)
+    }
     adopt(device)
   }
 
