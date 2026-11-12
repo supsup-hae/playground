@@ -1,6 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
+import 'package:recipe_slot_manager/photo/place_logger.dart';
+import 'package:recipe_slot_manager/library/loadout_camera.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -21,7 +25,18 @@ import 'package:recipe_slot_manager/ui/slot_editor.dart';
 /// 사용자 설정(C1–C7): 슬롯을 골라 값을 묶음별로 보고, 값을 바꾸거나 저장한 레시피로 바꿔
 /// 카메라에 쓴다. 백업에서 복원도 여기서 한다.
 class SlotsPage extends StatefulWidget {
-  const SlotsPage({super.key, required this.session, required this.library});
+  const SlotsPage({
+    super.key,
+    required this.session,
+    required this.library,
+    this.placeLogger,
+  });
+
+  /// Records where a set was saved from the set row.
+  final PlaceLogger? placeLogger;
+
+  /// A set in the row above the slots. Tests find it by set id.
+  static ValueKey<String> loadoutKey(String id) => ValueKey('slot-set-$id');
 
   final CameraSession session;
   final LibraryStore library;
@@ -330,13 +345,68 @@ class _SlotsPageState extends State<SlotsPage> {
         builder: (context, constraints) {
           if (_slots.isEmpty) return _empty();
           final wide = constraints.maxWidth >= SlotsPage._columnWidth;
-          return wide ? _wide() : _compact();
+          final slots = wide ? _wide() : _compact();
+          final sets = widget.library.loadouts;
+          // The editor of one slot (phones) is no place to swap all seven.
+          if (sets.isEmpty || (_editing && !wide)) return slots;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _setRow(sets),
+              Expanded(child: slots),
+            ],
+          );
         },
       ),
     );
   }
 
   bool get _idle => _session.connected && !_session.busy;
+
+  /// The sets, each one tap from being written to C1–C7. A set already on
+  /// the camera is ticked and cannot be pressed.
+  Widget _setRow(List<Loadout> sets) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      AppSpacing.sm,
+      AppSpacing.lg,
+      0,
+    ),
+    child: Row(
+      spacing: AppSpacing.sm,
+      children: [
+        Text('세트', style: AppType.label),
+        for (final set in sets)
+          _setButton(set, widget.library.slotRecipes(set)),
+      ],
+    ),
+  );
+
+  Widget _setButton(Loadout set, List<Recipe?> recipes) {
+    final onCamera = loadoutOnCamera(recipes, _slots);
+    final empty = recipes.every((r) => r == null);
+    return Semantics(
+      label: onCamera ? '${set.name}, 카메라에 있음' : '${set.name} 세트를 C1–C7에 저장',
+      button: true,
+      child: ExcludeSemantics(
+        child: OutlinedButton.icon(
+          key: SlotsPage.loadoutKey(set.id),
+          onPressed: onCamera || empty || !_idle
+              ? null
+              : () => saveLoadout(
+                  context,
+                  session: _session,
+                  library: widget.library,
+                  loadout: set,
+                  placeLogger: widget.placeLogger,
+                ),
+          icon: Icon(onCamera ? AppIcons.check : AppIcons.stack, size: 18),
+          label: Text(set.name),
+        ),
+      ),
+    );
+  }
 
   List<Widget> _actions({required bool loaded}) => [
     OutlinedButton(

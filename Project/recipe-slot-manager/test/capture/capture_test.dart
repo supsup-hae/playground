@@ -129,7 +129,7 @@ void main() {
         if (index != 1) return;
         await tester.pageBack();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('비교·저장').first);
+        await tester.tap(find.text('비교').first);
         await TestApp.settle(tester);
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         await _shot(tester, 'app-1-${size.width.toInt()}-c');

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/ptp/ptp_string.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/place.dart';
 import 'package:recipe_slot_manager/photo/place_log.dart';
@@ -84,7 +86,7 @@ void main() {
     expect(inCard(find.text('—')), findsOneWidget, reason: '카메라에 저장한 적 없음');
     expect(inCard(find.text('카메라')), findsNothing);
     expect(inCard(find.text('편집')), findsOneWidget);
-    expect(inCard(find.text('비교·저장')), findsOneWidget);
+    expect(inCard(find.text('비교')), findsOneWidget);
   });
 
   testWidgets('최근 카메라에 저장한 곳과 때를 보이고, 최근 저장 순으로 늘어놓는다', (tester) async {
@@ -189,7 +191,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester, size: const Size(320, 900));
 
-    for (final label in ['편집', '비교·저장', '이름']) {
+    for (final label in ['편집', '비교', '저장', '이름']) {
       final button = find.ancestor(
         of: find.text(label),
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
@@ -203,7 +205,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('카드의 편집은 세트 편집을, 비교·저장은 세트 비교를 연다', (tester) async {
+  testWidgets('카드의 편집은 세트 편집을, 비교는 세트 비교를 연다', (tester) async {
     await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
     await pump(tester);
 
@@ -213,9 +215,46 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('비교·저장'));
+    await tester.tap(find.text('비교'));
     await tester.pumpAndSettle();
     expect(find.byType(ApplyLoadoutPage), findsOneWidget);
+  });
+
+  testWidgets('카드의 저장은 비교 화면을 거치지 않고 백업을 남긴 뒤 카메라에 쓴다', (tester) async {
+    app.backups.directory.createSync(recursive: true);
+    await tester.runAsync(() async {
+      final night = await app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x11},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await loadout('l1', '야간', [null, night.id, null, null, null, null, null]);
+    });
+    await pump(tester);
+
+    await TestApp.tapAndWait(tester, find.text('저장'));
+
+    expect(find.byType(ApplyLoadoutPage), findsNothing);
+    expect(
+      app.transport.slots[2]![FujiProp.presetName],
+      encodePtpString('Night'),
+    );
+    expect(app.backups.directory.listSync(), hasLength(1));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('레시피가 하나도 없는 세트는 저장할 수 없다', (tester) async {
+    await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
+    await pump(tester);
+
+    final save = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, '저장'),
+    );
+    expect(save.onPressed, isNull);
   });
 
   testWidgets('넓은 창에서는 카드를 두 줄로, 휴대폰 폭에서는 한 줄로 놓는다', (tester) async {

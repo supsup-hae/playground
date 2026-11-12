@@ -6,7 +6,6 @@ import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
-import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -18,6 +17,7 @@ import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_diff.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
 import 'package:recipe_slot_manager/ui/log_panel.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// 세트를 카메라의 현재 7슬롯과 비교해 바뀌는 값을 보이고, 한 번에 쓴다. 다 쓰면 [placeLogger] 가
@@ -77,72 +77,20 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   });
 
   Future<void> _write() async {
-    final logger = widget.placeLogger;
-    // 위치 권한 창은 카메라에 쓰기 전에 띄운다. 거부해도 저장은 한다.
-    await logger?.prepare();
-    final recipes = widget.library.slotRecipes(widget.loadout);
-    final failure = await _session.run('C1–C7에 저장', () async {
-      final fresh = await _session.backupFromCamera(
-        reason: '세트 "${widget.loadout.name}" 저장 전',
-      );
-      final targets = [
-        for (var i = 0; i < fresh.length; i++)
-          switch (recipes[i]) {
-            final recipe? => encodeValues(
-              recipe.name,
-              recipe.values,
-              base: fresh[i],
-            ),
-            null => fresh[i],
-          },
-      ];
-      final watch = Stopwatch()..start();
-      final results = await _session.camera.writeSlots(targets, current: fresh);
-      watch.stop();
-      _session.logWriteWarnings(results);
-      final after = await _session.readSlots();
-      _session.logMismatches(results, after);
-      if (mounted) {
-        setState(() {
-          _elapsed = watch.elapsed;
-          _current = after;
-        });
-      }
+    final saved = await saveLoadout(
+      context,
+      session: _session,
+      library: widget.library,
+      loadout: widget.loadout,
+      placeLogger: widget.placeLogger,
+    );
+    if (!mounted) return;
+    setState(() {
+      // A write that stopped halfway may have left the camera unlike this
+      // screen, so the compare is emptied to be read again.
+      _current = saved?.after;
+      if (saved != null) _elapsed = saved.elapsed;
     });
-    if (failure == null) {
-      // 레시피가 든 슬롯만 썼으므로 그 점만 켠다. 쓴 슬롯이 없으면 알릴 것도 없다.
-      final written = [
-        for (var i = 0; i < recipes.length; i++)
-          if (recipes[i] != null) (slot: i + 1, name: recipes[i]!.name),
-      ];
-      if (mounted && written.isNotEmpty) {
-        showSavePopup(
-          context,
-          big: written.length <= 3
-              ? written.map((w) => 'C${w.slot}').join('  ')
-              : 'C1–C7',
-          slots: [for (final w in written) w.slot],
-          names: [for (final w in written) w.name],
-        );
-      }
-      // 기록은 위치를 받을 때까지 걸릴 수 있어 기다리지 않는다.
-      unawaited(
-        logger?.record(
-          loadout: widget.loadout,
-          slots: [for (final recipe in recipes) recipe?.name],
-          model: _session.model,
-        ),
-      );
-    } else if (mounted) {
-      // 쓰기가 중간에 멈추면 비교 화면이 카메라와 다를 수 있으므로 비우고 다시 읽게 한다.
-      setState(() => _current = null);
-      showSaveFailure(
-        context,
-        big: 'C1–C7',
-        name: widget.loadout.name,
-        reason: failure,
-      );
-    }
   }
 
   @override

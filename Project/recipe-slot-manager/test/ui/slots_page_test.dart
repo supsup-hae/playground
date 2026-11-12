@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
@@ -306,6 +307,42 @@ void main() {
       find.widgetWithText(FilledButton, 'C5에 저장'),
     );
     expect(save.onPressed, isNotNull, reason: '바꾼 값이 그대로다');
+  });
+
+  testWidgets('위 세트 줄에서 세트를 누르면 C1–C7 에 바로 쓰고, 카메라에 있는 세트는 누를 수 없다', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final night = await app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x11},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await app.library.saveLoadout(
+        Loadout(
+          id: 'l1',
+          name: '야간',
+          slots: [null, night.id, null, null, null, null, null],
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+    });
+    await connectAndRead(tester);
+    final set = find.byKey(SlotsPage.loadoutKey('l1'));
+
+    await tapAndWait(tester, set);
+    expect(transport.slots[2]![FujiProp.presetName], encodePtpString('Night'));
+    await closePopup(tester);
+
+    expect(find.text('Night'), findsWidgets, reason: '새로 읽은 C2');
+    expect(
+      tester.widget<ButtonStyleButton>(set).onPressed,
+      isNull,
+      reason: '이미 카메라에 있다',
+    );
   });
 
   testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {

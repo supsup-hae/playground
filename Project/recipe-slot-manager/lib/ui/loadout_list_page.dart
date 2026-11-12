@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
@@ -216,6 +217,16 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
           placeLogger: widget.placeLogger,
         ),
       ),
+      // Nothing to write for an empty set, and one job at a time.
+      onSave: recipes.every((r) => r == null) || widget.session.busy
+          ? null
+          : () => saveLoadout(
+              context,
+              session: widget.session,
+              library: widget.library,
+              loadout: loadout,
+              placeLogger: widget.placeLogger,
+            ),
     );
   }
 }
@@ -340,6 +351,7 @@ class _LoadoutCard extends StatelessWidget {
     required this.last,
     required this.onEdit,
     required this.onApply,
+    required this.onSave,
   });
 
   final String name;
@@ -351,7 +363,10 @@ class _LoadoutCard extends StatelessWidget {
   /// 최근 카메라에 저장한 곳·때.
   final String last;
   final VoidCallback onEdit;
+
+  /// Opens the compare screen; [onSave] writes to the camera right away.
   final VoidCallback onApply;
+  final VoidCallback? onSave;
 
   static const _buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.md);
   static const _buttonText = TextStyle(
@@ -421,14 +436,23 @@ class _LoadoutCard extends StatelessWidget {
                     ),
                     child: const Text('편집'),
                   ),
-                  FilledButton(
+                  OutlinedButton(
                     onPressed: onApply,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: buttonSize,
+                      padding: _buttonPadding,
+                      textStyle: _buttonText,
+                    ),
+                    child: const Text('비교'),
+                  ),
+                  FilledButton(
+                    onPressed: onSave,
                     style: FilledButton.styleFrom(
                       minimumSize: buttonSize,
                       padding: _buttonPadding,
                       textStyle: _buttonText,
                     ),
-                    child: const Text('비교·저장'),
+                    child: const Text('저장'),
                   ),
                 ],
               ),

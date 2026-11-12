@@ -119,7 +119,11 @@ class _AppShellState extends State<AppShell> {
         places: widget.photos.places,
         photos: widget.photos,
       ),
-      2 => SlotsPage(session: widget.session, library: widget.library),
+      2 => SlotsPage(
+        session: widget.session,
+        library: widget.library,
+        placeLogger: widget.placeLogger,
+      ),
       3 => RawPreviewPage(
         session: widget.session,
         library: widget.library,
