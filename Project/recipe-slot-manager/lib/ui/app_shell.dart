@@ -121,7 +121,11 @@ class _AppShellState extends State<AppShell> {
         library: widget.library,
         developer: _developer,
       ),
-      _photosIndex => PhotosPage(setup: widget.photos, library: widget.library),
+      _photosIndex => PhotosPage(
+        setup: widget.photos,
+        library: widget.library,
+        session: widget.session,
+      ),
       _ => const DesignGalleryPage(),
     };
     final content = Column(

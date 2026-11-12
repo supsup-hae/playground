@@ -277,7 +277,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.runAsync(app.session.connect);
       await pumpPage(tester, size: const Size(360, 800));
-        await selectSlot(tester, 5);
+      await selectSlot(tester, 5);
       await choose(tester, 'grain', 'OFF');
       await tester.scrollUntilVisible(
         find.text('C5에 저장'),

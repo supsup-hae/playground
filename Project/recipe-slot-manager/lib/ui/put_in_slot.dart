@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/slot_badge.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/import/recipe_import.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
+
+/// Row of the slot picker. Tests find it by slot number.
+ValueKey<String> putInSlotKey(int slot) => ValueKey('put-in-slot-$slot');
+
+/// Writes [values] under [name] to a slot the user picks, straight from a
+/// recipe or a photo. Connects first when needed, backs the camera up before
+/// writing and reads back afterwards, like the slot screen does.
+Future<void> putInSlot(
+  BuildContext context,
+  CameraSession session, {
+  required String name,
+  required Map<String, double> values,
+}) async {
+  if (!session.connected) await session.connect();
+  if (!context.mounted) return;
+  final slots = session.lastSlots;
+  if (slots == null) {
+    showSaveFailure(context, big: 'USB', reason: '카메라를 연결하지 못했습니다');
+    return;
+  }
+  final slot = await showDialog<int>(
+    context: context,
+    builder: (_) => _SlotPicker(slots: slots, values: values),
+  );
+  if (slot == null || !context.mounted) return;
+  await _write(context, session, slot, fitPresetName(name.trim()), values);
+}
+
+Future<void> _write(
+  BuildContext context,
+  CameraSession session,
+  int slot,
+  String name,
+  Map<String, double> values,
+) async {
+  var written = name;
+  final failure = await session.run('C$slot에 저장', () async {
+    final fresh = await session.backupFromCamera(reason: 'C$slot 저장 전');
+    final current = fresh.firstWhere((s) => s.slot == slot);
+    final target = encodeValues(name, values, base: current);
+    written = target.name;
+    final results = [await session.camera.writeSlot(target, current: current)];
+    session.logWriteWarnings(results);
+    session.logMismatches(results, await session.readSlots());
+  });
+  if (!context.mounted) return;
+  if (failure == null) {
+    showSavePopup(context, big: 'C$slot', slots: [slot], names: [written]);
+    return;
+  }
+  showSaveFailure(
+    context,
+    big: 'C$slot',
+    slot: slot,
+    name: written,
+    reason: failure,
+    onRetry: () async {
+      // A failed write drops the link, so a retry connects again first.
+      if (!session.connected) await session.connect();
+      if (!context.mounted) return;
+      if (session.connected) {
+        await _write(context, session, slot, name, values);
+      } else {
+        showSaveFailure(context, big: 'USB', reason: '카메라에 다시 연결하지 못했습니다');
+      }
+    },
+  );
+}
+
+class _SlotPicker extends StatelessWidget {
+  const _SlotPicker({required this.slots, required this.values});
+
+  final List<SlotSnapshot> slots;
+  final Map<String, double> values;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: Text(
+                '넣을 곳',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            for (final slot in slots) _row(context, slot),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, SlotSnapshot slot) {
+    final camera = decodeSlotAll(slot);
+    final changed = fieldChanges(camera, values).length;
+    final film = filmOf(camera);
+    return InkWell(
+      key: putInSlotKey(slot.slot),
+      onTap: () => Navigator.of(context).pop(slot.slot),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppBreakpoints.phoneTap),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          spacing: AppSpacing.md,
+          children: [
+            SlotBadge(slot: slot.slot),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    slot.name.isEmpty ? '이름 없음' : slot.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (film.isNotEmpty)
+                    Text(
+                      film,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Text(
+              changed == 0 ? '같음' : '바뀜 $changed',
+              style: AppType.numeric.copyWith(
+                fontSize: 12,
+                color: changed == 0 ? AppColors.faint : AppColors.accent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

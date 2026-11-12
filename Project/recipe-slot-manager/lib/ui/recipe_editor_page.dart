@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
@@ -14,6 +15,7 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
+import 'package:recipe_slot_manager/ui/put_in_slot.dart';
 import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
@@ -30,11 +32,13 @@ class RecipeEditorPage extends StatelessWidget {
     this.photos,
     this.shot,
     this.onShowPhotos,
+    this.session,
   });
 
   final LibraryStore library;
   final Recipe recipe;
   final bool isNew;
+  final CameraSession? session;
   final String? note;
   final PhotosSetup? photos;
   final List<IndexedPhoto>? shot;
@@ -52,6 +56,7 @@ class RecipeEditorPage extends StatelessWidget {
           photos: photos,
           shot: shot,
           onShowPhotos: onShowPhotos,
+          session: session,
           onBack: () => Navigator.of(context).pop(),
           onSaved: (_) => Navigator.of(context).pop(),
         ),
@@ -77,8 +82,11 @@ class RecipeEditor extends StatefulWidget {
     this.dirty,
     this.onShowPhotos,
     this.onBack,
+    this.session,
   });
 
+  /// With it the header offers to put these values straight into a slot.
+  final CameraSession? session;
   final LibraryStore library;
   final Recipe recipe;
   final bool isNew;
@@ -381,6 +389,20 @@ class _RecipeEditorState extends State<RecipeEditor> {
             ],
           ),
         ),
+        if (widget.session case final session?)
+          IconButton(
+            key: const ValueKey('recipe-put-in-slot'),
+            tooltip: 'C1–C7에 넣기',
+            onPressed: _values.isEmpty
+                ? null
+                : () => putInSlot(
+                    context,
+                    session,
+                    name: _name.text,
+                    values: _values,
+                  ),
+            icon: const Icon(AppIcons.camera),
+          ),
         if (!widget.isNew)
           IconButton(
             tooltip: '삭제',

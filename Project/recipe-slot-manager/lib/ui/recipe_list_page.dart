@@ -128,6 +128,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
           photos: photos,
           shot: shot,
           onShowPhotos: widget.onShowPhotos,
+          session: widget.session,
         ),
       ),
     );
@@ -228,6 +229,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
       library: library,
       recipe: recipe,
       isNew: isNew,
+      session: widget.session,
       note: draft?.note,
       photos: photos,
       shot: [

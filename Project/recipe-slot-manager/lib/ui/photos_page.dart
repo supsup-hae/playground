@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -20,8 +21,14 @@ enum _View { list, map, logs }
 /// The log view (loadout save records) uses only date, place and search. The
 /// map can show save places too. Sources are managed in a sheet.
 class PhotosPage extends StatefulWidget {
-  const PhotosPage({super.key, required this.setup, required this.library});
+  const PhotosPage({
+    super.key,
+    required this.setup,
+    required this.library,
+    this.session,
+  });
 
+  final CameraSession? session;
   final PhotosSetup setup;
   final LibraryStore library;
 
@@ -51,6 +58,7 @@ class _PhotosPageState extends State<PhotosPage> {
             entry: entry,
             setup: _setup,
             library: widget.library,
+            session: widget.session,
             siblings: shown,
           ),
         ),
