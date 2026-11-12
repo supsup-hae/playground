@@ -20,7 +20,15 @@ Future<void> putInSlot(
   required String name,
   required Map<String, double> values,
 }) async {
+  if (session.busy) {
+    showSaveFailure(context, big: 'USB', reason: CameraSession.busyMessage);
+    return;
+  }
   if (!session.connected) await session.connect();
+  // Connected but not read (an earlier job failed): read now.
+  if (session.connected && session.lastSlots == null) {
+    await session.run('불러오기', session.readSlots);
+  }
   if (!context.mounted) return;
   final slots = session.lastSlots;
   if (slots == null) {

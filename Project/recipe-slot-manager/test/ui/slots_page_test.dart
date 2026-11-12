@@ -345,6 +345,38 @@ void main() {
     );
   });
 
+  testWidgets('다른 화면이 슬롯을 바꿔 쓰면 그 슬롯의 저장하지 않은 수정은 버린다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    await selectSlot(tester, 4);
+    await choose(tester, 'grain', 'OFF');
+
+    // Another screen wrote C5 (a set save) and read the camera back.
+    transport.slots[5]![shadow] = u16(77);
+    await tester.runAsync(
+      () => app.session.run('다른 화면', app.session.readSlots),
+    );
+    await tester.pumpAndSettle();
+
+    await selectSlot(tester, 5);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'C5에 저장'))
+          .onPressed,
+      isNull,
+      reason: '옛 값에 대고 한 수정은 버린다',
+    );
+    await selectSlot(tester, 4);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'C4에 저장'))
+          .onPressed,
+      isNotNull,
+      reason: '바뀌지 않은 슬롯의 수정은 남는다',
+    );
+  });
+
   testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {
     await connectAndRead(tester);
 

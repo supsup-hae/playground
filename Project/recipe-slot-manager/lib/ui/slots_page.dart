@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
@@ -118,7 +119,7 @@ class _SlotsPageState extends State<SlotsPage> {
   void _adoptRead() {
     final slots = _session.lastSlots;
     if (slots == null || identical(slots, _adopted)) return;
-    _show(slots);
+    _show(slots, fromElsewhere: true);
   }
 
   Future<List<SlotSnapshot>> _reload() async {
@@ -127,9 +128,24 @@ class _SlotsPageState extends State<SlotsPage> {
     return slots;
   }
 
-  void _show(List<SlotSnapshot> slots) {
+  /// [fromElsewhere]: another screen read or wrote the camera. Edits not
+  /// saved here for a slot whose contents changed were made against the old
+  /// contents, so they are dropped instead of being written over the new.
+  void _show(List<SlotSnapshot> slots, {bool fromElsewhere = false}) {
     _adopted = _session.lastSlots;
     setState(() {
+      if (fromElsewhere) {
+        final before = {for (final s in _slots) s.slot: s};
+        for (final now in slots) {
+          final was = before[now.slot];
+          if (was == null) continue;
+          if (was.name != now.name ||
+              !mapEquals(decodeSlotAll(was), decodeSlotAll(now))) {
+            _pending.remove(now.slot);
+            _names.remove(now.slot);
+          }
+        }
+      }
       final model = _session.model;
       if (model != _readModel) {
         _pending.clear();

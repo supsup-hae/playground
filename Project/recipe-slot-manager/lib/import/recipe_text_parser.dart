@@ -33,8 +33,9 @@ RecipeTextRead parseRecipeLines(List<String> lines) {
 /// each name with the text up to the next name.
 typedef _Line = ({String prefix, List<(String, String)> items});
 
-/// A value standing on its own, away from its name, and the line it is on.
-typedef _Unit = ({String text, int line});
+/// A value standing on its own, away from its name, the line it is on, and
+/// whether it came from a line of bare numbers.
+typedef _Unit = ({String text, int line, bool bare});
 
 /// Reads values from scanned lines in three passes: values next to their
 /// name, values a line away from it (wrapped text, cards and tiles), then a
@@ -116,10 +117,15 @@ class _Reading {
         ? above.sublist(above.length - keys.length)
         // Too few above: the first names take those, the rest look below.
         : [...above, ...below];
-    for (var n = 0; n < keys.length && n < units.length; n++) {
-      if (_put(keys[n], units[n].text, units[n].line)) {
-        _used.add(units[n].line);
-      }
+    // Each name takes the nearest free value that can be its own, so a
+    // stray line does not push every later name one value along.
+    for (final key in keys) {
+      final at = units.indexWhere(
+        (unit) => _fits(key, unit.text, bare: unit.bare),
+      );
+      if (at < 0) continue;
+      final unit = units.removeAt(at);
+      if (_put(key, unit.text, unit.line)) _used.add(unit.line);
     }
   }
 
@@ -142,7 +148,7 @@ class _Reading {
       final line = [
         for (final unit in numbers ?? [text])
           if (keys.any((key) => _fits(key, unit, bare: numbers != null)))
-            (text: unit, line: i),
+            (text: unit, line: i, bare: numbers != null),
       ];
       step < 0 ? found.insertAll(0, line) : found.addAll(line);
     }

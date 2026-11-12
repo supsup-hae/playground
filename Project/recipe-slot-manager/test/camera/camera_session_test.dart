@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
@@ -40,6 +43,22 @@ void main() {
 
     app.session.markDisconnected();
     expect(app.session.lastSlots, isNull);
+  });
+
+  test('작업이 도는 동안 다른 작업은 시작하지 않고 이유를 돌려준다', () async {
+    await app.session.connect();
+    final gate = Completer<void>();
+    final first = app.session.run('첫 작업', () => gate.future);
+    var ran = false;
+
+    final refused = await app.session.run('둘째 작업', () async => ran = true);
+
+    expect(refused, CameraSession.busyMessage);
+    expect(ran, isFalse);
+    expect(app.session.busy, isTrue, reason: '첫 작업은 아직 돈다');
+    gate.complete();
+    expect(await first, isNull);
+    expect(app.session.busy, isFalse);
   });
 
   test('카메라에 닿지 못하면 기억한 C1–C7 도 잊는다', () async {

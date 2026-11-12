@@ -93,9 +93,12 @@ class _AppShellState extends State<AppShell> {
   var _logShown = false;
 
   /// Tabs opened so far, in the order they were first opened.
-  final _opened = <int>{};
+  late final _opened = <int>{widget.initialIndex};
 
-  void _select(int index) => setState(() => _index = index);
+  void _select(int index) => setState(() {
+    _index = index;
+    _opened.add(index);
+  });
 
   /// 사진 탭으로 가서 [recipeId] 레시피로 찍은 사진만 보인다.
   void _showRecipePhotos(String recipeId) {
@@ -157,15 +160,19 @@ class _AppShellState extends State<AppShell> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              for (final index in _opened..add(shown))
+              for (final index in {..._opened, shown})
                 Offstage(
                   key: ValueKey('tab-$index'),
                   offstage: index != shown,
-                  child: TickerMode(
-                    enabled: index == shown,
-                    child: _Entering(
-                      active: index == shown,
-                      child: pageOf(index),
+                  // A hidden screen must not keep the keyboard.
+                  child: ExcludeFocus(
+                    excluding: index != shown,
+                    child: TickerMode(
+                      enabled: index == shown,
+                      child: _Entering(
+                        active: index == shown,
+                        child: pageOf(index),
+                      ),
                     ),
                   ),
                 ),

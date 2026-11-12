@@ -137,6 +137,12 @@ void main() {
     });
   });
 
+  test('이름 줄이 이어져도 값은 제 이름에만 붙는다', () {
+    final values = parseRecipeText(['Film Simulation', 'Highlight', '-2']);
+
+    expect(values, {'highlight': -2});
+  });
+
   test('제목의 숫자나 낱말을 값으로 읽지 않는다', () {
     final values = parseRecipeText(['Standard Recipe Pack 2', 'Highlight']);
 

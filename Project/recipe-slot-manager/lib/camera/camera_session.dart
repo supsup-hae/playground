@@ -17,6 +17,8 @@ class CameraSession extends ChangeNotifier {
   final FujiCamera camera;
   final SlotBackupStore backups;
 
+  static const busyMessage = '다른 카메라 작업이 끝난 뒤 다시 시도하세요';
+
   String? _model;
   var _busy = false;
   List<SlotSnapshot>? _lastSlots;
@@ -38,7 +40,14 @@ class CameraSession extends ChangeNotifier {
   /// [action] 을 실행한다. 카메라·백업 파일·형식 오류는 `'<label> 실패: …'` 로 로그에 남기고
   /// 그 문구를 돌려준다. 성공하면 null. 카메라에 닿지 못했으면 연결 안 됨으로 돌아가 다시 연결할 수
   /// 있게 한다.
+  ///
+  /// One job at a time: while another runs, [action] is not started and the
+  /// reason is returned, so two jobs never share the PTP session.
   Future<String?> run(String label, Future<void> Function() action) async {
+    if (_busy) {
+      log.add('$label 실패: $busyMessage');
+      return busyMessage;
+    }
     _busy = true;
     notifyListeners();
     String? failure;
