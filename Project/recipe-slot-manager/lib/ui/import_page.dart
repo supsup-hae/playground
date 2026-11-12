@@ -46,7 +46,8 @@ class ImportPage extends StatefulWidget {
   State<ImportPage> createState() => _ImportPageState();
 }
 
-class _ImportPageState extends State<ImportPage> {
+class _ImportPageState extends State<ImportPage>
+    with SingleTickerProviderStateMixin {
   var _source = ImportSource.text;
   final _name = TextEditingController();
   final _nameFocus = FocusNode();
@@ -76,11 +77,67 @@ class _ImportPageState extends State<ImportPage> {
 
   var _saving = false;
 
+  /// Drives the read values going into their rows one after another, each
+  /// with the line it came from lit. See [_poured].
+  late final _pour = AnimationController(vsync: this)..addListener(_onPour);
+
+  /// How many of the read values are in their rows so far (top line first).
+  /// Null when nothing is pouring: every value shows.
+  int? _poured;
+
+  /// Read values in the order of the lines they came from.
+  List<String> get _pourOrder {
+    final lineOf = _read?.lineOf ?? const <String, int>{};
+    return [
+      for (final key in _values.keys)
+        if (lineOf.containsKey(key)) key,
+    ]..sort((a, b) => lineOf[a]!.compareTo(lineOf[b]!));
+  }
+
+  void _onPour() {
+    final order = _pourOrder;
+    final poured = _pour.isCompleted
+        ? null
+        : (_pour.value * order.length).floor();
+    if (poured == _poured) return;
+    setState(() {
+      _poured = poured;
+      // The line being read is lit; the highlight goes when all are in.
+      _line = poured == null || poured == 0
+          ? null
+          : _read?.lineOf[order[poured - 1]];
+    });
+  }
+
+  /// Starts the values going in. With animations turned off they are all
+  /// there at once.
+  void _startPour() {
+    final count = _pourOrder.length;
+    final step = AppMotion.of(context, AppMotion.press);
+    if (count == 0 || step == Duration.zero) return;
+    _poured = 0;
+    _pour
+      ..duration = step * count
+      ..forward(from: 0);
+  }
+
+  /// The values to show: while pouring, only those already in.
+  Map<String, double> get _shown {
+    final poured = _poured;
+    if (poured == null) return _values;
+    final waiting = _pourOrder.skip(poured).toSet();
+    return {
+      for (final MapEntry(:key, :value) in _values.entries)
+        if (!waiting.contains(key)) key: value,
+    };
+  }
+
   /// Side by side from this width.
   static const _twoPanels = 820.0;
 
   @override
   void dispose() {
+    _pour.dispose();
     _name.dispose();
     _nameFocus.dispose();
     super.dispose();
@@ -101,6 +158,8 @@ class _ImportPageState extends State<ImportPage> {
     _image = null;
     _read = null;
     _line = null;
+    _pour.stop();
+    _poured = null;
   }
 
   void _pickSource(ImportSource source) {
@@ -243,6 +302,7 @@ class _ImportPageState extends State<ImportPage> {
       _values = values;
       _name.text = fitPresetName(file.name);
       if (values.isEmpty) _notice = '이미지에서 레시피 항목을 찾지 못했습니다';
+      _startPour();
     });
   }
 
@@ -459,7 +519,7 @@ class _ImportPageState extends State<ImportPage> {
                   decoration: const InputDecoration(labelText: '이름'),
                 ),
                 ValueGroups(
-                  values: _values,
+                  values: _shown,
                   highlighted: {
                     for (final MapEntry(:key, :value) in lineOf.entries)
                       if (value == _line) key,

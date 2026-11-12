@@ -6,6 +6,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
@@ -230,6 +231,22 @@ void main() {
         'filmSimulation': 0x10,
         'shadow': -1,
       });
+    });
+
+    testWidgets('읽은 값은 윗줄 것부터 차례로 칸에 들어가고, 끝나면 모두 보인다', (tester) async {
+      picked = (name: 'insta', bytes: Uint8List(4));
+      recognized = () async => ['Shadow: -1', 'Highlight: +2', 'Color: +4'];
+      await open(tester);
+      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+
+      // Each value takes one press beat; halfway only the first are in.
+      await tester.pump(AppMotion.press + const Duration(milliseconds: 20));
+      expect(find.text('-1'), findsOneWidget);
+      expect(find.text('+4'), findsNothing, reason: '마지막 줄은 아직');
+
+      await tester.pumpAndSettle();
+      expect(find.text('+2'), findsOneWidget);
+      expect(find.text('+4'), findsOneWidget);
     });
 
     testWidgets('값 줄을 누르면 그 값을 읽은 원본 줄이 함께 골라진다', (tester) async {
