@@ -8,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -273,7 +274,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
         null =>
           snapshot.connectionState == ConnectionState.done
               ? _NoImage(entry.photo)
-              : const Center(child: CircularProgressIndicator()),
+              : const Center(child: BrandSpinner(size: 28)),
       },
     ),
   );

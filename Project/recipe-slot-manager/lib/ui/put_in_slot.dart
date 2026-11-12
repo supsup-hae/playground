@@ -76,11 +76,58 @@ Future<void> _write(
   );
 }
 
-class _SlotPicker extends StatelessWidget {
+class _SlotPicker extends StatefulWidget {
   const _SlotPicker({required this.slots, required this.values});
 
   final List<SlotSnapshot> slots;
   final Map<String, double> values;
+
+  @override
+  State<_SlotPicker> createState() => _SlotPickerState();
+}
+
+/// The badges pop in from C1 to C7, the way the dots light up on the dial
+/// loader.
+class _SlotPickerState extends State<_SlotPicker>
+    with SingleTickerProviderStateMixin {
+  static const _step = 60;
+
+  late final _controller = AnimationController(vsync: this);
+
+  List<SlotSnapshot> get slots => widget.slots;
+  Map<String, double> get values => widget.values;
+
+  int get _total => AppMotion.move.inMilliseconds + _step * (slots.length - 1);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.of(context, AppMotion.move) == Duration.zero) {
+      _controller.value = 1;
+    } else if (_controller.status == AnimationStatus.dismissed) {
+      _controller
+        ..duration = Duration(milliseconds: _total)
+        ..forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Animation<double> _pop(int index) {
+    final start = _step * index / _total;
+    return CurvedAnimation(
+      parent: _controller,
+      curve: Interval(
+        start,
+        start + AppMotion.move.inMilliseconds / _total,
+        curve: AppMotion.spring,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,14 +145,15 @@ class _SlotPicker extends StatelessWidget {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
             ),
-            for (final slot in slots) _row(context, slot),
+            for (final (index, slot) in slots.indexed)
+              _row(context, slot, _pop(index)),
           ],
         ),
       ),
     );
   }
 
-  Widget _row(BuildContext context, SlotSnapshot slot) {
+  Widget _row(BuildContext context, SlotSnapshot slot, Animation<double> pop) {
     final camera = decodeSlotAll(slot);
     final changed = fieldChanges(camera, values).length;
     final film = filmOf(camera);
@@ -121,7 +169,10 @@ class _SlotPicker extends StatelessWidget {
         child: Row(
           spacing: AppSpacing.md,
           children: [
-            SlotBadge(slot: slot.slot),
+            ScaleTransition(
+              scale: pop,
+              child: SlotBadge(slot: slot.slot),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

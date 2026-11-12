@@ -5,6 +5,7 @@ import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
+import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -136,7 +137,19 @@ class _AppShellState extends State<AppShell> {
           showMark: true,
         ),
         const Divider(height: 1),
-        Expanded(child: page),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: AppMotion.of(context, AppMotion.move),
+            switchInCurve: AppMotion.ease,
+            // The old screen leaves at once; only the new one moves.
+            reverseDuration: Duration.zero,
+            transitionBuilder: (child, animation) =>
+                riseIn(context, animation, child),
+            layoutBuilder: (current, previous) =>
+                Stack(fit: StackFit.expand, children: [...previous, ?current]),
+            child: KeyedSubtree(key: ValueKey(shown), child: page),
+          ),
+        ),
         LogPanel(log: widget.session.log),
       ],
     );
@@ -274,10 +287,7 @@ class CameraBar extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         if (session.busy && session.connected)
-                          const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
+                          const BrandSpinner(),
                         ...actions,
                         if (!session.connected && !connecting)
                           FilledButton(
