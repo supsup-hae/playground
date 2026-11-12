@@ -114,6 +114,7 @@ class _AppShellState extends State<AppShell> {
         session: widget.session,
         photos: widget.photos,
         onShowPhotos: _showRecipePhotos,
+        developer: _developer,
       ),
       1 => LoadoutListPage(
         library: widget.library,
