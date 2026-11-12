@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
@@ -243,7 +244,7 @@ class _PhotosPageState extends State<PhotosPage> {
             style: OutlinedButton.styleFrom(
               minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
             ),
-            icon: const Icon(AppIcons.folderOpen, size: 18),
+            icon: const MotionIcon(AppIcons.folderOpen, size: 18),
             label: Text('출처 ${_setup.store.sources.length}'),
           ),
         ),
@@ -377,7 +378,7 @@ class _PhotosPageState extends State<PhotosPage> {
       return Center(
         child: TextButton.icon(
           onPressed: _openSources,
-          icon: const Icon(AppIcons.plus),
+          icon: const MotionIcon(AppIcons.plus),
           label: const Text('사진 출처를 추가하세요'),
         ),
       );

@@ -1,5 +1,6 @@
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
@@ -362,7 +363,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
               trailing: IconButton(
                 tooltip: '레시피로 저장',
                 onPressed: () => _saveUnnamed(context, setting, wide: wide),
-                icon: const Icon(AppIcons.bookmarkSimple),
+                icon: const MotionIcon(AppIcons.bookmarkSimple),
               ),
               onTap: () => _saveUnnamed(context, setting, wide: wide),
             ),
@@ -370,7 +371,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
         const SizedBox(height: AppSpacing.lg),
         OutlinedButton.icon(
           onPressed: () => _newRecipe(context, wide: wide),
-          icon: const Icon(AppIcons.plus),
+          icon: const MotionIcon(AppIcons.plus),
           label: const Text('새 레시피'),
         ),
         const SizedBox(height: AppSpacing.sm),

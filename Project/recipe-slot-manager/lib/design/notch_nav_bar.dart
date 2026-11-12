@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 하단 막대의 칸 하나. [label] 은 칸에 보이는 짧은 이름, [tooltip] 은 화면 읽기와
@@ -162,8 +163,13 @@ class _Cell extends StatelessWidget {
             TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: color),
               duration: fade,
-              builder: (context, c, _) =>
-                  Icon(item.icon, size: compact ? 22 : 20, color: c),
+              builder: (context, c, _) => MotionIcon(
+                item.icon,
+                size: compact ? 22 : 20,
+                color: c,
+                motion: IconMotion.hop,
+                active: selected,
+              ),
             ),
             const SizedBox(height: AppSpacing.xs),
             AnimatedDefaultTextStyle(

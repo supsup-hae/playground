@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
@@ -153,7 +154,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
                     IconButton(
                       tooltip: '삭제',
                       onPressed: _delete,
-                      icon: const Icon(AppIcons.trash),
+                      icon: const MotionIcon(AppIcons.trash),
                     ),
                   FilledButton(
                     onPressed: _save,

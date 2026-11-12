@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
@@ -490,7 +491,7 @@ class _ImportPageState extends State<ImportPage>
           highlight: _dragging,
           extra: OutlinedButton.icon(
             onPressed: _paste,
-            icon: const Icon(AppIcons.clipboardText, size: 18),
+            icon: const MotionIcon(AppIcons.clipboardText, size: 18),
             label: Text(switch (defaultTargetPlatform) {
               TargetPlatform.macOS => '붙여 넣기  ⌘V',
               TargetPlatform.windows || TargetPlatform.linux => '붙여 넣기  Ctrl V',

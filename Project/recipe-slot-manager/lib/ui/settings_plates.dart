@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
@@ -215,7 +216,7 @@ class _WhiteBalancePlate extends StatelessWidget {
                   if (values.containsKey(id)) clear(fieldById[id]!);
                 }
               },
-              icon: const Icon(
+              icon: const MotionIcon(
                 AppIcons.x,
                 size: 14,
                 color: AppColors.plateText,

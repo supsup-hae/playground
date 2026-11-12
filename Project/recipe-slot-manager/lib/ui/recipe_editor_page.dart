@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/raw_preview_plate.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -421,13 +422,13 @@ class _RecipeEditorState extends State<RecipeEditor> {
                     name: _name.text,
                     values: _values,
                   ),
-            icon: const Icon(AppIcons.camera),
+            icon: const MotionIcon(AppIcons.camera),
           ),
         if (!widget.isNew)
           IconButton(
             tooltip: '삭제',
             onPressed: _delete,
-            icon: const Icon(AppIcons.trash),
+            icon: const MotionIcon(AppIcons.trash),
           ),
         ?save,
       ],

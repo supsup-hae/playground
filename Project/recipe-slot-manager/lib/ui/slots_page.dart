@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
@@ -418,7 +419,10 @@ class _SlotsPageState extends State<SlotsPage> {
                   loadout: set,
                   placeLogger: widget.placeLogger,
                 ),
-          icon: Icon(onCamera ? AppIcons.check : AppIcons.stack, size: 18),
+          icon: MotionIcon(
+            onCamera ? AppIcons.check : AppIcons.stack,
+            size: 18,
+          ),
           label: Text(set.name),
         ),
       ),

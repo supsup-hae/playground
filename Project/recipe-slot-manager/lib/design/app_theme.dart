@@ -55,7 +55,7 @@ ThemeData buildAppTheme() {
       style: FilledButton.styleFrom(
         shape: shape,
         backgroundBuilder: pressGive,
-        foregroundBuilder: pressGive,
+        foregroundBuilder: pressGiveForeground,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -64,19 +64,19 @@ ThemeData buildAppTheme() {
         foregroundColor: AppColors.text,
         side: const BorderSide(color: AppColors.line),
         backgroundBuilder: pressGive,
-        foregroundBuilder: pressGive,
+        foregroundBuilder: pressGiveForeground,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         backgroundBuilder: pressGive,
-        foregroundBuilder: pressGive,
+        foregroundBuilder: pressGiveForeground,
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: const ButtonStyle(
         backgroundBuilder: pressGive,
-        foregroundBuilder: pressGive,
+        foregroundBuilder: pressGiveForeground,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -96,7 +97,7 @@ class _RawZoomPageState extends State<RawZoomPage> {
                       foregroundColor: AppColors.plateText,
                     ),
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(AppIcons.x),
+                    icon: const MotionIcon(AppIcons.x),
                   ),
                 ],
               ),
@@ -196,7 +197,7 @@ class _RawZoomPageState extends State<RawZoomPage> {
           onPressed: _scale < RawZoomPage.steps.last - 0.01
               ? () => _step(1)
               : null,
-          icon: const Icon(AppIcons.plus, size: 18),
+          icon: const MotionIcon(AppIcons.plus, size: 18),
         ),
       ],
     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// Brings [child] in when it first appears: it fades in while rising, and
@@ -197,3 +198,14 @@ Widget pressGive(BuildContext context, Set<WidgetState> states, Widget? child) {
     child: child,
   );
 }
+
+/// [pressGive] for a button's content: it also tells the icons inside that
+/// the button is pressed, so a [MotionIcon] can play.
+Widget pressGiveForeground(
+  BuildContext context,
+  Set<WidgetState> states,
+  Widget? child,
+) => PressScope(
+  pressed: states.contains(WidgetState.pressed),
+  child: pressGive(context, states, child),
+);

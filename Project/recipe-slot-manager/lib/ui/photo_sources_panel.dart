@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -110,7 +111,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                         if (progress == null) ...[
                           OutlinedButton.icon(
                             onPressed: _add,
-                            icon: const Icon(AppIcons.plus, size: 18),
+                            icon: const MotionIcon(AppIcons.plus, size: 18),
                             label: const Text('추가'),
                           ),
                           const Spacer(),
@@ -204,7 +205,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
       trailing: IconButton(
         tooltip: '목록에서 빼기',
         onPressed: enabled ? () => _remove(source) : null,
-        icon: const Icon(AppIcons.x),
+        icon: const MotionIcon(AppIcons.x),
       ),
     );
   }

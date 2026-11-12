@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -672,7 +673,7 @@ class SlotSection extends StatelessWidget {
           IconButton(
             tooltip: '카메라 설정 유지',
             onPressed: () => clear(field),
-            icon: const Icon(AppIcons.x, size: 16),
+            icon: const MotionIcon(AppIcons.x, size: 16),
           ),
       ],
     );
