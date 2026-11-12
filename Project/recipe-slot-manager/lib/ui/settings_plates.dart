@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
@@ -92,19 +93,19 @@ class SettingsPlates extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,
         children: [
-          _section('FILM'),
+          Reveal(child: _section('FILM')),
           if (constraints.maxWidth >= _sideBySide)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.sm,
               children: [
-                Expanded(child: whiteBalance),
-                Expanded(child: tone),
+                Expanded(child: Reveal(index: 1, child: whiteBalance)),
+                Expanded(child: Reveal(index: 2, child: tone)),
               ],
             )
           else ...[
-            whiteBalance,
-            tone,
+            Reveal(index: 1, child: whiteBalance),
+            Reveal(index: 2, child: tone),
           ],
         ],
       ),

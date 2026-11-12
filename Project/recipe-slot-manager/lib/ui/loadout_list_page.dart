@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -177,8 +178,15 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
         spacing: gap,
         runSpacing: gap,
         children: [
-          for (final loadout in loadouts)
-            SizedBox(width: width, child: _card(loadout, latest)),
+          for (final (index, loadout) in loadouts.indexed)
+            SizedBox(
+              width: width,
+              child: Reveal(
+                key: ValueKey('reveal-${loadout.id}'),
+                index: index,
+                child: _card(loadout, latest),
+              ),
+            ),
         ],
       ),
     );

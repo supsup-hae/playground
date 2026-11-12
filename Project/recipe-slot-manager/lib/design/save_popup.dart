@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -62,7 +63,11 @@ void showSaveFailure(
   );
 }
 
-void _show(BuildContext context, Widget popup) {
+void _show(BuildContext context, SavePopup popup) {
+  // Phones answer a save in the hand too; desktops ignore this.
+  unawaited(
+    popup.failed ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact(),
+  );
   unawaited(
     showGeneralDialog<void>(
       context: context,

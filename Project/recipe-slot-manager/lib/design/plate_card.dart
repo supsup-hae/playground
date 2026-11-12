@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 실버 판 머리가 달린 값 묶음 카드. 머리 왼쪽에 [title](FILM 같은 묶음 이름), 오른쪽에 [trailing].
@@ -80,7 +81,9 @@ class PlateValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = Container(
+    final row = AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.fade),
+      curve: AppMotion.ease,
       constraints: BoxConstraints(
         minHeight: onTap == null ? 36 : AppBreakpoints.tapHeight(context, 36),
       ),
@@ -145,18 +148,21 @@ class PlateValueText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: Text(
-        value,
-        maxLines: 1,
-        style: TextStyle(
-          fontFamily: AppType.dialFamily,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          fontFeatures: const [FontFeature.tabularFigures()],
-          color: color,
+    return RollSwitcher(
+      child: FittedBox(
+        key: ValueKey(value),
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(
+          value,
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: AppType.dialFamily,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: color,
+          ),
         ),
       ),
     );

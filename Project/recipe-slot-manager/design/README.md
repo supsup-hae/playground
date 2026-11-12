@@ -82,7 +82,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
-| `motion/*` | `AppMotion` fade·move·slide(시간), ease·spring(곡선) |
+| `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring(곡선), pressScale·rise(크기). press·stagger·pressScale·rise 는 2026-11-13 앱에 더했고 Figma 변수에는 아직 없다 |
 | `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
 
 ### 디자인 시스템 페이지
@@ -119,7 +119,7 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 | 글자 크기 | 12 · 14 · 16 · 18 · 20 · 24 · 30 · 48 (한글 본문은 시스템 글꼴, 카메라 값·번호는 Barlow Condensed) |
 | 간격 | 2 · 4 · 8 · 12 · 16 · 24 · 64 |
 | 반경 | 2 · 4 · 8 · 12 · 16 · 24 · 원형. 안쪽 반경 = 바깥 반경 − 간격 |
-| 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름 |
+| 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름. 차례로 나타남: 40ms 간격으로 12px 떠오르며 300ms. 누름: 120ms 에 98%, 뗄 때 튀어나옴 곡선. 값 바뀜: 200ms 에 아래에서 올라옴 |
 | 누르기 | 마우스 올림 밝기 1.15, 누름 98%, 폰 폭에서 누르는 영역 44px 이상 |
 | 아이콘 | Phosphor Regular (앱은 `lib/design/app_icons.dart`) |
 

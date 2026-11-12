@@ -129,6 +129,15 @@ abstract final class AppMotion {
   static const move = Duration(milliseconds: 300);
   static const slide = Duration(milliseconds: 440);
 
+  /// A press giving way under the finger, and how far it gives.
+  static const press = Duration(milliseconds: 120);
+  static const pressScale = 0.98;
+
+  /// The beat between items that appear one after another, and how far
+  /// each rises as it comes in.
+  static const stagger = Duration(milliseconds: 40);
+  static const rise = 12.0;
+
   /// 움직임 줄이기(접근성)가 켜져 있으면 [Duration.zero].
   static Duration of(BuildContext context, Duration d) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;

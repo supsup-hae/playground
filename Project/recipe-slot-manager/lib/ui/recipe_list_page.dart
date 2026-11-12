@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -614,69 +615,71 @@ class _RecipeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: AppMotion.of(context, AppMotion.fade),
-          curve: AppMotion.ease,
-          constraints: BoxConstraints(
-            minHeight: AppBreakpoints.tapHeight(context, 56),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.selectedTint : null,
-            border: Border(
-              left: BorderSide(
-                color: selected ? AppColors.accent : Colors.transparent,
-                width: 4,
+      child: PressScale(
+        child: InkWell(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: AppMotion.of(context, AppMotion.fade),
+            curve: AppMotion.ease,
+            constraints: BoxConstraints(
+              minHeight: AppBreakpoints.tapHeight(context, 56),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.selectedTint : null,
+              border: Border(
+                left: BorderSide(
+                  color: selected ? AppColors.accent : Colors.transparent,
+                  width: 4,
+                ),
               ),
             ),
-          ),
-          child: Row(
-            spacing: AppSpacing.md,
-            children: [
-              thumbnail,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (meta.isNotEmpty)
+            child: Row(
+              spacing: AppSpacing.md,
+              children: [
+                thumbnail,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        meta,
+                        name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textMuted,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                  ],
-                ),
-              ),
-              if (slot case final slot?)
-                Text(
-                  'C$slot',
-                  style: const TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.accent,
+                      if (meta.isNotEmpty)
+                        Text(
+                          meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ?trailing,
-            ],
+                if (slot case final slot?)
+                  Text(
+                    'C$slot',
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ?trailing,
+              ],
+            ),
           ),
         ),
       ),
