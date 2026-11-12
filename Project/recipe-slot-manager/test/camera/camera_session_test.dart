@@ -29,7 +29,7 @@ void main() {
 
   test('마지막으로 읽은 C1–C7 을 기억하고, 연결이 끊기면 잊는다', () async {
     await app.session.connect();
-    expect(app.session.lastSlots, isNull);
+    expect(app.session.lastSlots, hasLength(7), reason: '연결하면 바로 읽는다');
 
     final read = await app.session.readSlots();
     expect(app.session.lastSlots, read);

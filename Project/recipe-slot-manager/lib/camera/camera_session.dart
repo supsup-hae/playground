@@ -85,10 +85,16 @@ class CameraSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> connect() => run('연결', () async {
-    _model = await camera.connect();
-    _lost = null;
-  });
+  /// Connects, then reads C1–C7 so every screen has them without another
+  /// step. Does nothing while a job runs or a camera is already connected.
+  Future<void> connect() async {
+    if (_busy || connected) return;
+    await run('연결', () async {
+      _model = await camera.connect();
+      _lost = null;
+    });
+    if (connected) await run('불러오기', readSlots);
+  }
 
   /// 카메라에서 C1–C7 을 읽고 [lastSlots] 로 기억한다.
   Future<List<SlotSnapshot>> readSlots() async {

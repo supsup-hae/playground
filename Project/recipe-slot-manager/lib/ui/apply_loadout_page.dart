@@ -58,12 +58,17 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   @override
   void initState() {
     super.initState();
-    if (_session.connected) _read();
+    _current = _session.lastSlots;
+    if (_session.connected && _current == null) _read();
   }
 
+  /// Connecting reads C1–C7 itself.
   Future<void> _connectAndRead() async {
+    // What was read before the link dropped may no longer be true.
+    setState(() => _current = null);
     await _session.connect();
-    if (_session.connected) await _read();
+    if (!mounted) return;
+    setState(() => _current = _session.lastSlots);
   }
 
   Future<void> _read() => _session.run('불러오기', () async {

@@ -53,7 +53,12 @@ Future<void> main() async {
   // 플랫폼이 연결된 카메라가 빠졌다고 알리면 다시 연결할 수 있게 한다.
   ptpChannel.setMethodCallHandler((call) async {
     if (call.method == 'detached') session.markDisconnected();
+    // A camera was plugged in (or was already there at launch).
+    if (call.method == 'attached') unawaited(session.connect());
   });
+  // Ask the platform to report cameras from now on. Older builds and tests
+  // have no such method.
+  unawaited(ptpChannel.invokeMethod<void>('watch').catchError((Object _) {}));
   final library = LibraryStore(Directory(p.join(support.path, 'library')));
   await library.load();
   library.loadErrors.forEach(session.log.add);

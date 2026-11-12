@@ -63,7 +63,6 @@ void main() {
 
         await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
         await tester.pumpAndSettle();
-        await TestApp.tapAndWait(tester, find.text('C1–C7 불러오기'));
         expect(tester.takeException(), isNull, reason: '7슬롯 표');
       });
 
@@ -95,7 +94,7 @@ void main() {
         await tester.tap(log);
         await tester.pumpAndSettle();
 
-        expect(find.byType(LogLine), findsNWidgets(2));
+        expect(find.byType(LogLine), findsNWidgets(3));
         expect(tester.takeException(), isNull);
       });
 
@@ -167,7 +166,6 @@ void main() {
   testWidgets('창 크기가 배치 기준을 넘나들어도 화면 상태가 남는다', (tester) async {
     await tester.runAsync(app.session.connect);
     await app.pumpShell(tester, index: 2);
-    await TestApp.tapAndWait(tester, find.text('C1–C7 불러오기'));
     await tester.tap(find.byKey(SlotsPage.slotKey(7)));
     await tester.pumpAndSettle();
     expect(find.text('C7에 저장'), findsOneWidget);

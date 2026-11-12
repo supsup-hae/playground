@@ -83,9 +83,37 @@ class _SlotsPageState extends State<SlotsPage> {
 
   Future<void> _readAll() => _run('불러오기', _reload);
 
+  /// The session's read this screen last took in.
+  List<SlotSnapshot>? _adopted;
+
+  @override
+  void initState() {
+    super.initState();
+    _session.addListener(_adoptRead);
+    _adoptRead();
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_adoptRead);
+    super.dispose();
+  }
+
+  /// Shows slots the session read elsewhere (on connect, on another screen).
+  void _adoptRead() {
+    final slots = _session.lastSlots;
+    if (slots == null || identical(slots, _adopted)) return;
+    _show(slots);
+  }
+
   Future<List<SlotSnapshot>> _reload() async {
     final slots = await _session.readSlots();
-    if (!mounted) return slots;
+    if (mounted) _show(slots);
+    return slots;
+  }
+
+  void _show(List<SlotSnapshot> slots) {
+    _adopted = _session.lastSlots;
     setState(() {
       final model = _session.model;
       if (model != _readModel) {
@@ -99,7 +127,6 @@ class _SlotsPageState extends State<SlotsPage> {
         _selected = slots.first.slot;
       }
     });
-    return slots;
   }
 
   /// 쓰기가 실패하면 세션이 연결을 끊으므로, 다시 시도는 먼저 다시 연결한다.

@@ -166,7 +166,12 @@ void main() {
 
     testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 비교를 보인다', (tester) async {
       final gate = Completer<void>();
-      await prepare(tester, pause: gate.future);
+      await prepare(tester);
+      await tester.runAsync(() async => app.session.markDisconnected());
+      await tester.pump();
+      app.transport.pause = gate.future;
+      await tester.tap(find.text('카메라 연결 후 불러오기'));
+      await tester.pump();
 
       final loader = find.byType(DialSpinLoader);
       expect(loader, findsOneWidget);

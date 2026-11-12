@@ -47,7 +47,6 @@ void main() {
   Future<void> connectAndRead(WidgetTester tester, {Size? size}) async {
     await pumpPage(tester, size: size);
     await tapAndWait(tester, find.text('연결'));
-    await tapAndWait(tester, find.text('C1–C7 불러오기'));
   }
 
   /// The slot pane's list (the first scrollable may be a sideways chip row).
@@ -278,8 +277,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.runAsync(app.session.connect);
       await pumpPage(tester, size: const Size(360, 800));
-      await tapAndWait(tester, find.text('C1–C7 불러오기'));
-      await selectSlot(tester, 5);
+        await selectSlot(tester, 5);
       await choose(tester, 'grain', 'OFF');
       await tester.scrollUntilVisible(
         find.text('C5에 저장'),
@@ -301,7 +299,6 @@ void main() {
   testWidgets('휴대폰 폭에서는 C1–C7 목록에서 고르고, 설정 편집으로 들어갔다 돌아온다', (tester) async {
     await tester.runAsync(app.session.connect);
     await pumpPage(tester, size: const Size(412, 915));
-    await tapAndWait(tester, find.text('C1–C7 불러오기'));
 
     await tester.tap(find.byKey(SlotsPage.slotKey(3)));
     await tester.pumpAndSettle();
@@ -368,11 +365,11 @@ void main() {
 
   testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 슬롯을 보인다', (tester) async {
     await pumpPage(tester);
-    await tapAndWait(tester, find.text('연결'));
+    // Connecting reads C1–C7 itself; the fake pauses commands, not connect.
     final gate = Completer<void>();
     transport.pause = gate.future;
 
-    await tester.tap(find.text('C1–C7 불러오기'));
+    await tester.tap(find.text('연결'));
     await tester.pump();
     final loader = find.byType(DialSpinLoader);
     expect(loader, findsOneWidget);
