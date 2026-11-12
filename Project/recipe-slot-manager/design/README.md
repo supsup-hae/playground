@@ -82,7 +82,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
-| `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring(곡선), pressScale·rise(크기). press·stagger·pressScale·rise 는 2026-11-13 앱에 더했고 Figma 변수에는 아직 없다 |
+| `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring(곡선), pressScale·rise(크기). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/rise` (2026-11-13 더함) |
 | `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
 
 ### 디자인 시스템 페이지
