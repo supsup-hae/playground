@@ -141,10 +141,7 @@ class _ValueGroup extends StatelessWidget {
   final Set<String>? tappable;
 
   /// Row names from the design; the rest use the field's English label.
-  static const _labels = {
-    'whiteBalance': 'MODE',
-    'colorChromeFxBlue': 'FX BLUE',
-  };
+  static const _labels = {'whiteBalance': 'MODE'};
   static const _shiftIds = {'wbShiftRed', 'wbShiftBlue'};
 
   String _shown(String id) => switch ((fieldById[id], values[id])) {

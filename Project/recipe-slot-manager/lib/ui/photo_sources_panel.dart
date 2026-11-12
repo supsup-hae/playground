@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -44,7 +45,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
   }
 
   Future<void> _remove(PhotoSource source) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('${source.name} 빼기'),

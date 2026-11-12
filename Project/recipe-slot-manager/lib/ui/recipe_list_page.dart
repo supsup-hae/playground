@@ -89,7 +89,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
   /// Asks before edits beside the list would be thrown away.
   Future<bool> _mayLeave(BuildContext context) async {
     if (!_dirty.value) return true;
-    final leave = await showDialog<bool>(
+    final leave = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('저장하지 않은 변경을 버릴까요?'),
@@ -321,19 +321,23 @@ class _RecipeListPageState extends State<RecipeListPage> {
                   ),
           ),
           if (group.open)
-            for (final (:usage, :slot) in group.items)
-              _RecipeRow(
-                name: usage.recipe.name,
-                meta: _meta(usage.recipe),
-                slot: slot,
-                selected: wide && usage.recipe.id == selected,
-                thumbnail: _thumbnail(usage.photos),
-                onTap: () => _edit(
-                  context,
-                  usage.recipe,
-                  isNew: false,
-                  wide: wide,
-                  shot: usage.photos,
+            for (final (index, (:usage, :slot)) in group.items.indexed)
+              Reveal(
+                key: ValueKey('reveal-${usage.recipe.id}'),
+                index: index,
+                child: _RecipeRow(
+                  name: usage.recipe.name,
+                  meta: _meta(usage.recipe),
+                  slot: slot,
+                  selected: wide && usage.recipe.id == selected,
+                  thumbnail: _thumbnail(usage.photos),
+                  onTap: () => _edit(
+                    context,
+                    usage.recipe,
+                    isNew: false,
+                    wide: wide,
+                    shot: usage.photos,
+                  ),
                 ),
               ),
         ],

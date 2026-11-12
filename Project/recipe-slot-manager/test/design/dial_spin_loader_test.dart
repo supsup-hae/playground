@@ -47,7 +47,7 @@ void main() {
     await _pump(tester, const DialSpinLoader(model: 'X-T5'));
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('카메라 설정을 읽는 중'), findsOneWidget);
-    expect(find.text('C1–C7 사용자 설정을 읽고 있어요'), findsOneWidget);
+    expect(find.text('C1–C7 읽는 중'), findsOneWidget);
 
     await _pump(tester, const DialSpinLoader.waiting());
     expect(find.text('카메라 설정을 읽는 중'), findsNothing);

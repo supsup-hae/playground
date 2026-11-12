@@ -110,3 +110,37 @@
 | 작업 로그, 로그 펼치기·접기 | 작업 기록, 작업 기록 펼치기·접기 |
 
 슬롯 고르기 창은 복원 창과 같은 판 모양으로 바꿨다.
+
+## 정식 명칭·문구·애플식 움직임 (2026-11-13)
+
+### 명칭
+
+공식 영문 매뉴얼(IMAGE QUALITY SETTING)의 메뉴 이름으로 맞췄다. 한국어 매뉴얼은 같은 주소 체계에 없어(404) 확인하지 못했다. 한국어 이름은 앞서 후지필름 코리아 제품 페이지와 맞춘 그대로다.
+
+| 전 | 후 (매뉴얼) |
+|---|---|
+| COLOR CHROME | COLOR CHROME EFFECT |
+| FX BLUE | COLOR CHROME FX BLUE |
+| SMOOTH SKIN | SMOOTH SKIN EFFECT |
+| MONO WC · MONO MG | MONOCHROMATIC COLOR WC · MG |
+| COLOR TEMP | COLOR TEMPERATURE |
+
+이름이 길어져 값 줄의 이름은 잘리지 않고 줄어들게 했다.
+
+### 문구
+
+해요체·부탁 말투를 다른 문구와 같은 짧은 말로 바꿨다: "C1–C7 읽는 중", "카메라를 USB로 연결하세요", "카메라 전원을 켜세요", "USB 케이블과 카메라 전원을 확인하세요".
+
+### 움직임
+
+| 움직임 | 어디 |
+|---|---|
+| 새 화면이 오른쪽에서 밀려 들어오고 쓸어서 돌아간다 | 모든 화면 전환 (`CupertinoPageTransitionsBuilder`) |
+| 대화상자가 살짝 커지며 나타난다 | 모든 대화상자 (`showAppDialog`) |
+| 버튼이 눌리면 들어갔다 튀어나오고, 물결 효과는 없앤다 | 모든 버튼 (테마의 `pressGive`) |
+| 끝에서 늘어났다 돌아오는 스크롤 | 모든 목록 (`AppScrollBehavior`) |
+| 차례로 나타남 | 레시피 목록 줄, 사진 상세 판, RAW 미리보기 두 판 |
+| 카메라 이름이 굴러 들어온다 | 위쪽 카메라 막대 |
+| 탭을 바꿀 때 진동 | 아래 막대 (Android) |
+
+아이콘 단추는 모두 이름(tooltip)이 있고, 아이콘은 Phosphor Regular 한 가지다.

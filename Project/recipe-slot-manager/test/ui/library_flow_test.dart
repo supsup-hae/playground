@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('COLOR'), findsOneWidget);
-    expect(find.text('MONO WC'), findsNothing);
+    expect(find.text('MONOCHROMATIC COLOR WC'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('set-filmSimulation')));
     await tester.pumpAndSettle();
@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('COLOR'), findsNothing);
-    expect(find.text('MONO WC'), findsOneWidget);
+    expect(find.text('MONOCHROMATIC COLOR WC'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Mono');
     await TestApp.tapAndWait(tester, find.text('저장'));

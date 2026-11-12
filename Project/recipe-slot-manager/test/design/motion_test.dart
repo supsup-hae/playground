@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -75,5 +76,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(scale(), 1);
     expect(taps, 1);
+  });
+
+  testWidgets('showAppDialog: 커지며 나타나고, 바깥을 누르면 닫힌다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAppDialog<void>(
+              context: context,
+              builder: (_) => const Dialog(child: Text('창')),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('열기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    final scale = tester.widget<ScaleTransition>(
+      find
+          .ancestor(of: find.text('창'), matching: find.byType(ScaleTransition))
+          .first,
+    );
+    expect(scale.scale.value, lessThan(1), reason: '작게 시작한다');
+
+    await tester.pumpAndSettle();
+    expect(find.text('창'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('창'), findsNothing);
+  });
+
+  testWidgets('테마의 버튼은 누르는 동안 작아진다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Center(
+          child: FilledButton(onPressed: () {}, child: const Text('a')),
+        ),
+      ),
+    );
+    Iterable<double> scales() => tester
+        .widgetList<AnimatedScale>(
+          find.descendant(
+            of: find.byType(FilledButton),
+            matching: find.byType(AnimatedScale),
+          ),
+        )
+        .map((s) => s.scale);
+    expect(scales(), everyElement(1));
+
+    final gesture = await tester.startGesture(tester.getCenter(find.text('a')));
+    await tester.pump();
+    expect(scales(), everyElement(AppMotion.pressScale));
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 }

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
@@ -96,6 +99,8 @@ class _AppShellState extends State<AppShell> {
   late final _opened = <int>{widget.initialIndex};
 
   void _select(int index) => setState(() {
+    // A tick in the hand on phones; desktops ignore it.
+    if (index != _index) unawaited(HapticFeedback.selectionClick());
     _index = index;
     _opened.add(index);
   });
@@ -333,17 +338,22 @@ class CameraBar extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               Flexible(
-                child: Text(
-                  camera ?? '카메라 없음',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: camera == null ? null : AppType.dialFamily,
-                    fontSize: camera == null ? 14 : 16,
-                    fontWeight: FontWeight.w700,
-                    color: camera == null
-                        ? AppColors.textMuted
-                        : AppColors.text,
+                // The camera's name rolls in when it connects or drops.
+                child: RollSwitcher(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    camera ?? '카메라 없음',
+                    key: ValueKey(camera),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: camera == null ? null : AppType.dialFamily,
+                      fontSize: camera == null ? 14 : 16,
+                      fontWeight: FontWeight.w700,
+                      color: camera == null
+                          ? AppColors.textMuted
+                          : AppColors.text,
+                    ),
                   ),
                 ),
               ),

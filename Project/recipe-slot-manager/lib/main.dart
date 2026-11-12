@@ -12,6 +12,7 @@ import 'package:recipe_slot_manager/camera/macos_ptp_transport.dart';
 import 'package:recipe_slot_manager/camera/ptp_channel.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/auto_index.dart';
 import 'package:recipe_slot_manager/photo/folder_reader.dart';
@@ -69,6 +70,7 @@ Future<void> main() async {
     MaterialApp(
       title: 'Recipe Slot Manager',
       theme: buildAppTheme(),
+      scrollBehavior: const AppScrollBehavior(),
       home: AppShell(
         session: session,
         library: library,

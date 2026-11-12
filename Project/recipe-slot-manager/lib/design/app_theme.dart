@@ -1,5 +1,6 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
-import 'package:recipe_slot_manager/design/brand_spinner.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 앱 전체 테마. 색과 모서리는 [AppColors]·[AppRadius] 에서만 가져온다.
@@ -25,12 +26,16 @@ ThemeData buildAppTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
+    // Pushed screens slide in from the right and can be swiped back, the
+    // same on the Mac and the phone.
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {
         for (final platform in TargetPlatform.values)
-          platform: const AppPageTransitionsBuilder(),
+          platform: const CupertinoPageTransitionsBuilder(),
       },
     ),
+    // A press dims and gives instead of rippling.
+    splashFactory: NoSplash.splashFactory,
     dividerColor: AppColors.line,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.background,
@@ -47,13 +52,31 @@ ThemeData buildAppTheme() {
     ),
     dividerTheme: const DividerThemeData(color: AppColors.divider),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(shape: shape),
+      style: FilledButton.styleFrom(
+        shape: shape,
+        backgroundBuilder: pressGive,
+        foregroundBuilder: pressGive,
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: shape,
         foregroundColor: AppColors.text,
         side: const BorderSide(color: AppColors.line),
+        backgroundBuilder: pressGive,
+        foregroundBuilder: pressGive,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        backgroundBuilder: pressGive,
+        foregroundBuilder: pressGive,
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: const ButtonStyle(
+        backgroundBuilder: pressGive,
+        foregroundBuilder: pressGive,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

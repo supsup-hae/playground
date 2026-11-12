@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// Brings [child] in when it first appears: it fades in while rising, and
@@ -137,4 +137,63 @@ class RollSwitcher extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Shows a dialog the way the rest of the app moves: it grows a little into
+/// place on the spring curve while fading in, and leaves by fading out.
+/// Use this instead of [showDialog].
+Future<T?> showAppDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) => showGeneralDialog<T>(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+  barrierColor: const Color(0x80000000),
+  transitionDuration: AppMotion.of(context, AppMotion.move),
+  pageBuilder: (context, _, _) => SafeArea(child: Builder(builder: builder)),
+  transitionBuilder: (context, animation, _, child) {
+    if (animation.status == AnimationStatus.reverse) {
+      return FadeTransition(opacity: animation, child: child);
+    }
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: AppMotion.ease),
+      child: ScaleTransition(
+        scale: Tween(
+          begin: AppMotion.dialogScale,
+          end: 1.0,
+        ).animate(CurvedAnimation(parent: animation, curve: AppMotion.spring)),
+        child: child,
+      ),
+    );
+  },
+);
+
+/// Scrolling that stretches past the ends and springs back on every
+/// platform, with no glow.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+}
+
+/// Makes a button give under the press: its plate and its label shrink
+/// together, then spring back. Used by the theme for every button.
+Widget pressGive(BuildContext context, Set<WidgetState> states, Widget? child) {
+  final down = states.contains(WidgetState.pressed);
+  return AnimatedScale(
+    scale: down ? AppMotion.pressScale : 1,
+    duration: AppMotion.of(context, AppMotion.press),
+    curve: down ? AppMotion.ease : AppMotion.spring,
+    child: child,
+  );
 }

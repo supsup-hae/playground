@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
 import 'package:recipe_slot_manager/library/loadout_camera.dart';
@@ -237,7 +238,7 @@ class _SlotsPageState extends State<SlotsPage> {
 
   Future<void> _restore() async {
     if (_hasPending) {
-      final discard = await showDialog<bool>(
+      final discard = await showAppDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           content: const Text('저장하지 않은 변경을 버리고 백업에서 복원할까요?'),
@@ -801,7 +802,7 @@ class _NoCameraGuide extends StatelessWidget {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  'USB 케이블과 카메라 전원을 확인해 주세요',
+                  'USB 케이블과 카메라 전원을 확인하세요',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
@@ -816,12 +817,12 @@ class _NoCameraGuide extends StatelessWidget {
               _Check(
                 icon: AppIcons.plugs,
                 title: 'USB 케이블 연결',
-                body: '컴퓨터와 카메라를 연결해 주세요',
+                body: '카메라를 USB로 연결하세요',
               ),
               _Check(
                 icon: AppIcons.power,
                 title: '카메라 전원 확인',
-                body: '카메라 전원이 켜져 있는지 확인해 주세요',
+                body: '카메라 전원을 켜세요',
               ),
             ],
           ),

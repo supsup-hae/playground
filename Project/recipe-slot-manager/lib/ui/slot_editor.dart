@@ -465,7 +465,6 @@ class SlotSection extends StatelessWidget {
   final ValueChanged<RecipeField>? onClear;
 
   /// Plate rows use the Figma's shorter names where the full one is cut off.
-  static const _shortLabels = {'colorChromeFxBlue': 'FX Blue'};
 
   /// Narrowest editor beside the rows; narrower cards put it under them.
   static const _editorMinWidth = 180.0;
@@ -594,21 +593,29 @@ class SlotSection extends StatelessWidget {
             // a short one leaves the value at the right edge as in Figma.
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              // The official names are long (COLOR CHROME FX BLUE): the name
+              // gets the larger share and shrinks rather than being cut.
               Flexible(
-                child: Text(
-                  (_shortLabels[field.id] ?? field.englishLabel).toUpperCase(),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    color: labelColor,
+                flex: 3,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    field.englishLabel.toUpperCase(),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                      color: labelColor,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Flexible(
+                flex: 2,
                 child: PlateValueText(
                   value == null && unknown.containsKey(field.id)
                       ? '?'

@@ -54,21 +54,6 @@ class _BrandSpinnerState extends State<BrandSpinner>
   }
 }
 
-/// Page change used across the app: the new page fades in while rising a
-/// little, on the app's own curve.
-class AppPageTransitionsBuilder extends PageTransitionsBuilder {
-  const AppPageTransitionsBuilder();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) => riseIn(context, animation, child);
-}
-
 /// Fades [child] in while it rises a little. With animations turned off the
 /// child just appears.
 Widget riseIn(BuildContext context, Animation<double> animation, Widget child) {

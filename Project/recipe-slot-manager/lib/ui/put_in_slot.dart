@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -36,7 +37,7 @@ Future<void> putInSlot(
     showSaveFailure(context, big: 'USB', reason: '카메라를 연결하지 못했습니다');
     return;
   }
-  final slot = await showDialog<int>(
+  final slot = await showAppDialog<int>(
     context: context,
     builder: (_) => _SlotPicker(slots: slots, values: values),
   );

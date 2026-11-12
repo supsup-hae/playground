@@ -138,6 +138,9 @@ abstract final class AppMotion {
   static const stagger = Duration(milliseconds: 40);
   static const rise = 12.0;
 
+  /// Where a dialog starts growing from.
+  static const dialogScale = 0.94;
+
   /// 움직임 줄이기(접근성)가 켜져 있으면 [Duration.zero].
   static Duration of(BuildContext context, Duration d) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;

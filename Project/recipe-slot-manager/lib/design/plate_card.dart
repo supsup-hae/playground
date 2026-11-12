@@ -101,21 +101,27 @@ class PlateValueRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Long official names shrink rather than being cut.
           Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: AppType.dialFamily,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.2,
-                color: selected ? AppColors.text : AppColors.textMuted,
+            flex: 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: AppType.dialFamily,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
+                  color: selected ? AppColors.text : AppColors.textMuted,
+                ),
               ),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Flexible(child: PlateValueText(value)),
+          Flexible(flex: 2, child: PlateValueText(value)),
         ],
       ),
     );

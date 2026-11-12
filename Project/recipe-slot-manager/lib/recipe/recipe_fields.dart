@@ -197,7 +197,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'monoWarmCool',
     label: '모노크롬 색상 WC',
-    englishLabel: 'Mono WC',
+    englishLabel: 'Monochromatic Color WC',
     prop: 0xD193,
     min: -18,
     max: 18,
@@ -207,7 +207,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'monoMagentaGreen',
     label: '모노크롬 색상 MG',
-    englishLabel: 'Mono MG',
+    englishLabel: 'Monochromatic Color MG',
     prop: 0xD194,
     min: -18,
     max: 18,
@@ -230,7 +230,7 @@ const recipeFields = <RecipeField>[
   ChoiceField(
     id: 'colorChrome',
     label: '컬러 크롬 효과',
-    englishLabel: 'Color Chrome',
+    englishLabel: 'Color Chrome Effect',
     prop: 0xD196,
     choices: _effects,
   ),
@@ -244,7 +244,7 @@ const recipeFields = <RecipeField>[
   ChoiceField(
     id: 'smoothSkin',
     label: '피부 보정 효과',
-    englishLabel: 'Smooth Skin',
+    englishLabel: 'Smooth Skin Effect',
     prop: 0xD198,
     choices: _effects,
   ),
@@ -276,7 +276,7 @@ const recipeFields = <RecipeField>[
   ScaleField(
     id: 'colorTemperature',
     label: '색온도',
-    englishLabel: 'Color Temp',
+    englishLabel: 'Color Temperature',
     prop: 0xD19C,
     min: 2500,
     max: 10000,

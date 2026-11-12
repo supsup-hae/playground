@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -109,15 +110,18 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
             _recipes.values.any((id) => id != null) &&
             !busy;
         final sides = [
-          for (final side in _sides)
-            _RecipeSide(
-              side: side,
-              recipes: widget.library.recipes,
-              recipe: widget.library.recipeById(_recipes[side]),
-              result: _results[side],
-              enabled: !busy,
-              onPick: (id) => setState(() => _recipes[side] = id),
-              onZoom: () => _zoom(side),
+          for (final (index, side) in _sides.indexed)
+            Reveal(
+              index: index,
+              child: _RecipeSide(
+                side: side,
+                recipes: widget.library.recipes,
+                recipe: widget.library.recipeById(_recipes[side]),
+                result: _results[side],
+                enabled: !busy,
+                onPick: (id) => setState(() => _recipes[side] = id),
+                onZoom: () => _zoom(side),
+              ),
             ),
         ];
         return TitledScreen(

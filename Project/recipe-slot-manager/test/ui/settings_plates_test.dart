@@ -107,7 +107,9 @@ void main() {
 
   testWidgets('색온도 모드면 K 눈금이 나온다', (tester) async {
     await pump(tester);
-    expect(find.text('COLOR TEMP'), findsNothing);
+    // The mode in the list; the K scale carries the same official name and
+    // only shows once the mode is picked.
+    expect(find.text('COLOR TEMPERATURE'), findsOneWidget);
 
     await tester.tap(find.text('COLOR TEMPERATURE'));
     await tester.pump();

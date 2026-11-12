@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// How long a delete can be undone.
@@ -16,7 +17,7 @@ Future<void> deleteWithUndo(
   required Future<void> Function() restore,
   bool close = true,
 }) async {
-  final sure = await showDialog<bool>(
+  final sure = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text('"$name" 삭제'),

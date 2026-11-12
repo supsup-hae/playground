@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -15,7 +16,7 @@ Future<File?> showRestoreDialog(
   BuildContext context,
   SlotBackupStore store,
   List<File> files,
-) => showDialog<File>(
+) => showAppDialog<File>(
   context: context,
   builder: (_) => _RestoreDialog(store: store, files: files),
 );

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -192,8 +193,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
           final recipe =
               assignRecipe(info.recipe, library.recipes) ??
               library.recipeById(_importedId);
-          final shot = _shot(info);
-          final recipePlate = _recipe(info, recipe);
+          final shot = Reveal(child: _shot(info));
+          final recipePlate = Reveal(index: 1, child: _recipe(info, recipe));
           return LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth - 2 * AppSpacing.lg;
