@@ -89,6 +89,9 @@ class _AppShellState extends State<AppShell> {
   /// 보낸 RAF 를 화면을 오가도 기억하도록 셸이 들고 있는다.
   late final _developer = RawDeveloper(widget.session.camera);
 
+  /// Tabs opened so far, in the order they were first opened.
+  final _opened = <int>{};
+
   void _select(int index) => setState(() => _index = index);
 
   /// 사진 탭으로 가서 [recipeId] 레시피로 찍은 사진만 보인다.
@@ -102,7 +105,7 @@ class _AppShellState extends State<AppShell> {
     final compact = AppBreakpoints.isCompact(context);
     // 휴대폰 아래 탭에 없는 화면을 보던 중 창이 좁아지면 첫 탭을 보인다. 넓어지면 돌아간다.
     final shown = compact && !_phoneIndexes.contains(_index) ? 0 : _index;
-    final page = switch (shown) {
+    Widget pageOf(int index) => switch (index) {
       0 => RecipeListPage(
         library: widget.library,
         session: widget.session,
@@ -138,16 +141,24 @@ class _AppShellState extends State<AppShell> {
         ),
         const Divider(height: 1),
         Expanded(
-          child: AnimatedSwitcher(
-            duration: AppMotion.of(context, AppMotion.move),
-            switchInCurve: AppMotion.ease,
-            // The old screen leaves at once; only the new one moves.
-            reverseDuration: Duration.zero,
-            transitionBuilder: (child, animation) =>
-                riseIn(context, animation, child),
-            layoutBuilder: (current, previous) =>
-                Stack(fit: StackFit.expand, children: [...previous, ?current]),
-            child: KeyedSubtree(key: ValueKey(shown), child: page),
+          // Screens already opened stay alive behind the one shown, so edits
+          // not saved yet survive a trip to another tab.
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final index in _opened..add(shown))
+                Offstage(
+                  key: ValueKey('tab-$index'),
+                  offstage: index != shown,
+                  child: TickerMode(
+                    enabled: index == shown,
+                    child: _Entering(
+                      active: index == shown,
+                      child: pageOf(index),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
         LogPanel(log: widget.session.log),
@@ -193,6 +204,42 @@ class _AppShellState extends State<AppShell> {
       child: Focus(autofocus: true, skipTraversal: true, child: scaffold),
     );
   }
+}
+
+/// Plays the app's page entrance each time [active] turns on.
+class _Entering extends StatefulWidget {
+  const _Entering({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_Entering> createState() => _EnteringState();
+}
+
+class _EnteringState extends State<_Entering>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.move,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_Entering old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      riseIn(context, _controller, widget.child);
 }
 
 /// The top bar: a state dot, the camera, a note (connecting, or why the

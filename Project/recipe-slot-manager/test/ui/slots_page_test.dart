@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
+import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/ptp/ptp_string.dart';
@@ -290,6 +291,23 @@ void main() {
     });
   }
 
+  testWidgets('다른 탭에 다녀와도 저장하지 않은 수정이 남는다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    expect(find.text('C5에 저장'), findsOneWidget);
+
+    await tester.tap(find.byKey(NotchNavBar.cellKey(0)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
+    await tester.pumpAndSettle();
+
+    final save = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'C5에 저장'),
+    );
+    expect(save.onPressed, isNotNull, reason: '바꾼 값이 그대로다');
+  });
+
   testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {
     await connectAndRead(tester);
 
@@ -302,19 +320,19 @@ void main() {
 
     await tester.tap(find.byKey(SlotsPage.slotKey(3)));
     await tester.pumpAndSettle();
-    expect(find.text('C3 · Recipe 3'), findsOneWidget, reason: '고른 슬롯 요약');
-    expect(find.byType(SettingsPlates), findsNothing);
-
-    await tester.ensureVisible(find.text('C3 설정 편집 →'));
-    await tester.tap(find.text('C3 설정 편집 →'));
-    await tester.pumpAndSettle();
-    expect(find.text('C3 설정 편집'), findsOneWidget);
+    expect(find.text('C3 설정 편집'), findsOneWidget, reason: '한 번 눌러 바로 편집');
     expect(find.byType(SettingsPlates), findsOneWidget);
     expect(find.text('C3에 저장'), findsOneWidget);
 
     await tester.tap(find.text('사용자 설정 목록'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPlates), findsNothing);
+    expect(find.text('C3 · Recipe 3'), findsOneWidget, reason: '고른 슬롯 요약');
+
+    await tester.ensureVisible(find.text('C3 설정 편집 →'));
+    await tester.tap(find.text('C3 설정 편집 →'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPlates), findsOneWidget, reason: '요약에서도 다시 연다');
     expect(tester.takeException(), isNull);
   });
 

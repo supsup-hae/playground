@@ -521,7 +521,12 @@ class _SlotsPageState extends State<SlotsPage> {
       button: true,
       child: InkWell(
         key: SlotsPage.slotKey(snapshot.slot),
-        onTap: () => setState(() => _selected = snapshot.slot),
+        // One tap picks the slot and opens its editor; the summary card
+        // below stays for coming back to the same slot.
+        onTap: () => setState(() {
+          _selected = snapshot.slot;
+          _editing = true;
+        }),
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
