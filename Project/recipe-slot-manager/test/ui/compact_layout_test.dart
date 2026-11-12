@@ -79,23 +79,37 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('로그는 한 줄로 접혀 있다가 누르면 펼쳐진다', (tester) async {
+      testWidgets('로그 줄은 숨어 있다가 상태 점을 누르면 보이고, 누르면 펼쳐진다', (tester) async {
         await tester.runAsync(app.session.connect);
         await app.pumpShell(tester, size: size);
+        expect(
+          find.byType(LogLine),
+          findsNothing,
+          reason: '실패가 없으면 자리를 차지하지 않는다',
+        );
+
+        await tester.tap(find.byKey(CameraBar.dotKey));
+        await tester.pump();
         final log = find.byKey(LogPanel.panelKey);
         expect(
           tester.getSize(log).height,
           greaterThanOrEqualTo(AppBreakpoints.phoneTap),
         );
-        await tester.runAsync(() async => app.session.log.add('두 번째 줄'));
-        await tester.pump();
         expect(find.byType(LogLine), findsOneWidget, reason: '접힌 한 줄');
 
         await tester.tap(log);
         await tester.pumpAndSettle();
 
-        expect(find.byType(LogLine), findsNWidgets(3));
+        expect(find.byType(LogLine), findsNWidgets(2));
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('실패가 나면 로그 줄이 스스로 보인다', (tester) async {
+        await app.pumpShell(tester, size: size);
+        await tester.runAsync(() async => app.session.log.add('연결 실패: 없음'));
+        await tester.pump();
+
+        expect(find.text('연결 실패: 없음'), findsOneWidget);
       });
 
       testWidgets('레시피 편집과 세트 편집이 넘치지 않는다', (tester) async {

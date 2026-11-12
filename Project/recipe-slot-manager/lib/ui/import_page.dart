@@ -36,8 +36,11 @@ class ImportPage extends StatefulWidget {
     required this.library,
     required this.session,
     this.tools = const ImportTools(),
+    this.dropped,
   });
 
+  /// A file dropped on the recipe screen: the page opens already reading it.
+  final DropDoneDetails? dropped;
   final LibraryStore library;
   final CameraSession session;
   final ImportTools tools;
@@ -134,6 +137,17 @@ class _ImportPageState extends State<ImportPage>
 
   /// Side by side from this width.
   static const _twoPanels = 820.0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.dropped case final dropped?) {
+      // After the first frame: reading it calls setState.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _drop(dropped);
+      });
+    }
+  }
 
   @override
   void dispose() {

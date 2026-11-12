@@ -6,9 +6,13 @@ import 'package:recipe_slot_manager/ui/formats.dart';
 /// The work log above the bottom bar: folded to its latest line, and tapped
 /// open to show recent lines above it (`design/canvas/SystemScreens.dc.html`).
 class LogPanel extends StatefulWidget {
-  const LogPanel({super.key, required this.log});
+  const LogPanel({super.key, required this.log, this.quiet = false});
 
   final CameraLog log;
+
+  /// Phones: the panel takes no room until something failed. The failure
+  /// line shows by itself and is tapped open like the folded line.
+  final bool quiet;
 
   static const panelKey = ValueKey('log-panel');
 
@@ -29,6 +33,10 @@ class _LogPanelState extends State<LogPanel> {
       builder: (context, _) {
         final entries = widget.log.entries;
         final latest = entries.lastOrNull;
+        final failed =
+            latest != null &&
+            LogLine(time: latest.$1, message: latest.$2).failed;
+        if (widget.quiet && !_open && !failed) return const SizedBox.shrink();
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

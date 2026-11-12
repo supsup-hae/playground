@@ -89,6 +89,9 @@ class _AppShellState extends State<AppShell> {
   /// 보낸 RAF 를 화면을 오가도 기억하도록 셸이 들고 있는다.
   late final _developer = RawDeveloper(widget.session.camera);
 
+  /// Phones: whether the log line was asked for by tapping the camera state.
+  var _logShown = false;
+
   /// Tabs opened so far, in the order they were first opened.
   final _opened = <int>{};
 
@@ -142,6 +145,9 @@ class _AppShellState extends State<AppShell> {
           session: widget.session,
           actions: widget.headerActions,
           showMark: true,
+          onStateTap: compact
+              ? () => setState(() => _logShown = !_logShown)
+              : null,
         ),
         const Divider(height: 1),
         Expanded(
@@ -165,7 +171,7 @@ class _AppShellState extends State<AppShell> {
             ],
           ),
         ),
-        LogPanel(log: widget.session.log),
+        LogPanel(log: widget.session.log, quiet: compact && !_logShown),
       ],
     );
     final visible = compact ? _phoneIndexes : _allIndexes;
@@ -257,7 +263,11 @@ class CameraBar extends StatelessWidget {
     required this.session,
     this.actions = const [],
     this.showMark = false,
+    this.onStateTap,
   });
+
+  /// Phones: tapping the state shows or hides the log line.
+  final VoidCallback? onStateTap;
 
   final CameraSession session;
   final List<Widget> actions;
@@ -291,11 +301,27 @@ class CameraBar extends StatelessWidget {
                 const BrandMark(size: 28),
                 const SizedBox(width: AppSpacing.md),
               ],
-              _StateDot(
-                key: dotKey,
-                label: state,
-                color: color,
-                pulse: connecting,
+              // The dot keeps its own size; the tap area around it is a full
+              // touch target.
+              InkResponse(
+                onTap: onStateTap,
+                radius: AppBreakpoints.phoneTap / 2,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
+                    minHeight: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: _StateDot(
+                      key: dotKey,
+                      label: state,
+                      color: color,
+                      pulse: connecting,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Flexible(

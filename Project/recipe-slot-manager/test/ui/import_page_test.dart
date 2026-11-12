@@ -399,6 +399,27 @@ void main() {
       expect(find.text('card'), findsOneWidget, reason: '확장자 뺀 파일 이름');
     });
 
+    testWidgets('레시피 화면에 이미지를 놓으면 가져오기가 그 이미지를 읽으며 열린다', (tester) async {
+      recognized = () async => lines;
+      await app.pumpPage(
+        tester,
+        Scaffold(
+          body: RecipeListPage(
+            library: app.library,
+            session: app.session,
+            photos: app.photos(),
+            onShowPhotos: (_) {},
+            importTools: tools(),
+          ),
+        ),
+      );
+
+      await drop(tester, 'card.png');
+
+      expect(find.byType(ImportPage), findsOneWidget);
+      expect(find.text('Shadow: -1'), findsOneWidget);
+    });
+
     testWidgets('놓은 파일을 읽지 못하면 알린다', (tester) async {
       await open(tester);
 

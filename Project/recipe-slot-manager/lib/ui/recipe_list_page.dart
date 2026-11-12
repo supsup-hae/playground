@@ -1,4 +1,6 @@
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/ui/import_page.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
@@ -169,6 +171,25 @@ class _RecipeListPageState extends State<RecipeListPage> {
 
   @override
   Widget build(BuildContext context) {
+    // An image dropped anywhere on the screen opens the import already
+    // reading it. A screen kept alive behind another tab takes no drops.
+    return DropTarget(
+      enable: TickerMode.valuesOf(context).enabled,
+      onDragDone: (details) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ImportPage(
+            library: library,
+            session: widget.session,
+            tools: widget.importTools,
+            dropped: details,
+          ),
+        ),
+      ),
+      child: _screen(context),
+    );
+  }
+
+  Widget _screen(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([
         library,
