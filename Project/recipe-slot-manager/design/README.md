@@ -36,6 +36,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저로 띄워 스크린
 | `LoadingScreen` | 초기 로딩 (다이얼 회전 채택) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=33-2) |
 | `NavFinal` | 하단 노치 막대 (맥 560px 독, 안드로이드 아이콘 아래 이름) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=34-2) |
 | `SystemScreens` | 출처, 로그인, 상태 막대, 로그, 복원, 빈 목록·실패, 삭제·되돌리기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=35-2) |
+| (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |
 
 ## 띄워 보기
