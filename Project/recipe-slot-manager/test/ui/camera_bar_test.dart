@@ -53,7 +53,7 @@ void main() {
     await tester.runAsync(app.session.connect);
     await pump(tester);
     app.transport.failure = const PtpTransportException('USB 연결이 끊어졌습니다');
-    await tester.runAsync(() => app.session.run('불러오기', app.session.readSlots));
+    await tester.runAsync(() => app.session.run('읽기', app.session.readSlots));
     await tester.pump();
 
     expect(find.text('X-T5'), findsOneWidget);

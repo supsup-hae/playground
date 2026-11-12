@@ -118,7 +118,7 @@ void main() {
         final next = switch (index) {
           0 => find.text('가져오기'),
           1 => find.text('편집'),
-          2 => find.text('C1–C7 불러오기'),
+          2 => find.text('C1–C7 읽기'),
           _ => null,
         };
         if (next == null || next.evaluate().isEmpty) return;

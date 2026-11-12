@@ -412,7 +412,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
         if (widget.session case final session?)
           IconButton(
             key: const ValueKey('recipe-put-in-slot'),
-            tooltip: 'C1–C7에 넣기',
+            tooltip: '카메라에 저장',
             onPressed: _values.isEmpty
                 ? null
                 : () => putInSlot(

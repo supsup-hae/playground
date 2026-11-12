@@ -17,7 +17,7 @@ class CameraSession extends ChangeNotifier {
   final FujiCamera camera;
   final SlotBackupStore backups;
 
-  static const busyMessage = '다른 카메라 작업이 끝난 뒤 다시 시도하세요';
+  static const busyMessage = '카메라 작업이 끝난 뒤 다시 시도하세요';
 
   String? _model;
   var _busy = false;
@@ -102,7 +102,7 @@ class CameraSession extends ChangeNotifier {
       _model = await camera.connect();
       _lost = null;
     });
-    if (connected) await run('불러오기', readSlots);
+    if (connected) await run('읽기', readSlots);
   }
 
   /// 카메라에서 C1–C7 을 읽고 [lastSlots] 로 기억한다.

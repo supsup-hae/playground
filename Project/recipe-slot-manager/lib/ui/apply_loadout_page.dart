@@ -71,7 +71,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     setState(() => _current = _session.lastSlots);
   }
 
-  Future<void> _read() => _session.run('불러오기', () async {
+  Future<void> _read() => _session.run('읽기', () async {
     final slots = await _session.readSlots();
     if (mounted) setState(() => _current = slots);
   });
@@ -167,7 +167,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       return Center(
         child: FilledButton(
           onPressed: _session.busy ? null : _connectAndRead,
-          child: const Text('카메라 연결 후 불러오기'),
+          child: const Text('카메라 연결 후 읽기'),
         ),
       );
     }
@@ -181,7 +181,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   child: DialSpinLoader(model: model),
                 ),
               )
-            : OutlinedButton(onPressed: _read, child: const Text('다시 불러오기')),
+            : OutlinedButton(onPressed: _read, child: const Text('다시 읽기')),
       );
     }
     return _comparison(current);

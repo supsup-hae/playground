@@ -33,14 +33,14 @@ void main() {
 
     expect(find.text('C1–C7 읽음 다시'), findsOneWidget);
     expect(find.text('C1–C7 읽음'), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('^로그 펼치기')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^작업 기록 펼치기')), findsOneWidget);
 
     await tester.tap(find.byKey(LogPanel.panelKey));
     await tester.pumpAndSettle();
 
     expect(find.text('C1–C7 읽음'), findsOneWidget);
     expect(find.text('C3 저장 실패: USB 연결이 끊겼습니다'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('^로그 접기')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^작업 기록 접기')), findsOneWidget);
   });
 
   testWidgets('실패한 줄은 빨간 점, 나머지는 초록 점', (tester) async {

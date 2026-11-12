@@ -452,7 +452,7 @@ class _LoadoutCard extends StatelessWidget {
                       padding: _buttonPadding,
                       textStyle: _buttonText,
                     ),
-                    child: const Text('저장'),
+                    child: const Text('카메라에 저장'),
                   ),
                 ],
               ),

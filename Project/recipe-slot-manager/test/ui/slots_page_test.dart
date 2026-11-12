@@ -438,7 +438,7 @@ void main() {
     expect(find.text('카메라 연결 대기'), findsOneWidget);
     expect(find.text('USB 케이블 연결'), findsOneWidget);
     expect(find.text('카메라 전원 확인'), findsOneWidget);
-    expect(find.text('C1–C7 불러오기'), findsNothing, reason: '카메라가 없으면 읽을 수 없다');
+    expect(find.text('C1–C7 읽기'), findsNothing, reason: '카메라가 없으면 읽을 수 없다');
     expect(tester.takeException(), isNull);
   });
 

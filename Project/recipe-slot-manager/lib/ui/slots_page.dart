@@ -97,7 +97,7 @@ class _SlotsPageState extends State<SlotsPage> {
     return failure;
   }
 
-  Future<void> _readAll() => _run('불러오기', _reload);
+  Future<void> _readAll() => _run('읽기', _reload);
 
   /// The session's read this screen last took in.
   List<SlotSnapshot>? _adopted;
@@ -427,7 +427,7 @@ class _SlotsPageState extends State<SlotsPage> {
   List<Widget> _actions({required bool loaded}) => [
     OutlinedButton(
       onPressed: _idle ? _readAll : null,
-      child: Text(loaded ? '다시 읽기' : 'C1–C7 불러오기'),
+      child: Text(loaded ? '다시 읽기' : 'C1–C7 읽기'),
     ),
     OutlinedButton(
       onPressed: _idle ? _restore : null,
@@ -462,7 +462,7 @@ class _SlotsPageState extends State<SlotsPage> {
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.lg,
         children: [
-          const Text('C1–C7을 불러오세요', textAlign: TextAlign.center),
+          const Text('C1–C7을 읽으세요', textAlign: TextAlign.center),
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,

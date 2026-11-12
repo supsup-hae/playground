@@ -346,7 +346,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
             _RecipeRow(
               name: switch (setting.values['filmSimulation']) {
                 final code? => filmName(code.toInt()),
-                null => '필름 시뮬레이션 모름',
+                null => '필름 모름',
               },
               meta: [
                 '사진 ${setting.photos.length}장',

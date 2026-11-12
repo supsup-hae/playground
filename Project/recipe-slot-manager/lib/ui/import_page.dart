@@ -200,7 +200,7 @@ class _ImportPageState extends State<ImportPage>
     }
     setState(() => _readingCamera = true);
     var slots = const <SlotSnapshot>[];
-    final failure = await session.run('C1–C7 불러오기', () async {
+    final failure = await session.run('C1–C7 읽기', () async {
       slots = await session.readSlots();
     });
     if (!mounted) return;

@@ -191,7 +191,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester, size: const Size(320, 900));
 
-    for (final label in ['편집', '비교', '저장', '이름']) {
+    for (final label in ['편집', '비교', '카메라에 저장', '이름']) {
       final button = find.ancestor(
         of: find.text(label),
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
@@ -235,7 +235,7 @@ void main() {
     });
     await pump(tester);
 
-    await TestApp.tapAndWait(tester, find.text('저장'));
+    await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
 
     expect(find.byType(ApplyLoadoutPage), findsNothing);
     expect(
@@ -252,7 +252,7 @@ void main() {
     await pump(tester);
 
     final save = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, '저장'),
+      find.widgetWithText(FilledButton, '카메라에 저장'),
     );
     expect(save.onPressed, isNull);
   });

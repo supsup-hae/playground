@@ -66,7 +66,7 @@ void main() {
     await app.session.readSlots();
     app.transport.failure = const PtpTransportException('카메라가 연결되지 않았다');
 
-    await app.session.run('불러오기', app.session.readSlots);
+    await app.session.run('읽기', app.session.readSlots);
 
     expect(app.session.lastSlots, isNull);
   });
@@ -76,7 +76,7 @@ void main() {
     app.transport.failure = const PtpTransportException('카메라가 연결되지 않았다');
 
     final failure = await app.session.run(
-      '불러오기',
+      '읽기',
       () => app.session.camera.readAllSlots(),
     );
 
@@ -90,7 +90,7 @@ void main() {
     await app.session.connect();
     app.transport.failure = const PtpTransportException('USB 연결이 끊어졌습니다');
 
-    await app.session.run('불러오기', app.session.readSlots);
+    await app.session.run('읽기', app.session.readSlots);
 
     expect(app.session.lost, (model: 'X-T5', reason: 'USB 연결이 끊어졌습니다'));
     app.transport.failure = null;

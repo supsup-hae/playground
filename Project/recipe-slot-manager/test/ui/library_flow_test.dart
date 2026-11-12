@@ -170,7 +170,7 @@ void main() {
       await tester.runAsync(() async => app.session.markDisconnected());
       await tester.pump();
       app.transport.pause = gate.future;
-      await tester.tap(find.text('카메라 연결 후 불러오기'));
+      await tester.tap(find.text('카메라 연결 후 읽기'));
       await tester.pump();
 
       final loader = find.byType(DialSpinLoader);
@@ -234,7 +234,7 @@ void main() {
         ),
       );
 
-      await TestApp.tapAndWait(tester, find.text('카메라 연결 후 불러오기'));
+      await TestApp.tapAndWait(tester, find.text('카메라 연결 후 읽기'));
 
       expect(app.session.connected, isTrue);
       expect(
@@ -285,7 +285,7 @@ void main() {
       await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
 
       expect(find.text('저장 못 함'), findsOneWidget);
-      expect(find.text('다시 불러오기'), findsOneWidget);
+      expect(find.text('다시 읽기'), findsOneWidget);
       expect(
         app.session.log.entries.map((e) => e.$2),
         contains(startsWith('C1–C7에 저장 실패')),

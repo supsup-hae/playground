@@ -49,7 +49,7 @@ class FujiCamera {
       for (var slot = 1; slot <= FujiProp.slotCount; slot++)
         await _readSlot(slot),
     ];
-    _logTiming('C1–C7 불러오기', timing);
+    _logTiming('C1–C7 읽기', timing);
     return slots;
   });
 
@@ -103,7 +103,7 @@ class FujiCamera {
     final reply = await _send(PtpOp.getDevicePropValue, code);
     if (reply.isOk && reply.data.isNotEmpty) return reply.data;
     log.add(
-      'C$slot ${propLabel(code)} 불러오기 실패 (0x${reply.code.toRadixString(16)})',
+      'C$slot ${propLabel(code)} 읽기 실패 (0x${reply.code.toRadixString(16)})',
     );
     return null;
   }

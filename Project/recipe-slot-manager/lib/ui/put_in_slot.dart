@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_badge.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -27,7 +28,7 @@ Future<void> putInSlot(
   if (!session.connected) await session.connect();
   // Connected but not read (an earlier job failed): read now.
   if (session.connected && session.lastSlots == null) {
-    await session.run('불러오기', session.readSlots);
+    await session.run('읽기', session.readSlots);
   }
   if (!context.mounted) return;
   final slots = session.lastSlots;
@@ -139,23 +140,24 @@ class _SlotPickerState extends State<_SlotPicker>
 
   @override
   Widget build(BuildContext context) {
+    // Same frame as the restore dialog: a plate card on a clear dialog.
     return Dialog(
+      backgroundColor: Colors.transparent,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
-              child: Text(
-                '넣을 곳',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
+        child: PlateCard(
+          title: 'SAVE TO',
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              children: [
+                for (final (index, slot) in slots.indexed)
+                  _row(context, slot, _pop(index)),
+              ],
             ),
-            for (final (index, slot) in slots.indexed)
-              _row(context, slot, _pop(index)),
-          ],
+          ),
         ),
       ),
     );
@@ -186,7 +188,7 @@ class _SlotPickerState extends State<_SlotPicker>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    slot.name.isEmpty ? '이름 없음' : slot.name,
+                    slot.name.isEmpty ? '이름 없는 설정' : slot.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

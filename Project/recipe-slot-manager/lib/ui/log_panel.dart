@@ -49,7 +49,7 @@ class _LogPanelState extends State<LogPanel> {
                   border: Border(top: BorderSide(color: AppColors.line)),
                 ),
                 child: Semantics(
-                  label: '작업 로그',
+                  label: '작업 기록',
                   child: ListView(
                     // Newest next to the folded line.
                     reverse: true,
@@ -67,7 +67,7 @@ class _LogPanelState extends State<LogPanel> {
               ),
             Semantics(
               button: true,
-              label: _open ? '로그 접기' : '로그 펼치기',
+              label: _open ? '작업 기록 접기' : '작업 기록 펼치기',
               child: InkWell(
                 key: LogPanel.panelKey,
                 onTap: () => setState(() => _open = !_open),
