@@ -12,6 +12,7 @@ import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart';
 import 'package:recipe_slot_manager/import/fuji_makernote.dart';
@@ -361,6 +362,21 @@ class _ImportPageState extends State<ImportPage>
 
   @override
   Widget build(BuildContext context) {
+    return ShutterPage(
+      body: SaveOfferer(
+        offer: _values.isEmpty
+            ? null
+            : SaveOffer(
+                label: '레시피로 가져오기',
+                onSave: _waiting || _saving ? null : _save,
+                busy: _saving,
+              ),
+        child: _page(),
+      ),
+    );
+  }
+
+  Widget _page() {
     return Scaffold(
       body: SafeArea(
         child: Focus(
@@ -547,18 +563,7 @@ class _ImportPageState extends State<ImportPage>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
-                  children: [
-                    Text(found, style: importNumeric),
-                    FilledButton(
-                      onPressed: _waiting || _saving || _values.isEmpty
-                          ? null
-                          : _save,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, AppBreakpoints.phoneTap),
-                      ),
-                      child: const Text('레시피로 가져오기'),
-                    ),
-                  ],
+                  children: [Text(found, style: importNumeric)],
                 ),
               ],
             ),

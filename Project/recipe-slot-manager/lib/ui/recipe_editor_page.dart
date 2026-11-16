@@ -52,7 +52,7 @@ class RecipeEditorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ShutterPage(
       body: SafeArea(
         child: RecipeEditor(
           library: library,

@@ -6,6 +6,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart';
@@ -71,11 +72,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The shutter offers the import and can be pressed.
   bool canImport(WidgetTester tester) =>
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '레시피로 가져오기'))
-          .onPressed !=
-      null;
+      find.text('레시피로 가져오기').evaluate().isNotEmpty &&
+      tester.widget<InkWell>(find.byKey(ShutterBar.buttonKey)).onTap != null;
 
   testWidgets('가져오기 버튼은 누를 수 있는 크기이고, 가져오기 화면을 연다', (tester) async {
     await app.pumpPage(

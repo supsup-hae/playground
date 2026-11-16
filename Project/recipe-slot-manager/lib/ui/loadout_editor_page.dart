@@ -6,6 +6,7 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -123,6 +124,17 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    return ShutterPage(
+      body: SafeArea(
+        child: SaveOfferer(
+          offer: SaveOffer(label: '세트 저장', onSave: _save),
+          child: _body(),
+        ),
+      ),
+    );
+  }
+
+  Widget _body() {
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -156,13 +168,6 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
                       onPressed: _delete,
                       icon: const MotionIcon(AppIcons.trash),
                     ),
-                  FilledButton(
-                    onPressed: _save,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                    ),
-                    child: const Text('세트 저장'),
-                  ),
                 ],
               ),
             ),
