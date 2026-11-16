@@ -316,8 +316,8 @@ EXPECT: 빌드 성공
 
 ## Completion Checklist
 - [ ] 이 계획의 이름·오류·로그·시험 규칙을 따름
-- [ ] 하드코딩된 값은 `ptp_codes.dart` 상수로만
-- [ ] 2단계 이후 범위를 끌어오지 않음
+- [x] 하드코딩된 값은 `ptp_codes.dart` 상수로만 (2단계부터 값 인코딩은 `recipe_fields.dart` 한 곳으로 바뀜)
+- [x] 2단계 이후 범위를 끌어오지 않음
 
 ## Risks
 | Risk | Likelihood | Impact | Mitigation |

@@ -33,7 +33,7 @@ We'll know we're right when 7슬롯 전체 덮어쓰기가 20초 안에 끝나�
 |--------|--------|--------------|
 | 7슬롯 전체 덮어쓰기 시간 | 20초 이내 (2026-10-26 10초에서 바꿈. X-T5 실측: 레시피를 통째로 바꾼 5슬롯 12.3–13.1초, 슬롯당 약 2.5초 → 7슬롯 약 18초. 카메라가 값 하나를 처리하는 데 90–120ms 가 걸려 10초는 USB 로 닿을 수 없다) | 앱 내부 타이머 (연결된 상태에서 쓰기 시작 → 쓰기 끝. 저장 뒤 확인 읽기는 따로 약 0.7초) |
 | 현장 레시피 교체 시간 | 앱 실행부터 30초 이내 | 직접 측정 (앱 열기 → 묶음 선택 → 쓰기 완료) |
-| 쓰기 후 검증 불일치 | 0건 | 쓴 값과 다시 읽은 값 비교 로그 |
+| 쓰기 후 검증 불일치 | 0건 | 쓴 값과 다시 읽은 값 비교 로그 (로그는 메모리 500줄만 남아 쌓아 세지 못한다. 파일 기록은 아직 없음) |
 | 백업 없이 덮어쓴 횟수 | 0건 | 쓰기마다 백업 기록 존재 여부 |
 
 ## Open Questions
@@ -130,7 +130,7 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | 카메라 연결 기반 (macOS) | X-T5 USB 연결, C1–C7 읽기·쓰기·검증, 백업·복원, 왕복 시간 측정 | complete (macOS·X-T5 실기기 확인 2026-10-25–26) | - | - | [plans/phase-1-camera-link.plan.md](plans/phase-1-camera-link.plan.md) |
 | 2 | 보관함·묶음·비교 | 디자인 시스템, Supabase 로그인·저장·동기화, 레시피 편집, 상황별 묶음, 비교 화면, 일괄 덮어쓰기 | complete (Supabase·macOS 실기기 확인. 5슬롯 세트 12–13초, 성공 지표를 20초로 바꿈) | - | 1 | [plans/phase-2-library.plan.md](plans/phase-2-library.plan.md) |
-| 3 | Android | 같은 기능을 Android에서 USB로 | complete (실기기 미확인) | - | 2 | [plans/phase-3-android.plan.md](plans/phase-3-android.plan.md) |
+| 3 | Android | 같은 기능을 Android에서 USB로 | 구현됨, 실기기 검증 대기 (에뮬레이터 실행만 확인. 성공 신호 "30초 안 세트 교체"는 재지 않음) | - | 2 | [plans/phase-3-android.plan.md](plans/phase-3-android.plan.md) |
 | 4 | 가져오기 | 카메라 슬롯 가져오기, JPEG EXIF 추출, OCR | complete (macOS 실기기·실제 사진 확인. Android 글자 인식·모노 WC·MG 미확인) | with 5 | 2 | [plans/phase-4-import.plan.md](plans/phase-4-import.plan.md) |
 | 5 | RAW 미리보기 | RAF 업로드 → 카메라 내부 현상 → 좌우 비교 | complete (macOS·X-T5 실기기 확인 2026-10-26. Android 미확인) | with 4 | 2 | [plans/phase-5-raw-preview.plan.md](plans/phase-5-raw-preview.plan.md) |
 | 6 | 블루투스 조사 | 본인 카메라와 공식 앱의 BLE 통신 관찰, 슬롯 쓰기 가능 여부 판단 | in-progress (공개 자료 조사 완료, 실기기 관찰 대기): 부분 가능 | with 2–5 | 1 | [bluetooth-research.md](bluetooth-research.md) |
@@ -145,7 +145,7 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 
 **Phase 2: 보관함·묶음·비교**
 - **Goal**: 핵심 가설을 macOS에서 검증한다
-- **Scope**: Supabase 스키마(레시피, 묶음, 백업), 로그인, SQLite 캐시와 동기화, 레시피 편집 화면, 묶음 편집, 비교 화면, 일괄 덮어쓰기
+- **Scope**: Supabase 스키마(레시피, 묶음. 슬롯 백업은 기기 파일만 — Decisions Log), 로그인, JSON 캐시와 동기화, 레시피 편집 화면, 묶음 편집, 비교 화면, 일괄 덮어쓰기
 - **Success signal**: 묶음 하나를 골라 비교를 보고 7슬롯을 20초 안에 덮어쓴다
 
 **Phase 3: Android**
@@ -200,6 +200,17 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 | 레시피 이름 | 25자로 제한 | 제한 없음 | X-T5 가 26자부터 거부(0x201C) (2026-10-26, PR #18) |
 | RAW 현상 DR | RAF 를 찍을 때의 DR 보다 높이지 않는다 | 레시피 값 그대로 | 찍을 때보다 높은 DR 로 현상하면 결과가 초록색으로 깨진다 (2026-10-26, PR #19) |
 | 디자인 정비 | Graphite 중립 검정과 실버 상판, 눈금 값은 실버 다이얼 노브(색온도는 눈금자), C1–C7 은 세로 슬롯 줄, 각인 글꼴 Barlow Condensed | 기존 파란 기 도는 어두운 테마·가로 눈금자 유지 | 카메라 다이얼과 로고의 슬롯 모양을 앱에 옮김. 세부 결정 D1–D7 은 `plans/design-refresh.plan.md` (2026-10-27) |
+| 세트 비교 | 비교 화면은 고를 수 있는 길. 세트 카드·세트 줄에서 바로 C1–C7 에 쓸 수 있다. 쓰기 전 백업과 쓴 뒤 확인 읽기는 어느 길에서나 한다 | 쓰기 전에 늘 비교 화면을 거침 | 현장에서 빨리 바꾸기 (`plans/convenience.plan.md` #3·4·5, 2026-11-13). 위 User Flow 4단계 "비교 확인"을 고를 수 있게 바꾼 것을 2026-11-17 리뷰에서 기록 |
+| 슬롯 백업 위치 | 기기 파일(`backups/slots-*.json`)만. Supabase 에 올리지 않는다 | Supabase 백업 표 | 2단계 범위에 있었지만 만들지 않았다. 2026-11-17 리뷰에서 지금 상태를 기록. 원격 백업이 필요하면 다시 정한다 |
+
+### PRD 밖에서 들어온 범위 (2026-11-17 기록)
+
+| 범위 | 들어온 곳 | 유지 비용 |
+|---|---|---|
+| 사진 기록(색인·지도·장소 이름·위치 기록·사진 동기화) | `photo-log.prd.md`, `plans/photo-log-*.plan.md` | lib 약 4.8k 줄, 네이티브 채널(사진·위치·주소 변환), 실기기 미확인 항목 대부분 |
+| 레시피 버전과 원격 버전 표 | `plans/design-apply.plan.md` | `recipe_versions` 표, 동기화 경로 하나 더 |
+| 움직임·진동·밀어서 돌아가기, 촬영 단추·톤 곡선·전후 비교 | `plans/convenience.plan.md`, `plans/followup.plan.md` | lib/design 약 4.9k 줄, 실제 느낌은 실기기 확인 필요 |
+| 끌어다 놓기·붙여 넣기 | `plans/convenience.plan.md` | 의존성 2개 |
 
 ---
 
@@ -218,4 +229,4 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 ---
 
 *Generated: 2026-10-16*
-*Status: 1–5단계 구현, macOS 실기기 확인 (2026-10-26). Android 실기기와 블루투스는 미확인 — `unverified.md`*
+*Status: 1–5단계 구현, macOS 실기기 확인 (2026-10-26). 그 뒤 사진 기록·디자인 정비·편의 기능을 더함(2026-11). Android 실기기와 블루투스는 미확인 — `unverified.md`*

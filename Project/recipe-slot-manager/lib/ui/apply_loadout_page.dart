@@ -38,7 +38,7 @@ class ApplyLoadoutPage extends StatefulWidget {
   final Loadout loadout;
   final PlaceLogger? placeLogger;
 
-  /// PRD 성공 기준: 7슬롯 전체 쓰기 10초 이내.
+  /// PRD success target: writing all seven slots within 20 seconds.
   static const targetDuration = Duration(seconds: 20);
 
   static Key slotKey(int slot) => ValueKey('apply-slot-$slot');

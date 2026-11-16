@@ -42,7 +42,7 @@ We'll know we're right when "1년 전 일본에서 어떤 골목에서 어떤 �
 
 - [ ] XApp 위치 동기화를 켜고 찍은 사진에 GPS 가 실제로 들어오는가, XApp 으로 받을 때 지워지지 않는가 - 2026-10-26: 카메라 원본에는 들어온다(63장). XApp 으로 휴대폰에 받은 사진에 남는지는 미확인(`docs/unverified.md`)
 - [x] Android 에서 XApp 이 사진을 저장하는 폴더 경로 - 시스템 폴더 선택 창에서 사용자가 고르게 해 경로에 기대지 않는다 (2단계)
-- [x] 휴대폰과 Mac 에 있는 같은 사진을 무엇으로 판별하나 - 화면에서는 파일 이름(대소문자 무시)과 촬영 시각이 같으면 한 장으로 본다 (사용자 결정, 2026-10-20). 6단계 동기화의 키는 기종·촬영 시각·시간대·촬영 번호(`PhotoInfo.key`)
+- [x] 휴대폰과 Mac 에 있는 같은 사진을 무엇으로 판별하나 - 화면에서는 파일 이름(대소문자 무시)과 촬영 시각이 같으면 한 장으로 본다 (사용자 결정, 2026-10-20). 6단계 동기화의 키도 파일 이름(소문자)과 촬영 시각이다(`PhotoIndexStore.photoKey`)
 - [ ] macOS·Android 주소 변환의 호출 제한과 한국어로 받은 일본 주소의 형태 - 3단계에서 좌표 캐시로 호출 수를 줄인다. 2026-10-26 macOS: 일본 주소가 "일본 · 도쿄 · 시부야구 · 진난" 처럼 나라 · 광역 · 도시 · 동네 칸으로 온다. 서울은 광역·도시가 같은 이름으로 와서 한 번만 보이게 했다(PR #20). 호출 제한과 Android 는 미확인
 - [x] Mac 에서 묶음을 쓸 때도 위치를 기록할지 - 기록은 남기고 위치 칸만 비운다 (5단계 계획 D2)
 
@@ -99,7 +99,7 @@ When 예전 여행 사진의 장소와 설정을 떠올리고 싶으면, I want 
 **Feasibility**: HIGH (색인·필터·지도), MEDIUM (실제 GPS 유무)
 
 **Architecture Notes**
-- EXIF: `lib/import/jpeg_exif.dart` 의 `readIfd` 로 GPS IFD 를 읽는다. 지금 `_typeSizes` 에 RATIONAL(5)·SRATIONAL(10, 8바이트)이 없어 좌표 값 위치를 잘못 계산하므로 추가한다. 필름 시뮬레이션은 `fuji_makernote.dart` 의 `decodeFujiRecipe` 를 쓴다. 파일 앞 256 KiB 만 읽는다 (APP1 은 64 KiB 안)
+- EXIF: `lib/import/jpeg_exif.dart` 의 `readIfd` 로 GPS IFD 를 읽는다. `_typeSizes` 에 RATIONAL(5)·SRATIONAL(10, 8바이트)을 넣었다. 필름 시뮬레이션은 `fuji_makernote.dart` 의 `decodeFujiRecipe` 를 쓴다. 파일 앞 256 KiB 만 읽는다 (APP1 은 64 KiB 안)
 - 폴더 읽기: macOS 는 `file_selector` 의 폴더 고르기와 재귀 탐색. Android 는 시스템 폴더 선택 창으로 폴더를 고르고 그 경로의 사진을 MediaStore 로 찾는다. 원본 EXIF 위치를 받으려고 `ACCESS_MEDIA_LOCATION` 과 `MediaStore.setRequireOriginal` 을 쓴다. 2단계 계획에서 `photo_manager` 대신 자체 채널(`PhotoChannel.kt`)로 정했다
 - 주소 변환: OCR 채널과 같은 방식의 플랫폼 채널 (`CLGeocoder`, `android.location.Geocoder`). 두 쪽 결과가 같은 항목(나라, 광역, 도시, 동네, 길)을 준다. 좌표를 소수 넷째 자리(약 10 m)로 반올림해 캐시한다
 - 지도: `flutter_map` + OpenStreetMap 타일. macOS·Android 모두 되고 API 키가 필요 없다. OSM 타일 이용 정책에 따라 User-Agent 를 넣는다
