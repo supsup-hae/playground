@@ -19,6 +19,8 @@ class _SignInPageState extends State<SignInPage> {
   String? _message;
 
   Future<void> _submit({required bool signUp}) async {
+    // Enter on the password field can come again while a request is out.
+    if (_busy) return;
     final email = _email.trim();
     if (email.isEmpty || _password.isEmpty) {
       setState(() => _message = '이메일과 비밀번호를 입력하세요');
@@ -53,47 +55,50 @@ class _SignInPageState extends State<SignInPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Supabase 로그인')),
+      appBar: AppBar(title: const Text('로그인')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                decoration: const InputDecoration(labelText: '이메일'),
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                onChanged: (v) => _email = v,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                decoration: const InputDecoration(labelText: '비밀번호'),
-                obscureText: true,
-                autofillHints: const [AutofillHints.password],
-                onChanged: (v) => _password = v,
-                onSubmitted: (_) => _submit(signUp: false),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: _busy ? null : () => _submit(signUp: false),
-                child: const Text('로그인'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                onPressed: _busy ? null : () => _submit(signUp: true),
-                child: const Text('계정 만들기'),
-              ),
-              if (_message case final message?)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.lg),
-                  child: Text(
-                    message,
-                    style: const TextStyle(color: AppColors.textMuted),
-                  ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  decoration: const InputDecoration(labelText: '이메일'),
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (v) => _email = v,
                 ),
-            ],
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  decoration: const InputDecoration(labelText: '비밀번호'),
+                  obscureText: true,
+                  autofillHints: const [AutofillHints.password],
+                  onChanged: (v) => _password = v,
+                  onSubmitted: (_) => _submit(signUp: false),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                FilledButton(
+                  onPressed: _busy ? null : () => _submit(signUp: false),
+                  child: const Text('로그인'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _submit(signUp: true),
+                  child: const Text('계정 만들기'),
+                ),
+                if (_message case final message?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.lg),
+                    child: Text(
+                      message,
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
