@@ -223,6 +223,8 @@ void main() {
     await pump(tester, loadout);
 
     await tester.enterText(find.byKey(LoadoutEditorPage.nameKey), '새벽');
+    // The shutter strip rises first.
+    await tester.pumpAndSettle();
     await TestApp.tapAndWait(tester, find.text('세트 저장'));
 
     expect(app.library.loadouts.single.name, '새벽');

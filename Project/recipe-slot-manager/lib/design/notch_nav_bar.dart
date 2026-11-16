@@ -178,7 +178,7 @@ class _Cell extends StatelessWidget {
                 fontSize: 12,
                 height: 16 / 12,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? const Color(0xFFFFFFFF) : AppColors.textDim,
+                color: selected ? AppColors.onChip : AppColors.textDim,
               ),
               child: Text(item.label, maxLines: 1, softWrap: false),
             ),

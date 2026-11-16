@@ -11,6 +11,9 @@ typedef RecipeTextRead = ({
   List<String> lines,
   Map<String, double> values,
   Map<String, int> lineOf,
+
+  /// The heading above the values ("Digit Vibrant"), if there is one.
+  String? title,
 });
 
 /// [parseRecipeText] that also says which line each value came from, so the
@@ -26,7 +29,15 @@ RecipeTextRead parseRecipeLines(List<String> lines) {
       when large && (grain == 2 || grain == 3)) {
     values['grain'] = grain + 2;
   }
-  return (lines: lines, values: values, lineOf: lineOf);
+  return (
+    lines: lines,
+    values: values,
+    lineOf: lineOf,
+    title: switch (read.titleLine) {
+      final i? => lines[i].trim(),
+      null => null,
+    },
+  );
 }
 
 /// One line split at its item names: the text before the first name, then
@@ -67,6 +78,26 @@ class _Reading {
   Map<String, int> get lineOf => {
     for (final e in {..._loose, ..._explicit}.entries) e.key: e.value.$2,
   };
+
+  /// The first plain line above every item name: letters, no item name, not
+  /// read as a value, short enough to be a name and not an address.
+  int? get titleLine {
+    if (_explicit.isEmpty && _loose.isEmpty) return null;
+    final taken = {..._used, ...lineOf.values};
+    for (var i = 0; i < _lines.length; i++) {
+      if (_lines[i].items.isNotEmpty) return null;
+      final text = _lines[i].prefix.trim();
+      if (taken.contains(i) ||
+          text.length < 2 ||
+          text.length > 40 ||
+          !text.contains(RegExp(r'\p{L}', unicode: true)) ||
+          text.contains(RegExp(r'https?:|www\.|@|\.com'))) {
+        continue;
+      }
+      return i;
+    }
+    return null;
+  }
 
   bool _put(String key, String text, int line) {
     final found = _readValue(key, text);

@@ -91,7 +91,7 @@ void main() {
   testWidgets('이전 버전을 고르면 그 값이 올라오고, 저장하면 새 버전이 된다', (tester) async {
     await seed(tester);
     await open(tester);
-    expect(find.text('저장'), findsOneWidget, reason: '마지막 버전과 같으면 버전이 늘지 않는다');
+    expect(find.text('저장'), findsNothing, reason: '고친 것이 없으면 촬영 단추가 없다');
 
     await tester.ensureVisible(find.text('v1'));
     await tester.pumpAndSettle();

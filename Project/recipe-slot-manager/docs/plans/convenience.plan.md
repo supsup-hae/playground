@@ -44,6 +44,7 @@
 
 - [x] 위 부품과 적용, 시험(`test/design/motion_test.dart`)
 - [x] Figma 변수에 새 값 더하기 (`motion/press`·`stagger`·`press-scale`·`rise`, 컬렉션 변수 57 → 61개)
+- [x] 디자인 시스템 페이지 맞추기 (2026-11-16): Figma 에 `motion/dialog-scale` 변수와 Shutter Strip·Tone Curve·Before After 부품을 더하고, 앱에 `AppControl`·`AppColors.onChip`·`focus` 를 더함
 - [ ] 사진 목록 → 사진 상세 이어지는 전환, 세트 비교 줄의 차례 나타남 (실기기에서 위 움직임을 본 뒤 정한다)
 
 ## 글자 인식 고치기 (2026-11-13)
@@ -54,7 +55,7 @@
 - [x] `Tone Curve H-2 S-2`, `K6300`, `+2 Red -6 Blue`, `Small / Strong`
 - [x] macOS·Android 글자 인식이 같은 줄의 칸을 왼쪽부터 탭으로 이어 준다 (빌드·실기기 미확인)
 - [x] 읽은 값이 윗줄 것부터 차례로 칸에 들어가는 움직임
-- [ ] 이미지 제목 줄("Digit Vibrant")을 레시피 이름으로 넣기
+- [x] 이미지 제목 줄("Digit Vibrant")을 레시피 이름으로 넣기 (값 위의 첫 글 줄. 항목 이름이 든 줄·주소는 건너뛰고, 없으면 파일 이름)
 
 ## 누르는 횟수 줄이기 (2026-11-13)
 

@@ -218,3 +218,28 @@ class _Strip extends StatelessWidget {
     );
   }
 }
+
+/// A pushed page with its own shutter: [body] offers saves through a
+/// [SaveOfferer], and the strip stays at the bottom while the page scrolls.
+class ShutterPage extends StatefulWidget {
+  const ShutterPage({super.key, required this.body});
+
+  final Widget body;
+
+  @override
+  State<ShutterPage> createState() => _ShutterPageState();
+}
+
+class _ShutterPageState extends State<ShutterPage> {
+  // Not disposed: a SaveOfferer below clears its offer a frame after the
+  // page is gone, and the slot holds nothing that needs releasing.
+  final _slot = ShutterSlot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: ShutterScope(slot: _slot, child: widget.body),
+      bottomNavigationBar: SafeArea(top: false, child: ShutterBar(slot: _slot)),
+    );
+  }
+}
