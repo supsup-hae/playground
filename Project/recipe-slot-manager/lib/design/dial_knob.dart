@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/dial_geometry.dart';
 import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -246,6 +247,7 @@ class _DialKnobState extends State<DialKnob>
 
     final up = near(1);
     final down = near(-1);
+    final hit = _ResetButton.hitSizeOf(context);
     return Semantics(
       key: DialKnob.knobKey,
       container: true,
@@ -270,6 +272,7 @@ class _DialKnobState extends State<DialKnob>
                   GestureRecognizerFactoryWithHandlers<_KnobPanRecognizer>(
                     _KnobPanRecognizer.new,
                     (r) => r
+                      ..resetRadius = hit / 2
                       ..onDown = ((_) => _focus.requestFocus())
                       ..onStart = _startTurn
                       ..onUpdate = _updateTurn
@@ -308,10 +311,11 @@ class _DialKnobState extends State<DialKnob>
                     rect: discOffset & discSize,
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(end: geometry.discRotation(widget.value)),
-                      duration: _dragging
-                          ? const Duration(milliseconds: 60)
-                          : const Duration(milliseconds: 400),
-                      curve: Curves.easeOutCubic,
+                      duration: AppMotion.of(
+                        context,
+                        _dragging ? AppMotion.stagger : AppMotion.slide,
+                      ),
+                      curve: AppMotion.ease,
                       builder: (context, degrees, child) => Transform.rotate(
                         angle: degrees * math.pi / 180,
                         child: child,
@@ -334,9 +338,10 @@ class _DialKnobState extends State<DialKnob>
                     ),
                   ),
                   Positioned(
-                    left: DialKnobMetrics.center.dx - _ResetButton.hitSize / 2,
-                    top: DialKnobMetrics.center.dy - _ResetButton.hitSize / 2,
+                    left: DialKnobMetrics.center.dx - hit / 2,
+                    top: DialKnobMetrics.center.dy - hit / 2,
                     child: _ResetButton(
+                      size: hit,
                       label: widget.label,
                       onPressed: () => _emit(widget.resetValue),
                     ),
@@ -411,12 +416,21 @@ class _DialKnobState extends State<DialKnob>
 
 /// 가운데 단추. 다이얼 면과 홈으로 나뉜 오목한 단추이며, 누르면 초기값.
 class _ResetButton extends StatefulWidget {
-  const _ResetButton({required this.label, required this.onPressed});
+  const _ResetButton({
+    required this.size,
+    required this.label,
+    required this.onPressed,
+  });
 
-  /// 누르는 영역. 보이는 단추보다 넓다.
-  static const hitSize = 32.0;
+  /// The tap area, wider than the cap: a full touch target on phones.
+  static double hitSizeOf(BuildContext context) =>
+      AppBreakpoints.isCompact(context)
+      ? AppControl.touchMin
+      : AppControl.desktopHeight;
+
   static const _capSize = 18.0;
 
+  final double size;
   final String label;
   final VoidCallback onPressed;
 
@@ -428,57 +442,77 @@ class _ResetButtonState extends State<_ResetButton> {
   var _hover = false;
   var _pressed = false;
 
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.enter ||
+          LogicalKeyboardKey.numpadEnter ||
+          LogicalKeyboardKey.space:
+        widget.onPressed();
+        return KeyEventResult.handled;
+      default:
+        return KeyEventResult.ignored;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       label: '${widget.label} 초기값으로',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          key: DialKnob.resetKey,
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTap: widget.onPressed,
-          child: SizedBox.square(
-            dimension: _ResetButton.hitSize,
-            child: Center(
-              child: AnimatedScale(
-                scale: _pressed ? 0.85 : 1,
-                duration: const Duration(milliseconds: 120),
-                child: Container(
-                  width: _ResetButton._capSize,
-                  height: _ResetButton._capSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                      center: Alignment(0, 0.3),
-                      colors: [
-                        Color(0xFFFFFFFF),
-                        Color(0xFFDCDDDE),
-                        Color(0xFFB9BBBD),
-                      ],
-                      stops: [0, 0.55, 1],
-                    ),
-                    boxShadow: [
-                      const BoxShadow(
-                        color: Color(0xFF8A8C8E),
-                        spreadRadius: 1,
-                      ),
-                      const BoxShadow(
-                        color: Color(0xFFF4F4F4),
-                        spreadRadius: 2.5,
-                      ),
-                      if (_hover)
-                        BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.45),
-                          spreadRadius: 4.5,
+      child: FocusRing(
+        radius: AppRadius.pill,
+        child: Focus(
+          onKeyEvent: _onKey,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hover = true),
+            onExit: (_) => setState(() => _hover = false),
+            child: GestureDetector(
+              key: DialKnob.resetKey,
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (_) => setState(() => _pressed = true),
+              onTapCancel: () => setState(() => _pressed = false),
+              onTapUp: (_) => setState(() => _pressed = false),
+              onTap: widget.onPressed,
+              child: SizedBox.square(
+                dimension: widget.size,
+                child: Center(
+                  child: AnimatedScale(
+                    scale: _pressed ? 0.85 : 1,
+                    duration: AppMotion.of(context, AppMotion.press),
+                    curve: AppMotion.ease,
+                    child: Container(
+                      width: _ResetButton._capSize,
+                      height: _ResetButton._capSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const RadialGradient(
+                          center: Alignment(0, 0.3),
+                          colors: [
+                            Color(0xFFFFFFFF),
+                            Color(0xFFDCDDDE),
+                            Color(0xFFB9BBBD),
+                          ],
+                          stops: [0, 0.55, 1],
                         ),
-                    ],
+                        boxShadow: [
+                          const BoxShadow(
+                            color: Color(0xFF8A8C8E),
+                            spreadRadius: 1,
+                          ),
+                          const BoxShadow(
+                            color: Color(0xFFF4F4F4),
+                            spreadRadius: 2.5,
+                          ),
+                          if (_hover)
+                            BoxShadow(
+                              color: AppColors.accent.withValues(alpha: 0.45),
+                              spreadRadius: 4.5,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -495,11 +529,14 @@ class _ResetButtonState extends State<_ResetButton> {
 class _KnobPanRecognizer extends PanGestureRecognizer {
   _KnobPanRecognizer() : super(supportedDevices: null);
 
+  /// Drags that start this close to the centre are left to the reset button.
+  double resetRadius = 0;
+
   @override
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
     final fromCenter = (event.localPosition - DialKnobMetrics.center).distance;
-    if (fromCenter > _ResetButton.hitSize / 2) {
+    if (fromCenter > resetRadius) {
       resolvePointer(event.pointer, GestureDisposition.accepted);
     }
   }
