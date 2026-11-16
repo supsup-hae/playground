@@ -18,6 +18,14 @@ class AndroidPtpTransport implements PtpTransport {
   /// PTP 컨테이너 하나의 최대 허용 길이 (128 MiB). 비정상적인 길이 헤더로 인한 메모리 고갈을 막는다.
   static const maxContainerLength = 128 * 1024 * 1024;
 
+  /// All data containers of one transaction together. A reply carries its
+  /// data in one container, so this is the same limit.
+  static const maxReplyDataLength = maxContainerLength;
+
+  /// Containers of other transactions to skip while waiting for a reply. A
+  /// timed-out command leaves at most a data and a response container.
+  static const maxSkippedContainers = 32;
+
   /// 마지막으로 보낸 명령의 transaction ID. 세션을 닫는 명령이 그다음 번호를 쓴다.
   var _lastTransactionId = 0;
 
@@ -107,6 +115,7 @@ class AndroidPtpTransport implements PtpTransport {
     final unread = BytesBuilder(copy: false);
     var needed = ptpHeaderLength;
     var emptyReads = 0;
+    var skipped = 0;
     while (true) {
       while (unread.length >= needed) {
         final bytes = unread.takeBytes();
@@ -115,6 +124,13 @@ class AndroidPtpTransport implements PtpTransport {
             header.length > maxContainerLength) {
           throw FormatException('PTP 컨테이너 길이 오류: ${header.length}');
         }
+        // Checked on the header, before the rest of the container is read.
+        if (header.transactionId == transactionId &&
+            header.type == ptpDataType &&
+            payload.length + header.length - ptpHeaderLength >
+                maxReplyDataLength) {
+          throw const FormatException('PTP 응답 데이터가 너무 큼');
+        }
         if (bytes.length < header.length) {
           unread.add(bytes);
           needed = header.length;
@@ -122,7 +138,12 @@ class AndroidPtpTransport implements PtpTransport {
         }
         unread.add(Uint8List.sublistView(bytes, header.length));
         needed = ptpHeaderLength;
-        if (header.transactionId != transactionId) continue;
+        if (header.transactionId != transactionId) {
+          if (++skipped > maxSkippedContainers) {
+            throw const FormatException('다른 명령의 PTP 컨테이너가 너무 많음');
+          }
+          continue;
+        }
         switch (header.type) {
           case ptpDataType:
             payload.add(
