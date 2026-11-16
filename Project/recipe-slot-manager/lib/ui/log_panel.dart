@@ -102,9 +102,10 @@ class LogLine extends StatelessWidget {
 
   /// shortcut: log entries carry no level, so failures are told by wording;
   /// add a level to CameraLog when other wording needs a red dot.
-  Color get dotColor => message.contains('실패') || message.contains('끊겼')
-      ? AppColors.accent
-      : AppColors.success;
+  Color get dotColor =>
+      _failWords.any(message.contains) ? AppColors.accent : AppColors.success;
+
+  static const _failWords = ['실패', '끊겼', '거부', '불일치'];
 
   bool get failed => dotColor == AppColors.accent;
 

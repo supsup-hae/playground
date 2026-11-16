@@ -15,7 +15,8 @@ typedef LoadoutSaved = ({List<SlotSnapshot> after, Duration elapsed});
 
 /// Writes [loadout] to C1–C7: connects when needed, backs the camera up,
 /// writes the slots that hold a recipe, reads back and shows the save popup
-/// (or the failure). Records the place afterwards. Null when it failed.
+/// (or the failure). Records the place afterwards. Null when the write did
+/// not finish; a value the camera refused still returns what was read back.
 ///
 /// The set card, the camera screen and the compare screen all save this way.
 Future<LoadoutSaved?> saveLoadout(
@@ -41,6 +42,7 @@ Future<LoadoutSaved?> saveLoadout(
   }
   final recipes = library.slotRecipes(loadout);
   LoadoutSaved? saved;
+  String? problem;
   final failure = await session.run('C1–C7에 저장', () async {
     final fresh = await session.backupFromCamera(
       reason: '세트 "${loadout.name}" 저장 전',
@@ -61,19 +63,19 @@ Future<LoadoutSaved?> saveLoadout(
     watch.stop();
     session.logWriteWarnings(results);
     final after = await session.readSlots();
-    session.logMismatches(results, after);
+    problem = session.checkWrite(results, after);
     saved = (after: after, elapsed: watch.elapsed);
   });
-  if (failure != null) {
+  if (failure ?? problem case final reason?) {
     if (context.mounted) {
       showSaveFailure(
         context,
         big: 'C1–C7',
         name: loadout.name,
-        reason: failure,
+        reason: reason,
       );
     }
-    return null;
+    return saved;
   }
   // Only slots with a recipe were written, so only their dots light.
   final written = [

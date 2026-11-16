@@ -248,6 +248,12 @@ final class SlotWriteResult {
   final List<String> warnings;
   final Duration elapsed;
 
+  /// Codes sent but refused by the camera.
+  List<int> get rejected => [
+    for (final code in values.keys)
+      if (!written.contains(code)) code,
+  ];
+
   /// 저장 뒤 다시 읽은 [after] 에서 받아들인 값과 다른 속성 코드.
   /// 이름은 바이트가 아니라 글자로 비교한다. 다시 읽지 못한 속성(없는 값, 빈 이름)은
   /// 읽기 실패 로그가 따로 남으므로 넣지 않는다.
