@@ -8,6 +8,7 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/recipe_history.dart';
@@ -163,11 +164,13 @@ class _RecipeEditorState extends State<RecipeEditor> {
     },
   ];
 
-  /// Tells [RecipeEditor.dirty] whether anything differs from the recipe.
-  void _markDirty() => widget.dirty?.value =
+  bool get _dirty =>
       _savedName != widget.recipe.name ||
       !listEquals(_savedTags, widget.recipe.tags) ||
       !mapEquals(_savedValues, widget.recipe.values);
+
+  /// Tells [RecipeEditor.dirty] whether anything differs from the recipe.
+  void _markDirty() => widget.dirty?.value = _dirty;
 
   /// Values to save: fields that mean nothing for the film/WB are dropped.
   Map<String, double> get _savedValues => {
@@ -263,12 +266,14 @@ class _RecipeEditorState extends State<RecipeEditor> {
     final changes = _changes;
     final compact = AppBreakpoints.isCompact(context);
     final save = FilledButton(onPressed: _save, child: Text(_saveLabel));
+    // Under the shell the shutter above the bottom bar saves instead.
+    final ownSave = ShutterScope.maybeOf(context) == null;
     final list = ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         if (widget.onBack case final back?)
           ListBackButton('레시피 목록', onPressed: back),
-        _header(changes, compact ? null : save),
+        _header(changes, compact || !ownSave ? null : save),
         if (widget.note case final note?)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -297,6 +302,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
             session: session,
             developer: developer,
             values: () => _values,
+            before: widget.isNew ? null : () => widget.recipe.values,
           ),
         ],
         if (_versions.isNotEmpty) ...[
@@ -318,11 +324,18 @@ class _RecipeEditorState extends State<RecipeEditor> {
         ],
       ],
     );
-    if (!compact) return list;
+    // Something new to save puts the shutter above the bottom bar.
+    final offered = SaveOfferer(
+      offer: widget.isNew || _dirty
+          ? SaveOffer(label: _saveLabel, onSave: _save)
+          : null,
+      child: list,
+    );
+    if (!compact || !ownSave) return offered;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: list),
+        Expanded(child: offered),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,

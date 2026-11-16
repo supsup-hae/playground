@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -250,6 +251,8 @@ class _SlotHeaderState extends State<SlotHeader> {
       child: Text('C${widget.slot}에 저장'),
     );
     final number = SlotNumber(widget.slot);
+    // Under the shell the shutter above the bottom bar saves instead.
+    final ownSave = ShutterScope.maybeOf(context) == null;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,10 +266,13 @@ class _SlotHeaderState extends State<SlotHeader> {
                 number,
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: _recipeMenu(context)),
-                if (!stacked) ...[const SizedBox(width: AppSpacing.md), save],
+                if (!stacked && ownSave) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  save,
+                ],
               ],
             );
-            if (!stacked) return top;
+            if (!stacked || !ownSave) return top;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -454,7 +460,11 @@ class SlotSection extends StatelessWidget {
     this.unsetText = '카메라 값을 읽지 못했습니다',
     this.onClear,
     this.unknown = const {},
+    this.footer,
   });
+
+  /// Shown under the rows and editor (the tone curve).
+  final Widget? footer;
 
   /// Raw codes the camera holds that the app cannot name, by field id.
   final Map<String, int> unknown;
@@ -541,6 +551,13 @@ class SlotSection extends StatelessWidget {
               );
             },
           ),
+          if (footer case final footer?) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: footer,
+            ),
+          ],
         ],
       ),
     );

@@ -10,6 +10,7 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -98,6 +99,12 @@ class _AppShellState extends State<AppShell> {
   /// Tabs opened so far, in the order they were first opened.
   late final _opened = <int>{widget.initialIndex};
 
+  /// Tab → what that screen has ready to save, shown on the shutter.
+  final _shutters = <int, ShutterSlot>{};
+
+  ShutterSlot _shutterOf(int index) =>
+      _shutters.putIfAbsent(index, ShutterSlot.new);
+
   void _select(int index) => setState(() {
     // A tick in the hand on phones; desktops ignore it.
     if (index != _index) unawaited(HapticFeedback.selectionClick());
@@ -176,7 +183,10 @@ class _AppShellState extends State<AppShell> {
                       enabled: index == shown,
                       child: _Entering(
                         active: index == shown,
-                        child: pageOf(index),
+                        child: ShutterScope(
+                          slot: _shutterOf(index),
+                          child: pageOf(index),
+                        ),
                       ),
                     ),
                   ),
@@ -200,18 +210,26 @@ class _AppShellState extends State<AppShell> {
           child: content,
         ),
       ),
-      bottomNavigationBar: NotchNavBar(
-        dock: !compact,
-        selected: visible.indexOf(shown),
-        onSelected: (i) => _select(visible[i]),
-        shortcutLabel: compact ? null : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
-        items: [
-          for (final i in visible)
-            NotchNavItem(
-              icon: _destinations[i].icon,
-              label: _destinations[i].short,
-              tooltip: _destinations[i].label,
-            ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ShutterBar(slot: _shutterOf(shown)),
+          NotchNavBar(
+            dock: !compact,
+            selected: visible.indexOf(shown),
+            onSelected: (i) => _select(visible[i]),
+            shortcutLabel: compact
+                ? null
+                : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
+            items: [
+              for (final i in visible)
+                NotchNavItem(
+                  icon: _destinations[i].icon,
+                  label: _destinations[i].short,
+                  tooltip: _destinations[i].label,
+                ),
+            ],
+          ),
         ],
       ),
     );

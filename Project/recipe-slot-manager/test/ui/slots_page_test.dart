@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
@@ -24,6 +25,14 @@ import '../support/test_app.dart';
 const film = 0xD192;
 const grain = 0xD195;
 const shadow = 0xD19E;
+
+/// Null when the shutter does not offer [label], else whether it can be
+/// pressed.
+Future<bool?> shutter(WidgetTester tester, String label) async {
+  await tester.pumpAndSettle();
+  if (find.text(label).evaluate().isEmpty) return null;
+  return tester.widget<InkWell>(find.byKey(ShutterBar.buttonKey)).onTap != null;
+}
 
 void main() {
   late TestApp app;
@@ -141,17 +150,16 @@ void main() {
   testWidgets('값을 바꾸면 바뀐 값 칩이 생기고 저장 단추가 켜지며, 되돌리면 사라진다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 5);
-    final save = find.widgetWithText(FilledButton, 'C5에 저장');
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(await shutter(tester, 'C5에 저장'), isNull);
 
     await choose(tester, 'grain', 'OFF');
 
     expect(find.text('GRAIN EFFECT  STRONG, LARGE → OFF'), findsOneWidget);
-    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    expect(await shutter(tester, 'C5에 저장'), isTrue);
 
     await choose(tester, 'grain', 'STRONG, LARGE');
     expect(find.textContaining('→'), findsNothing);
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(await shutter(tester, 'C5에 저장'), isNull);
   });
 
   testWidgets('값을 바꿔 쓰면 백업을 먼저 남기고 카메라에 쓴다', (tester) async {
@@ -196,8 +204,7 @@ void main() {
     await selectSlot(tester, 4);
 
     expect(find.text('GRAIN EFFECT  WEAK, LARGE → OFF'), findsOneWidget);
-    final save = find.widgetWithText(FilledButton, 'C4에 저장');
-    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    expect(await shutter(tester, 'C4에 저장'), isTrue);
   });
 
   testWidgets('레시피로 바꾸면 그 레시피 이름과 값을 슬롯에 쓴다', (tester) async {
@@ -303,10 +310,7 @@ void main() {
     await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
     await tester.pumpAndSettle();
 
-    final save = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'C5에 저장'),
-    );
-    expect(save.onPressed, isNotNull, reason: '바꾼 값이 그대로다');
+    expect(await shutter(tester, 'C5에 저장'), isTrue, reason: '바꾼 값이 그대로다');
   });
 
   testWidgets('위 세트 줄에서 세트를 누르면 C1–C7 에 바로 쓰고, 카메라에 있는 세트는 누를 수 없다', (
@@ -361,18 +365,14 @@ void main() {
 
     await selectSlot(tester, 5);
     expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'C5에 저장'))
-          .onPressed,
+      await shutter(tester, 'C5에 저장'),
       isNull,
       reason: '옛 값에 대고 한 수정은 버린다',
     );
     await selectSlot(tester, 4);
     expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'C4에 저장'))
-          .onPressed,
-      isNotNull,
+      await shutter(tester, 'C4에 저장'),
+      isTrue,
       reason: '바뀌지 않은 슬롯의 수정은 남는다',
     );
   });
@@ -391,7 +391,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('C3 설정 편집'), findsOneWidget, reason: '한 번 눌러 바로 편집');
     expect(find.byType(SettingsPlates), findsOneWidget);
-    expect(find.text('C3에 저장'), findsOneWidget);
 
     await tester.tap(find.text('사용자 설정 목록'));
     await tester.pumpAndSettle();

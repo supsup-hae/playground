@@ -13,6 +13,7 @@ import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -724,11 +725,27 @@ class _SlotsPageState extends State<SlotsPage> {
   /// 고른 슬롯: [lead] 아래 머리와 FILM·WHITE BALANCE·TONE 묶음.
   Widget _pane({List<Widget> lead = const []}) {
     final snapshot = _snapshot(_selected) ?? _slots.first;
+    final slot = snapshot.slot;
+    final changes = _changesOf(snapshot);
+    final save = _idle && changes.isNotEmpty ? () => _writeSlot(slot) : null;
+    return SaveOfferer(
+      offer: changes.isEmpty
+          ? null
+          : SaveOffer(label: 'C$slot에 저장', onSave: save, busy: _session.busy),
+      child: _paneList(snapshot, lead, changes, save),
+    );
+  }
+
+  Widget _paneList(
+    SlotSnapshot snapshot,
+    List<Widget> lead,
+    List<SlotChange> changes,
+    VoidCallback? save,
+  ) {
     final camera = _cameraOf(snapshot);
     final values = _valuesOf(snapshot);
     final slot = snapshot.slot;
     final renamed = _names[slot];
-    final changes = _changesOf(snapshot);
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
@@ -743,7 +760,7 @@ class _SlotsPageState extends State<SlotsPage> {
           menuKey: SlotsPage.recipeMenuKey,
           onLoad: (recipe) => _load(snapshot, recipe),
           onChangeTap: _goTo,
-          onSave: _idle && changes.isNotEmpty ? () => _writeSlot(slot) : null,
+          onSave: save,
         ),
         const SizedBox(height: AppSpacing.sm),
         SettingsPlates(

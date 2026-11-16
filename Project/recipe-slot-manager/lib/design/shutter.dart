@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/brand_spinner.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
+
+/// Something a screen has ready to save, offered on the shutter above the
+/// bottom bar.
+@immutable
+class SaveOffer {
+  const SaveOffer({required this.label, this.onSave, this.busy = false});
+
+  /// What pressing saves (`C3에 저장`).
+  final String label;
+
+  /// Null while it cannot be saved right now.
+  final VoidCallback? onSave;
+
+  /// The save is running.
+  final bool busy;
+
+  bool _looksLike(SaveOffer? other) =>
+      other != null &&
+      other.label == label &&
+      other.busy == busy &&
+      (other.onSave == null) == (onSave == null);
+}
+
+/// Holds one screen's [SaveOffer]. The shell shows the one of the screen in
+/// front.
+class ShutterSlot extends ChangeNotifier {
+  SaveOffer? _offer;
+
+  SaveOffer? get offer => _offer;
+
+  set offer(SaveOffer? value) {
+    final same = value == null ? _offer == null : value._looksLike(_offer);
+    // The callback is always replaced, so it never goes stale.
+    _offer = value;
+    if (!same) notifyListeners();
+  }
+}
+
+/// Gives the screens below it a [ShutterSlot] to offer saves on.
+class ShutterScope extends InheritedWidget {
+  const ShutterScope({super.key, required this.slot, required super.child});
+
+  final ShutterSlot slot;
+
+  static ShutterSlot? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<ShutterScope>()?.slot;
+
+  @override
+  bool updateShouldNotify(ShutterScope old) => old.slot != slot;
+}
+
+/// Offers [offer] on the nearest [ShutterScope] while it is on screen. Does
+/// nothing without one (a pushed page, a test).
+class SaveOfferer extends StatefulWidget {
+  const SaveOfferer({super.key, required this.offer, required this.child});
+
+  final SaveOffer? offer;
+  final Widget child;
+
+  @override
+  State<SaveOfferer> createState() => _SaveOffererState();
+}
+
+class _SaveOffererState extends State<SaveOfferer> {
+  ShutterSlot? _slot;
+
+  /// The offer this one last put on the slot.
+  SaveOffer? _mine;
+
+  // Set after the frame: the bar listening may be mid-build.
+  void _offer() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _slot?.offer = _mine = widget.offer;
+  });
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _slot = ShutterScope.maybeOf(context);
+    _offer();
+  }
+
+  @override
+  void didUpdateWidget(SaveOfferer old) {
+    super.didUpdateWidget(old);
+    _offer();
+  }
+
+  @override
+  void dispose() {
+    final slot = _slot;
+    final mine = _mine;
+    // A screen that took its place in the same frame keeps its own offer.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (slot != null && identical(slot.offer, mine)) slot.offer = null;
+    });
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// The shutter strip that rises above the bottom bar while [slot] has
+/// something to save: a record button on a gradient, with what it saves.
+class ShutterBar extends StatelessWidget {
+  const ShutterBar({super.key, required this.slot});
+
+  final ShutterSlot slot;
+
+  static const buttonKey = ValueKey('shutter-button');
+  static const height = 72.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: slot,
+      builder: (context, _) {
+        final offer = slot.offer;
+        return AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.move),
+          curve: AppMotion.ease,
+          alignment: Alignment.topCenter,
+          child: offer == null
+              ? const SizedBox(width: double.infinity)
+              : _Strip(offer: offer),
+        );
+      },
+    );
+  }
+}
+
+class _Strip extends StatelessWidget {
+  const _Strip({required this.offer});
+
+  final SaveOffer offer;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = offer.onSave != null;
+    final button = Container(
+      width: 52,
+      height: 52,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: enabled ? AppColors.text : AppColors.faint,
+          width: 1.5,
+        ),
+      ),
+      child: offer.busy
+          ? const BrandSpinner(size: 24, label: '저장 중')
+          : AnimatedContainer(
+              duration: AppMotion.of(context, AppMotion.fade),
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: enabled ? AppColors.accent : AppColors.line,
+                boxShadow: [
+                  if (enabled)
+                    BoxShadow(
+                      color: AppColors.accent.withValues(alpha: 0.5),
+                      blurRadius: 14,
+                    ),
+                ],
+              ),
+            ),
+    );
+    return Container(
+      height: ShutterBar.height,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.background, AppColors.selectedTint],
+        ),
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      child: Center(
+        child: Semantics(
+          button: true,
+          enabled: enabled,
+          label: offer.label,
+          excludeSemantics: true,
+          child: InkWell(
+            key: ShutterBar.buttonKey,
+            onTap: offer.onSave,
+            customBorder: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.md,
+                children: [
+                  PressScale(child: button),
+                  Text(
+                    offer.busy ? '저장 중' : offer.label,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: enabled ? AppColors.text : AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

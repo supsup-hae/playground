@@ -182,7 +182,6 @@ void main() {
     await app.pumpShell(tester, index: 2);
     await tester.tap(find.byKey(SlotsPage.slotKey(7)));
     await tester.pumpAndSettle();
-    expect(find.text('C7에 저장'), findsOneWidget);
 
     TestApp.useWindow(tester, phoneSizes['S26 울트라 세로']!);
     await tester.pumpAndSettle();

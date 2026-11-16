@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
+import 'package:recipe_slot_manager/design/before_after.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart' as pick;
@@ -15,6 +16,7 @@ class RawPreviewPlate extends StatefulWidget {
     required this.session,
     required this.developer,
     required this.values,
+    this.before,
     this.pickRaf = pick.pickRaf,
   });
 
@@ -25,6 +27,10 @@ class RawPreviewPlate extends StatefulWidget {
 
   /// The values to develop with, read when the button is pressed.
   final Map<String, double> Function() values;
+
+  /// The saved values. When they differ from [values], both are developed
+  /// and shown under one comparing line.
+  final Map<String, double> Function()? before;
   final Future<pick.PickedFile?> Function() pickRaf;
 
   static const resultKey = ValueKey('raw-preview-result');
@@ -38,6 +44,9 @@ const _previewWidth = 2048;
 
 class _RawPreviewPlateState extends State<RawPreviewPlate> {
   Uint8List? _result;
+
+  /// The same RAF developed with the saved values, when they differ.
+  Uint8List? _before;
 
   /// The values [_result] was developed with.
   Map<String, double>? _developed;
@@ -64,17 +73,34 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
 
   Future<void> _develop() async {
     final values = Map<String, double>.of(widget.values());
+    final saved = widget.before?.call();
     Uint8List? jpeg;
+    Uint8List? before;
     final failure = await _session.run('현상', () async {
+      if (saved != null && !mapEquals(saved, values)) {
+        before = await widget.developer.develop(saved);
+      }
       jpeg = await widget.developer.develop(values);
     });
     if (!mounted) return;
     if (failure != null) _tell(failure);
     setState(() {
       _result = jpeg;
+      _before = jpeg == null ? null : before;
       _developed = jpeg == null ? null : values;
     });
   }
+
+  Widget _image(Uint8List bytes, Key? key) => Image.memory(
+    bytes,
+    key: key,
+    cacheWidth: _previewWidth,
+    fit: BoxFit.contain,
+    errorBuilder: (_, _, _) => const Padding(
+      padding: EdgeInsets.all(AppSpacing.lg),
+      child: Text('이미지를 열 수 없습니다'),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -100,16 +126,15 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                     duration: AppMotion.of(context, AppMotion.fade),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      child: Image.memory(
-                        result,
-                        key: RawPreviewPlate.resultKey,
-                        cacheWidth: _previewWidth,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Padding(
-                          padding: EdgeInsets.all(AppSpacing.lg),
-                          child: Text('이미지를 열 수 없습니다'),
+                      child: switch (_before) {
+                        null => _image(result, RawPreviewPlate.resultKey),
+                        final before => BeforeAfter(
+                          beforeLabel: '저장된 값',
+                          afterLabel: '지금',
+                          before: _image(before, null),
+                          after: _image(result, RawPreviewPlate.resultKey),
                         ),
-                      ),
+                      },
                     ),
                   ),
                 Wrap(
