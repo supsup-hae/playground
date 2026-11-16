@@ -234,7 +234,11 @@ const _numberKeys = {
 const _grainSize = 'grainSize';
 
 final _spaceOrColon = RegExp(r'[\s:]');
-final _bareNumbers = RegExp(r'^\s*(?:[+-]?\s?\d+(?:\.\d+)?\s*)+$');
+// Signed numbers and spaces only. Each character is checked against its
+// neighbours instead of nesting repeats, so matching stays linear (no ReDoS).
+final _bareNumbers = RegExp(
+  r'^(?=\D*\d)(?:\s|\d|[+-](?=\s?\d)|(?<=\d)(?<!\.\d)\.(?=\d))+$',
+);
 final _toneHighlight = RegExp(r'(?<![a-z])h(?:ighlight)?\s*:?\s*([+-]?\d+)');
 final _toneShadow = RegExp(r'(?<![a-z])s(?:hadow)?\s*:?\s*([+-]?\d+)');
 final _minusVariants = RegExp('[−–—]');
