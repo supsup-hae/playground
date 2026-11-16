@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
@@ -17,6 +19,7 @@ import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
+import 'package:recipe_slot_manager/ui/discard_guard.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/put_in_slot.dart';
@@ -25,8 +28,9 @@ import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// A recipe editor as its own page (phones, and from photo detail or import):
-/// a back button over [RecipeEditor]. Saving or deleting closes the page.
-class RecipeEditorPage extends StatelessWidget {
+/// a back button over [RecipeEditor]. Saving or deleting closes the page;
+/// going back with edits not saved asks first.
+class RecipeEditorPage extends StatefulWidget {
   const RecipeEditorPage({
     super.key,
     required this.library,
@@ -51,21 +55,40 @@ class RecipeEditorPage extends StatelessWidget {
   final ValueChanged<String>? onShowPhotos;
 
   @override
+  State<RecipeEditorPage> createState() => _RecipeEditorPageState();
+}
+
+class _RecipeEditorPageState extends State<RecipeEditorPage> {
+  final _dirty = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _dirty.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ShutterPage(
-      body: SafeArea(
-        child: RecipeEditor(
-          library: library,
-          recipe: recipe,
-          isNew: isNew,
-          note: note,
-          photos: photos,
-          shot: shot,
-          onShowPhotos: onShowPhotos,
-          session: session,
-          developer: developer,
-          onBack: () => Navigator.of(context).pop(),
-          onSaved: (_) => Navigator.of(context).pop(),
+    return ValueListenableBuilder(
+      valueListenable: _dirty,
+      builder: (context, dirty, child) =>
+          DiscardGuard(dirty: dirty, child: child!),
+      child: ShutterPage(
+        body: SafeArea(
+          child: RecipeEditor(
+            library: widget.library,
+            recipe: widget.recipe,
+            isNew: widget.isNew,
+            note: widget.note,
+            photos: widget.photos,
+            shot: widget.shot,
+            onShowPhotos: widget.onShowPhotos,
+            session: widget.session,
+            developer: widget.developer,
+            dirty: _dirty,
+            onBack: () => unawaited(Navigator.of(context).maybePop()),
+            onSaved: (_) => Navigator.of(context).pop(),
+          ),
         ),
       ),
     );
@@ -405,7 +428,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
                     child: TextField(
                       key: const ValueKey('recipe-tags'),
                       controller: _tags,
-                      onChanged: (_) => _markDirty(),
+                      onChanged: (_) => setState(_markDirty),
                       style: const TextStyle(color: AppColors.textMuted),
                       decoration: const InputDecoration(
                         isDense: true,

@@ -19,6 +19,7 @@ import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/discard_guard.dart';
 import 'package:recipe_slot_manager/ui/import_menu.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
@@ -88,26 +89,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
   PhotosSetup get photos => widget.photos;
 
   /// Asks before edits beside the list would be thrown away.
-  Future<bool> _mayLeave(BuildContext context) async {
-    if (!_dirty.value) return true;
-    final leave = await showAppDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('저장하지 않은 변경을 버릴까요?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('버리기'),
-          ),
-        ],
-      ),
-    );
-    return leave ?? false;
-  }
+  Future<bool> _mayLeave(BuildContext context) async =>
+      !_dirty.value || await confirmDiscard(context);
 
   /// Side by side the editor opens beside the list; otherwise as a page.
   Future<void> _edit(

@@ -251,6 +251,73 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  /// Opens the editor as a page over a "열기" button.
+  Future<void> open(
+    WidgetTester tester,
+    Loadout loadout, {
+    bool isNew = false,
+  }) async {
+    await app.pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LoadoutEditorPage(
+                  library: app.library,
+                  loadout: loadout,
+                  isNew: isNew,
+                ),
+              ),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('저장하지 않은 변경이 있으면 뒤로 가기 전에 묻는다', (tester) async {
+    final loadout = await prepare(tester);
+    await open(tester, loadout);
+    await tester.enterText(find.byKey(LoadoutEditorPage.nameKey), '새벽');
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadoutEditorPage), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('버리기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadoutEditorPage), findsNothing);
+    expect(app.library.loadouts.single.name, '야간');
+  });
+
+  testWidgets('손대지 않은 새 세트는 묻지 않고 돌아간다', (tester) async {
+    await open(
+      tester,
+      Loadout(
+        id: 'new',
+        name: '새 세트',
+        slots: List.filled(7, null),
+        updatedAt: DateTime.utc(2026),
+      ),
+      isNew: true,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadoutEditorPage), findsNothing);
+  });
+
   testWidgets('삭제는 한 번 더 묻고, 지운 뒤 5초 동안 되돌릴 수 있다', (tester) async {
     final loadout = await prepare(tester);
     await app.pumpPage(
