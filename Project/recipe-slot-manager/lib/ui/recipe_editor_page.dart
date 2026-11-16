@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -249,21 +250,39 @@ class _RecipeEditorState extends State<RecipeEditor> {
     _markDirty();
   });
 
+  /// A save is running; pressing again does nothing.
+  var _saving = false;
+
   Future<void> _save() async {
+    if (_saving) return;
     // Taken before the await: the save rebuilds the list, which may replace
     // this editor before it returns.
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final onSaved = widget.onSaved;
+    final dirty = widget.dirty;
     final done = widget.isNew ? '저장' : '수정 완료';
-    final saved = await widget.library.saveRecipe(
-      widget.recipe.copyWith(
-        name: _savedName,
-        tags: _savedTags,
-        values: _savedValues,
-        updatedAt: DateTime.now().toUtc(),
-      ),
-    );
-    widget.dirty?.value = false;
+    setState(() => _saving = true);
+    final Recipe saved;
+    try {
+      saved = await widget.library.saveRecipe(
+        widget.recipe.copyWith(
+          name: _savedName,
+          tags: _savedTags,
+          values: _savedValues,
+          updatedAt: DateTime.now().toUtc(),
+        ),
+      );
+    } on FileSystemException catch (e) {
+      if (mounted) setState(() => _saving = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('저장하지 못했습니다: ${e.message}')),
+      );
+      return;
+    }
+    // A save that adds no version keeps this editor.
+    if (mounted) setState(() => _saving = false);
+    dirty?.value = false;
     onSaved(saved);
     if (!navigator.mounted) return;
     // A recipe fits any slot, so every C1–C7 dot lights in turn.
@@ -288,7 +307,10 @@ class _RecipeEditorState extends State<RecipeEditor> {
   Widget build(BuildContext context) {
     final changes = _changes;
     final compact = AppBreakpoints.isCompact(context);
-    final save = FilledButton(onPressed: _save, child: Text(_saveLabel));
+    final save = FilledButton(
+      onPressed: _saving ? null : _save,
+      child: Text(_saveLabel),
+    );
     // Under the shell the shutter above the bottom bar saves instead.
     final ownSave = ShutterScope.maybeOf(context) == null;
     final list = ListView(
@@ -350,7 +372,11 @@ class _RecipeEditorState extends State<RecipeEditor> {
     // Something new to save puts the shutter above the bottom bar.
     final offered = SaveOfferer(
       offer: widget.isNew || _dirty
-          ? SaveOffer(label: _saveLabel, onSave: _save)
+          ? SaveOffer(
+              label: _saveLabel,
+              onSave: _saving ? null : _save,
+              busy: _saving,
+            )
           : null,
       child: list,
     );

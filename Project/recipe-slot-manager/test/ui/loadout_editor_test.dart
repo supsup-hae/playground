@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -299,6 +301,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LoadoutEditorPage), findsNothing);
     expect(app.library.loadouts.single.name, '야간');
+  });
+
+  testWidgets('저장하지 못하면 알리고 편집을 남긴다', (tester) async {
+    final loadout = await prepare(tester);
+    await open(tester, loadout);
+    await tester.enterText(find.byKey(LoadoutEditorPage.nameKey), '새벽');
+    await tester.pumpAndSettle();
+    // The library folder turns into a file, so writing fails.
+    await tester.runAsync(() async {
+      await app.library.directory.delete(recursive: true);
+      await File(app.library.directory.path).writeAsString('');
+    });
+
+    await TestApp.tapAndWait(tester, find.text('세트 저장'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('저장하지 못했습니다'), findsOneWidget);
+    expect(find.byType(LoadoutEditorPage), findsOneWidget);
+    expect(find.text('세트 저장'), findsOneWidget, reason: '다시 누를 수 있다');
+  });
+
+  testWidgets('저장 중에 두 번 눌러도 한 번만 닫는다', (tester) async {
+    final loadout = await prepare(tester);
+    await open(tester, loadout);
+    await tester.enterText(find.byKey(LoadoutEditorPage.nameKey), '새벽');
+    await tester.pumpAndSettle();
+
+    var writes = 0;
+    app.library.addListener(() => writes++);
+    await tester.tap(find.text('세트 저장'));
+    await tester.tap(find.text('세트 저장'));
+    await TestApp.settle(tester);
+    await tester.pumpAndSettle();
+
+    expect(writes, 1);
+    expect(find.byType(LoadoutEditorPage), findsNothing);
+    expect(find.text('열기'), findsOneWidget, reason: '밑의 화면은 남는다');
+    expect(app.library.loadouts.single.name, '새벽');
   });
 
   testWidgets('손대지 않은 새 세트는 묻지 않고 돌아간다', (tester) async {

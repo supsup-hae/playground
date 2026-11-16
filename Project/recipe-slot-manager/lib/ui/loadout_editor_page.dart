@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -100,15 +101,29 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     super.dispose();
   }
 
+  /// A save is running; pressing again does nothing.
+  var _saving = false;
+
   Future<void> _save() async {
+    if (_saving) return;
     final name = _name.text.trim();
-    final saved = await widget.library.saveLoadout(
-      widget.loadout.copyWith(
-        name: name.isEmpty ? widget.loadout.name : name,
-        slots: _liveSlots,
-        updatedAt: DateTime.now().toUtc(),
-      ),
-    );
+    setState(() => _saving = true);
+    final Loadout saved;
+    try {
+      saved = await widget.library.saveLoadout(
+        widget.loadout.copyWith(
+          name: name.isEmpty ? widget.loadout.name : name,
+          slots: _liveSlots,
+          updatedAt: DateTime.now().toUtc(),
+        ),
+      );
+    } on FileSystemException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('저장하지 못했습니다: ${e.message}')));
+      return;
+    }
     if (!mounted) return;
     final navigator = Navigator.of(context)..pop();
     final recipes = widget.library.slotRecipes(saved);
@@ -147,7 +162,13 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
           builder: (context, child) => DiscardGuard(
             dirty: _changed,
             child: SaveOfferer(
-              offer: _dirty ? SaveOffer(label: '세트 저장', onSave: _save) : null,
+              offer: _dirty
+                  ? SaveOffer(
+                      label: '세트 저장',
+                      onSave: _saving ? null : _save,
+                      busy: _saving,
+                    )
+                  : null,
               child: child!,
             ),
           ),

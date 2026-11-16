@@ -78,6 +78,10 @@ class _RecipeListPageState extends State<RecipeListPage> {
   /// Whether the editor beside the list has edits not saved yet.
   final _dirty = ValueNotifier(false);
 
+  /// The editor's key and the recipe it was made for. Kept while the editor
+  /// has edits, so a version synced in does not start it afresh.
+  ({String id, String key})? _editorKey;
+
   @override
   void dispose() {
     _query.dispose();
@@ -232,12 +236,17 @@ class _RecipeListPageState extends State<RecipeListPage> {
     final draft = _draft;
     final isNew = draft != null;
     final last = library.versionsOf(recipe.id).lastOrNull?.savedAt;
+    // A save adds a version; the new key starts the editor afresh from it.
+    // The newest time, not the count: only the last 20 versions are kept.
+    final kept = _editorKey;
+    final key = kept != null && kept.id == recipe.id && _dirty.value
+        ? kept.key
+        : isNew
+        ? 'new-${recipe.id}'
+        : '${recipe.id}-${last?.toIso8601String()}';
+    _editorKey = (id: recipe.id, key: key);
     return RecipeEditor(
-      // A save adds a version; the new key starts the editor afresh from it.
-      // The newest time, not the count: only the last 20 versions are kept.
-      key: ValueKey(
-        isNew ? 'new-${recipe.id}' : '${recipe.id}-${last?.toIso8601String()}',
-      ),
+      key: ValueKey(key),
       library: library,
       recipe: recipe,
       isNew: isNew,
