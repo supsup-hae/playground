@@ -160,7 +160,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
-                  color: backup == null ? AppColors.faint : color,
+                  color: backup == null ? AppColors.textDim : color,
                 ),
               ),
             ),
@@ -172,7 +172,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,
-                color: backup == null ? AppColors.faint : AppColors.textMuted,
+                color: backup == null ? AppColors.textDim : AppColors.textMuted,
               ),
             ),
           ),

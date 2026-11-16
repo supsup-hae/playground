@@ -178,7 +178,8 @@ class CameraSlotList extends StatelessWidget {
                   'C${slot.slot}',
                   style: AppType.dialLabel.copyWith(
                     fontSize: 16,
-                    color: on ? AppColors.accent : AppColors.textMuted,
+                    // Red on the red-tinted row is under 4.5:1.
+                    color: on ? AppColors.text : AppColors.textMuted,
                   ),
                 ),
               ),
@@ -509,7 +510,7 @@ class OcrLines extends StatelessWidget {
                     ? Colors.white
                     : hasValue
                     ? AppColors.text
-                    : AppColors.faint,
+                    : AppColors.textDim,
                 decoration: hasValue ? null : TextDecoration.lineThrough,
                 decorationColor: AppColors.lineStrong,
               ),
