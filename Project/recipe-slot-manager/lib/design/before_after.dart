@@ -93,7 +93,7 @@ class _BeforeAfterState extends State<BeforeAfter> {
             ),
             child: Text(
               text,
-              style: const TextStyle(fontSize: 12, color: Color(0xFFFFFFFF)),
+              style: const TextStyle(fontSize: 12, color: AppColors.onChip),
             ),
           ),
         ),
@@ -107,7 +107,7 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const white = Color(0xFFFFFFFF);
+    const white = AppColors.onChip;
     return Stack(
       alignment: Alignment.center,
       children: [

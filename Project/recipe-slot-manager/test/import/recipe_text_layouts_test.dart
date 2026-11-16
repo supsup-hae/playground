@@ -32,6 +32,26 @@ void main() {
     });
   });
 
+  test('값 위의 제목 줄을 레시피 이름으로 준다', () {
+    String? title(List<String> lines) => parseRecipeLines(lines).title;
+    expect(
+      title(['Digit Vibrant', 'Film Simulation: CLASSIC CHROME', 'Color: +4']),
+      'Digit Vibrant',
+    );
+    expect(
+      title(['www.fujixweekly.com', 'Night Walk', 'Highlight: -2']),
+      'Night Walk',
+      reason: '주소는 건너뛴다',
+    );
+    expect(
+      title(['Color Recipe 2', 'Highlight: -2']),
+      isNull,
+      reason: '항목 이름이 든 줄',
+    );
+    expect(title(['Highlight: -2', 'Digit Vibrant']), isNull, reason: '값 아래 줄');
+    expect(title(['Digit Vibrant', '아무 값도 없음']), isNull);
+  });
+
   const card = {
     'filmSimulation': 0x11,
     'dynamicRange': 400,

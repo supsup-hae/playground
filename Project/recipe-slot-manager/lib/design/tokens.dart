@@ -54,6 +54,12 @@ abstract final class AppColors {
 
   /// 아이콘의 실버 상판.
   static const silver = Color(0xFFCFCBC4);
+
+  /// Text and icons on [chip].
+  static const onChip = Color(0xFFFFFFFF);
+
+  /// Keyboard focus ring.
+  static const focus = Color(0xFF9C9A96);
 }
 
 /// Shared decorations, so a frame or plate looks the same everywhere.
@@ -118,6 +124,14 @@ abstract final class AppRadius {
   static const lg = 12.0;
   static const xl = 16.0;
   static const pill = 999.0;
+}
+
+/// Control sizes (Figma `control/*`).
+abstract final class AppControl {
+  static const desktopHeight = 32.0;
+  static const touchMin = 44.0;
+  static const inputHeight = 40.0;
+  static const focusWidth = 2.0;
 }
 
 /// 움직임. 위치·크기는 [ease] 로 감속, 점이 튀어나올 때만 [spring].

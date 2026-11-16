@@ -316,7 +316,8 @@ class _ImportPageState extends State<ImportPage>
       _ocr = _Ocr.done;
       _read = read;
       _values = values;
-      _name.text = fitPresetName(file.name);
+      // The image's own heading names the recipe better than the file.
+      _name.text = fitPresetName(read.title ?? file.name);
       if (values.isEmpty) _notice = '이미지에서 레시피 항목을 찾지 못했습니다';
       _startPour();
     });

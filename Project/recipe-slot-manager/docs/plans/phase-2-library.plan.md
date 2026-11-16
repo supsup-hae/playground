@@ -372,7 +372,7 @@ flutter build macos --debug --dart-define-from-file=supabase.example.json
 - [x] 외부 JSON 은 패턴 매칭 검증 + FormatException
 - [x] 화면 작업은 `runGuarded` (구현에서 `CameraSession.run` 으로 바뀜, 아래 노트)
 - [x] 범위·인코딩은 `recipe_fields.dart` 한 곳
-- [ ] 색·간격은 토큰만 사용 (화면 코드에 색 값 직접 쓰지 않음) — 2026-10-26: 사진 기록 4단계의 지도 저작권 상자(`photo_map_view.dart`)가 색 값을 직접 쓴다
+- [x] 색·간격은 토큰만 사용 (화면 코드에 색 값 직접 쓰지 않음. 2026-11-16: 지도 저작권 상자도 토큰으로 바꿈) — 2026-10-26: 사진 기록 4단계의 지도 저작권 상자(`photo_map_view.dart`)가 색 값을 직접 쓴다
 - [x] 비밀 값 없음 (`supabase.json` 은 .gitignore)
 
 ## Risks

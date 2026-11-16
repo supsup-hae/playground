@@ -244,15 +244,15 @@ class OsmAttribution extends StatelessWidget {
   const OsmAttribution({super.key});
 
   @override
-  Widget build(BuildContext context) => const Align(
+  Widget build(BuildContext context) => Align(
     alignment: Alignment.bottomRight,
     child: ColoredBox(
-      color: Color(0xCCFFFFFF),
-      child: Padding(
+      color: AppColors.plate.withValues(alpha: 0.8),
+      child: const Padding(
         padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
           '© OpenStreetMap contributors',
-          style: TextStyle(color: Color(0xFF333333), fontSize: 11),
+          style: TextStyle(color: AppColors.plateText, fontSize: 11),
         ),
       ),
     ),
