@@ -175,12 +175,13 @@ class _Strip extends StatelessWidget {
       height: ShutterBar.height,
       width: double.infinity,
       decoration: const BoxDecoration(
+        // No edge on top: it starts in the page colour and darkens into
+        // the bottom bar's recess, so it reads as part of that bar.
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.background, AppColors.selectedTint],
+          colors: [AppColors.background, AppColors.recess],
         ),
-        border: Border(top: BorderSide(color: AppColors.divider)),
       ),
       child: Center(
         child: Semantics(
