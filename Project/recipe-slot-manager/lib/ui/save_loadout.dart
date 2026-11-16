@@ -34,7 +34,8 @@ Future<LoadoutSaved?> saveLoadout(
       context,
       big: 'USB',
       name: loadout.name,
-      reason: '카메라를 연결하지 못했습니다',
+      // Another job (an automatic connect) may still be running.
+      reason: session.busy ? CameraSession.busyMessage : '카메라를 연결하지 못했습니다',
     );
     return null;
   }

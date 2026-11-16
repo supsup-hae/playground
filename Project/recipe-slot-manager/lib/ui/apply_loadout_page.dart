@@ -8,6 +8,7 @@ import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -95,7 +96,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ShutterPage(
       body: SafeArea(
         child: Column(
           children: [
@@ -104,12 +105,22 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
             Expanded(
               child: ListenableBuilder(
                 listenable: Listenable.merge([_session, widget.library]),
-                builder: (context, _) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _header(),
-                    Expanded(child: _body()),
-                  ],
+                builder: (context, _) => SaveOfferer(
+                  // Offered once C1–C7 are read to compare against.
+                  offer: _current == null
+                      ? null
+                      : SaveOffer(
+                          label: 'C1–C7 전체에 저장',
+                          onSave: _session.busy ? null : _write,
+                          busy: _session.busy,
+                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _header(),
+                      Expanded(child: _body()),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -147,11 +158,6 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
             fontWeight: FontWeight.w600,
           ),
         ),
-      FilledButton(
-        onPressed: _current == null || _session.busy ? null : _write,
-        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-        child: const Text('C1–C7 전체에 저장'),
-      ),
     ];
     // Figma 25:2 keeps it on one row; phones put the save button under it.
     return Padding(

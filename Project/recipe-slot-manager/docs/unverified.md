@@ -193,6 +193,8 @@
 - [x] WB 시프트 R·B −9–+9: Fuji X Weekly 의 끝값 예시(https://fujixweekly.com/2018/10/11/the-power-of-white-balance-shift/)와 같다(공식 문서는 아님)
 - [x] 모노크롬 색상 WC·MG −18–+18: 사용자가 X-T5 에서 확인했다(2026-11-11). FilmKit 주석의 −9–+9 는 이전 기종 값으로 보인다. 후지필름 코리아 사양표(https://fujifilm-korea.co.kr/products/id/1235)는 "모노크롬 컬러 Yes" 만 적는다
 
+코드 알아내는 법(화면에 없는 속성, 예: D RANGE PRIORITY): 앱으로 C1–C7 을 읽은 뒤 카메라를 빼고, 카메라에서 그 메뉴 하나만 바꿔 슬롯에 저장하고 다시 꽂는다. 기록 줄에 "C3 0x… 값 바뀜: … → …" 로 속성 자리와 코드가 남는다.
+
 코드 알아내는 법: 카메라에서 그 값(예: WHITE PRIORITY)으로 사용자 설정 슬롯을 저장한 뒤 앱에서 C1–C7 을 읽으면, 사용자 설정 화면의 그 칸에 "앱이 모르는 값 0x…" 로 코드가 보인다. 그 코드를 `lib/recipe/recipe_fields.dart` 의 선택지에 더하고 `test/recipe/manual_values_test.dart` 를 고친다.
 
 ## 편의 기능 (2026-11-13)

@@ -34,7 +34,12 @@ Future<void> putInSlot(
   if (!context.mounted) return;
   final slots = session.lastSlots;
   if (slots == null) {
-    showSaveFailure(context, big: 'USB', reason: '카메라를 연결하지 못했습니다');
+    showSaveFailure(
+      context,
+      big: 'USB',
+      // Another job (an automatic connect) may still be running.
+      reason: session.busy ? CameraSession.busyMessage : '카메라를 연결하지 못했습니다',
+    );
     return;
   }
   final slot = await showAppDialog<int>(

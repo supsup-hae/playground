@@ -247,7 +247,9 @@ class _SlotHeaderState extends State<SlotHeader> {
     final shown = _allChanges ? changes : changes.take(_chipLimit);
     final save = FilledButton(
       onPressed: widget.onSave,
-      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, AppControl.touchMin),
+      ),
       child: Text('C${widget.slot}에 저장'),
     );
     final number = SlotNumber(widget.slot);

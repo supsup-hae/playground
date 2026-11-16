@@ -79,6 +79,18 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     for (var slot = 1; slot <= _slots.length; slot++) _recipeAt(slot)?.id,
   ];
 
+  /// Something to save: a new set, another name, or other recipes.
+  bool get _dirty {
+    final name = _name.text.trim();
+    final slots = _liveSlots;
+    final saved = widget.loadout.slots;
+    return widget.isNew ||
+        (name.isNotEmpty && name != widget.loadout.name) ||
+        slots.length != saved.length ||
+        [for (var i = 0; i < slots.length; i++) slots[i] != saved[i]]
+            .contains(true);
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -126,8 +138,13 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   Widget build(BuildContext context) {
     return ShutterPage(
       body: SafeArea(
-        child: SaveOfferer(
-          offer: SaveOffer(label: '세트 저장', onSave: _save),
+        // Typing a name or a recipe deleted elsewhere changes the offer.
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_name, widget.library]),
+          builder: (context, child) => SaveOfferer(
+            offer: _dirty ? SaveOffer(label: '세트 저장', onSave: _save) : null,
+            child: child!,
+          ),
           child: _body(),
         ),
       ),
