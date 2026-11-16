@@ -28,4 +28,10 @@ void main() {
     expect(formatShotAt(PhotoInfo(shotAt: t)), '2025-03-04 05:06');
     expect(formatShotAt(const PhotoInfo()), isNull);
   });
+
+  test('formatBytes 는 1024 단위로 소수 한 자리', () {
+    expect(formatBytes(512), '512 B');
+    expect(formatBytes(1024), '1.0 KB');
+    expect(formatBytes(29884416), '28.5 MB');
+  });
 }

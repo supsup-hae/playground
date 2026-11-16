@@ -3,16 +3,20 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
+import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 
 import '../support/fake_ptp_transport.dart';
@@ -21,6 +25,14 @@ import '../support/test_app.dart';
 const film = 0xD192;
 const grain = 0xD195;
 const shadow = 0xD19E;
+
+/// Null when the shutter does not offer [label], else whether it can be
+/// pressed.
+Future<bool?> shutter(WidgetTester tester, String label) async {
+  await tester.pumpAndSettle();
+  if (find.text(label).evaluate().isEmpty) return null;
+  return tester.widget<InkWell>(find.byKey(ShutterBar.buttonKey)).onTap != null;
+}
 
 void main() {
   late TestApp app;
@@ -46,16 +58,37 @@ void main() {
   Future<void> connectAndRead(WidgetTester tester, {Size? size}) async {
     await pumpPage(tester, size: size);
     await tapAndWait(tester, find.text('연결'));
-    await tapAndWait(tester, find.text('C1–C7 불러오기'));
   }
 
+  /// The slot pane's list (the first scrollable may be a sideways chip row).
+  final paneScroll = find
+      .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+      .first;
+
+  /// Picks [slot]; on phones also opens its editor from the summary card.
   Future<void> selectSlot(WidgetTester tester, int slot) async {
     await tester.tap(find.byKey(SlotsPage.slotKey(slot)));
+    await tester.pumpAndSettle();
+    if (find.byType(SettingsPlates).evaluate().isNotEmpty) return;
+    final edit = find.text('C$slot 설정 편집 →');
+    // Building it is not enough: it must be on screen to take the tap.
+    await tester.scrollUntilVisible(edit, 100, scrollable: paneScroll);
+    await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
     await tester.pumpAndSettle();
   }
 
   /// [field] 줄을 고르고, 그 묶음의 선택지에서 [option] 을 누른다.
   Future<void> choose(WidgetTester tester, String field, String option) async {
+    // Large text pushes the row below the fold, where the list has not built it.
+    await tester.scrollUntilVisible(
+      find.byKey(SlotsPage.rowKey(field)),
+      100,
+      scrollable: paneScroll,
+    );
+    await tester.ensureVisible(find.byKey(SlotsPage.rowKey(field)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(SlotsPage.rowKey(field)));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -101,7 +134,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(SlotsPage.rowKey('grain')),
-        matching: find.text('Strong, Large'),
+        matching: find.text('STRONG, LARGE'),
       ),
       findsOneWidget,
     );
@@ -117,23 +150,22 @@ void main() {
   testWidgets('값을 바꾸면 바뀐 값 칩이 생기고 저장 단추가 켜지며, 되돌리면 사라진다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 5);
-    final save = find.widgetWithText(FilledButton, 'C5에 저장');
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(await shutter(tester, 'C5에 저장'), isNull);
 
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
-    expect(find.text('GRAIN EFFECT  Strong, Large → Off'), findsOneWidget);
-    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    expect(find.text('GRAIN EFFECT  STRONG, LARGE → OFF'), findsOneWidget);
+    expect(await shutter(tester, 'C5에 저장'), isTrue);
 
-    await choose(tester, 'grain', 'Strong, Large');
+    await choose(tester, 'grain', 'STRONG, LARGE');
     expect(find.textContaining('→'), findsNothing);
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(await shutter(tester, 'C5에 저장'), isNull);
   });
 
   testWidgets('값을 바꿔 쓰면 백업을 먼저 남기고 카메라에 쓴다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('C5에 저장'));
 
@@ -148,7 +180,7 @@ void main() {
     // 화면에서 읽은 뒤 카메라 본체에서 C5 섀도가 바뀐 상황.
     transport.slots[5]![shadow] = u16(77);
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('C5에 저장'));
 
@@ -163,17 +195,16 @@ void main() {
   testWidgets('한 슬롯을 써도 다른 슬롯의 수정은 남는다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 4);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('C5에 저장'));
     await closePopup(tester);
     await selectSlot(tester, 4);
 
-    expect(find.text('GRAIN EFFECT  Weak, Large → Off'), findsOneWidget);
-    final save = find.widgetWithText(FilledButton, 'C4에 저장');
-    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    expect(find.text('GRAIN EFFECT  WEAK, LARGE → OFF'), findsOneWidget);
+    expect(await shutter(tester, 'C4에 저장'), isTrue);
   });
 
   testWidgets('레시피로 바꾸면 그 레시피 이름과 값을 슬롯에 쓴다', (tester) async {
@@ -240,13 +271,13 @@ void main() {
   testWidgets('쓰지 않은 변경이 있으면 복원 전에 버릴지 묻고, 취소하면 남긴다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 5);
-    await choose(tester, 'grain', 'Off');
+    await choose(tester, 'grain', 'OFF');
 
     await tapAndWait(tester, find.text('백업에서 복원'));
     expect(find.textContaining('저장하지 않은 변경'), findsOneWidget);
     await tapAndWait(tester, find.text('취소'));
 
-    expect(find.text('GRAIN EFFECT  Strong, Large → Off'), findsOneWidget);
+    expect(find.text('GRAIN EFFECT  STRONG, LARGE → OFF'), findsOneWidget);
   });
 
   for (final scale in [1.6, 2.0]) {
@@ -255,24 +286,121 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.runAsync(app.session.connect);
       await pumpPage(tester, size: const Size(360, 800));
-      await tapAndWait(tester, find.text('C1–C7 불러오기'));
       await selectSlot(tester, 5);
-      await choose(tester, 'grain', 'Off');
+      await choose(tester, 'grain', 'OFF');
+      await tester.scrollUntilVisible(
+        find.text('C5에 저장'),
+        -100,
+        scrollable: paneScroll,
+      );
 
       expect(tester.takeException(), isNull);
       expect(find.text('C5에 저장'), findsOneWidget);
     });
   }
 
-  testWidgets('휴대폰 폭에서는 위쪽 C1–C7 탭으로 슬롯을 고른다', (tester) async {
+  testWidgets('다른 탭에 다녀와도 저장하지 않은 수정이 남는다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    expect(find.text('C5에 저장'), findsOneWidget);
+
+    await tester.tap(find.byKey(NotchNavBar.cellKey(0)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
+    await tester.pumpAndSettle();
+
+    expect(await shutter(tester, 'C5에 저장'), isTrue, reason: '바꾼 값이 그대로다');
+  });
+
+  testWidgets('위 세트 줄에서 세트를 누르면 C1–C7 에 바로 쓰고, 카메라에 있는 세트는 누를 수 없다', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final night = await app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x11},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await app.library.saveLoadout(
+        Loadout(
+          id: 'l1',
+          name: '야간',
+          slots: [null, night.id, null, null, null, null, null],
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+    });
+    await connectAndRead(tester);
+    final set = find.byKey(SlotsPage.loadoutKey('l1'));
+
+    await tapAndWait(tester, set);
+    expect(transport.slots[2]![FujiProp.presetName], encodePtpString('Night'));
+    await closePopup(tester);
+
+    expect(find.text('Night'), findsWidgets, reason: '새로 읽은 C2');
+    expect(
+      tester.widget<ButtonStyleButton>(set).onPressed,
+      isNull,
+      reason: '이미 카메라에 있다',
+    );
+  });
+
+  testWidgets('다른 화면이 슬롯을 바꿔 쓰면 그 슬롯의 저장하지 않은 수정은 버린다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    await selectSlot(tester, 4);
+    await choose(tester, 'grain', 'OFF');
+
+    // Another screen wrote C5 (a set save) and read the camera back.
+    transport.slots[5]![shadow] = u16(77);
+    await tester.runAsync(
+      () => app.session.run('다른 화면', app.session.readSlots),
+    );
+    await tester.pumpAndSettle();
+
+    await selectSlot(tester, 5);
+    expect(
+      await shutter(tester, 'C5에 저장'),
+      isNull,
+      reason: '옛 값에 대고 한 수정은 버린다',
+    );
+    await selectSlot(tester, 4);
+    expect(
+      await shutter(tester, 'C4에 저장'),
+      isTrue,
+      reason: '바뀌지 않은 슬롯의 수정은 남는다',
+    );
+  });
+
+  testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {
+    await connectAndRead(tester);
+
+    expect(find.text('사용자 설정 X-T5'), findsOneWidget);
+  });
+
+  testWidgets('휴대폰 폭에서는 C1–C7 목록에서 고르고, 설정 편집으로 들어갔다 돌아온다', (tester) async {
     await tester.runAsync(app.session.connect);
     await pumpPage(tester, size: const Size(412, 915));
-    await tapAndWait(tester, find.text('C1–C7 불러오기'));
 
-    await selectSlot(tester, 3);
+    await tester.tap(find.byKey(SlotsPage.slotKey(3)));
+    await tester.pumpAndSettle();
+    expect(find.text('C3 설정 편집'), findsOneWidget, reason: '한 번 눌러 바로 편집');
+    expect(find.byType(SettingsPlates), findsOneWidget);
 
-    expect(find.text('Recipe 3'), findsOneWidget);
-    expect(find.text('C3에 저장'), findsOneWidget);
+    await tester.tap(find.text('사용자 설정 목록'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPlates), findsNothing);
+    expect(find.text('C3 · Recipe 3'), findsOneWidget, reason: '고른 슬롯 요약');
+
+    await tester.ensureVisible(find.text('C3 설정 편집 →'));
+    await tester.tap(find.text('C3 설정 편집 →'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPlates), findsOneWidget, reason: '요약에서도 다시 연다');
     expect(tester.takeException(), isNull);
   });
 
@@ -287,6 +415,14 @@ void main() {
     await tapAndWait(tester, find.text('C1–C7 복원'));
   }
 
+  testWidgets('카메라 값이 앱이 모르는 코드면 그 코드를 보인다', (tester) async {
+    // The fake camera puts the slot number in every property: WB 0x0001 is
+    // not a mode the app knows.
+    await connectAndRead(tester);
+
+    expect(find.textContaining('앱이 모르는 값 0x0001'), findsWidgets);
+  });
+
   testWidgets('카메라가 없으면 점이 도는 대기 다이얼을 보인다', (tester) async {
     await pumpPage(tester);
 
@@ -295,13 +431,31 @@ void main() {
     expect(tester.widget<DialSpinLoader>(loader).waiting, isTrue);
   });
 
+  testWidgets('카메라가 없으면 연결 대기 안내와 케이블·전원 확인 카드를 보인다(55:2)', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('카메라 연결 대기'), findsOneWidget);
+    expect(find.text('USB 케이블 연결'), findsOneWidget);
+    expect(find.text('카메라 전원 확인'), findsOneWidget);
+    expect(find.text('C1–C7 읽기'), findsNothing, reason: '카메라가 없으면 읽을 수 없다');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('휴대폰 폭·글자 2배에서도 연결 대기 안내가 넘치지 않는다', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpPage(tester, size: const Size(360, 800));
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 슬롯을 보인다', (tester) async {
     await pumpPage(tester);
-    await tapAndWait(tester, find.text('연결'));
+    // Connecting reads C1–C7 itself; the fake pauses commands, not connect.
     final gate = Completer<void>();
     transport.pause = gate.future;
 
-    await tester.tap(find.text('C1–C7 불러오기'));
+    await tester.tap(find.text('연결'));
     await tester.pump();
     final loader = find.byType(DialSpinLoader);
     expect(loader, findsOneWidget);
@@ -317,7 +471,7 @@ void main() {
   testWidgets('슬롯을 쓰면 그 슬롯 번호와 이름으로 저장 팝업을 띄우고, 잠시 뒤 닫는다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 7);
-    await choose(tester, 'filmSimulation', 'Monochrome');
+    await choose(tester, 'filmSimulation', 'MONOCHROME');
 
     await tapAndWait(tester, find.text('C7에 저장'));
 
@@ -343,7 +497,7 @@ void main() {
   testWidgets('쓰기가 실패하면 실패 팝업을 띄우고, 다시 시도로 다시 쓴다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 7);
-    await choose(tester, 'filmSimulation', 'Monochrome');
+    await choose(tester, 'filmSimulation', 'MONOCHROME');
     transport.failure = const PtpTransportException('USB 연결이 끊겼습니다');
 
     await tapAndWait(tester, find.text('C7에 저장'));

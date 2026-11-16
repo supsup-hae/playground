@@ -1,0 +1,145 @@
+// Renders app screens to PNG for side-by-side comparison with Figma
+// (docs/plans/figma-match.plan.md). Skipped unless both variables are set:
+// CAPTURE_DIR=<dir> KR_FONT=<Hangul ttf> flutter test test/capture
+@Tags(['capture'])
+library;
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+
+import '../support/test_app.dart';
+
+Future<void> _font(String family, List<String> paths) async {
+  final loader = FontLoader(family);
+  for (final path in paths) {
+    loader.addFont(
+      Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
+    );
+  }
+  await loader.load();
+}
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['CAPTURE_DIR']!;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find
+        .descendant(
+          of: find.byType(MaterialApp),
+          matching: find.byType(RepaintBoundary),
+        )
+        .first,
+  );
+  await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+/// Why the captures are skipped, or null when they can run.
+final String? _skip =
+    Platform.environment['CAPTURE_DIR'] == null ||
+        Platform.environment['KR_FONT'] == null
+    ? 'CAPTURE_DIR and KR_FONT are not set'
+    : null;
+
+void main() {
+  late TestApp app;
+  setUpAll(() async {
+    if (_skip != null) return;
+    final kr = Platform.environment['KR_FONT']!;
+    await _font('Roboto', [kr]);
+    await _font('BarlowCondensed', [
+      'assets/fonts/BarlowCondensed-SemiBold.ttf',
+      'assets/fonts/BarlowCondensed-Bold.ttf',
+    ]);
+    await _font('PhosphorRegular', ['assets/fonts/Phosphor.ttf']);
+  });
+  setUp(() => app = TestApp());
+  tearDown(() => app.dispose());
+
+  Future<void> seed(WidgetTester tester) => tester.runAsync(() async {
+    await app.session.connect();
+    final camera = await app.session.readSlots();
+    for (var i = 0; i < 3; i++) {
+      await app.library.saveRecipe(
+        Recipe(
+          id: 'c$i',
+          name: camera[i].name,
+          values: decodeSlot(camera[i]),
+          tags: const ['밤'],
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+    }
+    await app.library.saveRecipe(
+      Recipe(
+        id: 'e',
+        name: 'CAFE-ETERNA',
+        values: const {'filmSimulation': 0x10, 'highlight': 1},
+        tags: const ['카페'],
+        updatedAt: DateTime.utc(2026),
+      ),
+    );
+    for (final (id, name, slots) in [
+      ('l1', '도쿄 밤 산책', ['c0', 'c1', 'c2', 'e', null, null, null]),
+      ('l2', '카페 투어', ['e', 'c1', null, null, null, null, null]),
+    ]) {
+      await app.library.saveLoadout(
+        Loadout(
+          id: id,
+          name: name,
+          slots: slots,
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+    }
+  });
+
+  for (final size in [const Size(1280, 800), const Size(412, 900)]) {
+    for (var index = 0; index < 5; index++) {
+      testWidgets('shell $index ${size.width}', skip: _skip != null, (
+        tester,
+      ) async {
+        await seed(tester);
+        await app.pumpShell(tester, index: index, size: size);
+        await TestApp.settle(tester);
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        await _shot(tester, 'app-$index-${size.width.toInt()}');
+        final next = switch (index) {
+          0 => find.text('가져오기'),
+          1 => find.text('편집'),
+          2 => find.text('C1–C7 읽기'),
+          _ => null,
+        };
+        if (next == null || next.evaluate().isEmpty) return;
+        await tester.tap(next.first);
+        await TestApp.settle(tester);
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        await _shot(tester, 'app-$index-${size.width.toInt()}-b');
+        if (index != 1) return;
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('비교').first);
+        await TestApp.settle(tester);
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        await _shot(tester, 'app-1-${size.width.toInt()}-c');
+        final c4 = find.byKey(ApplyLoadoutPage.slotKey(4));
+        if (c4.evaluate().isEmpty) return;
+        await tester.ensureVisible(c4);
+        await tester.tap(c4);
+        await tester.pumpAndSettle();
+        await _shot(tester, 'app-1-${size.width.toInt()}-d');
+      });
+    }
+  }
+}

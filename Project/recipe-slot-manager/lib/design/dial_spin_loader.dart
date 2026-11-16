@@ -218,6 +218,26 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
               color: AppColors.textMuted.withValues(alpha: 0.6),
             ),
           ),
+        if (!waiting) ...[
+          const SizedBox(height: AppSpacing.xl),
+          // Shown with the model so it reads as what this camera is doing.
+          Opacity(
+            opacity: _seg(_modelAt, 300, AppMotion.ease),
+            child: const Column(
+              spacing: AppSpacing.xs,
+              children: [
+                Text(
+                  '카메라 설정을 읽는 중',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'C1–C7 읽는 중',
+                  style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

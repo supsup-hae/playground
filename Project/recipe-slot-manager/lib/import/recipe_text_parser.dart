@@ -16,22 +16,9 @@ typedef RecipeTextRead = ({
 /// [parseRecipeText] that also says which line each value came from, so the
 /// import screen can link a value to its source line.
 RecipeTextRead parseRecipeLines(List<String> lines) {
-  // 이름 뒤에 `:` 가 붙은 항목을 먼저 쓴다. 제목 줄의 낱말("Color Recipe 2")은 밀린다.
-  final explicit = <String, (double, int)>{};
-  final loose = <String, (double, int)>{};
-  for (final (index, line) in lines.indexed) {
-    for (final segment in _normalize(line).split(_segmentSplit)) {
-      for (final (key, text) in _labelled(segment)) {
-        final target = text.trimLeft().startsWith(':') ? explicit : loose;
-        for (final MapEntry(key: id, :value) in _readValue(key, text).entries) {
-          target.putIfAbsent(id, () => (value, index));
-        }
-      }
-    }
-  }
-  final read = {...loose, ...explicit};
-  final values = {for (final e in read.entries) e.key: e.value.$1};
-  final lineOf = {for (final e in read.entries) e.key: e.value.$2};
+  final read = _Reading([for (final line in lines) _scan(_normalize(line))]);
+  final values = read.values;
+  final lineOf = read.lineOf;
   // 크기를 따로 적은 줄("Grain Size: Large")은 세기에 합친다. 끔이면 크기는 뜻이 없다.
   final large = values.remove(_grainSize) == 1;
   lineOf.remove(_grainSize);
@@ -42,10 +29,183 @@ RecipeTextRead parseRecipeLines(List<String> lines) {
   return (lines: lines, values: values, lineOf: lineOf);
 }
 
+/// One line split at its item names: the text before the first name, then
+/// each name with the text up to the next name.
+typedef _Line = ({String prefix, List<(String, String)> items});
+
+/// A value standing on its own, away from its name, the line it is on, and
+/// whether it came from a line of bare numbers.
+typedef _Unit = ({String text, int line, bool bare});
+
+/// Reads values from scanned lines in three passes: values next to their
+/// name, values a line away from it (wrapped text, cards and tiles), then a
+/// film name written with no name in front.
+class _Reading {
+  _Reading(this._lines) {
+    for (var i = 0; i < _lines.length; i++) {
+      _sameLine(i);
+    }
+    for (var i = 0; i < _lines.length; i++) {
+      if (_nameOnly(i) && (i == 0 || !_nameOnly(i - 1))) _pairRun(i);
+    }
+    _bareFilm();
+  }
+
+  final List<_Line> _lines;
+
+  // 이름 뒤에 `:` 가 붙은 항목을 먼저 쓴다. 제목 줄의 낱말("Color Recipe 2")은 밀린다.
+  final _explicit = <String, (double, int)>{};
+  final _loose = <String, (double, int)>{};
+
+  /// Lines already used as the value of a name on another line.
+  final _used = <int>{};
+
+  Map<String, double> get values => {
+    for (final e in {..._loose, ..._explicit}.entries) e.key: e.value.$1,
+  };
+
+  Map<String, int> get lineOf => {
+    for (final e in {..._loose, ..._explicit}.entries) e.key: e.value.$2,
+  };
+
+  bool _put(String key, String text, int line) {
+    final found = _readValue(key, text);
+    final target = text.trimLeft().startsWith(':') ? _explicit : _loose;
+    for (final MapEntry(key: id, :value) in found.entries) {
+      target.putIfAbsent(id, () => (value, line));
+    }
+    return found.isNotEmpty;
+  }
+
+  /// A line of names only ("Highlight", "Highlight Shadow Color"): the
+  /// values are on a line above or below.
+  bool _nameOnly(int i) {
+    final line = _lines[i];
+    return line.items.isNotEmpty &&
+        _blank(line.prefix) &&
+        line.items.every((item) => _blank(item.$2));
+  }
+
+  void _sameLine(int i) {
+    final items = _lines[i].items;
+    for (final (n, (key, text)) in items.indexed) {
+      if (_put(key, text, i)) continue;
+      // Wrapped text: "… Highlight:" ends a line and "-2 Shadow: …" starts
+      // the next, or "Grain" / "Effect: Strong".
+      final wrapped = n == items.length - 1 && !_nameOnly(i);
+      if (wrapped && i + 1 < _lines.length) {
+        _put(key, _lines[i + 1].prefix, i + 1);
+      }
+    }
+  }
+
+  /// Pairs the names of the name-only lines starting at [start] with the
+  /// values standing right above them (tiles: "-1" over "Highlight") or
+  /// right below (cards: "Film simulation" over "Classic Negative").
+  void _pairRun(int start) {
+    var end = start;
+    while (end + 1 < _lines.length && _nameOnly(end + 1)) {
+      end++;
+    }
+    final keys = [
+      for (var i = start; i <= end; i++)
+        for (final item in _lines[i].items) item.$1,
+    ];
+    final above = _units(start - 1, -1, keys);
+    final below = _units(end + 1, 1, keys);
+    final units = above.length >= keys.length
+        ? above.sublist(above.length - keys.length)
+        // Too few above: the first names take those, the rest look below.
+        : [...above, ...below];
+    // Each name takes the nearest free value that can be its own, so a
+    // stray line does not push every later name one value along.
+    for (final key in keys) {
+      final at = units.indexWhere(
+        (unit) => _fits(key, unit.text, bare: unit.bare),
+      );
+      if (at < 0) continue;
+      final unit = units.removeAt(at);
+      if (_put(key, unit.text, unit.line)) _used.add(unit.line);
+    }
+  }
+
+  /// The free values from line [from] going [step] lines at a time, up to
+  /// the next line that has a name or is already used. In reading order.
+  List<_Unit> _units(int from, int step, List<String> keys) {
+    final found = <_Unit>[];
+    for (
+      var i = from;
+      i >= 0 &&
+          i < _lines.length &&
+          _lines[i].items.isEmpty &&
+          !_used.contains(i);
+      i += step
+    ) {
+      final text = _lines[i].prefix;
+      final numbers = _bareNumbers.hasMatch(text)
+          ? [for (final m in _signedNumber.allMatches(text)) m[0]!]
+          : null;
+      final line = [
+        for (final unit in numbers ?? [text])
+          if (keys.any((key) => _fits(key, unit, bare: numbers != null)))
+            (text: unit, line: i, bare: numbers != null),
+      ];
+      step < 0 ? found.insertAll(0, line) : found.addAll(line);
+    }
+    return found;
+  }
+
+  /// Whether [text] can be the value of [key]. A number field only takes a
+  /// line of bare numbers, so a title with a digit in it is not a value.
+  bool _fits(String key, String text, {required bool bare}) =>
+      _numberKeys.contains(key) ? bare : _readValue(key, text).isNotEmpty;
+
+  /// "CLASSIC CHROME" on a line of its own, with no "Film Simulation" in
+  /// front. The name has to make up most of the text.
+  void _bareFilm() {
+    if (_loose.containsKey('filmSimulation') ||
+        _explicit.containsKey('filmSimulation')) {
+      return;
+    }
+    for (final (i, line) in _lines.indexed) {
+      if (_used.contains(i)) continue;
+      final text = _squeeze(line.prefix.replaceAll('0', 'o'));
+      if (text.isEmpty) continue;
+      String? best;
+      for (final alias in _filmSimulations.keys) {
+        if (text.contains(alias) &&
+            alias.length * 10 >= text.length * 6 &&
+            alias.length > (best?.length ?? 0)) {
+          best = alias;
+        }
+      }
+      if (best != null) {
+        _loose['filmSimulation'] = (_filmSimulations[best]!.toDouble(), i);
+        return;
+      }
+    }
+  }
+}
+
+bool _blank(String text) => text.replaceAll(_spaceOrColon, '').isEmpty;
+
+/// Fields read as a plain signed number.
+const _numberKeys = {
+  'highlight',
+  'shadow',
+  'color',
+  'sharpness',
+  'noiseReduction',
+  'clarity',
+};
+
 /// 필드가 아니라 그레인 세기와 합쳐지는 크기 항목. 크게 1, 작게 0.
 const _grainSize = 'grainSize';
 
-final _segmentSplit = RegExp(r'[/|]');
+final _spaceOrColon = RegExp(r'[\s:]');
+final _bareNumbers = RegExp(r'^\s*(?:[+-]?\s?\d+(?:\.\d+)?\s*)+$');
+final _toneHighlight = RegExp(r'(?<![a-z])h(?:ighlight)?\s*:?\s*([+-]?\d+)');
+final _toneShadow = RegExp(r'(?<![a-z])s(?:hadow)?\s*:?\s*([+-]?\d+)');
 final _minusVariants = RegExp('[−–—]');
 final _latinChar = RegExp('[a-z]');
 final _ocrZeroMistake = RegExp(r'(?<=[+\-.\d])o|o(?=[.\d])');
@@ -53,7 +213,7 @@ final _halfFraction = RegExp(r'([+-]?)(\d*)½');
 final _signedNumber = RegExp(r'([+-]?)\s?(\d+(?:\.\d+)?)');
 final _nonNameChar = RegExp('[^a-z0-9+&가-힣]');
 final _drValue = RegExp(r'(?:^|[^\d])(100|200|400)(?!\d)');
-final _kelvinValue = RegExp(r'(\d{4,5})\s*k');
+final _kelvinValue = RegExp(r'(\d{4,5})\s*k|k\s*(\d{4,5})');
 final _monoWcAfter = RegExp(r'(?:wc|warm)\s*:?\s*([+-]?\d+)');
 final _monoMgAfter = RegExp(r'(?:mg|magenta)\s*:?\s*([+-]?\d+)');
 final _redShiftAfter = RegExp(r'(?<![a-z])(?:red|r|레드|빨강)\s*:?\s*([+-]?\d+)');
@@ -145,6 +305,8 @@ const _labels = {
     '노이즈',
   ],
   'clarity': ['clarity', '클래리티', '명료도'],
+  // "Tone Curve H-2 S-2": highlight and shadow on one line.
+  _toneCurve: ['tone curve', '톤 곡선', '톤 커브'],
   'mono': [
     'monochromatic color',
     'monochrome color',
@@ -154,6 +316,9 @@ const _labels = {
   ],
 };
 
+/// Not a field: a name that carries highlight and shadow together.
+const _toneCurve = 'toneCurve';
+
 /// 긴 별칭부터 맞춰 본다 ("color chrome" 이 "color" 보다 먼저).
 final _aliases = [
   for (final MapEntry(:key, :value) in _labels.entries)
@@ -162,18 +327,20 @@ final _aliases = [
 
 String _normalize(String line) => line
     .toLowerCase()
+    // Cells of one row arrive joined by a tab (see the platform OCR code).
+    .replaceAll('\t', '  ')
     .replaceAll(_minusVariants, '-')
     .replaceAll('＋', '+')
     .replaceAll('：', ':');
 
 bool _isLatin(String char) => _latinChar.hasMatch(char);
 
-/// [segment] 에서 항목 이름을 찾아 (필드 id, 다음 이름 전까지의 값 글자) 로 나눈다.
-List<(String, String)> _labelled(String segment) {
+/// Splits [line] at its item names.
+_Line _scan(String line) {
   final found = <(int, int, String)>[];
   var i = 0;
-  while (i < segment.length) {
-    final match = _aliases.where((a) => _labelAt(segment, i, a.$1)).firstOrNull;
+  while (i < line.length) {
+    final match = _aliases.where((a) => _labelAt(line, i, a.$1)).firstOrNull;
     if (match == null) {
       i++;
       continue;
@@ -181,16 +348,19 @@ List<(String, String)> _labelled(String segment) {
     found.add((i, i + match.$1.length, match.$2));
     i += match.$1.length;
   }
-  return [
-    for (var n = 0; n < found.length; n++)
-      (
-        found[n].$3,
-        segment.substring(
-          found[n].$2,
-          n + 1 < found.length ? found[n + 1].$1 : segment.length,
+  return (
+    prefix: found.isEmpty ? line : line.substring(0, found.first.$1),
+    items: [
+      for (var n = 0; n < found.length; n++)
+        (
+          found[n].$3,
+          line.substring(
+            found[n].$2,
+            n + 1 < found.length ? found[n + 1].$1 : line.length,
+          ),
         ),
-      ),
-  ];
+    ],
+  );
 }
 
 /// 라틴 글자 별칭은 낱말 경계에서만 맞춘다 ("sunrise" 안의 "nr" 은 이름이 아니다).
@@ -219,6 +389,10 @@ Map<String, double> _readValue(String key, String text) => switch (key) {
   'dynamicRange' => {key: ?_dynamicRange(text)},
   'whiteBalance' => {..._whiteBalance(text), ..._wbShift(text)},
   'wbShift' => _wbShift(text),
+  _toneCurve => {
+    'highlight': ?_after(text, _toneHighlight),
+    'shadow': ?_after(text, _toneShadow),
+  },
   'mono' => {
     'monoWarmCool': ?_after(text, _monoWcAfter),
     'monoMagentaGreen': ?_after(text, _monoMgAfter),
@@ -383,6 +557,9 @@ double? _grainSizeValue(String text) {
 }
 
 double? _dynamicRange(String text) {
+  // "D-Range Priority" is another setting; its AUTO is not DR AUTO.
+  if (text.contains('priority')) return null;
+  if (_hasAny(text, ['auto', '오토', '자동'])) return 800;
   final match = _drValue.firstMatch(text);
   return match == null ? null : double.parse(match[1]!);
 }
@@ -417,7 +594,7 @@ Map<String, double> _whiteBalance(String text) {
   if (kelvin != null) {
     return {
       'whiteBalance': 0x8007,
-      'colorTemperature': double.parse(kelvin[1]!),
+      'colorTemperature': double.parse(kelvin[1] ?? kelvin[2]!),
     };
   }
   if (_hasAny(text, ['white priority', '화이트 우선', '흰색 우선'])) return {};
@@ -425,17 +602,17 @@ Map<String, double> _whiteBalance(String text) {
   return {'whiteBalance': ?mode};
 }
 
-/// `+2 red & -4 blue`, `r+2 b-4`, `레드 +2 블루 -4`.
+/// `+2 red & -4 blue`, `+2 Red -6 Blue`, `r+2 b-4`, `R: +5, B: -7`,
+/// `레드 +2 블루 -4`. The number sits either after both colours or before
+/// both; the reading that finds both wins.
 Map<String, double> _wbShift(String text) {
-  double? shift(RegExp afterPattern, RegExp beforePattern) {
-    final after = afterPattern.firstMatch(text);
-    if (after != null) return double.parse(after[1]!);
-    final before = beforePattern.firstMatch(text);
-    return before == null ? null : double.parse(before[1]!);
-  }
-
-  return {
-    'wbShiftRed': ?shift(_redShiftAfter, _redShiftBefore),
-    'wbShiftBlue': ?shift(_blueShiftAfter, _blueShiftBefore),
+  double? at(RegExp pattern) => _after(text, pattern);
+  final after = (at(_redShiftAfter), at(_blueShiftAfter));
+  final before = (at(_redShiftBefore), at(_blueShiftBefore));
+  final (red, blue) = switch ((after, before)) {
+    ((_?, _?), _) => after,
+    (_, (_?, _?)) => before,
+    _ => (after.$1 ?? before.$1, after.$2 ?? before.$2),
   };
+  return {'wbShiftRed': ?red, 'wbShiftBlue': ?blue};
 }

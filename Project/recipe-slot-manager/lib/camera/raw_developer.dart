@@ -5,6 +5,7 @@ import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
 /// RAW 현상이 카메라에서 실패한 경우. 화면은 [message] 를 그대로 보인다.
 final class RawDevelopException implements Exception {
@@ -50,9 +51,14 @@ class RawDeveloper {
   String? get rafName => rafLoaded ? _rafName : null;
   String? _rafName;
 
+  /// Size in bytes of the RAF on the camera, or null like [rafName].
+  int? get rafSize => rafLoaded ? _rafSize : null;
+  int? _rafSize;
+
   Future<void> loadRaf(Uint8List raf, {String name = 'RAF'}) async {
     _baseProfile = null;
     _rafName = name;
+    _rafSize = raf.length;
     final watch = Stopwatch()..start();
     await _expectOk(
       'RAF 정보 보내기',
@@ -102,7 +108,8 @@ class RawDeveloper {
       final dr?,
     )) {
       camera.log.add(
-        '다이내믹 레인지: RAF 를 DR$dr 으로 찍어 DR${wanted.toInt()} 대신 DR$dr 으로 현상',
+        '다이내믹 레인지: RAF 를 DR$dr 으로 찍어 '
+        '${fieldById['dynamicRange']!.display(wanted)} 대신 DR$dr 으로 현상',
       );
     }
     await _expectOk(

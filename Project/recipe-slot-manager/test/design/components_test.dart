@@ -117,6 +117,110 @@ void main() {
       expect(fillOf('강')?.color, isNot(AppColors.chip));
     });
 
+    testWidgets('칸은 한 틀 안에 있고, 줄마다 틀 폭을 채운다', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 300,
+              child: KnobSelector<String>(
+                label: '그레인',
+                showLabel: false,
+                options: const [('off', '끔'), ('weak', '약'), ('strong', '강')],
+                value: 'weak',
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('그레인'), findsNothing);
+      final frame = tester.getRect(find.byKey(KnobSelector.frameKey));
+      expect(frame.width, 300);
+      final last = tester.getRect(
+        find.ancestor(of: find.text('강'), matching: find.byType(InkWell)),
+      );
+      expect(frame.right - last.right, closeTo(3, 0.5), reason: '틀 선 1 + 안쪽 2');
+    });
+
+    testWidgets('fill 이 거짓이면 틀이 칸 폭만큼만 차지한다', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 600,
+              child: Wrap(
+                children: [
+                  KnobSelector<int>(
+                    label: '보기',
+                    showLabel: false,
+                    fill: false,
+                    options: const [(0, '목록'), (1, '지도')],
+                    value: 0,
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byKey(KnobSelector.frameKey)).width,
+        lessThan(300),
+      );
+    });
+
+    testWidgets('세로 목록은 칸을 위에서 아래로 쌓고 ↑↓ 키로 옮긴다', (tester) async {
+      String? picked;
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 160,
+              child: KnobSelector<String>(
+                label: 'WB',
+                axis: Axis.vertical,
+                options: const [
+                  ('a', 'Auto'),
+                  ('d', 'Daylight'),
+                  ('s', 'Shade'),
+                ],
+                value: 'd',
+                onChanged: (v) => picked = v,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final tops = [
+        for (final t in ['Auto', 'Daylight', 'Shade'])
+          tester.getTopLeft(find.text(t)).dy,
+      ];
+      expect(tops, [...tops]..sort());
+      expect(
+        tester.getTopLeft(find.text('Auto')).dx,
+        tester.getTopLeft(find.text('Shade')).dx,
+      );
+      await tester.tap(find.text('Daylight'));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      expect(picked, 's');
+      picked = null;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(picked, isNull, reason: '세로 목록은 ←→ 를 쓰지 않는다');
+      expect(
+        tester.getSemantics(find.byKey(KnobSelector.frameKey)).label,
+        'WB',
+      );
+    });
+
     testWidgets('선택된 칸은 선택 상태로 읽힌다', (tester) async {
       await pump(tester);
 

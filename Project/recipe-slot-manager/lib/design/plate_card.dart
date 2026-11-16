@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 실버 판 머리가 달린 값 묶음 카드. 머리 왼쪽에 [title](FILM 같은 묶음 이름), 오른쪽에 [trailing].
@@ -9,9 +10,13 @@ class PlateCard extends StatelessWidget {
     this.trailing,
     required this.child,
     this.fill = false,
+    this.titleColor,
   });
 
   final String title;
+
+  /// Overrides the head text colour (the red "레시피 A" on the RAW screen).
+  final Color? titleColor;
   final Widget? trailing;
   final Widget child;
 
@@ -30,31 +35,21 @@ class PlateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.line),
-      ),
+      decoration: AppDecor.panel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             constraints: const BoxConstraints(minHeight: 32),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.plateHighlight, AppColors.plateShade],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: AppDecor.plate),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     title,
                     overflow: TextOverflow.ellipsis,
-                    style: titleStyle,
+                    style: titleStyle.copyWith(color: titleColor),
                   ),
                 ),
                 ?trailing,
@@ -86,7 +81,9 @@ class PlateValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = Container(
+    final row = AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.fade),
+      curve: AppMotion.ease,
       constraints: BoxConstraints(
         minHeight: onTap == null ? 36 : AppBreakpoints.tapHeight(context, 36),
       ),
@@ -100,36 +97,31 @@ class PlateValueRow extends StatelessWidget {
               : BorderSide.none,
         ),
       ),
+      // Value at the right edge (Figma 27:2); either side may shrink.
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: AppType.dialFamily,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.2,
-                color: selected ? AppColors.text : AppColors.textMuted,
+          // Long official names shrink rather than being cut.
+          Flexible(
+            flex: 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: AppType.dialFamily,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
+                  color: selected ? AppColors.text : AppColors.textMuted,
+                ),
               ),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              value,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontFamily: AppType.dialFamily,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                fontFeatures: [FontFeature.tabularFigures()],
-                color: AppColors.text,
-              ),
-            ),
-          ),
+          Flexible(flex: 2, child: PlateValueText(value)),
         ],
       ),
     );
@@ -151,3 +143,34 @@ BoxDecoration pickedRow({required bool on}) => BoxDecoration(
       ? const Border(left: BorderSide(color: AppColors.accent, width: 4))
       : null,
 );
+
+/// A plate row's value in dial type, right-aligned. Long names (ETERNA
+/// BLEACH BYPASS) shrink to fit instead of being cut off.
+class PlateValueText extends StatelessWidget {
+  const PlateValueText(this.value, {super.key, this.color = AppColors.text});
+
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return RollSwitcher(
+      child: FittedBox(
+        key: ValueKey(value),
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(
+          value,
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: AppType.dialFamily,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}

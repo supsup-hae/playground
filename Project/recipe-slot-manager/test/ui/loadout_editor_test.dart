@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 
 import '../support/test_app.dart';
 
@@ -88,16 +89,25 @@ void main() {
       matching: find.byType(PlateCard),
     );
 
-    testWidgets('고른 슬롯의 레시피로 찍은 사진 수와 사진 줄을 보이고, 누르면 사진 상세', (tester) async {
+    testWidgets('사진 수와 큰 사진·사진 줄을 보이고, 줄에서 고르거나 넘기며, 큰 사진을 누르면 상세', (
+      tester,
+    ) async {
       final loadout = await prepare(tester);
       await seedPhotos(tester);
       await pump(tester, loadout, photos: true);
       await tester.pumpAndSettle();
 
       expect(
-        find.descendant(of: plate(), matching: find.text('2')),
+        find.descendant(of: plate(), matching: find.text('2장')),
         findsOneWidget,
       );
+      String shown() =>
+          tester.widget<Text>(find.byKey(RecipePhotosPlate.nameKey)).data!;
+      final first = shown();
+
+      await tester.tap(find.byTooltip('다음 사진'));
+      await tester.pumpAndSettle();
+      expect(shown(), isNot(first));
       await tester.tap(
         find
             .descendant(
@@ -107,7 +117,31 @@ void main() {
             .first,
       );
       await tester.pumpAndSettle();
+      expect(shown(), first, reason: '줄에서 고르면 큰 사진이 바뀐다');
+
+      await tester.tap(find.byKey(RecipePhotosPlate.viewerKey));
+      await tester.pumpAndSettle();
       expect(find.byType(PhotoDetailPage), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget, reason: '그 사진들 안에서 넘긴다');
+    });
+
+    testWidgets('다른 슬롯을 봤다가 돌아오면 큰 사진은 그 레시피의 최신 사진부터', (tester) async {
+      final loadout = await prepare(tester);
+      await seedPhotos(tester);
+      await pump(tester, loadout, photos: true);
+      await tester.pumpAndSettle();
+      String shown() =>
+          tester.widget<Text>(find.byKey(RecipePhotosPlate.nameKey)).data!;
+      final newest = shown();
+
+      await tester.tap(find.byTooltip('다음 사진'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(LoadoutEditorPage.slotKey(3)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(LoadoutEditorPage.slotKey(1)));
+      await tester.pumpAndSettle();
+
+      expect(shown(), newest);
     });
 
     testWidgets('그 레시피로 찍은 사진이 없으면 "사진 없음"', (tester) async {
@@ -305,4 +339,37 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text(shadowMinusOne), findsOneWidget);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('목록에서 연 편집은 휴대폰 폭·글자 $scale배에서도 머리가 넘치지 않는다', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final loadout = await prepare(tester);
+      await app.pumpPage(
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => LoadoutEditorPage(
+                    library: app.library,
+                    loadout: loadout,
+                    isNew: false,
+                  ),
+                ),
+              ),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+        size: const Size(360, 800),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

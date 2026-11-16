@@ -1,20 +1,19 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
-import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
-import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
-import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
-import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 import 'package:recipe_slot_manager/ui/value_groups.dart';
 
@@ -49,47 +48,21 @@ class LoadoutEditorPage extends StatefulWidget {
 class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   /// PHOTOS: how many photos were shot with [recipe], and a strip of them
   /// that opens a photo's detail.
+  /// The PHOTOS plate of the picked slot's recipe.
   Widget _photos(PhotosSetup setup, Recipe recipe) => ListenableBuilder(
     listenable: setup.store,
-    builder: (context, _) {
-      final shot =
+    builder: (context, _) => RecipePhotosPlate(
+      // A slot with another recipe starts at its newest photo.
+      key: ValueKey(recipe.id),
+      photos:
           recipeHub(setup.store.photos, widget.library.recipes).recipes
               .where((u) => u.recipe.id == recipe.id)
               .firstOrNull
               ?.photos ??
-          const <IndexedPhoto>[];
-      return PlateCard(
-        title: 'PHOTOS',
-        trailing: Text(
-          '${shot.length}',
-          style: PlateCard.titleStyle.copyWith(color: AppColors.plateMuted),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: shot.isEmpty
-              ? const Text(
-                  '사진 없음',
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                )
-              : RecipePhotoStrip(
-                  photos: shot,
-                  thumbnails: setup.thumbnails,
-                  onOpen: (photo) => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => PhotoDetailPage(
-                        entry: (
-                          photo: photo,
-                          place: setup.places.placeOf(photo.info?.location),
-                        ),
-                        setup: setup,
-                        library: widget.library,
-                      ),
-                    ),
-                  ),
-                ),
-        ),
-      );
-    },
+          const [],
+      setup: setup,
+      library: widget.library,
+    ),
   );
 
   late final _name = TextEditingController(text: widget.loadout.name);
@@ -151,53 +124,57 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isNew ? '새 세트' : '세트 편집'),
-        actions: [
-          if (!widget.isNew)
-            IconButton(
-              tooltip: '삭제',
-              onPressed: _delete,
-              icon: const Icon(AppIcons.trash),
-            ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-            child: Row(
-              spacing: AppSpacing.md,
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: LoadoutEditorPage.nameKey,
-                    controller: _name,
-                    decoration: const InputDecoration(labelText: '이름'),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Title, name, save in one row (Figma 27:2).
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: ScreenHeader(
+                widget.isNew ? '새 세트' : '세트 편집',
+                trailing: [
+                  Expanded(
+                    child: TextField(
+                      key: LoadoutEditorPage.nameKey,
+                      controller: _name,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        prefixIcon: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                          ),
+                          child: Text('이름', style: AppType.label),
+                        ),
+                        prefixIconConstraints: BoxConstraints(),
+                      ),
+                    ),
                   ),
-                ),
-                FilledButton(
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                  child: const Text('세트 저장'),
-                ),
-              ],
+                  if (!widget.isNew)
+                    IconButton(
+                      tooltip: '삭제',
+                      onPressed: _delete,
+                      icon: const MotionIcon(AppIcons.trash),
+                    ),
+                  FilledButton(
+                    onPressed: _save,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    child: const Text('세트 저장'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: widget.library,
-              builder: (context, _) =>
-                  SlotSplit(slots: _slotColumn(), detail: _detail()),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: widget.library,
+                builder: (context, _) =>
+                    SlotSplit(slots: _slotColumn(), detail: _detail()),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -276,11 +253,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.line),
-        ),
+        decoration: AppDecor.well,
         child: Row(
           spacing: AppSpacing.sm,
           children: [

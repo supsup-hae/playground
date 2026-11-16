@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -177,8 +179,15 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
         spacing: gap,
         runSpacing: gap,
         children: [
-          for (final loadout in loadouts)
-            SizedBox(width: width, child: _card(loadout, latest)),
+          for (final (index, loadout) in loadouts.indexed)
+            SizedBox(
+              width: width,
+              child: Reveal(
+                key: ValueKey('reveal-${loadout.id}'),
+                index: index,
+                child: _card(loadout, latest),
+              ),
+            ),
         ],
       ),
     );
@@ -208,6 +217,16 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
           placeLogger: widget.placeLogger,
         ),
       ),
+      // Nothing to write for an empty set, and one job at a time.
+      onSave: recipes.every((r) => r == null) || widget.session.busy
+          ? null
+          : () => saveLoadout(
+              context,
+              session: widget.session,
+              library: widget.library,
+              loadout: loadout,
+              placeLogger: widget.placeLogger,
+            ),
     );
   }
 }
@@ -281,11 +300,7 @@ class _SortToggle extends StatelessWidget {
       container: true,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.line),
-        ),
+        decoration: AppDecor.panel,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.xs,
@@ -336,6 +351,7 @@ class _LoadoutCard extends StatelessWidget {
     required this.last,
     required this.onEdit,
     required this.onApply,
+    required this.onSave,
   });
 
   final String name;
@@ -347,7 +363,10 @@ class _LoadoutCard extends StatelessWidget {
   /// 최근 카메라에 저장한 곳·때.
   final String last;
   final VoidCallback onEdit;
+
+  /// Opens the compare screen; [onSave] writes to the camera right away.
   final VoidCallback onApply;
+  final VoidCallback? onSave;
 
   static const _buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.md);
   static const _buttonText = TextStyle(
@@ -417,14 +436,23 @@ class _LoadoutCard extends StatelessWidget {
                     ),
                     child: const Text('편집'),
                   ),
-                  FilledButton(
+                  OutlinedButton(
                     onPressed: onApply,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: buttonSize,
+                      padding: _buttonPadding,
+                      textStyle: _buttonText,
+                    ),
+                    child: const Text('비교'),
+                  ),
+                  FilledButton(
+                    onPressed: onSave,
                     style: FilledButton.styleFrom(
                       minimumSize: buttonSize,
                       padding: _buttonPadding,
                       textStyle: _buttonText,
                     ),
-                    child: const Text('비교·저장'),
+                    child: const Text('카메라에 저장'),
                   ),
                 ],
               ),
@@ -453,13 +481,7 @@ class _CardHead extends StatelessWidget {
     final filled = recipes.where((r) => r != null).length;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.plateHighlight, AppColors.plateShade],
-        ),
-      ),
+      decoration: const BoxDecoration(gradient: AppDecor.plate),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,
@@ -569,7 +591,7 @@ class _SlotLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final recipe = this.recipe;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 32),
+      constraints: const BoxConstraints(minHeight: 44),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         child: Row(
@@ -588,31 +610,42 @@ class _SlotLine extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Text(
-                recipe?.name ?? '비움',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: recipe == null
-                      ? FontWeight.w500
-                      : FontWeight.w600,
-                  color: recipe == null ? AppColors.textDim : AppColors.text,
-                ),
+              // Name left, film at the right edge (Figma 26:2); both shrink.
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                spacing: AppSpacing.md,
+                children: [
+                  Flexible(
+                    child: Text(
+                      recipe?.name ?? '비움',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: recipe == null
+                            ? FontWeight.w500
+                            : FontWeight.w600,
+                        color: recipe == null
+                            ? AppColors.textDim
+                            : AppColors.text,
+                      ),
+                    ),
+                  ),
+                  if (recipe != null)
+                    Flexible(
+                      child: Text(
+                        filmOf(recipe.values),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textDim,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (recipe != null)
-              Flexible(
-                child: Text(
-                  filmOf(recipe.values),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textDim,
-                  ),
-                ),
-              ),
           ],
         ),
       ),

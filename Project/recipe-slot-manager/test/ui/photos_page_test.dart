@@ -225,7 +225,11 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('2개 슬롯')), findsOneWidget);
       expect(find.text('03. 01  09:00'), findsOneWidget);
       expect(find.text('위치 없음'), findsWidgets);
-      expect(row('Eterna'), findsNothing, reason: '필름 시뮬레이션은 사진에만 쓰는 조건');
+      expect(
+        row('ETERNA/CINEMA'),
+        findsNothing,
+        reason: '필름 시뮬레이션은 사진에만 쓰는 조건',
+      );
     });
 
     testWidgets('기록 줄을 누르면 주소·정확도·레시피를 시트로 보인다', (tester) async {
@@ -329,14 +333,14 @@ void main() {
   testWidgets('필름 판의 줄로 거르고, 걸린 조건 칩을 누르면 푼다', (tester) async {
     await pumpPhotos(tester);
 
-    expect(rowCount(tester, 'Classic Neg.'), '1');
-    await tester.tap(row('Classic Neg.'));
+    expect(rowCount(tester, 'CLASSIC Neg.'), '1');
+    await tester.tap(row('CLASSIC Neg.'));
     await tester.pumpAndSettle();
 
     expect(countText('1장'), findsOneWidget);
     expect(app.photoFilter.value.films, {classicNeg});
 
-    await tester.tap(find.bySemanticsLabel('Classic Neg. 조건 풀기'));
+    await tester.tap(find.bySemanticsLabel('CLASSIC Neg. 조건 풀기'));
     await tester.pumpAndSettle();
     expect(app.photoFilter.value.films, isEmpty);
     expect(countText('5장'), findsOneWidget);
@@ -473,6 +477,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('목록에서 연 상세는 몇 번째인지 보이고 이전·다음 사진으로 넘긴다', (tester) async {
+      await pumpPhotos(tester);
+      await openA(tester);
+
+      final counter = find.textContaining(RegExp(r'^\d+ / \d+$'));
+      expect(counter, findsOneWidget);
+      final first = tester.widget<Text>(counter).data!;
+      await tester.tap(find.byTooltip('다음 사진'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PhotoDetailPage), findsOneWidget);
+      expect(tester.widget<Text>(counter).data, isNot(first));
+      await tester.tap(find.byTooltip('이전 사진'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(counter).data, first);
+    });
+
     testWidgets('SHOT·RECIPE·PLACE 판에 시각·기종·레시피·장소를 보인다', (tester) async {
       await pumpPhotos(tester);
       await openA(tester);
@@ -484,7 +505,7 @@ void main() {
       expect(find.text('X-T5'), findsOneWidget);
       expect(find.text('일본 도쿄도 시부야구 진난'), findsOneWidget);
       expect(find.text('이름 없음'), findsOneWidget);
-      expect(find.text('Eterna'), findsOneWidget);
+      expect(find.text('ETERNA/CINEMA'), findsOneWidget);
     });
 
     testWidgets('같은 레시피가 없으면 레시피로 가져와 바로 저장하고, 그 레시피를 보인다', (tester) async {
@@ -602,7 +623,7 @@ void main() {
 
   testWidgets('찾기 조건은 화면을 다시 만들어도 남는다', (tester) async {
     await pumpPhotos(tester);
-    await tester.tap(row('Classic Neg.'));
+    await tester.tap(row('CLASSIC Neg.'));
     await tester.pumpAndSettle();
 
     await app.pumpPage(

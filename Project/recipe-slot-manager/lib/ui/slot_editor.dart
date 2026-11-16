@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
@@ -62,6 +67,10 @@ List<SlotChange> fieldChanges(
       ),
 ];
 
+/// What the screen shows for a camera code the app cannot name, so the code
+/// can be looked up (docs/unverified.md).
+String unknownCodeText(int raw) => '앱이 모르는 값 0x${propLabel(raw)}';
+
 /// 값의 필름 이름. 없으면 빈 글.
 String filmOf(Map<String, double> values) {
   final film = fieldById['filmSimulation']!;
@@ -99,7 +108,6 @@ class SlotSplit extends StatelessWidget {
 
   /// 슬롯 줄과 고른 슬롯을 나란히 두는 폭.
   static const sideBySideWidth = 840.0;
-  static const _slotsWidth = 300.0;
   static const _edge = EdgeInsets.fromLTRB(
     AppSpacing.lg,
     0,
@@ -121,18 +129,18 @@ class SlotSplit extends StatelessWidget {
             ],
           );
         }
+        // One frame around the slots and the picked slot (Figma 25:2, 27:2).
         return Padding(
           padding: _edge,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.lg,
-            children: [
-              SizedBox(
-                width: _slotsWidth,
-                child: SingleChildScrollView(child: slots),
-              ),
-              Expanded(child: SingleChildScrollView(child: detail)),
-            ],
+          child: FramedSplit(
+            side: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: slots,
+            ),
+            main: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: detail,
+            ),
           ),
         );
       },
@@ -243,6 +251,8 @@ class _SlotHeaderState extends State<SlotHeader> {
       child: Text('C${widget.slot}에 저장'),
     );
     final number = SlotNumber(widget.slot);
+    // Under the shell the shutter above the bottom bar saves instead.
+    final ownSave = ShutterScope.maybeOf(context) == null;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,10 +266,13 @@ class _SlotHeaderState extends State<SlotHeader> {
                 number,
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: _recipeMenu(context)),
-                if (!stacked) ...[const SizedBox(width: AppSpacing.md), save],
+                if (!stacked && ownSave) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  save,
+                ],
               ],
             );
-            if (!stacked) return top;
+            if (!stacked || !ownSave) return top;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -278,7 +291,7 @@ class _SlotHeaderState extends State<SlotHeader> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final change in shown)
-                _ChangeChip(
+                ChangeChip(
                   text: changeText(change),
                   onTap: () => widget.onChangeTap(change),
                 ),
@@ -373,8 +386,9 @@ class _SlotHeaderState extends State<SlotHeader> {
   }
 }
 
-class _ChangeChip extends StatelessWidget {
-  const _ChangeChip({required this.text, required this.onTap});
+/// Silver pill naming one changed value (`HIGHLIGHT −1 → +0.5`).
+class ChangeChip extends StatelessWidget {
+  const ChangeChip({super.key, required this.text, required this.onTap});
 
   final String text;
   final VoidCallback onTap;
@@ -389,7 +403,9 @@ class _ChangeChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 40),
+          ),
           alignment: Alignment.center,
           child: Container(
             constraints: const BoxConstraints(minHeight: 30),
@@ -440,11 +456,32 @@ class SlotSection extends StatelessWidget {
     required this.onPick,
     required this.onChanged,
     required this.rowKey,
+    this.rowsWidth = 280,
+    this.unsetText = '카메라 값을 읽지 못했습니다',
+    this.onClear,
+    this.unknown = const {},
+    this.footer,
   });
 
-  /// 줄을 옆에 두고 편집기를 붙이는 카드 폭.
-  static const _sideBySide = 560.0;
-  static const _rowsWidth = 280.0;
+  /// Shown under the rows and editor (the tone curve).
+  final Widget? footer;
+
+  /// Raw codes the camera holds that the app cannot name, by field id.
+  final Map<String, int> unknown;
+
+  /// Shown in the editor when the picked field has no value.
+  final String unsetText;
+
+  /// Clears a value back to "keep the camera's" (recipes). Null hides it.
+  final ValueChanged<RecipeField>? onClear;
+
+  /// Plate rows use the Figma's shorter names where the full one is cut off.
+
+  /// Narrowest editor beside the rows; narrower cards put it under them.
+  static const _editorMinWidth = 180.0;
+
+  /// Width of the value rows when the editor sits beside them.
+  final double rowsWidth;
 
   final String title;
   final List<RecipeField> fields;
@@ -461,11 +498,7 @@ class SlotSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.line),
-      ),
+      decoration: AppDecor.panel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -473,13 +506,7 @@ class SlotSection extends StatelessWidget {
             height: 32,
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.plateHighlight, AppColors.plateShade],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: AppDecor.plate),
             child: Text(
               title,
               style: const TextStyle(
@@ -500,7 +527,7 @@ class SlotSection extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: _editor(),
               );
-              if (constraints.maxWidth < _sideBySide) {
+              if (constraints.maxWidth < rowsWidth + _editorMinWidth) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [rows, const Divider(height: 1), editor],
@@ -509,7 +536,7 @@ class SlotSection extends StatelessWidget {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: _rowsWidth, child: rows),
+                  SizedBox(width: rowsWidth, child: rows),
                   Expanded(
                     child: DecoratedBox(
                       decoration: const BoxDecoration(
@@ -524,6 +551,13 @@ class SlotSection extends StatelessWidget {
               );
             },
           ),
+          if (footer case final footer?) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: footer,
+            ),
+          ],
         ],
       ),
     );
@@ -558,7 +592,9 @@ class SlotSection extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 40),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
             color: fill,
@@ -571,32 +607,38 @@ class SlotSection extends StatelessWidget {
             ),
           ),
           child: Row(
+            // Both may shrink, so a long label never pushes the value away;
+            // a short one leaves the value at the right edge as in Figma.
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  field.englishLabel.toUpperCase(),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                    color: labelColor,
+              // The official names are long (COLOR CHROME FX BLUE): the name
+              // gets the larger share and shrinks rather than being cut.
+              Flexible(
+                flex: 3,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    field.englishLabel.toUpperCase(),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                      color: labelColor,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Flexible(
-                child: Text(
-                  _shown(field, value),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: changed ? AppColors.plateText : AppColors.text,
-                  ),
+                flex: 2,
+                child: PlateValueText(
+                  value == null && unknown.containsKey(field.id)
+                      ? '?'
+                      : _shown(field, value),
+                  color: changed ? AppColors.plateText : AppColors.text,
                 ),
               ),
             ],
@@ -613,28 +655,44 @@ class SlotSection extends StatelessWidget {
     if (value == null) {
       return Row(
         children: [
-          const Expanded(
-            child: Text(
-              '카메라 값을 읽지 못했습니다',
-              style: TextStyle(color: AppColors.textMuted),
-            ),
+          Expanded(
+            child: Text(switch (unknown[field.id]) {
+              final raw? => unknownCodeText(raw),
+              null => unsetText,
+            }, style: const TextStyle(color: AppColors.textMuted)),
           ),
           TextButton(
+            key: ValueKey('set-${field.id}'),
             onPressed: () => onChanged(field, fieldStartValue(field)),
             child: const Text('설정'),
           ),
         ],
       );
     }
-    return Align(
-      alignment: Alignment.topLeft,
-      child: FieldValueEditor(
-        key: ValueKey('editor-${field.id}'),
-        field: field,
-        value: value,
-        resetValue: camera[field.id],
-        onChanged: (v) => onChanged(field, v),
-      ),
+    final clear = onClear;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: FieldValueEditor(
+              key: ValueKey('editor-${field.id}'),
+              field: field,
+              value: value,
+              resetValue: camera[field.id],
+              showLabel: false,
+              onChanged: (v) => onChanged(field, v),
+            ),
+          ),
+        ),
+        if (clear != null)
+          IconButton(
+            tooltip: '카메라 설정 유지',
+            onPressed: () => clear(field),
+            icon: const MotionIcon(AppIcons.x, size: 16),
+          ),
+      ],
     );
   }
 }

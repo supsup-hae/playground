@@ -25,3 +25,15 @@ String? formatShotAt(PhotoInfo info) {
   };
   return '${formatDateTime(t)}$offset';
 }
+
+/// File size for people: `512 B`, `1.0 KB`, `28.5 MB`.
+String formatBytes(int bytes) {
+  const units = ['B', 'KB', 'MB', 'GB'];
+  var size = bytes.toDouble();
+  var unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit++;
+  }
+  return unit == 0 ? '$bytes B' : '${size.toStringAsFixed(1)} ${units[unit]}';
+}

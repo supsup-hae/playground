@@ -35,11 +35,6 @@ final class DialGeometry {
   /// [value] 가 왼쪽 인덱스에 오도록 판을 돌릴 각도.
   double discRotation(double value) => -90 - markAngle(value);
 
-  /// [start] 에서 판을 [turnedDegrees] 만큼 돌렸을 때 인덱스에 오는 값(칸에 맞춤).
-  /// 판을 시계 방향으로 돌리면 작은 값이 인덱스로 온다.
-  double valueAfterTurn(double start, double turnedDegrees) =>
-      snap(start - turnedDegrees / degreesPerUnit);
-
   double snap(double value) =>
       snapToStep(value.clamp(min, max), min: min, max: max, step: step);
 

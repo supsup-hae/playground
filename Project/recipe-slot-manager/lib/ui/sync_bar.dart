@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/sync/sync_service.dart';
@@ -51,7 +52,7 @@ class SyncBar extends StatelessWidget {
           listenable: sync,
           builder: (context, _) => TextButton.icon(
             onPressed: sync.syncing ? null : sync.sync,
-            icon: const Icon(AppIcons.arrowsClockwise, size: 16),
+            icon: const MotionIcon(AppIcons.arrowsClockwise, size: 16),
             label: Text(
               switch ((sync.syncing, sync.lastSyncAt)) {
                 (true, _) => '동기화 중',

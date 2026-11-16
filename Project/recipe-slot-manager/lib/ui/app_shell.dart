@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
+import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -88,7 +93,24 @@ class _AppShellState extends State<AppShell> {
   /// 보낸 RAF 를 화면을 오가도 기억하도록 셸이 들고 있는다.
   late final _developer = RawDeveloper(widget.session.camera);
 
-  void _select(int index) => setState(() => _index = index);
+  /// Phones: whether the log line was asked for by tapping the camera state.
+  var _logShown = false;
+
+  /// Tabs opened so far, in the order they were first opened.
+  late final _opened = <int>{widget.initialIndex};
+
+  /// Tab → what that screen has ready to save, shown on the shutter.
+  final _shutters = <int, ShutterSlot>{};
+
+  ShutterSlot _shutterOf(int index) =>
+      _shutters.putIfAbsent(index, ShutterSlot.new);
+
+  void _select(int index) => setState(() {
+    // A tick in the hand on phones; desktops ignore it.
+    if (index != _index) unawaited(HapticFeedback.selectionClick());
+    _index = index;
+    _opened.add(index);
+  });
 
   /// 사진 탭으로 가서 [recipeId] 레시피로 찍은 사진만 보인다.
   void _showRecipePhotos(String recipeId) {
@@ -101,12 +123,13 @@ class _AppShellState extends State<AppShell> {
     final compact = AppBreakpoints.isCompact(context);
     // 휴대폰 아래 탭에 없는 화면을 보던 중 창이 좁아지면 첫 탭을 보인다. 넓어지면 돌아간다.
     final shown = compact && !_phoneIndexes.contains(_index) ? 0 : _index;
-    final page = switch (shown) {
+    Widget pageOf(int index) => switch (index) {
       0 => RecipeListPage(
         library: widget.library,
         session: widget.session,
         photos: widget.photos,
         onShowPhotos: _showRecipePhotos,
+        developer: _developer,
       ),
       1 => LoadoutListPage(
         library: widget.library,
@@ -115,13 +138,21 @@ class _AppShellState extends State<AppShell> {
         places: widget.photos.places,
         photos: widget.photos,
       ),
-      2 => SlotsPage(session: widget.session, library: widget.library),
+      2 => SlotsPage(
+        session: widget.session,
+        library: widget.library,
+        placeLogger: widget.placeLogger,
+      ),
       3 => RawPreviewPage(
         session: widget.session,
         library: widget.library,
         developer: _developer,
       ),
-      _photosIndex => PhotosPage(setup: widget.photos, library: widget.library),
+      _photosIndex => PhotosPage(
+        setup: widget.photos,
+        library: widget.library,
+        session: widget.session,
+      ),
       _ => const DesignGalleryPage(),
     };
     final content = Column(
@@ -130,10 +161,40 @@ class _AppShellState extends State<AppShell> {
           session: widget.session,
           actions: widget.headerActions,
           showMark: true,
+          onStateTap: compact
+              ? () => setState(() => _logShown = !_logShown)
+              : null,
         ),
         const Divider(height: 1),
-        Expanded(child: page),
-        LogPanel(log: widget.session.log),
+        Expanded(
+          // Screens already opened stay alive behind the one shown, so edits
+          // not saved yet survive a trip to another tab.
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final index in {..._opened, shown})
+                Offstage(
+                  key: ValueKey('tab-$index'),
+                  offstage: index != shown,
+                  // A hidden screen must not keep the keyboard.
+                  child: ExcludeFocus(
+                    excluding: index != shown,
+                    child: TickerMode(
+                      enabled: index == shown,
+                      child: _Entering(
+                        active: index == shown,
+                        child: ShutterScope(
+                          slot: _shutterOf(index),
+                          child: pageOf(index),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        LogPanel(log: widget.session.log, quiet: compact && !_logShown),
       ],
     );
     final visible = compact ? _phoneIndexes : _allIndexes;
@@ -149,18 +210,26 @@ class _AppShellState extends State<AppShell> {
           child: content,
         ),
       ),
-      bottomNavigationBar: NotchNavBar(
-        dock: !compact,
-        selected: visible.indexOf(shown),
-        onSelected: (i) => _select(visible[i]),
-        shortcutLabel: compact ? null : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
-        items: [
-          for (final i in visible)
-            NotchNavItem(
-              icon: _destinations[i].icon,
-              label: _destinations[i].short,
-              tooltip: _destinations[i].label,
-            ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ShutterBar(slot: _shutterOf(shown)),
+          NotchNavBar(
+            dock: !compact,
+            selected: visible.indexOf(shown),
+            onSelected: (i) => _select(visible[i]),
+            shortcutLabel: compact
+                ? null
+                : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
+            items: [
+              for (final i in visible)
+                NotchNavItem(
+                  icon: _destinations[i].icon,
+                  label: _destinations[i].short,
+                  tooltip: _destinations[i].label,
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -178,6 +247,42 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
+/// Plays the app's page entrance each time [active] turns on.
+class _Entering extends StatefulWidget {
+  const _Entering({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_Entering> createState() => _EnteringState();
+}
+
+class _EnteringState extends State<_Entering>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.move,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_Entering old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      riseIn(context, _controller, widget.child);
+}
+
 /// The top bar: a state dot, the camera, a note (connecting, or why the
 /// link dropped), then [actions] (sync) and the connect button. Six states
 /// with the sync bar: no camera, connecting, connected and synced, syncing,
@@ -189,7 +294,11 @@ class CameraBar extends StatelessWidget {
     required this.session,
     this.actions = const [],
     this.showMark = false,
+    this.onStateTap,
   });
+
+  /// Phones: tapping the state shows or hides the log line.
+  final VoidCallback? onStateTap;
 
   final CameraSession session;
   final List<Widget> actions;
@@ -223,25 +332,46 @@ class CameraBar extends StatelessWidget {
                 const BrandMark(size: 28),
                 const SizedBox(width: AppSpacing.md),
               ],
-              _StateDot(
-                key: dotKey,
-                label: state,
-                color: color,
-                pulse: connecting,
+              // The dot keeps its own size; the tap area around it is a full
+              // touch target.
+              InkResponse(
+                onTap: onStateTap,
+                radius: AppBreakpoints.phoneTap / 2,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
+                    minHeight: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: _StateDot(
+                      key: dotKey,
+                      label: state,
+                      color: color,
+                      pulse: connecting,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Flexible(
-                child: Text(
-                  camera ?? '카메라 없음',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: camera == null ? null : AppType.dialFamily,
-                    fontSize: camera == null ? 14 : 16,
-                    fontWeight: FontWeight.w700,
-                    color: camera == null
-                        ? AppColors.textMuted
-                        : AppColors.text,
+                // The camera's name rolls in when it connects or drops.
+                child: RollSwitcher(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    camera ?? '카메라 없음',
+                    key: ValueKey(camera),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: camera == null ? null : AppType.dialFamily,
+                      fontSize: camera == null ? 14 : 16,
+                      fontWeight: FontWeight.w700,
+                      color: camera == null
+                          ? AppColors.textMuted
+                          : AppColors.text,
+                    ),
                   ),
                 ),
               ),
@@ -270,10 +400,7 @@ class CameraBar extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         if (session.busy && session.connected)
-                          const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
+                          const BrandSpinner(),
                         ...actions,
                         if (!session.connected && !connecting)
                           FilledButton(

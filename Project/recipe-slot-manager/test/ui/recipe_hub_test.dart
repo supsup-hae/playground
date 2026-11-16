@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 
 import '../support/test_app.dart';
 
@@ -26,7 +27,7 @@ void main() {
     info: PhotoInfo(shotAt: shotAt, location: location, recipe: values),
   );
 
-  // 필름 시뮬레이션 0x10 은 Eterna, 0x11 은 Classic Neg.
+  // 필름 시뮬레이션 0x10 은 ETERNA/CINEMA, 0x11 은 CLASSIC Neg.
   const night = {'filmSimulation': 16.0, 'highlight': -1.0, 'shadow': 1.0};
   const day = {'filmSimulation': 17.0, 'color': 2.0};
 
@@ -92,35 +93,53 @@ void main() {
     }
   }
 
-  testWidgets('레시피 카드에 그 레시피로 찍은 사진 수·자주 찍은 도시·사진 줄을 보인다', (tester) async {
+  /// Taps the recipe in the list (it comes before the editor, which may
+  /// already show the same name).
+  Future<void> pick(WidgetTester tester, String name) async {
+    await tester.ensureVisible(find.text(name).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(name).first);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('고른 레시피의 PHOTOS 판에 사진 수·큰 사진과 장소·사진 줄을 보인다', (tester) async {
     await pumpHub(tester);
 
-    expect(find.text('사진 2장 · 시부야구, 일본'), findsOneWidget);
-    expect(find.byType(RecipePhotoStrip), findsNWidgets(2));
-    expect(find.text('아직 이 레시피로 찍은 사진이 없습니다'), findsOneWidget);
+    await pick(tester, '아직 안 찍은 레시피');
+    expect(find.text('사진 없음'), findsOneWidget);
+
+    await pick(tester, '도쿄 밤');
+    expect(find.text('2장'), findsOneWidget);
+    expect(find.byType(RecipePhotoStrip), findsOneWidget);
+    // The newest photo (b.jpg) has no place; step to a.jpg, shot in Shibuya.
+    await tester.ensureVisible(find.byTooltip('다음 사진'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('다음 사진'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('시부야구'), findsOneWidget);
   });
 
-  testWidgets('사진 줄의 사진을 누르면 사진 상세', (tester) async {
+  testWidgets('큰 사진을 누르면 사진 상세', (tester) async {
     await pumpHub(tester);
+    await pick(tester, '도쿄 밤');
 
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(RecipePhotoStrip).first,
-            matching: find.byType(InkWell),
-          )
-          .first,
-    );
+    final viewer = find.byKey(RecipePhotosPlate.viewerKey);
+    await tester.ensureVisible(viewer);
+    await tester.pumpAndSettle();
+    await tester.tap(viewer);
     await tester.pumpAndSettle();
 
     expect(find.byType(PhotoDetailPage), findsOneWidget);
     expect(find.text('b.jpg'), findsOneWidget, reason: '최신 사진이 앞');
   });
 
-  testWidgets('"사진 보기" 는 사진 탭으로 가서 그 레시피로 거른다', (tester) async {
+  testWidgets('"모두 보기" 는 사진 탭으로 가서 그 레시피로 거른다', (tester) async {
     await pumpHub(tester);
+    await pick(tester, '도쿄 밤');
 
-    await tester.tap(find.text('사진 보기'));
+    await tester.ensureVisible(find.text('모두 보기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('모두 보기'));
     await tester.pumpAndSettle();
 
     expect(find.byType(PhotosPage), findsOneWidget);
@@ -128,19 +147,21 @@ void main() {
     expect(find.text('2장'), findsOneWidget);
   });
 
-  testWidgets('보관함에 없는 설정은 이름 없는 설정으로, "레시피로 저장" 은 그 값으로 편집 화면을 연다', (
+  testWidgets('보관함에 없는 설정은 이름 없는 설정으로, "레시피로 저장" 은 그 값으로 편집을 연다', (
     tester,
   ) async {
     await pumpHub(tester);
 
     expect(find.text('이름 없는 설정'), findsOneWidget);
-    expect(find.text('사진 2장'), findsOneWidget);
-    await tester.tap(find.text('레시피로 저장'));
+    expect(find.textContaining('사진 2장'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('레시피로 저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('레시피로 저장'));
     await tester.pumpAndSettle();
     await TestApp.tapAndWait(tester, find.text('저장'));
 
     final saved = app.library.recipes.firstWhere(
-      (r) => r.name == 'Classic Neg.',
+      (r) => r.name == 'CLASSIC Neg.',
     );
     expect(saved.values, day);
   });

@@ -40,26 +40,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('COLOR'), findsOneWidget);
-    expect(find.text('MONO WC'), findsNothing);
+    expect(find.text('MONOCHROMATIC COLOR WC'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('set-filmSimulation')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Acros'));
+    await tester.tap(find.text('B&W'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ACROS'));
     await tester.pumpAndSettle();
 
     expect(find.text('COLOR'), findsNothing);
-    expect(find.text('MONO WC'), findsOneWidget);
+    expect(find.text('MONOCHROMATIC COLOR WC'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'B&W');
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Mono');
     await TestApp.tapAndWait(tester, find.text('저장'));
 
     final saved = app.library.recipes.single;
-    expect(saved.name, 'B&W');
+    expect(saved.name, 'Mono');
     expect(saved.values, {'filmSimulation': 0x0C});
     final popup = find.byType(SavePopup);
     expect(popup, findsOneWidget, reason: '레시피 저장 팝업');
     expect(
-      find.descendant(of: popup, matching: find.text('B&W')),
+      find.descendant(of: popup, matching: find.text('Mono')),
       findsOneWidget,
     );
     for (var slot = 1; slot <= 7; slot++) {
@@ -70,9 +72,10 @@ void main() {
       );
     }
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ACROS'));
+    // The group head comes first; the editor beside shows ACROS too.
+    await tester.tap(find.text('ACROS').first);
     await tester.pumpAndSettle();
-    expect(find.text('B&W'), findsOneWidget, reason: '목록으로 돌아온다');
+    expect(find.text('Mono'), findsWidgets, reason: '목록과 옆 편집에 저장한 레시피');
   });
 
   testWidgets('레시피 이름은 카메라 슬롯이 받는 25자까지만 들어간다', (tester) async {
@@ -163,7 +166,12 @@ void main() {
 
     testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 비교를 보인다', (tester) async {
       final gate = Completer<void>();
-      await prepare(tester, pause: gate.future);
+      await prepare(tester);
+      await tester.runAsync(() async => app.session.markDisconnected());
+      await tester.pump();
+      app.transport.pause = gate.future;
+      await tester.tap(find.text('카메라 연결 후 읽기'));
+      await tester.pump();
 
       final loader = find.byType(DialSpinLoader);
       expect(loader, findsOneWidget);
@@ -226,7 +234,7 @@ void main() {
         ),
       );
 
-      await TestApp.tapAndWait(tester, find.text('카메라 연결 후 불러오기'));
+      await TestApp.tapAndWait(tester, find.text('카메라 연결 후 읽기'));
 
       expect(app.session.connected, isTrue);
       expect(
@@ -277,7 +285,7 @@ void main() {
       await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
 
       expect(find.text('저장 못 함'), findsOneWidget);
-      expect(find.text('다시 불러오기'), findsOneWidget);
+      expect(find.text('다시 읽기'), findsOneWidget);
       expect(
         app.session.log.entries.map((e) => e.$2),
         contains(startsWith('C1–C7에 저장 실패')),

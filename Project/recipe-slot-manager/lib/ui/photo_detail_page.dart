@@ -3,9 +3,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -20,6 +24,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/photo_map_view.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
+import 'package:recipe_slot_manager/ui/put_in_slot.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -36,12 +41,22 @@ class PhotoDetailPage extends StatefulWidget {
     required this.entry,
     required this.setup,
     required this.library,
+    this.session,
+    this.siblings = const [],
   });
+
+  /// With it the RECIPE plate offers to put the photo's values in a slot.
+  final CameraSession? session;
 
   final PhotoEntry entry;
   final PhotosSetup setup;
   final LibraryStore library;
 
+  /// The list [entry] was opened from. With it the head shows the position
+  /// and steps to the photo before or after (Figma 32:2).
+  final List<PhotoEntry> siblings;
+
+  static const putInSlotKey = ValueKey('photo-put-in-slot');
   static const imageKey = ValueKey('photo-detail-image');
   static const placeKey = ValueKey('photo-detail-place');
 
@@ -106,10 +121,55 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
 
   void _editRecipe(Recipe recipe) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          RecipeEditorPage(library: library, recipe: recipe, isNew: false),
+      builder: (_) => RecipeEditorPage(
+        library: library,
+        recipe: recipe,
+        isNew: false,
+        session: widget.session,
+      ),
     ),
   );
+
+  /// `3 / 184` with the photo before and after; null outside a list.
+  Widget? _stepper() {
+    final all = widget.siblings;
+    final at = all.indexWhere((e) => e.photo == entry.photo);
+    if (at < 0 || all.length < 2) return null;
+    void go(int to) => Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoDetailPage(
+          entry: all[to],
+          setup: setup,
+          library: library,
+          session: widget.session,
+          siblings: all,
+        ),
+      ),
+    );
+    Widget step(String tooltip, int to, IconData icon) => IconButton(
+      tooltip: tooltip,
+      onPressed: to < 0 || to >= all.length ? null : () => go(to),
+      icon: Icon(icon),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            label: '${all.length}장 중 ${at + 1}번째',
+            excludeSemantics: true,
+            child: Text(
+              '${at + 1} / ${all.length}',
+              style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
+            ),
+          ),
+          step('이전 사진', at - 1, AppIcons.caretLeft),
+          step('다음 사진', at + 1, AppIcons.caretRight),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +185,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
             letterSpacing: 0.4,
           ),
         ),
+        actions: [?_stepper()],
       ),
       body: ListenableBuilder(
         listenable: library,
@@ -132,8 +193,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
           final recipe =
               assignRecipe(info.recipe, library.recipes) ??
               library.recipeById(_importedId);
-          final shot = _shot(info);
-          final recipePlate = _recipe(info, recipe);
+          final shot = Reveal(child: _shot(info));
+          final recipePlate = Reveal(index: 1, child: _recipe(info, recipe));
           return LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth - 2 * AppSpacing.lg;
@@ -214,7 +275,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
         null =>
           snapshot.connectionState == ConnectionState.done
               ? _NoImage(entry.photo)
-              : const Center(child: CircularProgressIndicator()),
+              : const Center(child: BrandSpinner(size: 28)),
       },
     ),
   );
@@ -275,7 +336,42 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
         ),
       ),
     };
-    return PlateCard(title: 'RECIPE', child: row);
+    final session = widget.session;
+    if (session == null || info.recipe.isEmpty) {
+      return PlateCard(title: 'RECIPE', child: row);
+    }
+    return PlateCard(
+      title: 'RECIPE',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton(
+                key: PhotoDetailPage.putInSlotKey,
+                onPressed: () => putInSlot(
+                  context,
+                  session,
+                  name:
+                      recipe?.name ??
+                      p.basenameWithoutExtension(entry.photo.file.name),
+                  values: info.recipe,
+                ),
+                child: const Text('카메라에 저장'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _recipeRow({

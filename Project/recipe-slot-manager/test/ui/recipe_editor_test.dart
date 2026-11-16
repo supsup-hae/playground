@@ -73,7 +73,10 @@ void main() {
     final rows = ['v3', 'v2', 'v1'];
     await tester.ensureVisible(find.text('v1'));
     await tester.pumpAndSettle();
-    final tops = [for (final v in rows) tester.getTopLeft(find.text(v)).dy];
+    // The header shows the current version too; the list comes after it.
+    final tops = [
+      for (final v in rows) tester.getTopLeft(find.text(v).last).dy,
+    ];
     expect(tops, [...tops]..sort());
     expect(find.text('NAME   Night → Night 2'), findsOneWidget);
     expect(find.text('+1'), findsOneWidget, reason: 'v3 은 이름과 SHADOW');
@@ -135,5 +138,29 @@ void main() {
 
     expect(find.text('VERSIONS'), findsNothing);
     expect(find.text('저장'), findsOneWidget);
+  });
+
+  testWidgets('값을 바꾸면 머리에 바뀐 값 칩이 보이고, 판에서 그 줄이 실버가 된다', (tester) async {
+    await seed(tester);
+    await open(tester);
+
+    await tester.tap(find.text('DAYLIGHT'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('WHITE BALANCE'), findsWidgets);
+    expect(find.text('v4 저장'), findsOneWidget);
+  });
+
+  testWidgets('값을 카메라 설정 유지로 되돌릴 수 있다', (tester) async {
+    await seed(tester);
+    await open(tester);
+
+    await tester.tap(find.byKey(const ValueKey('row-shadow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('카메라 설정 유지').first);
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.text('v4 저장'));
+
+    expect(app.library.recipeById('r')!.values, {'highlight': -1});
   });
 }

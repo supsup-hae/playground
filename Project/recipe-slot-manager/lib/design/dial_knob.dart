@@ -11,7 +11,7 @@ import 'package:recipe_slot_manager/util/step_value.dart';
 
 /// X-T5 셔터 다이얼 같은 실버 노브. 왼쪽(9시) 인덱스에 온 값이 설정값이다.
 ///
-/// 노브 위에서 어느 방향으로 밀어도 손가락 각도를 따라 판이 돈다. 휠·트랙패드, 방향 키,
+/// Slide on the knob to turn it (up or right raises the value). Wheel, trackpad, arrow keys,
 /// 아래 값을 눌러 직접 입력, 가운데 단추로 [resetValue] 도 된다. 값은 부모가 들고 있고 바뀐 값은
 /// [onChanged] 로 알린다.
 class DialKnob extends StatefulWidget {
@@ -73,8 +73,8 @@ class _DialKnobState extends State<DialKnob>
   var _dragging = false;
   var _scrolled = 0.0;
 
-  /// 끌기를 시작한 값, 마지막 손가락 각도, 지금까지 돈 각도. 트랙패드면 각도 대신 이동량을 쓴다.
-  ({double start, double? lastAngle, double turned})? _turn;
+  /// Two-finger trackpad pans read like the wheel, not like a finger slide.
+  var _trackpad = false;
 
   DialGeometry get _geometry =>
       DialGeometry(min: widget.min, max: widget.max, step: widget.step);
@@ -119,53 +119,20 @@ class _DialKnobState extends State<DialKnob>
   // ---- 끌기 ----
 
   void _startTurn(DragStartDetails details) {
-    final trackpad = details.kind == PointerDeviceKind.trackpad;
-    _turn = (
-      start: widget.value,
-      lastAngle: trackpad ? null : _angleAt(details.localPosition),
-      turned: 0,
-    );
+    _trackpad = details.kind == PointerDeviceKind.trackpad;
+    _scrolled = 0;
     setState(() => _dragging = true);
   }
 
+  /// A finger or mouse slides the value anywhere on the knob: up or right
+  /// raises it. Following the finger's angle instead made a straight swipe
+  /// turn opposite ways on the two halves and jump when it crossed the centre.
   void _updateTurn(DragUpdateDetails details) {
-    final turn = _turn;
-    if (turn == null) return;
-    if (turn.lastAngle == null) {
-      // 트랙패드: 두 손가락 이동량을 휠처럼 칸으로 바꾼다.
-      _scroll(_dominant(details.delta));
-      return;
-    }
-    final angle = _angleAt(details.localPosition);
-    if (angle == null) return;
-    final delta = _wrap(angle - turn.lastAngle!);
-    // 끝 값을 넘겨 돈 만큼은 쌓지 않는다. 쌓으면 되돌릴 때 넘긴 만큼 되감기 전까지 값이 멈춘다.
-    final perUnit = _geometry.degreesPerUnit;
-    final next = (
-      start: turn.start,
-      lastAngle: angle,
-      turned: (turn.turned + delta).clamp(
-        (turn.start - widget.max) * perUnit,
-        (turn.start - widget.min) * perUnit,
-      ),
-    );
-    _turn = next;
-    _emit(_geometry.valueAfterTurn(next.start, next.turned));
+    final d = details.delta;
+    _scroll(_dominant(_trackpad ? d : Offset(d.dx, -d.dy)));
   }
 
-  void _endTurn([Object? _]) {
-    _turn = null;
-    setState(() => _dragging = false);
-  }
-
-  /// 판 중심에서 본 [local] 의 각도(위 0°, 시계 방향 +). 중심에 너무 가까우면 튀므로 null.
-  double? _angleAt(Offset local) {
-    final d = local - DialKnobMetrics.center;
-    if (d.distance < 10) return null;
-    return math.atan2(d.dx, -d.dy) * 180 / math.pi;
-  }
-
-  static double _wrap(double degrees) => (degrees + 180) % 360 - 180;
+  void _endTurn([Object? _]) => setState(() => _dragging = false);
 
   static double _dominant(Offset delta) =>
       delta.dx.abs() > delta.dy.abs() ? delta.dx : delta.dy;

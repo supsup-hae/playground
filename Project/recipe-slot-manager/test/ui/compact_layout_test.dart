@@ -63,7 +63,6 @@ void main() {
 
         await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
         await tester.pumpAndSettle();
-        await TestApp.tapAndWait(tester, find.text('C1–C7 불러오기'));
         expect(tester.takeException(), isNull, reason: '7슬롯 표');
       });
 
@@ -80,16 +79,22 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('로그는 한 줄로 접혀 있다가 누르면 펼쳐진다', (tester) async {
+      testWidgets('로그 줄은 숨어 있다가 상태 점을 누르면 보이고, 누르면 펼쳐진다', (tester) async {
         await tester.runAsync(app.session.connect);
         await app.pumpShell(tester, size: size);
+        expect(
+          find.byType(LogLine),
+          findsNothing,
+          reason: '실패가 없으면 자리를 차지하지 않는다',
+        );
+
+        await tester.tap(find.byKey(CameraBar.dotKey));
+        await tester.pump();
         final log = find.byKey(LogPanel.panelKey);
         expect(
           tester.getSize(log).height,
           greaterThanOrEqualTo(AppBreakpoints.phoneTap),
         );
-        await tester.runAsync(() async => app.session.log.add('두 번째 줄'));
-        await tester.pump();
         expect(find.byType(LogLine), findsOneWidget, reason: '접힌 한 줄');
 
         await tester.tap(log);
@@ -99,13 +104,21 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
+      testWidgets('실패가 나면 로그 줄이 스스로 보인다', (tester) async {
+        await app.pumpShell(tester, size: size);
+        await tester.runAsync(() async => app.session.log.add('연결 실패: 없음'));
+        await tester.pump();
+
+        expect(find.text('연결 실패: 없음'), findsOneWidget);
+      });
+
       testWidgets('레시피 편집과 세트 편집이 넘치지 않는다', (tester) async {
         await app.pumpShell(tester, size: size);
         await tester.tap(find.text('새 레시피'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '레시피 편집');
 
-        await tester.pageBack();
+        await tester.tap(find.text('레시피 목록'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(NotchNavBar.cellKey(1)));
         await tester.pumpAndSettle();
@@ -167,17 +180,14 @@ void main() {
   testWidgets('창 크기가 배치 기준을 넘나들어도 화면 상태가 남는다', (tester) async {
     await tester.runAsync(app.session.connect);
     await app.pumpShell(tester, index: 2);
-    await TestApp.tapAndWait(tester, find.text('C1–C7 불러오기'));
     await tester.tap(find.byKey(SlotsPage.slotKey(7)));
     await tester.pumpAndSettle();
-    expect(find.text('C7에 저장'), findsOneWidget);
 
     TestApp.useWindow(tester, phoneSizes['S26 울트라 세로']!);
     await tester.pumpAndSettle();
 
     expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).dock, isFalse);
-    expect(find.text('C7에 저장'), findsOneWidget, reason: '고른 슬롯이 남는다');
-    expect(find.text('Recipe 7'), findsOneWidget);
+    expect(find.text('C7 · Recipe 7'), findsOneWidget, reason: '고른 슬롯이 남는다');
   });
 
   testWidgets('디자인 화면을 보다가 창이 좁아지면 첫 탭을, 넓어지면 디자인을 다시 보인다', (tester) async {

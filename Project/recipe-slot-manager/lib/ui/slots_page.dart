@@ -1,11 +1,21 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
+import 'package:recipe_slot_manager/photo/place_logger.dart';
+import 'package:recipe_slot_manager/library/loadout_camera.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -13,12 +23,24 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/restore_dialog.dart';
+import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// 사용자 설정(C1–C7): 슬롯을 골라 값을 묶음별로 보고, 값을 바꾸거나 저장한 레시피로 바꿔
 /// 카메라에 쓴다. 백업에서 복원도 여기서 한다.
 class SlotsPage extends StatefulWidget {
-  const SlotsPage({super.key, required this.session, required this.library});
+  const SlotsPage({
+    super.key,
+    required this.session,
+    required this.library,
+    this.placeLogger,
+  });
+
+  /// Records where a set was saved from the set row.
+  final PlaceLogger? placeLogger;
+
+  /// A set in the row above the slots. Tests find it by set id.
+  static ValueKey<String> loadoutKey(String id) => ValueKey('slot-set-$id');
 
   final CameraSession session;
   final LibraryStore library;
@@ -52,6 +74,9 @@ class _SlotsPageState extends State<SlotsPage> {
   /// 묶음 이름 → 고른 값 줄(필드).
   final _picked = <String, String>{};
 
+  /// Phones: the picked slot's editor is open over the C1–C7 list.
+  var _editing = false;
+
   /// 슬롯 번호 → 카메라 값. 지금 의미 없는 필드도 둔다(설정을 바꿔 볼 때 보이도록).
   var _camera = <int, Map<String, double>>{};
 
@@ -75,12 +100,55 @@ class _SlotsPageState extends State<SlotsPage> {
     return failure;
   }
 
-  Future<void> _readAll() => _run('불러오기', _reload);
+  Future<void> _readAll() => _run('읽기', _reload);
+
+  /// The session's read this screen last took in.
+  List<SlotSnapshot>? _adopted;
+
+  @override
+  void initState() {
+    super.initState();
+    _session.addListener(_adoptRead);
+    _adoptRead();
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_adoptRead);
+    super.dispose();
+  }
+
+  /// Shows slots the session read elsewhere (on connect, on another screen).
+  void _adoptRead() {
+    final slots = _session.lastSlots;
+    if (slots == null || identical(slots, _adopted)) return;
+    _show(slots, fromElsewhere: true);
+  }
 
   Future<List<SlotSnapshot>> _reload() async {
     final slots = await _session.readSlots();
-    if (!mounted) return slots;
+    if (mounted) _show(slots);
+    return slots;
+  }
+
+  /// [fromElsewhere]: another screen read or wrote the camera. Edits not
+  /// saved here for a slot whose contents changed were made against the old
+  /// contents, so they are dropped instead of being written over the new.
+  void _show(List<SlotSnapshot> slots, {bool fromElsewhere = false}) {
+    _adopted = _session.lastSlots;
     setState(() {
+      if (fromElsewhere) {
+        final before = {for (final s in _slots) s.slot: s};
+        for (final now in slots) {
+          final was = before[now.slot];
+          if (was == null) continue;
+          if (was.name != now.name ||
+              !mapEquals(decodeSlotAll(was), decodeSlotAll(now))) {
+            _pending.remove(now.slot);
+            _names.remove(now.slot);
+          }
+        }
+      }
       final model = _session.model;
       if (model != _readModel) {
         _pending.clear();
@@ -93,7 +161,6 @@ class _SlotsPageState extends State<SlotsPage> {
         _selected = slots.first.slot;
       }
     });
-    return slots;
   }
 
   /// 쓰기가 실패하면 세션이 연결을 끊으므로, 다시 시도는 먼저 다시 연결한다.
@@ -173,7 +240,7 @@ class _SlotsPageState extends State<SlotsPage> {
 
   Future<void> _restore() async {
     if (_hasPending) {
-      final discard = await showDialog<bool>(
+      final discard = await showAppDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           content: const Text('저장하지 않은 변경을 버리고 백업에서 복원할까요?'),
@@ -297,7 +364,17 @@ class _SlotsPageState extends State<SlotsPage> {
         builder: (context, constraints) {
           if (_slots.isEmpty) return _empty();
           final wide = constraints.maxWidth >= SlotsPage._columnWidth;
-          return wide ? _wide() : _compact();
+          final slots = wide ? _wide() : _compact();
+          final sets = widget.library.loadouts;
+          // The editor of one slot (phones) is no place to swap all seven.
+          if (sets.isEmpty || (_editing && !wide)) return slots;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _setRow(sets),
+              Expanded(child: slots),
+            ],
+          );
         },
       ),
     );
@@ -305,10 +382,58 @@ class _SlotsPageState extends State<SlotsPage> {
 
   bool get _idle => _session.connected && !_session.busy;
 
+  /// The sets, each one tap from being written to C1–C7. A set already on
+  /// the camera is ticked and cannot be pressed.
+  Widget _setRow(List<Loadout> sets) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      AppSpacing.sm,
+      AppSpacing.lg,
+      0,
+    ),
+    child: Row(
+      spacing: AppSpacing.sm,
+      children: [
+        Text('세트', style: AppType.label),
+        for (final set in sets)
+          _setButton(set, widget.library.slotRecipes(set)),
+      ],
+    ),
+  );
+
+  Widget _setButton(Loadout set, List<Recipe?> recipes) {
+    final onCamera = loadoutOnCamera(recipes, _slots);
+    final empty = recipes.every((r) => r == null);
+    return Semantics(
+      label: onCamera ? '${set.name}, 카메라에 있음' : '${set.name} 세트를 C1–C7에 저장',
+      button: true,
+      child: ExcludeSemantics(
+        child: OutlinedButton.icon(
+          key: SlotsPage.loadoutKey(set.id),
+          onPressed: onCamera || empty || !_idle
+              ? null
+              : () => saveLoadout(
+                  context,
+                  session: _session,
+                  library: widget.library,
+                  loadout: set,
+                  placeLogger: widget.placeLogger,
+                ),
+          icon: MotionIcon(
+            onCamera ? AppIcons.check : AppIcons.stack,
+            size: 18,
+          ),
+          label: Text(set.name),
+        ),
+      ),
+    );
+  }
+
   List<Widget> _actions({required bool loaded}) => [
     OutlinedButton(
       onPressed: _idle ? _readAll : null,
-      child: Text(loaded ? '다시 읽기' : 'C1–C7 불러오기'),
+      child: Text(loaded ? '다시 읽기' : 'C1–C7 읽기'),
     ),
     OutlinedButton(
       onPressed: _idle ? _restore : null,
@@ -326,71 +451,78 @@ class _SlotsPageState extends State<SlotsPage> {
     ],
   );
 
-  /// 슬롯이 비었을 때: 카메라가 없으면 대기 다이얼, 읽는 중이면 기종 다이얼 로딩, 아니면 안내.
-  /// 낮은 칸에서는 다이얼만 줄이고, 안내 글은 글자 크기 설정대로 줄을 바꾼다.
+  /// No slots yet: without a camera the waiting dial and how to connect
+  /// (Figma 55:2), while reading the model's dial, otherwise a prompt to
+  /// read. On short screens the dial shrinks and the rest scrolls.
   Widget _empty() {
     final model = _session.model;
-    final (Widget? dial, String? hint) = switch (model) {
-      null => (const DialSpinLoader.waiting(), '위에서 카메라를 연결한 뒤 C1–C7을 불러오세요'),
-      _ when _session.busy => (DialSpinLoader(model: model), null),
-      _ => (null, 'C1–C7을 불러오세요'),
+    final Widget? dial = switch (model) {
+      null => const DialSpinLoader.waiting(),
+      _ when _session.busy => DialSpinLoader(model: model),
+      _ => null,
+    };
+    final Widget? below = switch (model) {
+      null => const _NoCameraGuide(),
+      _ when _session.busy => null,
+      _ => Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.lg,
+        children: [
+          const Text('C1–C7을 읽으세요', textAlign: TextAlign.center),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.center,
+            children: _actions(loaded: false),
+          ),
+        ],
+      ),
     };
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xl,
           children: [
             if (dial != null)
               Flexible(
                 child: FittedBox(fit: BoxFit.scaleDown, child: dial),
               ),
-            if (hint != null) ...[
-              if (dial != null) const SizedBox(height: AppSpacing.xl),
-              Text(hint, textAlign: TextAlign.center),
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                alignment: WrapAlignment.center,
-                children: _actions(loaded: false),
-              ),
-            ],
+            if (below != null)
+              Flexible(child: SingleChildScrollView(child: below)),
           ],
         ),
       ),
     );
   }
 
-  /// 넓은 화면: 왼쪽 C1–C7 줄과 아래 단추, 오른쪽 고른 슬롯.
+  String get _title => ['사용자 설정', ?_session.model].join(' ');
+
+  /// 넓은 화면(Figma 23:2): 화면 제목 아래 한 틀 안에 왼쪽 C1–C7 줄과 단추, 오른쪽 고른 슬롯.
   Widget _wide() {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 300,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: SlotColumn(
-                      selected: _selected,
-                      onSelect: (slot) => setState(() => _selected = slot),
-                      slots: [for (final s in _slots) _slotCell(s)],
-                    ),
+    return TitledScreen(
+      title: _title,
+      child: FramedSplit(
+        side: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: SlotColumn(
+                    selected: _selected,
+                    onSelect: (slot) => setState(() => _selected = slot),
+                    slots: [for (final s in _slots) _slotCell(s)],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                _actionRow(),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _actionRow(),
+            ],
           ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(child: _pane()),
-        ],
+        ),
+        main: _pane(),
       ),
     );
   }
@@ -433,59 +565,79 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  /// 좁은 화면: 위에 단추와 C1–C7 탭, 아래 고른 슬롯.
+  /// 좁은 화면(Figma 98:55366, 98:55530): C1–C7 목록과 고른 슬롯 요약, 단추. 요약의
+  /// "설정 편집" 으로 그 슬롯의 편집을 열고, 위의 단추나 뒤로 가기로 목록에 돌아온다.
   Widget _compact() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (_editing) {
+      final slot = (_snapshot(_selected) ?? _slots.first).slot;
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _editing = false);
+        },
+        child: _pane(
+          lead: [
+            ListBackButton(
+              '사용자 설정 목록',
+              onPressed: () => setState(() => _editing = false),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text('C$slot 설정 편집', style: AppType.screenTitle),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.sm,
-            AppSpacing.sm,
-            AppSpacing.sm,
-            0,
-          ),
-          child: _actionRow(),
-        ),
+        Text(_title, style: AppType.screenTitle),
+        const SizedBox(height: AppSpacing.md),
+        const Text('C1–C7', style: AppType.label),
         const SizedBox(height: AppSpacing.sm),
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.line)),
-          ),
-          child: Row(
-            children: [
-              for (final snapshot in _slots) Expanded(child: _tab(snapshot)),
-            ],
-          ),
-        ),
-        Expanded(child: _pane()),
+        for (final snapshot in _slots) _row(snapshot),
+        const SizedBox(height: AppSpacing.lg),
+        _summary(),
+        const SizedBox(height: AppSpacing.md),
+        _actionRow(),
       ],
     );
   }
 
-  Widget _tab(SlotSnapshot snapshot) {
+  /// 휴대폰 목록의 슬롯 한 줄: C 번호, 이름과 필름, 쓰지 않은 변경 점. 고른 줄은 빨간 막대.
+  Widget _row(SlotSnapshot snapshot) {
     final on = snapshot.slot == _selected;
+    final name = _names[snapshot.slot] ?? snapshot.name;
     return Semantics(
       selected: on,
       button: true,
       child: InkWell(
         key: SlotsPage.slotKey(snapshot.slot),
-        onTap: () => setState(() => _selected = snapshot.slot),
+        // One tap picks the slot and opens its editor; the summary card
+        // below stays for coming back to the same slot.
+        onTap: () => setState(() {
+          _selected = snapshot.slot;
+          _editing = true;
+        }),
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
-          height: 44,
+          constraints: BoxConstraints(
+            minHeight: AppBreakpoints.tapHeight(context, 64),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
-            color: on ? AppColors.surfaceRaised : Colors.transparent,
+            color: on ? AppColors.surfaceRaised : null,
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border(
-              top: BorderSide(
+              left: BorderSide(
                 color: on ? AppColors.accent : Colors.transparent,
-                width: 3,
+                width: 4,
               ),
             ),
           ),
-          child: Stack(
-            alignment: Alignment.center,
+          child: Row(
+            spacing: AppSpacing.lg,
             children: [
               Text(
                 'C${snapshot.slot}',
@@ -496,8 +648,29 @@ class _SlotsPageState extends State<SlotsPage> {
                   color: on ? AppColors.accent : AppColors.textMuted,
                 ),
               ),
-              if (_hasChanges(snapshot))
-                const Positioned(top: 4, right: 6, child: _PendingDot()),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? '이름 없는 설정' : name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      filmOf(_valuesOf(snapshot)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_hasChanges(snapshot)) const _PendingDot(),
             ],
           ),
         ),
@@ -505,20 +678,78 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  /// 고른 슬롯: 머리와 FILM·WHITE BALANCE·TONE 묶음.
-  Widget _pane() {
+  /// 고른 슬롯 요약 카드: 번호와 이름, 바뀐 값 하나, 설정 편집 단추.
+  Widget _summary() {
     final snapshot = _snapshot(_selected) ?? _slots.first;
+    final slot = snapshot.slot;
+    final name = _names[slot] ?? snapshot.name;
+    final changes = _changesOf(snapshot);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: AppDecor.panel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          Text(
+            'C$slot · ${name.isEmpty ? '이름 없는 설정' : name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (changes.isNotEmpty)
+            Text(
+              [
+                changeText(changes.first),
+                if (changes.length > 1) '+${changes.length - 1}',
+              ].join('  '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          FilledButton(
+            onPressed: () => setState(() => _editing = true),
+            child: Text('C$slot 설정 편집 →'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 이름을 바꿨으면 그것부터, 이어 카메라 값과 달라진 값.
+  List<SlotChange> _changesOf(SlotSnapshot snapshot) => [
+    if (_names[snapshot.slot] case final renamed?)
+      (field: null, before: snapshot.name, after: renamed),
+    ...fieldChanges(_cameraOf(snapshot), _valuesOf(snapshot)),
+  ];
+
+  /// 고른 슬롯: [lead] 아래 머리와 FILM·WHITE BALANCE·TONE 묶음.
+  Widget _pane({List<Widget> lead = const []}) {
+    final snapshot = _snapshot(_selected) ?? _slots.first;
+    final slot = snapshot.slot;
+    final changes = _changesOf(snapshot);
+    final save = _idle && changes.isNotEmpty ? () => _writeSlot(slot) : null;
+    return SaveOfferer(
+      offer: changes.isEmpty
+          ? null
+          : SaveOffer(label: 'C$slot에 저장', onSave: save, busy: _session.busy),
+      child: _paneList(snapshot, lead, changes, save),
+    );
+  }
+
+  Widget _paneList(
+    SlotSnapshot snapshot,
+    List<Widget> lead,
+    List<SlotChange> changes,
+    VoidCallback? save,
+  ) {
     final camera = _cameraOf(snapshot);
     final values = _valuesOf(snapshot);
     final slot = snapshot.slot;
     final renamed = _names[slot];
-    final changes = <SlotChange>[
-      if (renamed != null) (field: null, before: snapshot.name, after: renamed),
-      ...fieldChanges(camera, values),
-    ];
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       children: [
+        ...lead,
         SlotHeader(
           slot: slot,
           name: renamed ?? snapshot.name,
@@ -529,39 +760,20 @@ class _SlotsPageState extends State<SlotsPage> {
           menuKey: SlotsPage.recipeMenuKey,
           onLoad: (recipe) => _load(snapshot, recipe),
           onChangeTap: _goTo,
-          onSave: _idle && changes.isNotEmpty ? () => _writeSlot(slot) : null,
+          onSave: save,
         ),
-        for (final (title, ids) in slotSections)
-          if (_sectionFields(ids, values) case final fields
-              when fields.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SlotSection(
-              title: title,
-              fields: fields,
-              values: values,
-              camera: camera,
-              picked: _pickedIn(title, fields),
-              rowKey: SlotsPage.rowKey,
-              onPick: (id) => setState(() => _picked[title] = id),
-              onChanged: (field, value) => _setValue(snapshot, field, value),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.sm),
+        SettingsPlates(
+          values: values,
+          camera: camera,
+          picked: _picked,
+          rowKey: SlotsPage.rowKey,
+          unknown: unknownCodes(snapshot),
+          onPick: (plate, id) => setState(() => _picked[plate] = id),
+          onChanged: (field, value) => _setValue(snapshot, field, value),
+        ),
       ],
     );
-  }
-
-  List<RecipeField> _sectionFields(
-    List<String> ids,
-    Map<String, double> values,
-  ) => [
-    for (final id in ids)
-      if (fieldById[id] case final field? when isApplicable(field, values))
-        field,
-  ];
-
-  String _pickedIn(String title, List<RecipeField> fields) {
-    final picked = _picked[title];
-    return fields.any((f) => f.id == picked) ? picked! : fields.first.id;
   }
 }
 
@@ -581,6 +793,99 @@ class _PendingDot extends StatelessWidget {
           color: AppColors.plate,
           shape: BoxShape.circle,
         ),
+      ),
+    );
+  }
+}
+
+/// How to get the camera talking (Figma 55:2): a note and two checks.
+class _NoCameraGuide extends StatelessWidget {
+  const _NoCameraGuide();
+
+  static const _maxWidth = 440.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: AppDecor.panel,
+            child: const Column(
+              spacing: AppSpacing.sm,
+              children: [
+                Text(
+                  '카메라 연결 대기',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'USB 케이블과 카메라 전원을 확인하세요',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+          const Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.center,
+            children: [
+              _Check(
+                icon: AppIcons.plugs,
+                title: 'USB 케이블 연결',
+                body: '카메라를 USB로 연결하세요',
+              ),
+              _Check(
+                icon: AppIcons.power,
+                title: '카메라 전원 확인',
+                body: '카메라 전원을 켜세요',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Check extends StatelessWidget {
+  const _Check({required this.icon, required this.title, required this.body});
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  static const _width = 216.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: _width,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: AppDecor.panel,
+      child: Column(
+        spacing: AppSpacing.xs,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            decoration: const BoxDecoration(
+              color: AppColors.plate,
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.plateText),
+          ),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+        ],
       ),
     );
   }

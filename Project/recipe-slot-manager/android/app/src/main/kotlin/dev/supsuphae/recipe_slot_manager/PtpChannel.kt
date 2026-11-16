@@ -69,13 +69,24 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         }
     }
 
+    /** Called on the main thread when a Fujifilm camera is plugged in. [MainActivity] sends `attached` to Dart. */
+    var onAttached: (() -> Unit)? = null
+
+    private val attachReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (detachedDevice(intent)?.vendorId == FUJIFILM_VENDOR_ID) onAttached?.invoke()
+        }
+    }
+
     init {
         register(detachReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))
+        register(attachReceiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED))
     }
 
     /** 액티비티가 끝날 때 부른다. 리시버를 풀고, 연결을 닫고, 작업 스레드를 끝낸다. */
     fun dispose() {
         context.unregisterReceiver(detachReceiver)
+        context.unregisterReceiver(attachReceiver)
         worker.execute { close() }
         worker.shutdown()
     }
@@ -83,6 +94,13 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "open" -> open(result)
+            "watch" -> {
+                // A camera already plugged in at launch counts as attached.
+                if (usb.deviceList.values.any { it.vendorId == FUJIFILM_VENDOR_ID }) {
+                    main.post { onAttached?.invoke() }
+                }
+                result.success(null)
+            }
             "write" -> {
                 val bytes = call.arguments as? ByteArray
                     ?: return result.error("arguments", "보낼 바이트가 없다", null)

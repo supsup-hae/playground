@@ -6,8 +6,8 @@ import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
-import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -17,6 +17,7 @@ import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_diff.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
 import 'package:recipe_slot_manager/ui/log_panel.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// 세트를 카메라의 현재 7슬롯과 비교해 바뀌는 값을 보이고, 한 번에 쓴다. 다 쓰면 [placeLogger] 가
@@ -57,150 +58,105 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   @override
   void initState() {
     super.initState();
-    if (_session.connected) _read();
+    _current = _session.lastSlots;
+    if (_session.connected && _current == null) _read();
   }
 
+  /// Connecting reads C1–C7 itself.
   Future<void> _connectAndRead() async {
+    // What was read before the link dropped may no longer be true.
+    setState(() => _current = null);
     await _session.connect();
-    if (_session.connected) await _read();
+    if (!mounted) return;
+    setState(() => _current = _session.lastSlots);
   }
 
-  Future<void> _read() => _session.run('불러오기', () async {
+  Future<void> _read() => _session.run('읽기', () async {
     final slots = await _session.readSlots();
     if (mounted) setState(() => _current = slots);
   });
 
   Future<void> _write() async {
-    final logger = widget.placeLogger;
-    // 위치 권한 창은 카메라에 쓰기 전에 띄운다. 거부해도 저장은 한다.
-    await logger?.prepare();
-    final recipes = widget.library.slotRecipes(widget.loadout);
-    final failure = await _session.run('C1–C7에 저장', () async {
-      final fresh = await _session.backupFromCamera(
-        reason: '세트 "${widget.loadout.name}" 저장 전',
-      );
-      final targets = [
-        for (var i = 0; i < fresh.length; i++)
-          switch (recipes[i]) {
-            final recipe? => encodeValues(
-              recipe.name,
-              recipe.values,
-              base: fresh[i],
-            ),
-            null => fresh[i],
-          },
-      ];
-      final watch = Stopwatch()..start();
-      final results = await _session.camera.writeSlots(targets, current: fresh);
-      watch.stop();
-      _session.logWriteWarnings(results);
-      final after = await _session.readSlots();
-      _session.logMismatches(results, after);
-      if (mounted) {
-        setState(() {
-          _elapsed = watch.elapsed;
-          _current = after;
-        });
-      }
+    final saved = await saveLoadout(
+      context,
+      session: _session,
+      library: widget.library,
+      loadout: widget.loadout,
+      placeLogger: widget.placeLogger,
+    );
+    if (!mounted) return;
+    setState(() {
+      // A write that stopped halfway may have left the camera unlike this
+      // screen, so the compare is emptied to be read again.
+      _current = saved?.after;
+      if (saved != null) _elapsed = saved.elapsed;
     });
-    if (failure == null) {
-      // 레시피가 든 슬롯만 썼으므로 그 점만 켠다. 쓴 슬롯이 없으면 알릴 것도 없다.
-      final written = [
-        for (var i = 0; i < recipes.length; i++)
-          if (recipes[i] != null) (slot: i + 1, name: recipes[i]!.name),
-      ];
-      if (mounted && written.isNotEmpty) {
-        showSavePopup(
-          context,
-          big: written.length <= 3
-              ? written.map((w) => 'C${w.slot}').join('  ')
-              : 'C1–C7',
-          slots: [for (final w in written) w.slot],
-          names: [for (final w in written) w.name],
-        );
-      }
-      // 기록은 위치를 받을 때까지 걸릴 수 있어 기다리지 않는다.
-      unawaited(
-        logger?.record(
-          loadout: widget.loadout,
-          slots: [for (final recipe in recipes) recipe?.name],
-          model: _session.model,
-        ),
-      );
-    } else if (mounted) {
-      // 쓰기가 중간에 멈추면 비교 화면이 카메라와 다를 수 있으므로 비우고 다시 읽게 한다.
-      setState(() => _current = null);
-      showSaveFailure(
-        context,
-        big: 'C1–C7',
-        name: widget.loadout.name,
-        reason: failure,
-      );
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('세트 비교·저장')),
-      body: Column(
-        children: [
-          CameraBar(session: _session),
-          const Divider(height: 1),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: Listenable.merge([_session, widget.library]),
-              builder: (context, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _header(),
-                  Expanded(child: _body()),
-                ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            CameraBar(session: _session),
+            const Divider(height: 1),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([_session, widget.library]),
+                builder: (context, _) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _header(),
+                    Expanded(child: _body()),
+                  ],
+                ),
               ),
             ),
-          ),
-          LogPanel(log: _session.log),
-        ],
+            LogPanel(log: _session.log),
+          ],
+        ),
       ),
     );
   }
 
-  /// 세트 이름, 걸린 시간, 저장 단추.
+  /// Title and set name, time taken, save (Figma 25:2).
   Widget _header() {
     final elapsed = _elapsed;
     final slow = elapsed != null && elapsed > ApplyLoadoutPage.targetDuration;
+    final name = [
+      Expanded(
+        child: Text(
+          widget.loadout.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textMuted,
+          ),
+        ),
+      ),
+    ];
+    final save = [
+      if (elapsed != null)
+        Text(
+          '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}초',
+          style: AppType.numeric.copyWith(
+            color: slow ? AppColors.danger : AppColors.success,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      FilledButton(
+        onPressed: _current == null || _session.busy ? null : _write,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+        child: const Text('C1–C7 전체에 저장'),
+      ),
+    ];
+    // Figma 25:2 keeps it on one row; phones put the save button under it.
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Row(
-        spacing: AppSpacing.md,
-        children: [
-          Expanded(
-            child: Text(
-              widget.loadout.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textMuted,
-              ),
-            ),
-          ),
-          if (elapsed != null)
-            Text(
-              '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}초',
-              style: AppType.numeric.copyWith(
-                color: slow ? AppColors.danger : AppColors.success,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          FilledButton(
-            onPressed: _current == null || _session.busy ? null : _write,
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            child: const Text('C1–C7 전체에 저장'),
-          ),
-        ],
-      ),
+      child: ScreenHeader('세트 비교·저장', trailing: [...name, ...save]),
     );
   }
 
@@ -211,7 +167,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       return Center(
         child: FilledButton(
           onPressed: _session.busy ? null : _connectAndRead,
-          child: const Text('카메라 연결 후 불러오기'),
+          child: const Text('카메라 연결 후 읽기'),
         ),
       );
     }
@@ -225,7 +181,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   child: DialSpinLoader(model: model),
                 ),
               )
-            : OutlinedButton(onPressed: _read, child: const Text('다시 불러오기')),
+            : OutlinedButton(onPressed: _read, child: const Text('다시 읽기')),
       );
     }
     return _comparison(current);
@@ -462,6 +418,9 @@ class _CompareLine extends StatelessWidget {
   final String before;
   final String after;
 
+  /// The after pill is at least this wide so short values line up.
+  static const _afterMinWidth = 96.0;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -477,6 +436,7 @@ class _CompareLine extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           Expanded(
+            flex: 2,
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
@@ -489,35 +449,62 @@ class _CompareLine extends StatelessWidget {
               ),
             ),
           ),
+          // Before → after hug the right edge (Figma 25:2) in the larger
+          // share of the row; on phones both shrink instead of overflowing.
           Flexible(
-            child: Text(
-              before,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: const TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-          const Icon(AppIcons.arrowRight, size: 14, color: AppColors.textMuted),
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.plate,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Text(
-                after,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: AppType.dialFamily,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.plateText,
+            flex: 3,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: AppSpacing.sm,
+              children: [
+                Flexible(
+                  child: Text(
+                    before,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 ),
-              ),
+                const Icon(
+                  AppIcons.arrowRight,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+                Flexible(
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: _afterMinWidth),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.plate,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    // Long names shrink rather than lose their end.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        after,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: AppType.dialFamily,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.plateText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
@@ -29,7 +32,7 @@ void main() {
 
   test('마지막으로 읽은 C1–C7 을 기억하고, 연결이 끊기면 잊는다', () async {
     await app.session.connect();
-    expect(app.session.lastSlots, isNull);
+    expect(app.session.lastSlots, hasLength(7), reason: '연결하면 바로 읽는다');
 
     final read = await app.session.readSlots();
     expect(app.session.lastSlots, read);
@@ -42,12 +45,28 @@ void main() {
     expect(app.session.lastSlots, isNull);
   });
 
+  test('작업이 도는 동안 다른 작업은 시작하지 않고 이유를 돌려준다', () async {
+    await app.session.connect();
+    final gate = Completer<void>();
+    final first = app.session.run('첫 작업', () => gate.future);
+    var ran = false;
+
+    final refused = await app.session.run('둘째 작업', () async => ran = true);
+
+    expect(refused, CameraSession.busyMessage);
+    expect(ran, isFalse);
+    expect(app.session.busy, isTrue, reason: '첫 작업은 아직 돈다');
+    gate.complete();
+    expect(await first, isNull);
+    expect(app.session.busy, isFalse);
+  });
+
   test('카메라에 닿지 못하면 기억한 C1–C7 도 잊는다', () async {
     await app.session.connect();
     await app.session.readSlots();
     app.transport.failure = const PtpTransportException('카메라가 연결되지 않았다');
 
-    await app.session.run('불러오기', app.session.readSlots);
+    await app.session.run('읽기', app.session.readSlots);
 
     expect(app.session.lastSlots, isNull);
   });
@@ -57,7 +76,7 @@ void main() {
     app.transport.failure = const PtpTransportException('카메라가 연결되지 않았다');
 
     final failure = await app.session.run(
-      '불러오기',
+      '읽기',
       () => app.session.camera.readAllSlots(),
     );
 
@@ -71,7 +90,7 @@ void main() {
     await app.session.connect();
     app.transport.failure = const PtpTransportException('USB 연결이 끊어졌습니다');
 
-    await app.session.run('불러오기', app.session.readSlots);
+    await app.session.run('읽기', app.session.readSlots);
 
     expect(app.session.lost, (model: 'X-T5', reason: 'USB 연결이 끊어졌습니다'));
     app.transport.failure = null;

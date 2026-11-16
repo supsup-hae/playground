@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -19,8 +22,14 @@ enum _View { list, map, logs }
 /// The log view (loadout save records) uses only date, place and search. The
 /// map can show save places too. Sources are managed in a sheet.
 class PhotosPage extends StatefulWidget {
-  const PhotosPage({super.key, required this.setup, required this.library});
+  const PhotosPage({
+    super.key,
+    required this.setup,
+    required this.library,
+    this.session,
+  });
 
+  final CameraSession? session;
   final PhotosSetup setup;
   final LibraryStore library;
 
@@ -42,12 +51,19 @@ class _PhotosPageState extends State<PhotosPage> {
   void _update(PhotoFilter Function(PhotoFilter f) change) =>
       _filter.value = change(_filter.value);
 
-  void _open(PhotoEntry entry) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          PhotoDetailPage(entry: entry, setup: _setup, library: widget.library),
-    ),
-  );
+  /// Opens [entry]; [shown] lets the detail step through the same list.
+  void _open(PhotoEntry entry, List<PhotoEntry> shown) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PhotoDetailPage(
+            entry: entry,
+            setup: _setup,
+            library: widget.library,
+            session: widget.session,
+            siblings: shown,
+          ),
+        ),
+      );
 
   void _openSources() => showModalBottomSheet<void>(
     context: context,
@@ -209,15 +225,17 @@ class _PhotosPageState extends State<PhotosPage> {
       runSpacing: AppSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        SegmentedButton<_View>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: _View.list, label: Text('목록')),
-            ButtonSegment(value: _View.map, label: Text('지도')),
-            ButtonSegment(value: _View.logs, label: Text('기록')),
+        KnobSelector<_View>(
+          label: '보기',
+          showLabel: false,
+          fill: false,
+          options: const [
+            (_View.list, '목록'),
+            (_View.map, '지도'),
+            (_View.logs, '기록'),
           ],
-          selected: {_view},
-          onSelectionChanged: (s) => setState(() => _view = s.first),
+          value: _view,
+          onChanged: (view) => setState(() => _view = view),
         ),
         Tooltip(
           message: '사진 출처',
@@ -226,7 +244,7 @@ class _PhotosPageState extends State<PhotosPage> {
             style: OutlinedButton.styleFrom(
               minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
             ),
-            icon: const Icon(AppIcons.folderOpen, size: 18),
+            icon: const MotionIcon(AppIcons.folderOpen, size: 18),
             label: Text('출처 ${_setup.store.sources.length}'),
           ),
         ),
@@ -264,6 +282,7 @@ class _PhotosPageState extends State<PhotosPage> {
             ? Row(
                 spacing: AppSpacing.md,
                 children: [
+                  const Text('사진', style: AppType.screenTitle),
                   Expanded(child: search),
                   buttons,
                 ],
@@ -271,7 +290,11 @@ class _PhotosPageState extends State<PhotosPage> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.sm,
-                children: [search, buttons],
+                children: [
+                  const Text('사진', style: AppType.screenTitle),
+                  search,
+                  buttons,
+                ],
               ),
       ),
     );
@@ -355,7 +378,7 @@ class _PhotosPageState extends State<PhotosPage> {
       return Center(
         child: TextButton.icon(
           onPressed: _openSources,
-          icon: const Icon(AppIcons.plus),
+          icon: const MotionIcon(AppIcons.plus),
           label: const Text('사진 출처를 추가하세요'),
         ),
       );
@@ -368,7 +391,7 @@ class _PhotosPageState extends State<PhotosPage> {
       return PhotoListView(
         entries: entries,
         thumbnails: _setup.thumbnails,
-        onOpen: _open,
+        onOpen: (entry) => _open(entry, entries),
       );
     }
     return PhotoMapView(
@@ -377,7 +400,7 @@ class _PhotosPageState extends State<PhotosPage> {
       entries: entries,
       logs: mapLogs,
       thumbnails: _setup.thumbnails,
-      onOpen: _open,
+      onOpen: (entry) => _open(entry, entries),
       tiles: _setup.mapTiles,
     );
   }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -62,7 +63,11 @@ void showSaveFailure(
   );
 }
 
-void _show(BuildContext context, Widget popup) {
+void _show(BuildContext context, SavePopup popup) {
+  // Phones answer a save in the hand too; desktops ignore this.
+  unawaited(
+    popup.failed ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact(),
+  );
   unawaited(
     showGeneralDialog<void>(
       context: context,
@@ -303,13 +308,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
       height: _plateHeight,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.plateHighlight, AppColors.plateShade],
-        ),
-      ),
+      decoration: const BoxDecoration(gradient: AppDecor.plate),
       child: Text(
         widget.big,
         style: style,

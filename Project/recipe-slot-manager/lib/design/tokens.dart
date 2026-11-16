@@ -56,6 +56,30 @@ abstract final class AppColors {
   static const silver = Color(0xFFCFCBC4);
 }
 
+/// Shared decorations, so a frame or plate looks the same everywhere.
+abstract final class AppDecor {
+  /// A framed panel: cards, plates and the list-and-editor frame.
+  static const panel = BoxDecoration(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+    border: Border.fromBorderSide(BorderSide(color: AppColors.line)),
+  );
+
+  /// A sunken well: option groups and inline fields.
+  static const well = BoxDecoration(
+    color: AppColors.background,
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+    border: Border.fromBorderSide(BorderSide(color: AppColors.line)),
+  );
+
+  /// The silver plate head, lighter at the top.
+  static const plate = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppColors.plateHighlight, AppColors.plateShade],
+  );
+}
+
 abstract final class AppSpacing {
   static const xs = 4.0;
   static const sm = 8.0;
@@ -105,6 +129,18 @@ abstract final class AppMotion {
   static const move = Duration(milliseconds: 300);
   static const slide = Duration(milliseconds: 440);
 
+  /// A press giving way under the finger, and how far it gives.
+  static const press = Duration(milliseconds: 120);
+  static const pressScale = 0.98;
+
+  /// The beat between items that appear one after another, and how far
+  /// each rises as it comes in.
+  static const stagger = Duration(milliseconds: 40);
+  static const rise = 12.0;
+
+  /// Where a dialog starts growing from.
+  static const dialogScale = 0.94;
+
   /// 움직임 줄이기(접근성)가 켜져 있으면 [Duration.zero].
   static Duration of(BuildContext context, Duration d) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;
@@ -135,6 +171,13 @@ abstract final class AppType {
     fontSize: 28,
     fontWeight: FontWeight.w600,
     fontFeatures: [FontFeature.tabularFigures()],
+    color: AppColors.text,
+  );
+
+  /// Screen name at the top left (Figma "Screen Title", Text/Title 20).
+  static const screenTitle = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
     color: AppColors.text,
   );
 

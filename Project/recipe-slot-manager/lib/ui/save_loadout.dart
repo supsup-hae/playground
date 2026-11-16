@@ -1,0 +1,101 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
+import 'package:recipe_slot_manager/photo/place_logger.dart';
+import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+
+/// What a set save left behind: C1–C7 as read back, and how long the write
+/// took.
+typedef LoadoutSaved = ({List<SlotSnapshot> after, Duration elapsed});
+
+/// Writes [loadout] to C1–C7: connects when needed, backs the camera up,
+/// writes the slots that hold a recipe, reads back and shows the save popup
+/// (or the failure). Records the place afterwards. Null when it failed.
+///
+/// The set card, the camera screen and the compare screen all save this way.
+Future<LoadoutSaved?> saveLoadout(
+  BuildContext context, {
+  required CameraSession session,
+  required LibraryStore library,
+  required Loadout loadout,
+  PlaceLogger? placeLogger,
+}) async {
+  // The location prompt comes before writing; a refusal still saves.
+  await placeLogger?.prepare();
+  if (!session.connected) await session.connect();
+  if (!context.mounted) return null;
+  if (!session.connected) {
+    showSaveFailure(
+      context,
+      big: 'USB',
+      name: loadout.name,
+      reason: '카메라를 연결하지 못했습니다',
+    );
+    return null;
+  }
+  final recipes = library.slotRecipes(loadout);
+  LoadoutSaved? saved;
+  final failure = await session.run('C1–C7에 저장', () async {
+    final fresh = await session.backupFromCamera(
+      reason: '세트 "${loadout.name}" 저장 전',
+    );
+    final targets = [
+      for (var i = 0; i < fresh.length; i++)
+        switch (recipes[i]) {
+          final recipe? => encodeValues(
+            recipe.name,
+            recipe.values,
+            base: fresh[i],
+          ),
+          null => fresh[i],
+        },
+    ];
+    final watch = Stopwatch()..start();
+    final results = await session.camera.writeSlots(targets, current: fresh);
+    watch.stop();
+    session.logWriteWarnings(results);
+    final after = await session.readSlots();
+    session.logMismatches(results, after);
+    saved = (after: after, elapsed: watch.elapsed);
+  });
+  if (failure != null) {
+    if (context.mounted) {
+      showSaveFailure(
+        context,
+        big: 'C1–C7',
+        name: loadout.name,
+        reason: failure,
+      );
+    }
+    return null;
+  }
+  // Only slots with a recipe were written, so only their dots light.
+  final written = [
+    for (var i = 0; i < recipes.length; i++)
+      if (recipes[i] case final recipe?) (slot: i + 1, name: recipe.name),
+  ];
+  if (context.mounted && written.isNotEmpty) {
+    showSavePopup(
+      context,
+      big: written.length <= 3
+          ? written.map((w) => 'C${w.slot}').join('  ')
+          : 'C1–C7',
+      slots: [for (final w in written) w.slot],
+      names: [for (final w in written) w.name],
+    );
+  }
+  // The record may wait for a location fix, so it is not awaited.
+  unawaited(
+    placeLogger?.record(
+      loadout: loadout,
+      slots: [for (final recipe in recipes) recipe?.name],
+      model: session.model,
+    ),
+  );
+  return saved;
+}

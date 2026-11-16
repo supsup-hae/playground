@@ -98,12 +98,14 @@ void main() {
     });
   });
 
-  test('WB 오토, 주변광 우선, DR-Auto 는 각각 오토, 주변광 우선, 빈칸이다', () {
+  test('WB 오토, 주변광 우선, DR-Auto 는 각각 오토, 주변광 우선, DR AUTO 다', () {
     expect(parseRecipeText(['White Balance: Auto']), {'whiteBalance': 0x0002});
     expect(parseRecipeText(['White Balance: Auto Ambience Priority']), {
       'whiteBalance': 0x8021,
     });
-    expect(parseRecipeText(['Dynamic Range: DR-Auto']), isEmpty);
+    expect(parseRecipeText(['Dynamic Range: DR-Auto']), {'dynamicRange': 800});
+    // D RANGE PRIORITY is a different setting the app does not write.
+    expect(parseRecipeText(['D-Range Priority: Auto']), isEmpty);
   });
 
   test('그레인 끔과, 크기 없이 세기만 적힌 그레인(작게로 본다)', () {

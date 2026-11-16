@@ -65,8 +65,8 @@ void main() {
     await TestApp.tapAndWait(tester, find.text('새 사진 읽기'));
 
     expect(find.text('전체 4장 · 위치 있음 0장 · 읽지 못함 1장'), findsOneWidget);
-    expect(find.text('Eterna 2'), findsOneWidget);
-    expect(find.text('Classic Neg. 1'), findsOneWidget);
+    expect(find.text('ETERNA/CINEMA 2'), findsOneWidget);
+    expect(find.text('CLASSIC Neg. 1'), findsOneWidget);
     expect(find.textContaining('4장'), findsWidgets);
     expect(
       app.session.log.entries.map((e) => e.$2),

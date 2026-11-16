@@ -46,12 +46,26 @@ enum OcrChannel {
     } catch {
       return FlutterError(code: "ocr", message: error.localizedDescription, details: nil)
     }
-    // Vision 좌표는 왼쪽 아래가 원점이다. 위에서 아래, 왼쪽에서 오른쪽 순서로 돌려준다.
-    let lines = (request.results ?? []).sorted {
-      $0.boundingBox.midY == $1.boundingBox.midY
-        ? $0.boundingBox.minX < $1.boundingBox.minX
-        : $0.boundingBox.midY > $1.boundingBox.midY
+    // Vision 좌표는 왼쪽 아래가 원점이다. 위에서 아래로 줄을 세운다.
+    // Text on the same row (a name on the left and its value on the right, or
+    // a row of tiles) is joined left to right with a tab, so the reader can
+    // pair them. A row is text whose middle is within half a letter height.
+    let sorted = (request.results ?? []).sorted { $0.boundingBox.midY > $1.boundingBox.midY }
+    var rows: [[VNRecognizedTextObservation]] = []
+    for item in sorted {
+      if let first = rows.last?.first,
+        abs(first.boundingBox.midY - item.boundingBox.midY)
+          < min(first.boundingBox.height, item.boundingBox.height) * 0.5
+      {
+        rows[rows.count - 1].append(item)
+      } else {
+        rows.append([item])
+      }
     }
-    return lines.compactMap { $0.topCandidates(1).first?.string }
+    return rows.map { row in
+      row.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+        .compactMap { $0.topCandidates(1).first?.string }
+        .joined(separator: "\t")
+    }
   }
 }

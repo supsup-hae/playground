@@ -72,6 +72,19 @@ void main() {
       expect(values.containsKey('highlight'), isFalse);
     });
 
+    test('표에 없는 선택지 값은 원래 코드로 따로 알려 준다', () {
+      final slot = classicNegSlot();
+      final odd = slot.copyWith(
+        props: {...slot.props, 0xD199: u16(0x8020), 0xD192: u16(0x99)},
+      );
+
+      expect(unknownCodes(odd), {
+        'whiteBalance': 0x8020,
+        'filmSimulation': 0x99,
+      });
+      expect(unknownCodes(slot), isEmpty);
+    });
+
     test('흑백 시뮬레이션이면 컬러 대신 모노 WC·MG 를 읽는다', () {
       final slot = classicNegSlot();
       final values = decodeSlot(

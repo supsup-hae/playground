@@ -1,0 +1,585 @@
+import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/field_editor.dart';
+import 'package:recipe_slot_manager/design/knob_selector.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/design/tone_curve.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
+
+/// The FILM, WHITE BALANCE and TONE plates of one setting (Figma 23:2, 28:2).
+/// FILM spans the width; WHITE BALANCE and TONE sit side by side when there
+/// is room. Values that differ from [camera] are shown on silver rows.
+class SettingsPlates extends StatelessWidget {
+  const SettingsPlates({
+    super.key,
+    required this.values,
+    required this.camera,
+    required this.picked,
+    required this.onPick,
+    required this.onChanged,
+    required this.rowKey,
+    this.unsetText = '카메라 값을 읽지 못했습니다',
+    this.onClear,
+    this.unknown = const {},
+  });
+
+  /// See [SlotSection.unknown].
+  final Map<String, int> unknown;
+
+  /// See [SlotSection.unsetText] and [SlotSection.onClear].
+  final String unsetText;
+  final ValueChanged<RecipeField>? onClear;
+
+  static Key plateKey(String title) => ValueKey('plate-$title');
+
+  /// The WB shift grid. Tests tap it.
+  static const wbShiftKey = ValueKey('wb-shift-grid');
+
+  /// Width under which WHITE BALANCE and TONE stack.
+  static const _sideBySide = 900.0;
+
+  /// The values to edit and the values they are compared with.
+  final Map<String, double> values;
+  final Map<String, double> camera;
+
+  /// The picked row of each plate, by plate title. Missing means the first.
+  final Map<String, String> picked;
+  final void Function(String plate, String fieldId) onPick;
+  final void Function(RecipeField field, double value) onChanged;
+  final Key Function(String fieldId) rowKey;
+
+  List<RecipeField> _fields(String title) => [
+    for (final (t, ids) in slotSections)
+      if (t == title)
+        for (final id in ids)
+          if (fieldById[id] case final field? when isApplicable(field, values))
+            field,
+  ];
+
+  Widget _section(String title, {double rowsWidth = 280, Widget? footer}) {
+    final fields = _fields(title);
+    final id = picked[title];
+    return SlotSection(
+      key: plateKey(title),
+      title: title,
+      fields: fields,
+      values: values,
+      camera: camera,
+      picked: fields.any((f) => f.id == id) ? id! : fields.first.id,
+      rowsWidth: rowsWidth,
+      footer: footer,
+      rowKey: rowKey,
+      onPick: (fieldId) => onPick(title, fieldId),
+      onChanged: onChanged,
+      unsetText: unsetText,
+      onClear: onClear,
+      unknown: unknown,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final whiteBalance = _WhiteBalancePlate(
+      key: plateKey('WHITE BALANCE'),
+      values: values,
+      onChanged: onChanged,
+      onClear: onClear,
+      unknownMode: unknown['whiteBalance'],
+    );
+    final highlight = values['highlight'];
+    final shadow = values['shadow'];
+    final tone = _section(
+      'TONE',
+      rowsWidth: 260,
+      footer: highlight == null && shadow == null
+          ? null
+          : ToneCurve(
+              highlight: highlight ?? 0,
+              shadow: shadow ?? 0,
+              baseHighlight: camera['highlight'],
+              baseShadow: camera['shadow'],
+            ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          Reveal(child: _section('FILM')),
+          if (constraints.maxWidth >= _sideBySide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.sm,
+              children: [
+                Expanded(child: Reveal(index: 1, child: whiteBalance)),
+                Expanded(child: Reveal(index: 2, child: tone)),
+              ],
+            )
+          else ...[
+            Reveal(index: 1, child: whiteBalance),
+            Reveal(index: 2, child: tone),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// WHITE BALANCE plate (Figma 23:194): the mode list with FL 1–3 under it, and
+/// the WB shift grid (across R, up B) with arrow steppers.
+class _WhiteBalancePlate extends StatelessWidget {
+  const _WhiteBalancePlate({
+    super.key,
+    required this.values,
+    required this.onChanged,
+    required this.onClear,
+    required this.unknownMode,
+  });
+
+  final Map<String, double> values;
+  final void Function(RecipeField field, double value) onChanged;
+  final ValueChanged<RecipeField>? onClear;
+
+  /// The camera's WB code when the app cannot name it.
+  final int? unknownMode;
+
+  /// Fields this plate sets; clearing the plate clears them all.
+  static const _ids = [
+    'whiteBalance',
+    'colorTemperature',
+    'wbShiftRed',
+    'wbShiftBlue',
+  ];
+
+  static const _fluorescent = [0x8001, 0x8002, 0x8003];
+  static const _listWidth = 184.0;
+
+  /// The field's modes, with FLUORESCENT LIGHT-1–3 as one row (FL 1–3 sit
+  /// under the list).
+  static final _modes = [
+    for (final (code, name)
+        in (fieldById['whiteBalance']! as ChoiceField).choices)
+      if (!_fluorescent.skip(1).contains(code))
+        (code, code == _fluorescent.first ? 'FLUORESCENT LIGHT' : name),
+  ];
+
+  void _set(String id, double value) => onChanged(fieldById[id]!, value);
+
+  @override
+  Widget build(BuildContext context) {
+    final wb = values['whiteBalance']?.toInt();
+    final fluorescent = _fluorescent.contains(wb);
+    final temperature = fieldById['colorTemperature']!;
+    final modes = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          KnobSelector<int>(
+            label: 'White Balance',
+            showLabel: false,
+            axis: Axis.vertical,
+            options: _modes,
+            value: fluorescent ? 0x8001 : wb,
+            onChanged: (v) => _set('whiteBalance', v.toDouble()),
+          ),
+          if (unknownMode case final raw? when wb == null)
+            Text(
+              unknownCodeText(raw),
+              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
+          KnobSelector<int>(
+            label: 'Fluorescent light',
+            showLabel: false,
+            equalWidths: true,
+            enabled: fluorescent,
+            options: [
+              for (final (i, code) in _fluorescent.indexed)
+                (code, 'FL ${i + 1}'),
+            ],
+            value: fluorescent ? wb : null,
+            onChanged: (v) => _set('whiteBalance', v.toDouble()),
+          ),
+        ],
+      ),
+    );
+    final shift = _WbShift(
+      red: values['wbShiftRed'],
+      blue: values['wbShiftBlue'],
+      onChanged: _set,
+    );
+    final clear = onClear;
+    return PlateCard(
+      title: 'WHITE BALANCE',
+      trailing: clear == null || !_ids.any(values.containsKey)
+          ? null
+          : IconButton(
+              tooltip: '카메라 설정 유지',
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                for (final id in _ids) {
+                  if (values.containsKey(id)) clear(fieldById[id]!);
+                }
+              },
+              icon: const MotionIcon(
+                AppIcons.x,
+                size: 14,
+                color: AppColors.plateText,
+              ),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < _listWidth + _WbShift.width) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    modes,
+                    const Divider(height: 1),
+                    Center(child: shift),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: _listWidth, child: modes),
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        border: Border(left: BorderSide(color: AppColors.line)),
+                      ),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: shift,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          if (wb == wbColorTemperature) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: FieldValueEditor(
+                field: temperature,
+                value: values[temperature.id] ?? fieldStartValue(temperature),
+                onChanged: (v) => _set(temperature.id, v),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// WB shift: a 19×19 dot grid (−9…+9 each way) where across is R and up is
+/// B, with B arrows on the left and R arrows under it.
+class _WbShift extends StatelessWidget {
+  const _WbShift({
+    required this.red,
+    required this.blue,
+    required this.onChanged,
+  });
+
+  /// Room the grid column needs: padding, B arrows, gap, grid, padding.
+  static const width = AppSpacing.md * 2 + _arrowWidth + AppSpacing.sm + _grid;
+  static const _grid = 192.0;
+  static const _arrowWidth = 36.0;
+  static const _cell = 10.0;
+  static const _limit = 9;
+
+  final double? red;
+  final double? blue;
+  final void Function(String id, double value) onChanged;
+
+  String _shown(String id, double? v) =>
+      v == null ? '—' : fieldById[id]!.display(v).replaceFirst('-', '−');
+
+  void _step(String id, double? from, int by) =>
+      onChanged(id, ((from ?? 0) + by).clamp(-_limit, _limit).toDouble());
+
+  void _pointAt(Offset local) {
+    int cell(double d) => (d / _cell).round().clamp(-_limit, _limit);
+    final r = cell(local.dx - _grid / 2);
+    final b = -cell(local.dy - _grid / 2);
+    if (r != red) onChanged('wbShiftRed', r.toDouble());
+    if (b != blue) onChanged('wbShiftBlue', b.toDouble());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final arrow = AppBreakpoints.tapHeight(context, _arrowWidth);
+    final shown =
+        'R ${_shown('wbShiftRed', red)}  B ${_shown('wbShiftBlue', blue)}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
+      child: SizedBox(
+        width: arrow + AppSpacing.sm + _grid,
+        child: Column(
+          spacing: AppSpacing.sm,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'WB SHIFT',
+                  style: TextStyle(
+                    fontFamily: AppType.dialFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                // Large text sizes would push the value past the grid.
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      shown,
+                      style: const TextStyle(
+                        fontFamily: AppType.dialFamily,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: AppColors.text,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.sm,
+              children: [
+                Column(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    _Arrow(
+                      tooltip: 'B 올리기',
+                      quarterTurns: 2,
+                      onTap: () => _step('wbShiftBlue', blue, 1),
+                    ),
+                    const _AxisName('B'),
+                    _Arrow(
+                      tooltip: 'B 내리기',
+                      quarterTurns: 0,
+                      onTap: () => _step('wbShiftBlue', blue, -1),
+                    ),
+                  ],
+                ),
+                Semantics(
+                  label: 'WB 시프트, 가로 R 세로 B',
+                  value: shown,
+                  child: GestureDetector(
+                    key: SettingsPlates.wbShiftKey,
+                    onTapDown: (d) => _pointAt(d.localPosition),
+                    onPanUpdate: (d) => _pointAt(d.localPosition),
+                    child: CustomPaint(
+                      size: const Size.square(_grid),
+                      painter: _GridPainter(red: red, blue: blue),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: EdgeInsets.only(left: arrow + AppSpacing.sm),
+              child: Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  _Arrow(
+                    tooltip: 'R 내리기',
+                    quarterTurns: 1,
+                    onTap: () => _step('wbShiftRed', red, -1),
+                  ),
+                  const SizedBox(width: 24, child: _AxisName('R')),
+                  _Arrow(
+                    tooltip: 'R 올리기',
+                    quarterTurns: 3,
+                    onTap: () => _step('wbShiftRed', red, 1),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AxisName extends StatelessWidget {
+  const _AxisName(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    name,
+    textAlign: TextAlign.center,
+    style: const TextStyle(
+      fontFamily: AppType.dialFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: AppColors.textMuted,
+    ),
+  );
+}
+
+/// A framed arrow button around a down caret turned by [quarterTurns].
+class _Arrow extends StatelessWidget {
+  const _Arrow({
+    required this.tooltip,
+    required this.quarterTurns,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final int quarterTurns;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Container(
+          width: AppBreakpoints.tapHeight(context, _WbShift._arrowWidth),
+          height: AppBreakpoints.tapHeight(context, 32),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Center(
+            child: RotatedBox(
+              quarterTurns: quarterTurns,
+              child: const CustomPaint(
+                size: Size.square(12),
+                painter: _CaretPainter(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filled down caret, the shape of the Figma arrows (Phosphor caret-down-fill).
+class _CaretPainter extends CustomPainter {
+  const _CaretPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 12;
+    final path = Path()
+      ..moveTo(2.25 * s, 4.125 * s)
+      ..lineTo(9.75 * s, 4.125 * s)
+      ..lineTo(6 * s, 8.625 * s)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.text
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CaretPainter old) => false;
+}
+
+/// The shift grid: dots every 10 px, faint axes, an L-shaped trace from the
+/// centre to the picked cell, and the picked cell as a red square.
+class _GridPainter extends CustomPainter {
+  const _GridPainter({required this.red, required this.blue});
+
+  final double? red;
+  final double? blue;
+
+  static const _cell = _WbShift._cell;
+  static const _limit = _WbShift._limit;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final frame = RRect.fromRectAndRadius(
+      rect.deflate(0.5),
+      const Radius.circular(AppRadius.md),
+    );
+    canvas
+      ..drawRRect(frame, Paint()..color = AppColors.background)
+      ..drawRRect(
+        frame,
+        Paint()
+          ..color = AppColors.line
+          ..style = PaintingStyle.stroke,
+      );
+    final c = rect.center;
+    final axis = Paint()..color = AppColors.divider;
+    const reach = _limit * _cell + 4;
+    canvas
+      ..drawRect(Rect.fromCenter(center: c, width: 1, height: reach * 2), axis)
+      ..drawRect(Rect.fromCenter(center: c, width: reach * 2, height: 1), axis);
+    final dot = Paint()..color = AppColors.lineStrong;
+    final axisDot = Paint()..color = AppColors.faint;
+    for (var x = -_limit; x <= _limit; x++) {
+      for (var y = -_limit; y <= _limit; y++) {
+        if (x == 0 && y == 0) continue;
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: c + Offset(x * _cell, y * _cell),
+            width: 2,
+            height: 2,
+          ),
+          x == 0 || y == 0 ? axisDot : dot,
+        );
+      }
+    }
+    canvas.drawCircle(c, 2.5, Paint()..color = AppColors.textMuted);
+    final r = red, b = blue;
+    if (r == null || b == null) return;
+    final at = c + Offset(r * _cell, -b * _cell);
+    final trace = Paint()
+      ..color = AppColors.accent.withValues(alpha: 0.35)
+      ..strokeWidth = 1;
+    canvas
+      ..drawLine(c, Offset(c.dx, at.dy), trace)
+      ..drawLine(Offset(c.dx, at.dy), at, trace);
+    final marker = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: at, width: 10, height: 10),
+      const Radius.circular(AppRadius.sm),
+    );
+    canvas
+      ..drawRRect(marker.inflate(2), Paint()..color = AppColors.background)
+      ..drawRRect(marker, Paint()..color = AppColors.chip);
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.red != red || old.blue != blue;
+}

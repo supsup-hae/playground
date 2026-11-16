@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
+import 'package:recipe_slot_manager/ui/settings_plates.dart';
 
 import '../support/test_app.dart';
 
@@ -56,9 +58,14 @@ void main() {
     await save(tester, 'n', 'Keep Film', const {'highlight': 1});
   }
 
-  Future<void> pump(WidgetTester tester) async {
+  /// List-only width unless [size] is wide enough for list and editor.
+  Future<void> pump(
+    WidgetTester tester, {
+    Size size = const Size(700, 1400),
+  }) async {
     await app.pumpPage(
       tester,
+      size: size,
       Scaffold(
         body: RecipeListPage(
           library: app.library,
@@ -220,5 +227,107 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('v2   #낮 #밤'), findsOneWidget);
+  });
+
+  String nameInEditor(WidgetTester tester) => tester
+      .widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey('recipe-name')),
+          matching: find.byType(TextField),
+        ),
+      )
+      .controller!
+      .text;
+
+  testWidgets('넓은 화면은 목록 옆에 고른 레시피를 편집한다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+
+    expect(find.text('레시피'), findsOneWidget, reason: '화면 제목');
+    expect(find.byType(SettingsPlates), findsOneWidget);
+    expect(find.byType(RecipeEditorPage), findsNothing);
+
+    await tester.tap(find.text('ACROS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Acros Street'));
+    await tester.pumpAndSettle();
+
+    expect(nameInEditor(tester), 'Acros Street');
+    expect(find.byType(RecipeEditorPage), findsNothing);
+  });
+
+  testWidgets('넓은 화면의 새 레시피는 옆에 열리고, 저장하면 목록에서 고른다', (tester) async {
+    await pump(tester, size: const Size(1280, 1000));
+
+    await tester.tap(find.text('새 레시피'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Fresh');
+    await TestApp.tapAndWait(tester, find.text('저장'));
+    await tester.pumpAndSettle();
+
+    expect(app.library.recipes.single.name, 'Fresh');
+    expect(nameInEditor(tester), 'Fresh');
+    expect(find.text('v1'), findsWidgets, reason: '저장한 레시피를 편집 중');
+  });
+
+  testWidgets('좁은 화면은 레시피를 누르면 편집 화면으로 가고 목록으로 돌아온다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(412, 900));
+
+    expect(find.byType(SettingsPlates), findsNothing);
+    await tester.tap(find.text('ACROS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Acros Street'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RecipeEditorPage), findsOneWidget);
+    await tester.tap(find.text('레시피 목록'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RecipeEditorPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('넓은 화면에서 찾기를 바꿔도 편집 중인 레시피는 그대로다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+    final first = nameInEditor(tester);
+
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
+    await tester.enterText(find.byType(TextField).first, 'acros');
+    await tester.pumpAndSettle();
+
+    expect(first, isNot('Acros Street'));
+    expect(nameInEditor(tester), 'EDIT');
+  });
+
+  testWidgets('저장하지 않은 변경이 있으면 다른 레시피로 가기 전에 묻는다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
+    await tester.tap(find.text('ACROS'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Acros Street'));
+    await tester.pumpAndSettle();
+    expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(nameInEditor(tester), 'EDIT');
+
+    await tester.tap(find.text('Acros Street'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('버리기'));
+    await tester.pumpAndSettle();
+    expect(nameInEditor(tester), 'Acros Street');
+  });
+
+  testWidgets('목록과 편집이 나란한 가장 좁은 폭에서 글자 2배여도 넘치지 않는다', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await seed(tester);
+    await pump(tester, size: const Size(840, 1000));
+
+    expect(find.byType(SettingsPlates), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
