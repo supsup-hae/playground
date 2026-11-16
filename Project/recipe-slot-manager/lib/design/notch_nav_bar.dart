@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -188,13 +189,16 @@ class _Cell extends StatelessWidget {
         ),
       ),
     );
-    final ink = InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      splashColor: Colors.transparent,
-      highlightColor: const Color(0x0FFFFFFF),
-      hoverColor: const Color(0x0AFFFFFF),
-      child: ExcludeSemantics(child: content),
+    final ink = FocusRing(
+      radius: AppRadius.lg,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        splashColor: Colors.transparent,
+        highlightColor: const Color(0x0FFFFFFF),
+        hoverColor: const Color(0x0AFFFFFF),
+        child: ExcludeSemantics(child: content),
+      ),
     );
     // 칸 하나가 화면 읽기 노드 하나: 전체 이름, 단추, 고른 상태.
     return MergeSemantics(

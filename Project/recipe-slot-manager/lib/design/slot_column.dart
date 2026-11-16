@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 슬롯 칸 하나: 레시피가 들었는지와 칸에 보일 내용.
@@ -209,73 +210,75 @@ class _SlotRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Container(
-          height: SlotColumn.rowHeightOf(context),
-          decoration: BoxDecoration(
-            border: first
-                ? null
-                : const Border(top: BorderSide(color: AppColors.line)),
-          ),
-          child: Stack(
-            children: [
-              // 고르면 칸 강조가 살짝 커졌다 자리 잡고, 왼쪽 막대가 펼쳐진다.
-              Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: selected ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  child: AnimatedScale(
-                    scale: selected ? 1 : 0.94,
-                    duration: const Duration(milliseconds: 460),
-                    curve: Curves.easeOutBack,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceRaised,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
+      child: FocusRing(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            height: SlotColumn.rowHeightOf(context),
+            decoration: BoxDecoration(
+              border: first
+                  ? null
+                  : const Border(top: BorderSide(color: AppColors.line)),
+            ),
+            child: Stack(
+              children: [
+                // 고르면 칸 강조가 살짝 커졌다 자리 잡고, 왼쪽 막대가 펼쳐진다.
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: selected ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: AnimatedScale(
+                      scale: selected ? 1 : 0.94,
+                      duration: const Duration(milliseconds: 460),
+                      curve: Curves.easeOutBack,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceRaised,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                top: 10,
-                bottom: 10,
-                child: AnimatedScale(
-                  scale: selected ? 1 : 0,
-                  alignment: Alignment.center,
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutBack,
-                  child: Container(width: 3, color: AppColors.text),
+                Positioned(
+                  left: 0,
+                  top: 10,
+                  bottom: 10,
+                  child: AnimatedScale(
+                    scale: selected ? 1 : 0,
+                    alignment: Alignment.center,
+                    duration: const Duration(milliseconds: 380),
+                    curve: Curves.easeOutBack,
+                    child: Container(width: 3, color: AppColors.text),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.md,
-                  right: AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 32,
-                      child: Text(
-                        'C$slot',
-                        style: AppType.numeric.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: selected
-                              ? AppColors.text
-                              : AppColors.textMuted,
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.md,
+                    right: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        child: Text(
+                          'C$slot',
+                          style: AppType.numeric.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: selected
+                                ? AppColors.text
+                                : AppColors.textMuted,
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(child: child),
-                  ],
+                      Expanded(child: child),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
