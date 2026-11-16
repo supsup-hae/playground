@@ -162,6 +162,8 @@ void main() {
         ),
       );
       await TestApp.settle(tester);
+      // Let the shutter strip finish rising.
+      await tester.pump(const Duration(milliseconds: 400));
     }
 
     testWidgets('C1–C7 을 읽는 동안 기종 다이얼 로딩을 보이고, 다 읽으면 비교를 보인다', (tester) async {

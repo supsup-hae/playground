@@ -102,7 +102,7 @@ abstract final class AppBreakpoints {
   static const compactHeight = 500.0;
 
   /// 휴대폰 폭에서 누르는 칸의 최소 높이(`design/README.md` 의 누르기).
-  static const phoneTap = 44.0;
+  static const phoneTap = AppControl.touchMin;
 
   /// Phone layout: narrow, or short like a phone held sideways. The shell
   /// switches layout on the same rule.

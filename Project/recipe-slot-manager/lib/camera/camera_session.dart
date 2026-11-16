@@ -22,6 +22,10 @@ class CameraSession extends ChangeNotifier {
   String? _model;
   var _busy = false;
   List<SlotSnapshot>? _lastSlots;
+
+  /// Every raw slot value as last read, kept across reconnects so a value
+  /// changed on the camera in between can be told apart.
+  List<SlotSnapshot>? _seen;
   ({String model, String reason})? _lost;
 
   /// The camera this app was connected to and why the link dropped. Null
@@ -102,13 +106,51 @@ class CameraSession extends ChangeNotifier {
       _model = await camera.connect();
       _lost = null;
     });
+    final before = _seen;
     if (connected) await run('읽기', readSlots);
+    if ((before, _lastSlots) case (final before?, final now?)) {
+      _logRawChanges(before, now);
+    }
+  }
+
+  /// Most lines one reconnect adds to the log.
+  static const _rawChangeLimit = 20;
+
+  /// Logs each raw slot value that differs from the last read, shown or not
+  /// by the app. Setting one menu item on the camera and reconnecting shows
+  /// which property and code it is.
+  void _logRawChanges(List<SlotSnapshot> before, List<SlotSnapshot> now) {
+    String hex(Uint8List? bytes) => bytes == null
+        ? '없음'
+        : bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final lines = <String>[];
+    for (final slot in now) {
+      final old = before.where((s) => s.slot == slot.slot).firstOrNull;
+      if (old == null) continue;
+      for (final code in {
+        ...old.props.keys,
+        ...slot.props.keys,
+      }.toList()..sort()) {
+        final a = hex(old.props[code]);
+        final b = hex(slot.props[code]);
+        if (a != b) {
+          lines.add(
+            'C${slot.slot} 0x${code.toRadixString(16).toUpperCase()} 값 바뀜: $a → $b',
+          );
+        }
+      }
+    }
+    lines.take(_rawChangeLimit).forEach(log.add);
+    if (lines.length > _rawChangeLimit) {
+      log.add('값 바뀜 ${lines.length - _rawChangeLimit}개 더 있음');
+    }
   }
 
   /// 카메라에서 C1–C7 을 읽고 [lastSlots] 로 기억한다.
   Future<List<SlotSnapshot>> readSlots() async {
     final slots = await camera.readAllSlots();
     _lastSlots = List.unmodifiable(slots);
+    _seen = _lastSlots;
     return slots;
   }
 

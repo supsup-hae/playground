@@ -30,6 +30,21 @@ void main() {
     expect(app.session.connected, isTrue);
   });
 
+  test('다시 연결해 읽으면 지난번과 달라진 원시 값을 기록에 남긴다', () async {
+    await app.session.connect();
+    app.session.markDisconnected();
+    // A value the app does not show, changed on the camera in between.
+    app.transport.slots[3]![0xD1A0] = Uint8List.fromList([0x02, 0x00]);
+
+    await app.session.connect();
+
+    final lines = app.session.log.entries.map((e) => e.$2);
+    expect(lines.where((l) => l.contains('값 바뀜')), [
+      contains('C3 0xD1A0 값 바뀜:'),
+    ]);
+    expect(lines.last, endsWith('→ 0200'));
+  });
+
   test('마지막으로 읽은 C1–C7 을 기억하고, 연결이 끊기면 잊는다', () async {
     await app.session.connect();
     expect(app.session.lastSlots, hasLength(7), reason: '연결하면 바로 읽는다');
