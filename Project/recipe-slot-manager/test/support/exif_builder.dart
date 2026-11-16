@@ -76,6 +76,27 @@ Uint8List fujiMakerNote(Map<int, (int, List<int>)> tags) {
   return Uint8List.fromList([...bytes, ..._ifd(tags, 12, Endian.little)]);
 }
 
+/// A 65 000-byte Fuji MakerNote whose IFD has [entries] distinct tags, all
+/// pointing at the same bytes (offset 0) with the largest BYTE count that
+/// fits. Each entry alone is valid; together they ask for gigabytes.
+Uint8List overlappingFujiMakerNote(int entries) {
+  const length = 65000;
+  const ifdAt = 12;
+  final bytes = Uint8List(length)..setAll(0, 'FUJIFILM'.codeUnits);
+  final view = ByteData.sublistView(bytes)
+    ..setUint32(8, ifdAt, Endian.little)
+    ..setUint16(ifdAt, entries, Endian.little);
+  for (var i = 0; i < entries; i++) {
+    final at = ifdAt + 2 + 12 * i;
+    view
+      ..setUint16(at, 0x2000 + i, Endian.little)
+      ..setUint16(at + 2, tiffByte, Endian.little)
+      ..setUint32(at + 4, length, Endian.little)
+      ..setUint32(at + 8, 0, Endian.little);
+  }
+  return bytes;
+}
+
 /// SOI + APP1(Exif) + EOI 로 된 최소 JPEG. [makerNote] 가 null 이면 Exif IFD 에 MakerNote 를 넣지 않는다.
 /// [ifd0Tags]·[exifTags] 는 각 IFD 에 더할 태그, [gpsTags] 가 있으면 GPS IFD 를 만든다.
 /// [brokenExifPointer] 면 Exif IFD 위치 태그에 값을 두 개 넣는다(깨진 파일).

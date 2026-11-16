@@ -24,6 +24,11 @@ const jpegHeadBytes = 256 * 1024;
 /// IFD 항목 하나가 가질 수 있는 최대 값 개수. 손상·조작된 EXIF 로 인한 과도한 리스트 할당을 막는다.
 const maxIfdValueCount = 65536;
 
+/// Values of all entries in one IFD together. An APP1 segment holds under
+/// 64 KiB, so entries that do not share bytes stay well below this; entries
+/// that all point at the same bytes would otherwise multiply into gigabytes.
+const maxIfdTotalValueCount = 2 * maxIfdValueCount;
+
 const _broken = ImportException('파일이 잘렸거나 EXIF 정보가 손상되었습니다');
 
 /// [view] 의 [ifdAt] 에 있는 IFD 를 읽는다. 값 위치는 [base] 를 더한 [view] 안의 위치다.
@@ -37,11 +42,15 @@ Map<int, IfdEntry> readIfd(
   final count = view.getUint16(ifdAt, endian);
   if (ifdAt + 2 + 12 * count > view.lengthInBytes) throw _broken;
   final entries = <int, IfdEntry>{};
+  var totalCount = 0;
   for (var i = 0; i < count; i++) {
     final at = ifdAt + 2 + 12 * i;
     final type = view.getUint16(at + 2, endian);
     final valueCount = view.getUint32(at + 4, endian);
-    if (valueCount > maxIfdValueCount) throw _broken;
+    totalCount += valueCount;
+    if (valueCount > maxIfdValueCount || totalCount > maxIfdTotalValueCount) {
+      throw _broken;
+    }
     final size = (_typeSizes[type] ?? 1) * valueCount;
     final offset = size <= 4 ? at + 8 : base + view.getUint32(at + 8, endian);
     if (offset < 0 || offset + size > view.lengthInBytes) throw _broken;
@@ -151,8 +160,10 @@ Uint8List? readExifThumbnail(Uint8List jpeg) {
     final ifd1 = readIfd(view, ifd1At, endian);
     final (start, length) = (ifd1[0x0201], ifd1[0x0202]);
     if (start == null || length == null) return null;
-    final from = ifdValues(view, start, endian).first;
-    final to = from + ifdValues(view, length, endian).first;
+    final from = _firstUnsigned(view, start, endian);
+    final size = _firstUnsigned(view, length, endian);
+    if (from == null || size == null) return null;
+    final to = from + size;
     if (to > tiff.length || to - from < 2) return null;
     final bytes = Uint8List.sublistView(tiff, from, to);
     return bytes[0] == 0xFF && bytes[1] == 0xD8 ? bytes : null;
@@ -160,6 +171,17 @@ Uint8List? readExifThumbnail(Uint8List jpeg) {
     return null;
   }
 }
+
+/// First value of a SHORT or LONG [entry]; null for no values or another
+/// type, so a signed (negative) position never reaches a slice.
+int? _firstUnsigned(ByteData view, IfdEntry entry, Endian endian) =>
+    entry.count == 0
+    ? null
+    : switch (entry.type) {
+        3 => view.getUint16(entry.offset, endian),
+        4 => view.getUint32(entry.offset, endian),
+        _ => null,
+      };
 
 /// JPEG 앞부분에서 MakerNote(0x927C) 바이트를 꺼낸다.
 Uint8List readMakerNote(Uint8List jpeg) {
