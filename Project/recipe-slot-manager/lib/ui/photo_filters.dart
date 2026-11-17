@@ -186,7 +186,10 @@ class PhotoFilterPanels extends StatelessWidget {
                 onPressed: () => onChange(clear),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.plateText,
-                  minimumSize: Size(0, AppBreakpoints.tapHeight(context, 24)),
+                  minimumSize: Size(
+                    0,
+                    AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
                   ),
@@ -309,7 +312,7 @@ class PhotoFilterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Colors.white : AppColors.text;
+    final color = selected ? AppColors.onChip : AppColors.text;
     return Semantics(
       container: true,
       button: true,
@@ -342,7 +345,7 @@ class PhotoFilterRow extends StatelessWidget {
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
-                  color: selected ? Colors.white : AppColors.textMuted,
+                  color: selected ? AppColors.onChip : AppColors.textMuted,
                 ),
               ),
             ],
@@ -390,11 +393,11 @@ class ActiveFilterChip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppType.label.copyWith(
                       fontSize: 12,
-                      color: Colors.white,
+                      color: AppColors.onChip,
                     ),
                   ),
                 ),
-                const Icon(AppIcons.x, size: 14, color: Colors.white),
+                const Icon(AppIcons.x, size: 14, color: AppColors.onChip),
               ],
             ),
           ),

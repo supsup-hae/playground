@@ -7,6 +7,11 @@ import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/photo/folder_reader.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 
+/// chmod does not stop root from reading, so a locked folder cannot be made.
+final runningAsRoot =
+    !Platform.isWindows &&
+    (Process.runSync('id', ['-u']).stdout as String).trim() == '0';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
@@ -112,7 +117,7 @@ void main() {
       FolderReader().list(sourceAt(root.path)),
       throwsA(isA<PhotoSourceException>()),
     );
-  });
+  }, skip: runningAsRoot ? 'root 로 돌면 chmod 000 으로도 폴더를 잠글 수 없다' : false);
 
   test('사라진 파일을 읽으면 PhotoSourceException', () async {
     final source = sourceAt(root.path);

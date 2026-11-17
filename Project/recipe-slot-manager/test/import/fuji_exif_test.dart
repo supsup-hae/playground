@@ -99,6 +99,27 @@ void main() {
     expect(() => readFujiTags(note), throwsA(isA<ImportException>()));
   });
 
+  test('레시피와 촬영 번호에 쓰지 않는 태그는 읽지 않는다', () {
+    final tags = readFujiTags(
+      fujiMakerNote({
+        ...colorTags,
+        0x1438: (tiffShort, [1422]),
+        0x0010: (tiffAscii, asciiValue('INTERNAL SERIAL')),
+        0x1430: (tiffUndefined, List.filled(129, 0)),
+      }),
+    );
+
+    expect(tags.keys, unorderedEquals([...colorTags.keys, 0x1438]));
+  });
+
+  test('같은 바이트를 겹쳐 가리키는 항목 수천 개는 빨리 끝나고 값을 쌓지 않는다', () {
+    final note = overlappingFujiMakerNote(5000);
+    final watch = Stopwatch()..start();
+
+    expect(() => readFujiTags(note), throwsA(isA<ImportException>()));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+  });
+
   test('컬러 레시피의 모든 필드를 읽는다', () {
     final jpeg = jpegWithExif(makerNote: fujiMakerNote(colorTags));
 

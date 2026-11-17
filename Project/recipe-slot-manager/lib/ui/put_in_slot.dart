@@ -58,6 +58,7 @@ Future<void> _write(
   Map<String, double> values,
 ) async {
   var written = name;
+  String? problem;
   final failure = await session.run('C$slot에 저장', () async {
     final fresh = await session.backupFromCamera(reason: 'C$slot 저장 전');
     final current = fresh.firstWhere((s) => s.slot == slot);
@@ -65,10 +66,11 @@ Future<void> _write(
     written = target.name;
     final results = [await session.camera.writeSlot(target, current: current)];
     session.logWriteWarnings(results);
-    session.logMismatches(results, await session.readSlots());
+    problem = session.checkWrite(results, await session.readSlots());
   });
   if (!context.mounted) return;
-  if (failure == null) {
+  final reason = failure ?? problem;
+  if (reason == null) {
     showSavePopup(context, big: 'C$slot', slots: [slot], names: [written]);
     return;
   }
@@ -77,7 +79,7 @@ Future<void> _write(
     big: 'C$slot',
     slot: slot,
     name: written,
-    reason: failure,
+    reason: reason,
     onRetry: () async {
       // A failed write drops the link, so a retry connects again first.
       if (!session.connected) await session.connect();
@@ -215,7 +217,7 @@ class _SlotPickerState extends State<_SlotPicker>
               changed == 0 ? '같음' : '바뀜 $changed',
               style: AppType.numeric.copyWith(
                 fontSize: 12,
-                color: changed == 0 ? AppColors.faint : AppColors.accent,
+                color: changed == 0 ? AppColors.textDim : AppColors.accent,
               ),
             ),
           ],

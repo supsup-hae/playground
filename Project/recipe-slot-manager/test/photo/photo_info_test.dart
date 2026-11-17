@@ -219,6 +219,15 @@ void main() {
       expect(info.key, isNull);
     });
 
+    test('겹쳐 가리키는 항목 수천 개인 MakerNote 는 빨리 레시피 없이 읽는다', () {
+      final watch = Stopwatch()..start();
+      final info = read(makerNote: overlappingFujiMakerNote(5000));
+
+      expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+      expect(info.recipe, isEmpty);
+      expect(info.model, 'X-T5');
+    });
+
     test('MakerNote 가 없으면 레시피 없음', () {
       expect(read().recipe, isEmpty);
     });

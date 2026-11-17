@@ -5,6 +5,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 첫 점이 켜지는 때와 점 사이 간격(ms).
@@ -43,6 +44,7 @@ void showSavePopup(
 
 /// 저장하지 못했음을 알리는 팝업. [slot] 의 점은 켜지지 않고 빈 빨간 고리만 남으며 카드가 흔들린다.
 /// [reason] 은 무엇이 왜 안 됐는지, [onRetry] 가 있으면 다시 시도 단추를 둔다.
+/// Stays until closed with its own buttons, so the reason is not missed.
 void showSaveFailure(
   BuildContext context, {
   required String big,
@@ -80,7 +82,8 @@ void _show(BuildContext context, SavePopup popup) {
   );
 }
 
-/// [showSavePopup]·[showSaveFailure] 가 띄우는 화면 전체. 어디를 눌러도 닫힌다.
+/// The whole screen [showSavePopup] and [showSaveFailure] put up. A save
+/// closes on any tap; a failure only with its buttons.
 class SavePopup extends StatefulWidget {
   const SavePopup({
     super.key,
@@ -106,7 +109,7 @@ class SavePopup extends StatefulWidget {
        slots = const [],
        done = null,
        sans = false,
-       stay = const Duration(seconds: 6);
+       stay = Duration.zero;
 
   final String big;
   final bool sans;
@@ -161,7 +164,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
     } else {
       _controller.forward();
     }
-    _stay.forward().whenComplete(_close);
+    if (!widget.failed) _stay.forward().whenComplete(_close);
   }
 
   @override
@@ -197,7 +200,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
     _maxHeight = screen.height - 32;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _close,
+      onTap: widget.failed ? null : _close,
       // 대화상자 경로에는 Material 이 없어 글자 기본 모양을 여기서 준다.
       child: Material(
         type: MaterialType.transparency,
@@ -219,7 +222,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
 
   Widget _card(double width) {
     final appear = _seg(0, 460, AppMotion.spring);
-    final shake = widget.failed ? _shakeOffset(_seg(520, 420)) : 0.0;
+    final shake = widget.failed ? shakeOffset(_seg(520, 420)) : 0.0;
     final slide = 1 - _seg(0, 420, AppMotion.ease);
     final label = widget.failed
         ? [widget.big, ...widget.names, '저장 못 함', widget.reason].join(' ')
@@ -459,28 +462,32 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
         style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
       ),
     ),
-    if (widget.onRetry != null)
-      Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.sm),
-          child: FilledButton(onPressed: _retry, child: const Text('다시 시도')),
-        ),
+    Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        spacing: AppSpacing.sm,
+        children: [
+          TextButton(
+            onPressed: _close,
+            autofocus: widget.onRetry == null,
+            child: const Text('닫기'),
+          ),
+          if (widget.onRetry != null)
+            FilledButton(
+              onPressed: _retry,
+              autofocus: true,
+              child: const Text('다시 시도'),
+            ),
+        ],
       ),
+    ),
   ];
 
   Widget _appear(double t, Widget child) => Opacity(
     opacity: t,
     child: Transform.translate(offset: Offset(0, 4 * (1 - t)), child: child),
   );
-
-  /// 흔들림: 0, -4, 4, -3, 2, 0 (px).
-  static double _shakeOffset(double t) {
-    const keys = [0.0, -4.0, 4.0, -3.0, 2.0, 0.0];
-    final x = t * (keys.length - 1);
-    final i = x.floor().clamp(0, keys.length - 2);
-    return lerpDouble(keys[i], keys[i + 1], x - i)!;
-  }
 }
 
 /// 저장 팝업 홈의 점 하나. [lit] 이면 [progress] 에 따라 커졌다 자리 잡으며 빨갛게 켜지고,

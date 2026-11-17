@@ -3,8 +3,16 @@ import 'dart:typed_data';
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 
-/// 후지 MakerNote 의 태그 → 값 목록. `FUJIFILM` 8바이트 뒤 u32 가 IFD 위치이고,
-/// 위치는 모두 MakerNote 시작 기준, 바이트 순서는 늘 리틀 엔디언이다.
+/// Tags [decodeFujiRecipe] reads, plus ImageCount (0x1438) for `readPhotoInfo`.
+const _usedTags = {
+  0x1001, 0x1002, 0x1003, 0x1005, 0x100A, 0x100E, 0x100F, //
+  0x1040, 0x1041, 0x1047, 0x1048, 0x1049, 0x104A, 0x104B, 0x104C, 0x104E,
+  0x1401, 0x1403, 0x1438,
+};
+
+/// Tag → values of a Fuji MakerNote, for [_usedTags] only. The u32 after the
+/// 8-byte `FUJIFILM` is the IFD position; positions count from the MakerNote
+/// start and the byte order is always little endian.
 Map<int, List<int>> readFujiTags(Uint8List makerNote) {
   if (makerNote.length < 12 ||
       String.fromCharCodes(makerNote.sublist(0, 8)) != 'FUJIFILM') {
@@ -17,8 +25,9 @@ Map<int, List<int>> readFujiTags(Uint8List makerNote) {
     Endian.little,
   );
   return {
-    for (final MapEntry(:key, :value) in entries.entries)
-      key: ifdValues(view, value, Endian.little),
+    for (final tag in _usedTags)
+      if (entries[tag] case final entry?)
+        tag: ifdValues(view, entry, Endian.little),
   };
 }
 

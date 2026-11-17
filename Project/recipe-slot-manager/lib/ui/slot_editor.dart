@@ -425,7 +425,7 @@ class ChangeChip extends StatelessWidget {
                     if (i > 0)
                       TextSpan(
                         text: ' $_arrow ',
-                        style: TextStyle(fontFamily: body, fontSize: 13),
+                        style: TextStyle(fontFamily: body, fontSize: 14),
                       ),
                     TextSpan(text: part),
                   ],
@@ -522,6 +522,32 @@ class SlotSection extends StatelessWidget {
           ),
           LayoutBuilder(
             builder: (context, constraints) {
+              // Narrow cards open the editor right under the picked row.
+              if (constraints.maxWidth < rowsWidth + _editorMinWidth) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final field in fields)
+                      _Unfolding(
+                        row: _row(context, field),
+                        editor: field.id != picked
+                            ? null
+                            : DecoratedBox(
+                                decoration: const BoxDecoration(
+                                  color: AppColors.background,
+                                  border: Border(
+                                    top: BorderSide(color: AppColors.divider),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(AppSpacing.md),
+                                  child: _editor(centered: true),
+                                ),
+                              ),
+                      ),
+                  ],
+                );
+              }
               final rows = Column(
                 children: [for (final field in fields) _row(context, field)],
               );
@@ -529,12 +555,6 @@ class SlotSection extends StatelessWidget {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: _editor(),
               );
-              if (constraints.maxWidth < rowsWidth + _editorMinWidth) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [rows, const Divider(height: 1), editor],
-                );
-              }
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -650,7 +670,8 @@ class SlotSection extends StatelessWidget {
     );
   }
 
-  Widget _editor() {
+  /// [centered] puts a dial in the middle of a full-width editor.
+  Widget _editor({bool centered = false}) {
     final field = fieldById[picked];
     if (field == null) return const SizedBox.shrink();
     final value = values[field.id];
@@ -677,7 +698,7 @@ class SlotSection extends StatelessWidget {
       children: [
         Expanded(
           child: Align(
-            alignment: Alignment.topLeft,
+            alignment: centered ? Alignment.topCenter : Alignment.topLeft,
             child: FieldValueEditor(
               key: ValueKey('editor-${field.id}'),
               field: field,
@@ -694,6 +715,49 @@ class SlotSection extends StatelessWidget {
             onPressed: () => clear(field),
             icon: const MotionIcon(AppIcons.x, size: 16),
           ),
+      ],
+    );
+  }
+}
+
+/// A value row with its editor folding open under it. When the fold ends the
+/// row and editor are scrolled into view, since closing the editor above
+/// moves them.
+class _Unfolding extends StatelessWidget {
+  const _Unfolding({required this.row, required this.editor});
+
+  final Widget row;
+
+  /// Null while another row is picked.
+  final Widget? editor;
+
+  void _show(BuildContext context) {
+    for (final policy in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(
+        context,
+        duration: AppMotion.of(context, AppMotion.fade),
+        curve: AppMotion.ease,
+        alignmentPolicy: policy,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.move),
+          curve: AppMotion.ease,
+          alignment: Alignment.topCenter,
+          onEnd: editor == null ? null : () => _show(context),
+          child: editor ?? const SizedBox(width: double.infinity),
+        ),
       ],
     );
   }

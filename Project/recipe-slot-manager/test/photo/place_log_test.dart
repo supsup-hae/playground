@@ -82,6 +82,10 @@ void main() {
       () => PlaceLog.fromJson({...json, 'latitude': 'x'}),
       throwsFormatException,
     );
+    expect(
+      () => PlaceLog.fromJson({...json, 'latitude': 91}),
+      throwsFormatException,
+    );
     expect(() => PlaceLog.fromJson('x'), throwsFormatException);
   });
 }

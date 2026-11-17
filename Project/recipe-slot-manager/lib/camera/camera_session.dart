@@ -8,6 +8,7 @@ import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
+import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 
 /// 여러 화면이 함께 쓰는 카메라 연결 상태. 한 번에 작업 하나만 돌리고([busy]),
 /// 실패는 로그에 남긴다.
@@ -75,6 +76,10 @@ class CameraSession extends ChangeNotifier {
       failure = e.message;
     } on FormatException catch (e) {
       failure = '형식 오류: ${e.message}';
+    } catch (e) {
+      // Anything else (a platform error, a bug) still ends the job as a
+      // failure, so the screen says so and C1–C7 are read again.
+      failure = '예상하지 못한 오류: $e';
     } finally {
       _busy = false;
       if (failure != null) {
@@ -155,9 +160,14 @@ class CameraSession extends ChangeNotifier {
   }
 
   /// 카메라에서 7슬롯을 새로 읽어 백업으로 남기고, 읽은 값을 돌려준다.
-  /// 쓰기·복원 직전에 부른다.
+  /// 쓰기·복원 직전에 부른다. Throws [SlotWriteException] without saving
+  /// when a name or value could not be read, since writing over it could not
+  /// be undone.
   Future<List<SlotSnapshot>> backupFromCamera({String? reason}) async {
     final slots = await readSlots();
+    if (camera.unread.isNotEmpty) {
+      throw SlotWriteException('백업할 값을 읽지 못함: ${_bySlot(camera.unread)}');
+    }
     final file = await backups.save(_model ?? 'unknown', slots, reason: reason);
     log.add('백업 저장: ${file.uri.pathSegments.last}');
     return slots;
@@ -172,15 +182,42 @@ class CameraSession extends ChangeNotifier {
     }
   }
 
-  /// 저장 뒤 다시 읽은 [after] 에서 쓴 값과 다른 속성을 로그에 남긴다.
-  void logMismatches(List<SlotWriteResult> results, List<SlotSnapshot> after) {
+  /// Logs each value read back in [after] unlike what [results] wrote, and
+  /// returns the reason for a failure popup naming every field the camera
+  /// refused or did not keep. Null when every value took. Every save and
+  /// restore checks its write this way.
+  String? checkWrite(List<SlotWriteResult> results, List<SlotSnapshot> after) {
     final bySlot = {for (final slot in after) slot.slot: slot};
+    final failed = <({int slot, int code})>[];
     for (final result in results) {
-      final read = bySlot[result.slot];
-      if (read == null) continue;
-      for (final code in result.mismatchesIn(read)) {
+      final mismatches = switch (bySlot[result.slot]) {
+        final read? => result.mismatchesIn(read),
+        null => const <int>[],
+      };
+      for (final code in mismatches) {
         log.add('C${result.slot} ${propLabel(code)}: 저장 확인 불일치');
       }
+      for (final code in [...result.rejected, ...mismatches]) {
+        failed.add((slot: result.slot, code: code));
+      }
     }
+    return failed.isEmpty ? null : '일부 값 저장 못 함: ${_bySlot(failed)}';
   }
+
+  /// `C2 이름, 하이라이트 · C3 이름`, slots in the order first met.
+  static String _bySlot(List<({int slot, int code})> pairs) {
+    final fields = <int, List<String>>{};
+    for (final (:slot, :code) in pairs) {
+      fields.putIfAbsent(slot, () => []).add(_fieldName(code));
+    }
+    return [
+      for (final MapEntry(:key, :value) in fields.entries)
+        'C$key ${value.join(', ')}',
+    ].join(' · ');
+  }
+
+  static String _fieldName(int code) => code == FujiProp.presetName
+      ? '이름'
+      : recipeFields.where((f) => f.prop == code).firstOrNull?.label ??
+            propLabel(code);
 }

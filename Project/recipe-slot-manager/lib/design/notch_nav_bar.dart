@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -12,6 +13,12 @@ class NotchNavItem {
   final String? tooltip;
 
   String get fullLabel => tooltip ?? label;
+
+  /// What a screen reader says: the full name, led by the visible [label]
+  /// so a name heard matches the name seen.
+  String get spokenLabel => tooltip == null || tooltip!.contains(label)
+      ? fullLabel
+      : '$label $tooltip';
 }
 
 /// 화면 아래에 파인 홈(앱 마크의 슬롯)에 칸을 둔 하단 막대. 고른 칸에는 화면 바탕이 흘러내려
@@ -188,20 +195,23 @@ class _Cell extends StatelessWidget {
         ),
       ),
     );
-    final ink = InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      splashColor: Colors.transparent,
-      highlightColor: const Color(0x0FFFFFFF),
-      hoverColor: const Color(0x0AFFFFFF),
-      child: ExcludeSemantics(child: content),
+    final ink = FocusRing(
+      radius: AppRadius.lg,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        splashColor: Colors.transparent,
+        highlightColor: const Color(0x0FFFFFFF),
+        hoverColor: const Color(0x0AFFFFFF),
+        child: ExcludeSemantics(child: content),
+      ),
     );
     // 칸 하나가 화면 읽기 노드 하나: 전체 이름, 단추, 고른 상태.
     return MergeSemantics(
       child: Semantics(
         button: true,
         selected: selected,
-        label: item.fullLabel,
+        label: item.spokenLabel,
         child: tooltip == null
             ? ink
             : Tooltip(message: tooltip, excludeFromSemantics: true, child: ink),

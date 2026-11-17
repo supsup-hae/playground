@@ -15,7 +15,8 @@ typedef LoadoutSaved = ({List<SlotSnapshot> after, Duration elapsed});
 
 /// Writes [loadout] to C1–C7: connects when needed, backs the camera up,
 /// writes the slots that hold a recipe, reads back and shows the save popup
-/// (or the failure). Records the place afterwards. Null when it failed.
+/// (or the failure). Records the place afterwards. Null when the write did
+/// not finish; a value the camera refused still returns what was read back.
 ///
 /// The set card, the camera screen and the compare screen all save this way.
 Future<LoadoutSaved?> saveLoadout(
@@ -25,6 +26,17 @@ Future<LoadoutSaved?> saveLoadout(
   required Loadout loadout,
   PlaceLogger? placeLogger,
 }) async {
+  final recipes = library.slotRecipes(loadout);
+  // Nothing to write: no backup, no location prompt, no place record.
+  if (recipes.every((r) => r == null)) {
+    showSaveFailure(
+      context,
+      big: 'C1–C7',
+      name: loadout.name,
+      reason: '세트에 레시피가 없습니다',
+    );
+    return null;
+  }
   // The location prompt comes before writing; a refusal still saves.
   await placeLogger?.prepare();
   if (!session.connected) await session.connect();
@@ -39,8 +51,9 @@ Future<LoadoutSaved?> saveLoadout(
     );
     return null;
   }
-  final recipes = library.slotRecipes(loadout);
   LoadoutSaved? saved;
+  String? problem;
+  final touched = <int>[];
   final failure = await session.run('C1–C7에 저장', () async {
     final fresh = await session.backupFromCamera(
       reason: '세트 "${loadout.name}" 저장 전',
@@ -57,23 +70,47 @@ Future<LoadoutSaved?> saveLoadout(
         },
     ];
     final watch = Stopwatch()..start();
-    final results = await session.camera.writeSlots(targets, current: fresh);
+    final results = await session.camera.writeSlots(
+      targets,
+      current: fresh,
+      onSlot: touched.add,
+    );
     watch.stop();
     session.logWriteWarnings(results);
     final after = await session.readSlots();
-    session.logMismatches(results, after);
+    problem = session.checkWrite(results, after);
     saved = (after: after, elapsed: watch.elapsed);
   });
-  if (failure != null) {
+  if (failure ?? problem case final reason?) {
     if (context.mounted) {
       showSaveFailure(
         context,
         big: 'C1–C7',
         name: loadout.name,
-        reason: failure,
+        reason: [
+          reason,
+          // Stopped partway: say what may have changed and how to undo it.
+          if (failure != null && touched.isNotEmpty) ...[
+            '바뀌었을 수 있는 슬롯: ${touched.map((s) => 'C$s').join(', ')}',
+            '저장 전 백업에서 되돌릴 수 있습니다',
+          ],
+        ].join('\n'),
+        onRetry: () {
+          // saveLoadout connects again when the failure dropped the link.
+          if (!context.mounted) return;
+          unawaited(
+            saveLoadout(
+              context,
+              session: session,
+              library: library,
+              loadout: loadout,
+              placeLogger: placeLogger,
+            ),
+          );
+        },
       );
     }
-    return null;
+    return saved;
   }
   // Only slots with a recipe were written, so only their dots light.
   final written = [

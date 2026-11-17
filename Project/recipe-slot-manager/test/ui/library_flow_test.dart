@@ -305,6 +305,10 @@ void main() {
       expect(app.transport.slots[3]![0xD19D], u16(3));
       final backups = (await tester.runAsync(app.backups.list))!;
       expect(backups, hasLength(1));
+      final backup = (await tester.runAsync(
+        () => app.backups.load(backups.single),
+      ))!;
+      expect(backup.slots[1].props[0xD19D], u16(2), reason: '쓰기 전 값');
       expect(find.textContaining('초'), findsOneWidget);
       final popup = find.byType(SavePopup);
       expect(popup, findsOneWidget);
@@ -352,6 +356,59 @@ void main() {
 
       expect(app.transport.slots[2]![0xD19D], u16(15));
       expect(app.placeLogStore.logs.single.missingReason, '위치 권한이 없습니다');
+    });
+
+    testWidgets('카메라가 값을 거부하면 저장 팝업 대신 실패 팝업을 띄우고 기록하지 않는다', (tester) async {
+      await prepare(tester);
+      app.transport.rejectSet[0xD19D] = 0x201D;
+
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.settle(tester);
+
+      expect(find.text('저장 못 함'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SavePopup),
+          matching: find.textContaining('C2 하이라이트'),
+        ),
+        findsOneWidget,
+      );
+      expect(app.placeLogStore.logs, isEmpty);
+    });
+
+    testWidgets('레시피가 하나도 없는 세트는 카메라 작업 전에 멈추고 알린다', (tester) async {
+      app.backups.directory.createSync(recursive: true);
+      await tester.runAsync(() async {
+        loadout = await app.library.saveLoadout(
+          Loadout(
+            id: 'l4',
+            name: '빈 세트',
+            slots: List.filled(7, null),
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+        await app.session.connect();
+      });
+      await app.pumpPage(
+        tester,
+        ApplyLoadoutPage(
+          session: app.session,
+          library: app.library,
+          loadout: loadout,
+          placeLogger: app.placeLogger,
+        ),
+      );
+      await TestApp.settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      app.transport.sent.clear();
+
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+
+      expect(find.text('세트에 레시피가 없습니다'), findsOneWidget);
+      expect(app.transport.propWrites, isEmpty);
+      expect(app.backups.directory.listSync(), isEmpty);
+      expect(app.locator.accessRequests, 0);
+      expect(app.placeLogStore.logs, isEmpty);
     });
 
     testWidgets('저장이 실패하면 기록하지 않는다', (tester) async {

@@ -55,6 +55,16 @@ void main() {
     expect(dot('C1–C7 읽음'), AppColors.success);
   });
 
+  test('카메라가 거부했거나 저장 확인이 어긋난 줄도 빨간 점', () {
+    for (final message in ['C7 D195: 거부 (0x201d)', 'C7 D19D: 저장 확인 불일치']) {
+      expect(
+        LogLine(time: DateTime(2026), message: message).dotColor,
+        AppColors.accent,
+        reason: message,
+      );
+    }
+  });
+
   testWidgets('휴대폰에서 접힌 줄은 손가락으로 누를 수 있는 높이다', (tester) async {
     await pump(tester, size: const Size(360, 780));
 

@@ -21,10 +21,7 @@ class SyncBar extends StatelessWidget {
     final sync = this.sync;
     final auth = this.auth;
     if (sync == null || auth == null) {
-      return const Tooltip(
-        message: '--dart-define-from-file=supabase.json 으로 실행하면 보관함이 동기화됩니다',
-        child: TextButton(onPressed: null, child: Text('동기화 설정 없음')),
-      );
+      return const TextButton(onPressed: null, child: Text('동기화 설정 없음'));
     }
     return StreamBuilder<AuthState>(
       stream: auth.onAuthStateChange,

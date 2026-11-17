@@ -94,7 +94,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                     const Padding(
                       padding: EdgeInsets.all(AppSpacing.md),
                       child: Text(
-                        '사진 폴더를 추가하세요. 휴대폰에서는 XApp 사진이 저장된 폴더를 고르면 됩니다.',
+                        '사진 폴더를 추가하세요',
                         style: TextStyle(color: AppColors.textMuted),
                       ),
                     ),

@@ -16,8 +16,10 @@ void main() {
   Future<void> pump(WidgetTester tester) =>
       app.pumpPage(tester, Scaffold(body: CameraBar(session: app.session)));
 
-  String state(WidgetTester tester) =>
-      tester.getSemantics(find.byKey(CameraBar.dotKey)).label;
+  String state(WidgetTester tester) => tester
+      .getSemantics(find.byKey(CameraBar.dotKey))
+      .getSemanticsData()
+      .label;
 
   testWidgets('카메라가 없으면 "카메라 없음" 과 연결 단추', (tester) async {
     await pump(tester);
@@ -25,6 +27,25 @@ void main() {
     expect(find.text('카메라 없음'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '연결'), findsOneWidget);
     expect(state(tester), '카메라 없음');
+  });
+
+  testWidgets('누를 수 있는 상태 점은 "작업 기록 보기" 단추로 읽힌다', (tester) async {
+    await app.pumpPage(
+      tester,
+      Scaffold(
+        body: CameraBar(session: app.session, onStateTap: () {}),
+      ),
+    );
+
+    expect(
+      tester.getSemantics(find.byKey(CameraBar.dotKey)),
+      isSemantics(
+        label: '카메라 없음',
+        hint: '작업 기록 보기',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
   });
 
   testWidgets('연결하는 동안 "연결 중" 이고 단추가 없다', (tester) async {
@@ -64,5 +85,23 @@ void main() {
     await TestApp.tapAndWait(tester, find.text('다시 연결'));
     expect(find.text('USB 연결이 끊어졌습니다'), findsNothing);
     expect(state(tester), '연결됨');
+  });
+
+  testWidgets('연결에 바로 실패해도 연결 중 다이얼이 잠시 보였다가 사라진다', (tester) async {
+    app.transport.connectFailure = const PtpTransportException('카메라 없음');
+    await app.pumpShell(tester, size: const Size(412, 915));
+    await tester.pump(const Duration(seconds: 1));
+    const veil = ValueKey('connecting-veil');
+    expect(find.byKey(veil), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, '연결'));
+    await TestApp.settle(tester);
+    expect(app.session.busy, isFalse, reason: '연결은 이미 실패로 끝났다');
+    expect(find.byKey(veil), findsOneWidget);
+    expect(find.text('카메라 연결 중'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(veil), findsNothing);
   });
 }

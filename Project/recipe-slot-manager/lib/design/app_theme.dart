@@ -3,6 +3,52 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
+/// The keyboard focus ring.
+const focusRing = BorderSide(
+  color: AppColors.focus,
+  width: AppControl.focusWidth,
+);
+
+/// [rest] normally, [focusRing] while the button has keyboard focus. Taps do
+/// not focus a button, so only the keyboard brings the ring.
+WidgetStateBorderSide _sideWithFocus(BorderSide? rest) =>
+    WidgetStateBorderSide.resolveWith(
+      (states) => states.contains(WidgetState.focused) ? focusRing : rest,
+    );
+
+/// Draws [focusRing] around [child] while it, or something in it, has
+/// keyboard focus. For pressable rows and cells that are not buttons.
+class FocusRing extends StatefulWidget {
+  const FocusRing({super.key, this.radius = AppRadius.md, required this.child});
+
+  final double radius;
+  final Widget child;
+
+  @override
+  State<FocusRing> createState() => _FocusRingState();
+}
+
+class _FocusRingState extends State<FocusRing> {
+  var _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) => setState(() => _focused = focused),
+    child: DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: _focused
+          ? BoxDecoration(
+              border: const Border.fromBorderSide(focusRing),
+              borderRadius: BorderRadius.circular(widget.radius),
+            )
+          : const BoxDecoration(),
+      child: widget.child,
+    ),
+  );
+}
+
 /// 앱 전체 테마. 색과 모서리는 [AppColors]·[AppRadius] 에서만 가져온다.
 ThemeData buildAppTheme() {
   const scheme = ColorScheme.dark(
@@ -22,8 +68,13 @@ ThemeData buildAppTheme() {
   final shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(AppRadius.md),
   );
+  // Material's minimum width, with the app's control height.
+  const buttonMin = Size(64, AppControl.desktopHeight);
   return ThemeData(
     useMaterial3: true,
+    // Desktop defaults to compact, which takes 8px off every button that
+    // sets its own minimum height.
+    visualDensity: VisualDensity.standard,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     // Pushed screens slide in from the right and can be swiped back, the
@@ -36,11 +87,39 @@ ThemeData buildAppTheme() {
     ),
     // A press dims and gives instead of rippling.
     splashFactory: NoSplash.splashFactory,
+    // A faint fill under the focus ring.
+    focusColor: AppColors.focus.withValues(alpha: 0.12),
     dividerColor: AppColors.line,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.background,
       foregroundColor: AppColors.text,
       elevation: 0,
+      titleTextStyle: AppType.screenTitle,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: const BorderSide(color: AppColors.line),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
+      modalBackgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+    ),
+    // Material's default is the light inverse surface; keep it dark.
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: AppColors.surfaceRaised,
+      contentTextStyle: const TextStyle(color: AppColors.text),
+      actionTextColor: AppColors.accent,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: const BorderSide(color: AppColors.lineStrong),
+      ),
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,
@@ -53,30 +132,38 @@ ThemeData buildAppTheme() {
     dividerTheme: const DividerThemeData(color: AppColors.divider),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        minimumSize: buttonMin,
         shape: shape,
         backgroundBuilder: pressGive,
         foregroundBuilder: pressGiveForeground,
-      ),
+      ).copyWith(side: _sideWithFocus(null)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        minimumSize: buttonMin,
         shape: shape,
         foregroundColor: AppColors.text,
-        side: const BorderSide(color: AppColors.line),
         backgroundBuilder: pressGive,
         foregroundBuilder: pressGiveForeground,
-      ),
+      ).copyWith(side: _sideWithFocus(const BorderSide(color: AppColors.line))),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        minimumSize: buttonMin,
+        // Material's vertical 8 would make a one-line text button 36 tall.
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
         backgroundBuilder: pressGive,
         foregroundBuilder: pressGiveForeground,
-      ),
+      ).copyWith(side: _sideWithFocus(null)),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: const ButtonStyle(
+      style: ButtonStyle(
         backgroundBuilder: pressGive,
         foregroundBuilder: pressGiveForeground,
+        side: _sideWithFocus(null),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

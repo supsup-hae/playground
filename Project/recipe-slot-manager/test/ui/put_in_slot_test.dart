@@ -49,10 +49,38 @@ void main() {
     final values = decodeSlot(SlotSnapshot(slot: 3, name: '', props: slot));
     expect(values['filmSimulation'], 0x10);
     expect(values['highlight'], 1.5);
-    expect(app.backups.directory.listSync(), hasLength(1));
+    final backups = (await tester.runAsync(app.backups.list))!;
+    expect(backups, hasLength(1));
+    final backup = (await tester.runAsync(
+      () => app.backups.load(backups.single),
+    ))!;
+    expect(backup.slots[2].name, 'Recipe 3', reason: '쓰기 전 값');
+    expect(backup.slots[2].props[0xD19D], u16(3));
     expect(find.byType(SavePopup), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('카메라가 값을 거부하면 저장 팝업 대신 그 필드로 실패 팝업을 띄운다', (tester) async {
+    app.transport.rejectSet[0xD19D] = 0x201D;
+    await pump(tester);
+
+    await TestApp.tapAndWait(tester, find.text('넣기'));
+    await TestApp.tapAndWait(tester, find.byKey(putInSlotKey(3)));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('일부 값 저장 못 함: C3 하이라이트'), findsOneWidget);
+  });
+
+  testWidgets('다시 읽은 값이 쓴 값과 다르면 실패 팝업을 띄운다', (tester) async {
+    await pump(tester);
+    await TestApp.tapAndWait(tester, find.text('넣기'));
+    app.transport.readbackOverride[0xD19D] = u16(99);
+
+    await TestApp.tapAndWait(tester, find.byKey(putInSlotKey(3)));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('일부 값 저장 못 함: C3 하이라이트'), findsOneWidget);
   });
 
   testWidgets('카메라에서 읽지 못하면 슬롯을 묻지 않고 실패를 알린다', (tester) async {

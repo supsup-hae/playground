@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
+import 'package:recipe_slot_manager/ui/discard_guard.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
@@ -79,13 +81,15 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     for (var slot = 1; slot <= _slots.length; slot++) _recipeAt(slot)?.id,
   ];
 
-  /// Something to save: a new set, another name, or other recipes.
-  bool get _dirty {
+  /// Something to save: a new set, or [_changed].
+  bool get _dirty => widget.isNew || _changed;
+
+  /// Another name or other recipes than the set opened with.
+  bool get _changed {
     final name = _name.text.trim();
     final slots = _liveSlots;
     final saved = widget.loadout.slots;
-    return widget.isNew ||
-        (name.isNotEmpty && name != widget.loadout.name) ||
+    return (name.isNotEmpty && name != widget.loadout.name) ||
         slots.length != saved.length ||
         [for (var i = 0; i < slots.length; i++) slots[i] != saved[i]]
             .contains(true);
@@ -97,15 +101,29 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     super.dispose();
   }
 
+  /// A save is running; pressing again does nothing.
+  var _saving = false;
+
   Future<void> _save() async {
+    if (_saving) return;
     final name = _name.text.trim();
-    final saved = await widget.library.saveLoadout(
-      widget.loadout.copyWith(
-        name: name.isEmpty ? widget.loadout.name : name,
-        slots: _liveSlots,
-        updatedAt: DateTime.now().toUtc(),
-      ),
-    );
+    setState(() => _saving = true);
+    final Loadout saved;
+    try {
+      saved = await widget.library.saveLoadout(
+        widget.loadout.copyWith(
+          name: name.isEmpty ? widget.loadout.name : name,
+          slots: _liveSlots,
+          updatedAt: DateTime.now().toUtc(),
+        ),
+      );
+    } on FileSystemException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('저장하지 못했습니다: ${e.message}')));
+      return;
+    }
     if (!mounted) return;
     final navigator = Navigator.of(context)..pop();
     final recipes = widget.library.slotRecipes(saved);
@@ -141,9 +159,18 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
         // Typing a name or a recipe deleted elsewhere changes the offer.
         child: ListenableBuilder(
           listenable: Listenable.merge([_name, widget.library]),
-          builder: (context, child) => SaveOfferer(
-            offer: _dirty ? SaveOffer(label: '세트 저장', onSave: _save) : null,
-            child: child!,
+          builder: (context, child) => DiscardGuard(
+            dirty: _changed,
+            child: SaveOfferer(
+              offer: _dirty
+                  ? SaveOffer(
+                      label: '세트 저장',
+                      onSave: _saving ? null : _save,
+                      busy: _saving,
+                    )
+                  : null,
+              child: child!,
+            ),
           ),
           child: _body(),
         ),

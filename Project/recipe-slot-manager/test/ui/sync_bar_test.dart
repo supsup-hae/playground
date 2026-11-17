@@ -11,5 +11,6 @@ void main() {
     final button = tester.widget<TextButton>(find.byType(TextButton));
     expect(find.text('동기화 설정 없음'), findsOneWidget);
     expect(button.onPressed, isNull);
+    expect(find.byType(Tooltip), findsNothing);
   });
 }

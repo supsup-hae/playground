@@ -124,7 +124,7 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         if (device == null) {
             result.error(
                 "connect",
-                "후지필름 카메라를 찾지 못했다. USB 연결과 PC 연결 모드를 확인할 것",
+                "후지필름 카메라를 찾지 못했습니다. USB 케이블과 카메라의 PC 연결 모드를 확인하세요",
                 null,
             )
             return
@@ -171,7 +171,7 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
             throw PtpError("connect", "카메라에 bulk 엔드포인트가 없다")
         }
         val connection = usb.openDevice(device)
-            ?: throw PtpError("connect", "USB 장치를 열지 못했다")
+            ?: throw PtpError("connect", "USB 장치를 열지 못했습니다")
         // force: 기본 MTP 처리가 잡은 커널 드라이버를 떼어 낸다.
         if (!connection.claimInterface(usbInterface, true)) {
             connection.close()

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
+import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 
 import '../support/test_app.dart';
@@ -134,9 +136,67 @@ void main() {
       },
     );
 
-    app.session.logMismatches([result], [after]);
+    app.session.checkWrite([result], [after]);
 
     expect(app.session.log.entries.last.$2, 'C7 D19D: 저장 확인 불일치');
+  });
+
+  test('거부되거나 다르게 읽힌 값은 슬롯과 필드 이름으로 실패 이유를 돌려준다', () {
+    final results = [
+      SlotWriteResult(
+        slot: 2,
+        written: const [0xD19D],
+        values: {
+          0xD19D: Uint8List.fromList([15, 0]),
+          0xD195: Uint8List.fromList([1, 0]),
+        },
+        warnings: const ['D195: 거부 (0x201d)'],
+        elapsed: Duration.zero,
+      ),
+      SlotWriteResult(
+        slot: 3,
+        written: const [],
+        values: {FujiProp.presetName: encodePtpString('Night')},
+        warnings: const ['D18D: 거부 (0x201c)'],
+        elapsed: Duration.zero,
+      ),
+    ];
+    final after = [
+      SlotSnapshot(
+        slot: 2,
+        name: 'C2',
+        props: {
+          0xD19D: Uint8List.fromList([99, 0]),
+        },
+      ),
+      SlotSnapshot(slot: 3, name: 'C3', props: const {}),
+    ];
+
+    expect(
+      app.session.checkWrite(results, after),
+      '일부 값 저장 못 함: C2 그레인 효과, 하이라이트 · C3 이름',
+    );
+  });
+
+  test('모든 값을 받아들이고 같게 읽히면 실패 이유가 없다', () {
+    final result = SlotWriteResult(
+      slot: 7,
+      written: const [0xD19D],
+      values: {
+        0xD19D: Uint8List.fromList([15, 0]),
+      },
+      warnings: const [],
+      elapsed: Duration.zero,
+    );
+    final after = SlotSnapshot(
+      slot: 7,
+      name: 'C7',
+      props: {
+        0xD19D: Uint8List.fromList([15, 0]),
+      },
+    );
+
+    expect(app.session.checkWrite([result], [after]), isNull);
   });
 
   test('카메라가 거부한 속성은 다시 읽기 전에 로그에 남긴다', () {
@@ -151,6 +211,38 @@ void main() {
     app.session.logWriteWarnings([result]);
 
     expect(app.session.log.entries.last.$2, 'C7 D19C: 거부 (0x201d)');
+  });
+
+  test('모르는 예외로 끝나도 기억한 C1–C7 을 잊고, 실패로 기록해 돌려준다', () async {
+    await app.session.connect();
+
+    final failure = await app.session.run(
+      '읽기',
+      () async => throw StateError('뜻밖'),
+    );
+
+    expect(failure, contains('뜻밖'));
+    expect(app.session.lastSlots, isNull);
+    expect(app.session.busy, isFalse);
+    expect(app.session.log.entries.last.$2, startsWith('읽기 실패'));
+  });
+
+  test('이름이나 값을 읽지 못한 슬롯이 있으면 백업하지 않고 쓰기를 막는다', () async {
+    await app.session.connect();
+    app.backups.directory.createSync(recursive: true);
+    app.transport.unsupported.addAll([FujiProp.presetName, 0xD1A1]);
+
+    await expectLater(
+      app.session.backupFromCamera(),
+      throwsA(
+        isA<SlotWriteException>().having(
+          (e) => e.message,
+          'message',
+          startsWith('백업할 값을 읽지 못함: C1 이름, 고감도 노이즈 감소 · C2'),
+        ),
+      ),
+    );
+    expect(app.backups.directory.listSync(), isEmpty);
   });
 
   test('연결 전에는 알림을 받아도 로그를 남기지 않는다', () {

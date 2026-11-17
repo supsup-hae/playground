@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
+import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
@@ -319,6 +320,52 @@ void main() {
     await tester.tap(find.text('버리기'));
     await tester.pumpAndSettle();
     expect(nameInEditor(tester), 'Acros Street');
+  });
+
+  testWidgets('넓은 화면에서 편집 중에 동기화로 버전이 붙어도 편집이 남는다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+    final id = app.library.recipes
+        .firstWhere((r) => r.name == nameInEditor(tester))
+        .id;
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
+    await tester.pump();
+
+    await tester.runAsync(
+      () => app.library.mergeRemoteVersions([
+        RecipeVersion(
+          recipeId: id,
+          savedAt: DateTime.utc(2030),
+          name: 'Synced',
+          values: const {},
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(nameInEditor(tester), 'EDIT');
+  });
+
+  testWidgets('넓은 화면에서 고친 것이 없으면 동기화로 붙은 버전부터 다시 보인다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+    final id = app.library.recipes
+        .firstWhere((r) => r.name == nameInEditor(tester))
+        .id;
+
+    await tester.runAsync(
+      () => app.library.mergeRemoteVersions([
+        RecipeVersion(
+          recipeId: id,
+          savedAt: DateTime.utc(2030),
+          name: 'Synced',
+          values: const {},
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('v2'), findsWidgets);
   });
 
   testWidgets('목록과 편집이 나란한 가장 좁은 폭에서 글자 2배여도 넘치지 않는다', (tester) async {

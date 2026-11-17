@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -209,3 +211,12 @@ Widget pressGiveForeground(
   pressed: states.contains(WidgetState.pressed),
   child: pressGive(context, states, child),
 );
+
+/// A refusal's shake at [t] (0–1): 0, −4, 4, −3, 2, 0 px sideways. The save
+/// popup and the sign-in password field use it.
+double shakeOffset(double t) {
+  const keys = [0.0, -4.0, 4.0, -3.0, 2.0, 0.0];
+  final x = t * (keys.length - 1);
+  final i = x.floor().clamp(0, keys.length - 2);
+  return lerpDouble(keys[i], keys[i + 1], x - i)!;
+}

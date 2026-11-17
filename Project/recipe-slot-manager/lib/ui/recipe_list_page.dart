@@ -19,6 +19,7 @@ import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/discard_guard.dart';
 import 'package:recipe_slot_manager/ui/import_menu.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
@@ -77,6 +78,10 @@ class _RecipeListPageState extends State<RecipeListPage> {
   /// Whether the editor beside the list has edits not saved yet.
   final _dirty = ValueNotifier(false);
 
+  /// The editor's key and the recipe it was made for. Kept while the editor
+  /// has edits, so a version synced in does not start it afresh.
+  ({String id, String key})? _editorKey;
+
   @override
   void dispose() {
     _query.dispose();
@@ -88,26 +93,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
   PhotosSetup get photos => widget.photos;
 
   /// Asks before edits beside the list would be thrown away.
-  Future<bool> _mayLeave(BuildContext context) async {
-    if (!_dirty.value) return true;
-    final leave = await showAppDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('저장하지 않은 변경을 버릴까요?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('버리기'),
-          ),
-        ],
-      ),
-    );
-    return leave ?? false;
-  }
+  Future<bool> _mayLeave(BuildContext context) async =>
+      !_dirty.value || await confirmDiscard(context);
 
   /// Side by side the editor opens beside the list; otherwise as a page.
   Future<void> _edit(
@@ -249,12 +236,17 @@ class _RecipeListPageState extends State<RecipeListPage> {
     final draft = _draft;
     final isNew = draft != null;
     final last = library.versionsOf(recipe.id).lastOrNull?.savedAt;
+    // A save adds a version; the new key starts the editor afresh from it.
+    // The newest time, not the count: only the last 20 versions are kept.
+    final kept = _editorKey;
+    final key = kept != null && kept.id == recipe.id && _dirty.value
+        ? kept.key
+        : isNew
+        ? 'new-${recipe.id}'
+        : '${recipe.id}-${last?.toIso8601String()}';
+    _editorKey = (id: recipe.id, key: key);
     return RecipeEditor(
-      // A save adds a version; the new key starts the editor afresh from it.
-      // The newest time, not the count: only the last 20 versions are kept.
-      key: ValueKey(
-        isNew ? 'new-${recipe.id}' : '${recipe.id}-${last?.toIso8601String()}',
-      ),
+      key: ValueKey(key),
       library: library,
       recipe: recipe,
       isNew: isNew,
@@ -396,18 +388,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
         height: 28,
         child: photo == null
             ? const ColoredBox(color: AppColors.surfaceRaised)
-            // Drawn larger and scaled down so the placeholder icon fits.
-            : FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: 120,
-                  height: 84,
-                  child: PhotoThumbnail(
-                    photo: photo,
-                    thumbnails: photos.thumbnails,
-                  ),
-                ),
-              ),
+            : PhotoThumbnail(photo: photo, thumbnails: photos.thumbnails),
       ),
     );
   }
@@ -756,7 +737,7 @@ class _TagToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: on ? Colors.white : AppColors.textMuted,
+                  color: on ? AppColors.onChip : AppColors.textMuted,
                 ),
               ),
             ],

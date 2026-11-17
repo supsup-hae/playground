@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -179,6 +180,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('출처가 없어도 다른 기기에서 받은 사진은 목록에 보인다', (tester) async {
+    await tester.runAsync(
+      () => app.photoStore.replaceOtherDevice([
+        IndexedPhoto(
+          sourceId: otherDeviceSourceId,
+          file: (id: 'k', name: 'DSCF9999.JPG', size: 0, modifiedMs: 0),
+          info: PhotoInfo(shotAt: DateTime.utc(2026, 5, 5)),
+        ),
+      ]),
+    );
+    await pumpPhotos(tester, photos: false);
+
+    expect(find.text('사진 출처를 추가하세요'), findsNothing);
+    expect(find.text('1장'), findsOneWidget);
+    expect(find.text('다른 기기'), findsOneWidget);
+  });
+
   testWidgets('다른 기기 사진은 썸네일 자리에 "다른 기기", 상세에 "이 기기에 없는 사진"', (tester) async {
     await seed(tester);
     await tester.runAsync(
@@ -279,7 +297,7 @@ void main() {
       await pumpPhotos(tester, photos: false);
       await tester.tap(find.text('기록'));
       await tester.pumpAndSettle();
-      expect(find.text('세트를 카메라에 저장하면 여기에 기록됩니다'), findsOneWidget);
+      expect(find.text('아직 기록이 없습니다'), findsOneWidget);
 
       await seedLogs(tester);
       await tester.pumpAndSettle();
@@ -295,6 +313,10 @@ void main() {
       expect(rowCount(tester, '세트 저장 위치'), '1');
       await tester.tap(row('세트 저장 위치'));
       await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(const ValueKey('log-tokyo'))),
+        const Size.square(AppControl.touchMin),
+      );
       await tester.tap(find.byKey(const ValueKey('log-tokyo')));
       await tester.pumpAndSettle();
 

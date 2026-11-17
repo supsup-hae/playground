@@ -25,6 +25,7 @@ import '../support/test_app.dart';
 const film = 0xD192;
 const grain = 0xD195;
 const shadow = 0xD19E;
+const highlight = 0xD19D;
 
 /// Null when the shutter does not offer [label], else whether it can be
 /// pressed.
@@ -375,6 +376,16 @@ void main() {
       isTrue,
       reason: '바뀌지 않은 슬롯의 수정은 남는다',
     );
+    expect(
+      [for (final (_, line) in app.session.log.entries) line],
+      contains('C5 이 카메라에서 바뀌어 고친 값을 지웠습니다'),
+      reason: '버린 수정은 기록에 알린다',
+    );
+    expect(
+      [for (final (_, line) in app.session.log.entries) line]
+          .where((l) => l.startsWith('C4 이 카메라에서')),
+      isEmpty,
+    );
   });
 
   testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {
@@ -523,6 +534,89 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  Finder inPopup(String text) => find.descendant(
+    of: find.byType(SavePopup),
+    matching: find.textContaining(text),
+  );
+
+  Future<void> closeFailure(WidgetTester tester) async {
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('카메라가 값을 거부하면 그 필드로 실패 팝업을 띄우고, 거부한 값만 저장할 것으로 남긴다', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x10, 'highlight': 1.5},
+          updatedAt: DateTime.utc(2026),
+        ),
+      ),
+    );
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await tester.tap(find.byKey(SlotsPage.recipeMenuKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Night').last);
+    await tester.pumpAndSettle();
+    transport.rejectSet[highlight] = 0x201D;
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(inPopup('일부 값 저장 못 함: C5 하이라이트'), findsOneWidget);
+    expect(cameraValues(5)['filmSimulation'], 0x10, reason: '받아들인 값은 썼다');
+    await closeFailure(tester);
+    expect(
+      find.textContaining(RegExp(r'HIGHLIGHT .*→ \+1\.5')),
+      findsOneWidget,
+    );
+    expect(find.text('Recipe 5 → Night'), findsNothing, reason: '이름은 썼다');
+    expect(await shutter(tester, 'C5에 저장'), isTrue);
+    expect(
+      app.session.log.entries.map((e) => e.$2),
+      contains('C5 D19D: 거부 (0x201d)'),
+    );
+  });
+
+  testWidgets('복원할 때 카메라가 값을 거부하면 복원 팝업 대신 실패 팝업을 띄운다', (tester) async {
+    await connectAndRead(tester);
+    await tester.runAsync(app.session.backupFromCamera);
+    final file = (await tester.runAsync(store.list))!.single;
+    final json = (await tester.runAsync(file.readAsString))!;
+    transport.rejectSet[grain] = 0x201D;
+
+    await restoreFrom(tester, json);
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(inPopup('C1 그레인 효과'), findsOneWidget);
+    await closeFailure(tester);
+  });
+
+  testWidgets('복원은 백업의 값을 카메라에 쓰고, 그 전에 지금 값을 백업한다', (tester) async {
+    await connectAndRead(tester);
+    await tester.runAsync(app.session.backupFromCamera);
+    final file = (await tester.runAsync(store.list))!.single;
+    final json = (await tester.runAsync(file.readAsString))!;
+    // Changed on the camera after the backup.
+    transport.slots[3]![shadow] = u16(77);
+
+    await restoreFrom(tester, json);
+
+    expect(transport.slots[3]![shadow], u16(3));
+    final files = (await tester.runAsync(store.list))!;
+    final loaded = [
+      for (final f in files) (await tester.runAsync(() => store.load(f)))!,
+    ];
+    final before = loaded.singleWhere((b) => b.reason == '복원 전');
+    expect(before.slots[2].props[shadow], u16(77));
+    await closePopup(tester);
+  });
+
   testWidgets('백업에서 복원하면 C1–C7 점이 모두 켜지는 복원 팝업을 띄운다', (tester) async {
     await connectAndRead(tester);
     await tester.runAsync(app.session.backupFromCamera);
@@ -595,7 +689,7 @@ void main() {
     expect(transport.propWrites, isEmpty);
   });
 
-  testWidgets('다른 모델의 백업은 쓰지 않고 로그에 남긴다', (tester) async {
+  testWidgets('다른 카메라의 백업은 쓰지 않고 실패 팝업으로 알린다', (tester) async {
     await connectAndRead(tester);
     transport.sent.clear();
 
@@ -605,7 +699,69 @@ void main() {
       '"slots": [{"slot": 1, "name": "C1", "props": {"D19D": "0f00"}}]}',
     );
 
-    expect(find.textContaining('X-H2'), findsOneWidget);
+    expect(inPopup('다른 카메라의 백업입니다'), findsOneWidget);
     expect(transport.propWrites, isEmpty);
+    expect(
+      app.session.log.entries.map((e) => e.$2),
+      contains(contains('X-H2')),
+    );
+    await closeFailure(tester);
+    expect(find.byKey(SlotsPage.slotKey(1)), findsOneWidget, reason: '쓰지 않았다');
+  });
+
+  testWidgets('백업할 때 읽지 못한 값이 있으면 쓰지 않고 실패로 알린다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    transport
+      ..unsupported.add(0xD1A1)
+      ..sent.clear();
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(inPopup('백업할 값을 읽지 못함: C1 고감도 노이즈 감소'), findsOneWidget);
+    expect(transport.propWrites, isEmpty);
+    expect(await tester.runAsync(store.list), isEmpty);
+  });
+
+  testWidgets('백업을 저장하지 못하면 쓰지 않는다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    // A plain file where the backup folder goes: saving fails even as root.
+    root.deleteSync(recursive: true);
+    File(root.path).writeAsStringSync('');
+    transport.sent.clear();
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(transport.propWrites, isEmpty);
+    expect(transport.slots[5]![grain], u16(5));
+  });
+
+  testWidgets('읽은 뒤 다른 카메라가 연결되면 읽기 전에는 그 카메라에 쓰지 않는다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    // Another body plugged in, and reading it failed: the screen still
+    // shows the first camera's slots.
+    await tester.runAsync(() async {
+      app.session.markDisconnected();
+      transport
+        ..model = 'X-H2'
+        ..rejectSet[FujiProp.presetSlot] = 0x2005;
+      await app.session.connect();
+      transport.rejectSet.clear();
+    });
+    await tester.pumpAndSettle();
+    expect(app.session.model, 'X-H2');
+    transport.sent.clear();
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(inPopup('다른 카메라가 연결되었습니다'), findsOneWidget);
+    expect(transport.propWrites, isEmpty);
+    expect(await tester.runAsync(store.list), isEmpty);
   });
 }

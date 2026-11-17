@@ -51,17 +51,18 @@ String? optionalJsonString(
   final other => throw FormatException(errorMessage, other),
 };
 
-/// JSON 맵의 선택 위도·경도(`latitude`, `longitude`). 둘 다 null 이면 null, 둘 중 하나만
-/// 있거나 숫자가 아니면 [FormatException].
+/// Optional `latitude`, `longitude` of a JSON map. Null when both are null;
+/// [FormatException] when only one is there, either is not a number, or the
+/// point is outside ±90, ±180 (NaN and infinity included).
 ({double latitude, double longitude})? optionalGeoPoint(
   Map<Object?, Object?> json,
   String errorMessage,
 ) => switch ((json['latitude'], json['longitude'])) {
   (null, null) => null,
-  (final num latitude, final num longitude) => (
-    latitude: latitude.toDouble(),
-    longitude: longitude.toDouble(),
-  ),
+  // `<=` is false for NaN, so NaN fails too.
+  (final num latitude, final num longitude)
+      when latitude.abs() <= 90 && longitude.abs() <= 180 =>
+    (latitude: latitude.toDouble(), longitude: longitude.toDouble()),
   final other => throw FormatException(errorMessage, other),
 };
 

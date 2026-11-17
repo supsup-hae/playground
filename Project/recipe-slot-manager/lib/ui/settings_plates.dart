@@ -186,7 +186,7 @@ class _WhiteBalancePlate extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           KnobSelector<int>(
-            label: 'White Balance',
+            label: '화이트 밸런스',
             showLabel: false,
             axis: Axis.vertical,
             options: _modes,
@@ -199,7 +199,7 @@ class _WhiteBalancePlate extends StatelessWidget {
               style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
           KnobSelector<int>(
-            label: 'Fluorescent light',
+            label: '형광등',
             showLabel: false,
             equalWidths: true,
             enabled: fluorescent,

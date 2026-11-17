@@ -126,7 +126,7 @@ class ShutterBar extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: offer == null
               ? const SizedBox(width: double.infinity)
-              : _Strip(offer: offer),
+              : _Strip(slot: slot, offer: offer),
         );
       },
     );
@@ -134,8 +134,9 @@ class ShutterBar extends StatelessWidget {
 }
 
 class _Strip extends StatelessWidget {
-  const _Strip({required this.offer});
+  const _Strip({required this.slot, required this.offer});
 
+  final ShutterSlot slot;
   final SaveOffer offer;
 
   @override
@@ -187,11 +188,14 @@ class _Strip extends StatelessWidget {
         child: Semantics(
           button: true,
           enabled: enabled,
-          label: offer.label,
+          label: offer.busy ? '저장 중' : offer.label,
+          liveRegion: true,
           excludeSemantics: true,
           child: InkWell(
             key: ShutterBar.buttonKey,
-            onTap: offer.onSave,
+            // Read on press: an offer that looks the same does not rebuild
+            // this strip, so the one it was built with may be stale.
+            onTap: enabled ? () => slot.offer?.onSave?.call() : null,
             customBorder: const StadiumBorder(),
             child: Padding(
               padding: const EdgeInsets.symmetric(

@@ -20,9 +20,15 @@ class FakeRemote implements RemoteLibrary {
   final recipeRows = <String, Object?>{};
   final loadoutRows = <String, Object?>{};
   final uploadedRecipes = <List<String>>[];
+  final uploadedLoadouts = <List<String>>[];
   final versionRows = <String, Object?>{};
   final uploadedVersions = <List<String>>[];
-  Exception? failure;
+
+  /// Thrown by both fetching and upserting.
+  Object? failure;
+
+  /// Thrown by upserting only, after the fetch succeeded.
+  Exception? upsertFailure;
   Exception? versionFailure;
 
   @override
@@ -54,8 +60,9 @@ class FakeRemote implements RemoteLibrary {
     required List<Recipe> recipes,
     required List<Loadout> loadouts,
   }) async {
-    if (failure case final error?) throw error;
+    if (failure ?? upsertFailure case final error?) throw error;
     uploadedRecipes.add([for (final r in recipes) r.id]);
+    uploadedLoadouts.add([for (final l in loadouts) l.id]);
     for (final r in recipes) {
       recipeRows[r.id] = r.toJson();
     }
@@ -166,6 +173,24 @@ void main() {
       expect(await newService(library).sync(), isTrue);
       expect(library.versionsOf(idA), isEmpty);
     });
+
+    test('필드 표에 없거나 범위 밖 값의 원격 버전은 그 행만 건너뛴다', () async {
+      final library = newLibrary('a');
+      await library.load();
+      Map<String, Object?> row(int minute, Map<String, Object?> values) => {
+        'recipeId': idA,
+        'savedAt': DateTime.utc(2026, 1, 1, 0, minute).toIso8601String(),
+        'name': 'v$minute',
+        'values': values,
+      };
+      remote.versionRows
+        ..['ok'] = row(1, {'highlight': 1})
+        ..['unknown'] = row(2, {'bogus': 1})
+        ..['range'] = row(3, {'highlight': 99});
+
+      expect(await newService(library).sync(), isTrue);
+      expect(library.versionsOf(idA).map((v) => v.name), ['v1']);
+    });
   });
 
   test('오프라인에서 먼저 고친 기기가 늦게 동기화해도 다른 기기의 더 최근 수정을 덮어쓰지 않는다', () async {
@@ -240,6 +265,121 @@ void main() {
     expect(library.recipes.single.name, 'Local');
     expect(service.lastSyncAt, isNull);
     expect(log.entries.last.$2, startsWith('동기화 실패'));
+  });
+
+  group('세트', () {
+    Loadout loadout(String name) => Loadout(
+      id: 'l1',
+      name: name,
+      slots: [idA, null, null, null, null, null, null],
+      updatedAt: DateTime.utc(2000),
+    );
+
+    test('두 기기에서 같은 세트를 고치면 늦게 고친 쪽만 남고 그것만 올라간다', () async {
+      final deviceA = newLibrary('a');
+      final deviceB = newLibrary('b');
+      await deviceA.load();
+      await deviceB.load();
+      await deviceA.saveLoadout(loadout('Original'));
+      await newService(deviceA).sync();
+      await newService(deviceB).sync();
+
+      now = DateTime.utc(2026, 10, 17, 10);
+      await deviceA.saveLoadout(
+        deviceA.loadouts.single.copyWith(name: 'A 10시', updatedAt: now),
+      );
+      now = DateTime.utc(2026, 10, 17, 11);
+      await deviceB.saveLoadout(
+        deviceB.loadouts.single.copyWith(name: 'B 11시', updatedAt: now),
+      );
+      await newService(deviceB).sync();
+      expect(remote.uploadedLoadouts.last, ['l1']);
+
+      now = DateTime.utc(2026, 10, 17, 12);
+      await newService(deviceA).sync();
+
+      expect(remote.uploadedLoadouts.last, isEmpty);
+      expect(deviceA.loadouts.single.name, 'B 11시');
+      expect(Loadout.fromJson(remote.loadoutRows['l1']).name, 'B 11시');
+    });
+
+    test('다른 기기에서 지운 세트는 이 기기에서도 지워지고 다시 올리지 않는다', () async {
+      final deviceA = newLibrary('a');
+      final deviceB = newLibrary('b');
+      await deviceA.load();
+      await deviceB.load();
+      await deviceA.saveLoadout(loadout('Original'));
+      await newService(deviceA).sync();
+      await newService(deviceB).sync();
+
+      now = DateTime.utc(2026, 10, 17, 10);
+      await deviceB.deleteLoadout('l1');
+      await newService(deviceB).sync();
+      now = DateTime.utc(2026, 10, 17, 11);
+      await newService(deviceA).sync();
+
+      expect(deviceA.loadouts, isEmpty);
+      expect(deviceA.allLoadouts.single.isDeleted, isTrue);
+      expect(remote.uploadedLoadouts.last, isEmpty);
+      expect(Loadout.fromJson(remote.loadoutRows['l1']).isDeleted, isTrue);
+    });
+  });
+
+  test('받기는 되고 올리기만 실패하면 false, 동기화 시각은 그대로, 다음 동기화에 같은 행을 다시 올린다', () async {
+    final library = newLibrary('a');
+    await library.load();
+    final service = newService(library);
+    await service.sync();
+    final firstSyncAt = now;
+
+    now = now.add(const Duration(hours: 1));
+    await library.saveRecipe(recipe(idA, 'Local'));
+    remote.upsertFailure = const SocketException('upload cut off');
+    final uploadsBefore = remote.uploadedRecipes.length;
+
+    expect(await service.sync(), isFalse);
+
+    expect(remote.uploadedRecipes, hasLength(uploadsBefore));
+    expect(service.lastSyncAt, firstSyncAt);
+    final reloaded = newService(library);
+    await reloaded.loadState();
+    expect(reloaded.lastSyncAt, firstSyncAt);
+
+    remote.upsertFailure = null;
+    now = now.add(const Duration(hours: 1));
+    expect(await service.sync(), isTrue);
+
+    expect(remote.uploadedRecipes.last, [idA]);
+    expect(service.lastSyncAt, now);
+  });
+
+  test('updatedAt 이 같고 내용이 다르면 기기 행을 남기고 올리지도 않아 기기와 원격이 다르게 남는다', () async {
+    final library = newLibrary('a');
+    await library.load();
+    await library.saveRecipe(recipe(idA, 'Local'));
+    remote.recipeRows[idA] = recipe(
+      idA,
+      'Remote',
+    ).copyWith(updatedAt: library.recipes.single.updatedAt).toJson();
+
+    expect(await newService(library).sync(), isTrue);
+
+    expect(library.recipes.single.name, 'Local');
+    expect(remote.uploadedRecipes.last, isEmpty);
+    expect(Recipe.fromJson(remote.recipeRows[idA]).name, 'Remote');
+  });
+
+  test('Exception 이 아닌 Error 가 나면 그대로 던지지만 동기화 중 표시는 풀린다', () async {
+    final library = newLibrary('a');
+    await library.load();
+    final service = newService(library);
+    remote.failure = StateError('bug');
+
+    await expectLater(service.sync(), throwsStateError);
+
+    expect(service.syncing, isFalse);
+    remote.failure = null;
+    expect(await service.sync(), isTrue);
   });
 
   group('사진 동기화', () {

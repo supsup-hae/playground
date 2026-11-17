@@ -11,8 +11,10 @@ final class SlotSnapshot {
     required Map<int, Uint8List> props,
   }) : props = Map.unmodifiable(props);
 
-  /// 백업 파일에서 읽는다. 카메라에 그대로 쓰이므로 슬롯 번호(1–7), 이름 길이,
-  /// 속성 코드(레시피 범위), 값(짝수 길이 16진수)이 맞지 않으면 [FormatException] 을 던진다.
+  /// Reads a backup file. The values go to the camera as they are, so a slot
+  /// number outside 1–7, a name too long, a code outside the recipe range or a
+  /// value that is not even-length hex of at most [maxPropValueBytes] bytes
+  /// throws [FormatException].
   factory SlotSnapshot.fromJson(Object? json) {
     if (json
         case {
@@ -62,6 +64,10 @@ final class SlotSnapshot {
 String _toHex(Uint8List bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
+/// Longest slot property value in a backup. `decodePropValue` and
+/// `encodePropValue` handle 2- and 4-byte values only.
+const maxPropValueBytes = 4;
+
 final _hexBytes = RegExp(r'^(?:[0-9a-fA-F]{2})+$');
 final _hexCode = RegExp(r'^[0-9a-fA-F]{4}$');
 
@@ -76,8 +82,10 @@ int _propCode(String key) {
 }
 
 Uint8List _fromHex(Object? hex) {
-  if (hex is! String || !_hexBytes.hasMatch(hex)) {
-    throw FormatException('속성 값이 짝수 길이 16진수 아님', hex);
+  if (hex is! String ||
+      hex.length > 2 * maxPropValueBytes ||
+      !_hexBytes.hasMatch(hex)) {
+    throw FormatException('속성 값이 $maxPropValueBytes바이트 이하 16진수 아님', hex);
   }
   return Uint8List.fromList([
     for (var i = 0; i < hex.length; i += 2)

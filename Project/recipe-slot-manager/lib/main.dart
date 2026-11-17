@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:recipe_slot_manager/camera/android_ptp_transport.dart';
@@ -12,6 +13,7 @@ import 'package:recipe_slot_manager/camera/macos_ptp_transport.dart';
 import 'package:recipe_slot_manager/camera/ptp_channel.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/auto_index.dart';
@@ -33,6 +35,7 @@ import 'package:recipe_slot_manager/sync/remote_photos.dart';
 import 'package:recipe_slot_manager/sync/supabase_config.dart';
 import 'package:recipe_slot_manager/sync/sync_service.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
+import 'package:recipe_slot_manager/ui/boot_screen.dart';
 import 'package:recipe_slot_manager/ui/photo_source_picker.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
@@ -43,7 +46,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 AppLifecycleListener? _autoIndexListener;
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  // Something to look at from the first frame; the stores load behind it.
+  runApp(const BootScreen());
+  final booting = Stopwatch()..start();
   final support = await getApplicationSupportDirectory();
   final session = CameraSession(
     FujiCamera(
@@ -58,14 +64,31 @@ Future<void> main() async {
     if (call.method == 'attached') unawaited(session.connect());
   });
   // Ask the platform to report cameras from now on. Older builds and tests
-  // have no such method.
-  unawaited(ptpChannel.invokeMethod<void>('watch').catchError((Object _) {}));
+  // have no such method; any other failure means unplugging goes unnoticed.
+  unawaited(
+    ptpChannel
+        .invokeMethod<void>('watch')
+        .then<void>(
+          (_) {},
+          onError: (Object e) {
+            if (e is! MissingPluginException) {
+              session.log.add('카메라 꽂힘 감시 실패: $e');
+            }
+          },
+        ),
+  );
   final library = LibraryStore(Directory(p.join(support.path, 'library')));
   await library.load();
   library.loadErrors.forEach(session.log.add);
   final (photos, placeLogger) = await _openPhotos(support, session.log);
   final (sync, auth) = await _startSync(support, library, photos, session.log);
 
+  // Let the dial finish turning in, unless animations are turned off.
+  final left = DialSpinLoader.introLength - booting.elapsed;
+  if (left > Duration.zero &&
+      !binding.platformDispatcher.accessibilityFeatures.disableAnimations) {
+    await Future<void>.delayed(left);
+  }
   runApp(
     MaterialApp(
       title: 'Recipe Slot Manager',

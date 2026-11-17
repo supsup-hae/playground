@@ -51,7 +51,7 @@ final class PtpChannel: NSObject {
     }
     pendingConnect = result
     let timeout = DispatchWorkItem { [weak self] in
-      self?.failConnect("후지필름 카메라를 찾지 못했다. USB 연결과 PC 연결 모드를 확인할 것")
+      self?.failConnect("후지필름 카메라를 찾지 못했습니다. USB 케이블과 카메라의 PC 연결 모드를 확인하세요")
     }
     pendingConnectTimeout = timeout
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.connectTimeout, execute: timeout)
@@ -182,7 +182,7 @@ extension PtpChannel: ICDeviceBrowserDelegate {
       guard let error else { return }
       DispatchQueue.main.async {
         guard let self, self.camera === found else { return }
-        self.failConnect("세션을 열지 못했다: \(error.localizedDescription)")
+        self.failConnect("세션을 열지 못했습니다: \(error.localizedDescription)")
       }
     }
   }

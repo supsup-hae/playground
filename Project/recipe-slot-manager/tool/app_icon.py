@@ -88,14 +88,14 @@ def write_svgs():
 
 # ---------- Android 적응형 아이콘 (API 26+, 벡터) ----------
 def _vector(paths):
-    # 108dp 캔버스 가운데 66dp 안전 영역 안에 마크(지름 208)가 들어가도록 줄인다
+    # 108dp 캔버스의 마크(지름 208)를 56dp 로 줄인다. 안전 영역(66dp)에 꼭 맞추면 삼성 둥근 사각 틀에서 양옆이 잘린다
     body = "".join(f'\n        <path android:fillColor="{c}" android:pathData="{d}"/>' for c, d in paths)
     return ('<?xml version="1.0" encoding="utf-8"?>\n'
             '<!-- tool/app_icon.py 가 만든다. 직접 고치지 말 것 -->\n'
             '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
             '    android:width="108dp" android:height="108dp"\n'
             '    android:viewportWidth="256" android:viewportHeight="256">\n'
-            '    <group android:pivotX="128" android:pivotY="128" android:scaleX="0.76" android:scaleY="0.76" android:translateY="-3">'
+            '    <group android:pivotX="128" android:pivotY="128" android:scaleX="0.64" android:scaleY="0.64" android:translateY="-3">'
             f'{body}\n    </group>\n</vector>\n')
 
 
