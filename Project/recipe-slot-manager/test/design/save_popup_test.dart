@@ -223,9 +223,41 @@ void main() {
       isTrue,
     );
 
-    await tester.tap(find.byType(SavePopup));
+    await tester.tap(find.text('닫기'));
     await tester.pumpAndSettle();
     expect(find.byType(SavePopup), findsNothing);
+  });
+
+  testWidgets('실패 팝업은 저절로 닫히지 않고, 아무 데나 눌러도 닫히지 않는다', (tester) async {
+    final context = await _pumpHost(tester);
+    showSaveFailure(context, big: 'C3', slot: 3, reason: '거부');
+    await tester.pump();
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.tapAt(const Offset(4, 4));
+    await tester.tap(find.text('거부'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavePopup), findsOneWidget);
+
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavePopup), findsNothing);
+  });
+
+  testWidgets('실패 팝업은 다시 시도에, 없으면 닫기에 처음 포커스를 둔다', (tester) async {
+    final context = await _pumpHost(tester);
+    bool focused(String label) =>
+        Focus.of(tester.element(find.text(label))).hasPrimaryFocus;
+
+    showSaveFailure(context, big: 'C3', reason: '거부', onRetry: () {});
+    await tester.pumpAndSettle();
+    expect(focused('다시 시도'), isTrue);
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+
+    showSaveFailure(context, big: 'C3', reason: '거부');
+    await tester.pumpAndSettle();
+    expect(focused('닫기'), isTrue);
   });
 
   testWidgets('다시 시도를 누르면 닫고 다시 시도한다', (tester) async {

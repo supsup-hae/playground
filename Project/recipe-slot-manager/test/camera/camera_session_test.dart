@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
+import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 
 import '../support/test_app.dart';
@@ -134,9 +136,67 @@ void main() {
       },
     );
 
-    app.session.logMismatches([result], [after]);
+    app.session.checkWrite([result], [after]);
 
     expect(app.session.log.entries.last.$2, 'C7 D19D: 저장 확인 불일치');
+  });
+
+  test('거부되거나 다르게 읽힌 값은 슬롯과 필드 이름으로 실패 이유를 돌려준다', () {
+    final results = [
+      SlotWriteResult(
+        slot: 2,
+        written: const [0xD19D],
+        values: {
+          0xD19D: Uint8List.fromList([15, 0]),
+          0xD195: Uint8List.fromList([1, 0]),
+        },
+        warnings: const ['D195: 거부 (0x201d)'],
+        elapsed: Duration.zero,
+      ),
+      SlotWriteResult(
+        slot: 3,
+        written: const [],
+        values: {FujiProp.presetName: encodePtpString('Night')},
+        warnings: const ['D18D: 거부 (0x201c)'],
+        elapsed: Duration.zero,
+      ),
+    ];
+    final after = [
+      SlotSnapshot(
+        slot: 2,
+        name: 'C2',
+        props: {
+          0xD19D: Uint8List.fromList([99, 0]),
+        },
+      ),
+      SlotSnapshot(slot: 3, name: 'C3', props: const {}),
+    ];
+
+    expect(
+      app.session.checkWrite(results, after),
+      '일부 값 저장 못 함: C2 그레인 효과, 하이라이트 · C3 이름',
+    );
+  });
+
+  test('모든 값을 받아들이고 같게 읽히면 실패 이유가 없다', () {
+    final result = SlotWriteResult(
+      slot: 7,
+      written: const [0xD19D],
+      values: {
+        0xD19D: Uint8List.fromList([15, 0]),
+      },
+      warnings: const [],
+      elapsed: Duration.zero,
+    );
+    final after = SlotSnapshot(
+      slot: 7,
+      name: 'C7',
+      props: {
+        0xD19D: Uint8List.fromList([15, 0]),
+      },
+    );
+
+    expect(app.session.checkWrite([result], [after]), isNull);
   });
 
   test('카메라가 거부한 속성은 다시 읽기 전에 로그에 남긴다', () {

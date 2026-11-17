@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/photo/place_logger.dart';
 import 'package:recipe_slot_manager/library/loadout_camera.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
+import 'package:recipe_slot_manager/camera/fuji_camera.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
@@ -19,6 +20,7 @@ import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
@@ -192,6 +194,7 @@ class _SlotsPageState extends State<SlotsPage> {
     final rename = _names[slot];
     var name = rename ?? _snapshot(slot)?.name;
     var started = false;
+    String? problem;
     final failure = await _run('C$slot에 저장', () async {
       // 형식 오류는 백업을 남기기 전에 알린다.
       if (_snapshot(slot) case final shown?) {
@@ -202,15 +205,14 @@ class _SlotsPageState extends State<SlotsPage> {
       final target = encodeValues(rename ?? '', written, base: current);
       name = target.name;
       started = true;
-      final results = [
-        await _session.camera.writeSlot(target, current: current),
-      ];
-      _forgetWritten(slot, written, rename);
-      _session.logWriteWarnings(results);
-      _session.logMismatches(results, await _reload());
+      final result = await _session.camera.writeSlot(target, current: current);
+      _forgetWritten(slot, written, rename, result);
+      _session.logWriteWarnings([result]);
+      problem = _session.checkWrite([result], await _reload());
     }, clearSlotsIf: () => started);
     if (!mounted) return;
-    if (failure == null) {
+    final reason = failure ?? problem;
+    if (reason == null) {
       showSavePopup(context, big: 'C$slot', slots: [slot], names: [?name]);
     } else {
       showSaveFailure(
@@ -218,21 +220,34 @@ class _SlotsPageState extends State<SlotsPage> {
         big: 'C$slot',
         slot: slot,
         name: name,
-        reason: failure,
+        reason: reason,
         onRetry: () => _retry(() => _writeSlot(slot)),
       );
     }
   }
 
-  /// 쓴 값과 이름을 쓰지 않은 변경에서 지운다. 쓰는 동안 다시 바꾼 값은 남긴다.
-  void _forgetWritten(int slot, Map<String, double> written, String? rename) {
+  /// Drops from the unsaved edits what [result] left on the camera. Values
+  /// the camera refused, and values changed again while writing, stay.
+  void _forgetWritten(
+    int slot,
+    Map<String, double> sent,
+    String? rename,
+    SlotWriteResult result,
+  ) {
+    final refused = result.rejected;
     final pending = _pending[slot];
     if (pending != null) {
-      for (final MapEntry(:key, :value) in written.entries) {
-        if (pending[key] == value) pending.remove(key);
+      for (final MapEntry(:key, :value) in sent.entries) {
+        if (pending[key] == value && !refused.contains(fieldById[key]?.prop)) {
+          pending.remove(key);
+        }
       }
     }
-    if (rename != null && _names[slot] == rename) _names.remove(slot);
+    if (rename != null &&
+        _names[slot] == rename &&
+        !refused.contains(FujiProp.presetName)) {
+      _names.remove(slot);
+    }
   }
 
   bool get _hasPending =>
@@ -269,6 +284,7 @@ class _SlotsPageState extends State<SlotsPage> {
     final file = await showRestoreDialog(context, _session.backups, files);
     if (file == null) return;
     var restored = false;
+    String? problem;
     final failure = await _run('복원', () async {
       final backup = await _session.backups.load(file);
       if (backup.model != _session.model) {
@@ -283,11 +299,13 @@ class _SlotsPageState extends State<SlotsPage> {
       _pending.clear();
       _names.clear();
       _session.logWriteWarnings(results);
-      _session.logMismatches(results, await _reload());
+      problem = _session.checkWrite(results, await _reload());
     }, clearSlotsIf: () => true);
     if (!mounted) return;
     final name = file.uri.pathSegments.last;
-    if (failure == null && restored) {
+    if (failure ?? problem case final reason?) {
+      showSaveFailure(context, big: 'C1–C7', name: name, reason: reason);
+    } else if (restored) {
       showSavePopup(
         context,
         big: 'C1–C7',
@@ -295,8 +313,6 @@ class _SlotsPageState extends State<SlotsPage> {
         sweep: true,
         done: '복원',
       );
-    } else if (failure != null) {
-      showSaveFailure(context, big: 'C1–C7', name: name, reason: failure);
     }
   }
 

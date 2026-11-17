@@ -25,6 +25,7 @@ import '../support/test_app.dart';
 const film = 0xD192;
 const grain = 0xD195;
 const shadow = 0xD19E;
+const highlight = 0xD19D;
 
 /// Null when the shutter does not offer [label], else whether it can be
 /// pressed.
@@ -521,6 +522,89 @@ void main() {
     expect(transport.slots[7]![film], u16(0x06));
     await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
+  });
+
+  Finder inPopup(String text) => find.descendant(
+    of: find.byType(SavePopup),
+    matching: find.textContaining(text),
+  );
+
+  Future<void> closeFailure(WidgetTester tester) async {
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('카메라가 값을 거부하면 그 필드로 실패 팝업을 띄우고, 거부한 값만 저장할 것으로 남긴다', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x10, 'highlight': 1.5},
+          updatedAt: DateTime.utc(2026),
+        ),
+      ),
+    );
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await tester.tap(find.byKey(SlotsPage.recipeMenuKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Night').last);
+    await tester.pumpAndSettle();
+    transport.rejectSet[highlight] = 0x201D;
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(inPopup('일부 값 저장 못 함: C5 하이라이트'), findsOneWidget);
+    expect(cameraValues(5)['filmSimulation'], 0x10, reason: '받아들인 값은 썼다');
+    await closeFailure(tester);
+    expect(
+      find.textContaining(RegExp(r'HIGHLIGHT .*→ \+1\.5')),
+      findsOneWidget,
+    );
+    expect(find.text('Recipe 5 → Night'), findsNothing, reason: '이름은 썼다');
+    expect(await shutter(tester, 'C5에 저장'), isTrue);
+    expect(
+      app.session.log.entries.map((e) => e.$2),
+      contains('C5 D19D: 거부 (0x201d)'),
+    );
+  });
+
+  testWidgets('복원할 때 카메라가 값을 거부하면 복원 팝업 대신 실패 팝업을 띄운다', (tester) async {
+    await connectAndRead(tester);
+    await tester.runAsync(app.session.backupFromCamera);
+    final file = (await tester.runAsync(store.list))!.single;
+    final json = (await tester.runAsync(file.readAsString))!;
+    transport.rejectSet[grain] = 0x201D;
+
+    await restoreFrom(tester, json);
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(inPopup('C1 그레인 효과'), findsOneWidget);
+    await closeFailure(tester);
+  });
+
+  testWidgets('복원은 백업의 값을 카메라에 쓰고, 그 전에 지금 값을 백업한다', (tester) async {
+    await connectAndRead(tester);
+    await tester.runAsync(app.session.backupFromCamera);
+    final file = (await tester.runAsync(store.list))!.single;
+    final json = (await tester.runAsync(file.readAsString))!;
+    // Changed on the camera after the backup.
+    transport.slots[3]![shadow] = u16(77);
+
+    await restoreFrom(tester, json);
+
+    expect(transport.slots[3]![shadow], u16(3));
+    final files = (await tester.runAsync(store.list))!;
+    final loaded = [
+      for (final f in files) (await tester.runAsync(() => store.load(f)))!,
+    ];
+    final before = loaded.singleWhere((b) => b.reason == '복원 전');
+    expect(before.slots[2].props[shadow], u16(77));
+    await closePopup(tester);
   });
 
   testWidgets('백업에서 복원하면 C1–C7 점이 모두 켜지는 복원 팝업을 띄운다', (tester) async {
