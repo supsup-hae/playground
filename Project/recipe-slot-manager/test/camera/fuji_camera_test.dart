@@ -150,6 +150,9 @@ void main() {
       expect(result.written, [highlight]);
     });
 
+    // Performance contract: reading back each value made a 7-slot save take
+    // about twice the PTP round trips (111 vs 58 on an X-T5, docs/prd.md).
+    // Callers verify once by re-reading all slots and calling mismatchesIn.
     test('쓴 값을 하나씩 다시 읽지 않는다', () async {
       final target = current.copyWith(
         props: {...current.props, highlight: u16(15)},
@@ -197,8 +200,8 @@ void main() {
         props: {...current.props, highlight: u16(15)},
       );
 
-      expect(
-        () => camera.writeSlot(target, current: current),
+      await expectLater(
+        camera.writeSlot(target, current: current),
         throwsA(isA<SlotWriteException>()),
       );
     });
@@ -252,7 +255,11 @@ void main() {
 
     expect(results.length, 7);
     expect(results.every((r) => r.warnings.isEmpty), isTrue);
-    expect(transport.propWrites.length, 7 * 25);
+    // Every preset prop plus the name, in every slot.
+    expect(
+      transport.propWrites.length,
+      FujiProp.slotCount * (FujiProp.presetProps.length + 1),
+    );
     expect(transport.slots[2]![highlight], backup[1].props[highlight]);
   });
 
@@ -312,8 +319,8 @@ void main() {
     final flaky = _FlakyTransport(transport, failAfter: 30);
     final failing = FujiCamera(flaky, slotSwitchDelay: Duration.zero);
 
-    expect(
-      () => failing.restore(backup),
+    await expectLater(
+      failing.restore(backup),
       throwsA(isA<PtpTransportException>()),
     );
   });
@@ -324,7 +331,10 @@ void main() {
       slotSwitchDelay: Duration.zero,
     );
 
-    expect(failing.readAllSlots, throwsA(isA<PtpTransportException>()));
+    await expectLater(
+      failing.readAllSlots(),
+      throwsA(isA<PtpTransportException>()),
+    );
   });
 }
 

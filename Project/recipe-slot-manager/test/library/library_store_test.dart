@@ -321,5 +321,55 @@ void main() {
       await reloaded.load();
       expect(reloaded.recipes.map((r) => r.name), ['Fresh', 'Local', 'New']);
     });
+
+    Loadout loadout(String id, String name, DateTime at) => Loadout(
+      id: id,
+      name: name,
+      slots: const [null, null, null, null, null, null, null],
+      updatedAt: at,
+    );
+
+    test('세트도 id 별로 updatedAt 이 늦은 쪽을 남기고, 원격 삭제도 반영한다', () async {
+      final store = newStore();
+      await store.load();
+      now = DateTime.utc(2026, 10, 17, 10);
+      await store.saveLoadout(loadout('local-newer', 'Local', now));
+      now = DateTime.utc(2026, 10, 17, 8);
+      await store.saveLoadout(loadout('remote-newer', 'Old', now));
+      await store.saveLoadout(loadout('deleted-remotely', 'Gone', now));
+      final at = DateTime.utc(2026, 10, 17, 9);
+
+      final changed = await store.mergeRemote(
+        recipes: const [],
+        loadouts: [
+          loadout('local-newer', 'Remote', at),
+          loadout('remote-newer', 'New', at),
+          loadout('deleted-remotely', 'Gone', at).markDeleted(at),
+          loadout('brand-new', 'Fresh', at),
+        ],
+      );
+
+      expect(changed, 3);
+      expect(store.loadouts.map((l) => l.name), ['Fresh', 'Local', 'New']);
+      final reloaded = newStore();
+      await reloaded.load();
+      expect(reloaded.loadouts.map((l) => l.name), ['Fresh', 'Local', 'New']);
+    });
+
+    test('updatedAt 이 같으면 내용이 달라도 기기 행을 남긴다', () async {
+      final store = newStore();
+      await store.load();
+      await store.saveRecipe(recipe('r1', 'Local'));
+      await store.saveLoadout(loadout('l1', 'Local', now));
+
+      final changed = await store.mergeRemote(
+        recipes: [recipe('r1', 'Remote', at: now)],
+        loadouts: [loadout('l1', 'Remote', now)],
+      );
+
+      expect(changed, 0);
+      expect(store.recipes.single.name, 'Local');
+      expect(store.loadouts.single.name, 'Local');
+    });
   });
 }
