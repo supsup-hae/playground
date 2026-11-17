@@ -1,5 +1,4 @@
 {
-  "v": 3,
   "attachments": {},
   "boards": {
     "ApplyScreen.dc.html": {
@@ -11,6 +10,15 @@
       "x": 1360,
       "y": 4640
     },
+    "ButtonsScreen.dc.html": {
+      "expand": "fill",
+      "h": 1520,
+      "is_interactive": true,
+      "title": "단추와 뒤로 가기 (기획안)",
+      "w": 1280,
+      "x": 1360,
+      "y": 10860
+    },
     "Combined.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -19,6 +27,15 @@
       "w": 1280,
       "x": 0,
       "y": 2440
+    },
+    "ImportScreen.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "레시피 가져오기 (카메라 · EXIF · OCR)",
+      "w": 1280,
+      "x": 0,
+      "y": 9680
     },
     "IndexRing.dc.html": {
       "h": 980,
@@ -36,6 +53,15 @@
       "x": 1360,
       "y": 6680
     },
+    "LoadoutListScreen.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "세트 목록",
+      "w": 1280,
+      "x": 1360,
+      "y": 8900
+    },
     "LoadoutScreen.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -52,6 +78,22 @@
       "x": 0,
       "y": 0
     },
+    "NavFinal.dc.html": {
+      "h": 800,
+      "is_interactive": true,
+      "title": "내비게이션: 실버·블랙 경계 슬롯 하단 막대 (맥·안드로이드 공통)",
+      "w": 1280,
+      "x": 0,
+      "y": 8760
+    },
+    "NavOptions.dc.html": {
+      "h": 1160,
+      "is_interactive": true,
+      "title": "전역 내비게이션 시안 4가지",
+      "w": 1280,
+      "x": 1360,
+      "y": 7700
+    },
     "Phone.dc.html": {
       "h": 1700,
       "is_interactive": true,
@@ -59,6 +101,15 @@
       "w": 390,
       "x": 1360,
       "y": 2440
+    },
+    "PhotoDetailScreen.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "사진 상세",
+      "w": 1280,
+      "x": 1360,
+      "y": 9780
     },
     "PhotosScreen.dc.html": {
       "expand": "fill",
@@ -103,57 +154,14 @@
       "x": 0,
       "y": 4640
     },
-    "NavOptions.dc.html": {
-      "x": 1360,
-      "y": 7700,
-      "w": 1280,
-      "h": 1160,
-      "title": "전역 내비게이션 시안 4가지",
-      "is_interactive": true
-    },
-    "NavFinal.dc.html": {
-      "x": 0,
-      "y": 8760,
-      "w": 1280,
-      "h": 800,
-      "title": "내비게이션: 실버·블랙 경계 슬롯 하단 막대 (맥·안드로이드 공통)",
-      "is_interactive": true
-    },
-    "LoadoutListScreen.dc.html": {
-      "x": 1360,
-      "y": 8900,
-      "w": 1280,
-      "h": 760,
-      "title": "세트 목록",
-      "is_interactive": true,
-      "expand": "fill"
-    },
-    "ImportScreen.dc.html": {
-      "x": 0,
-      "y": 9680,
-      "w": 1280,
-      "h": 900,
-      "title": "레시피 가져오기 (카메라 · EXIF · OCR)",
-      "is_interactive": true,
-      "expand": "fill"
-    },
-    "PhotoDetailScreen.dc.html": {
-      "x": 1360,
-      "y": 9780,
-      "w": 1280,
-      "h": 960,
-      "title": "사진 상세",
-      "is_interactive": true,
-      "expand": "fill"
-    },
     "SystemScreens.dc.html": {
-      "x": 0,
-      "y": 10700,
-      "w": 1280,
+      "expand": "fill",
       "h": 1000,
-      "title": "공통 화면과 상태 (출처, 로그인, 상태 막대, 로그, 복원, 빈 목록과 실패)",
       "is_interactive": true,
-      "expand": "fill"
+      "title": "공통 화면과 상태 (출처, 로그인, 상태 막대, 로그, 복원, 빈 목록과 실패)",
+      "w": 1280,
+      "x": 0,
+      "y": 10700
     }
   },
   "createdOnFiles": {
@@ -216,5 +224,6 @@
     "SystemScreens.dc.html"
   ],
   "pages": [],
-  "title": "Recipe Slot Manager 디자인 시안"
+  "title": "Recipe Slot Manager 디자인 시안",
+  "v": 3
 }
