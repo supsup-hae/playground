@@ -258,8 +258,8 @@ void main() {
       RecipeVersion at(int minutes) => RecipeVersion(
         recipeId: 'r1',
         savedAt: now.subtract(Duration(minutes: minutes)),
-        name: 'Night',
-        values: {'highlight': minutes.toDouble()},
+        name: 'Night $minutes',
+        values: const {'highlight': 1},
       );
 
       final added = await store.mergeRemoteVersions([
@@ -272,7 +272,7 @@ void main() {
       expect(added, LibraryStore.maxVersions - 1);
       expect(versions, hasLength(LibraryStore.maxVersions));
       expect(versions.last.savedAt, now);
-      expect(versions[versions.length - 2].values['highlight'], 5);
+      expect(versions[versions.length - 2].name, 'Night 5');
       final reloaded = newStore();
       await reloaded.load();
       expect(reloaded.versionsOf('r1'), hasLength(LibraryStore.maxVersions));
