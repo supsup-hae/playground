@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +117,23 @@ void main() {
       'DSCF0002.JPG',
     });
     expect(photos.otherDevicePhotos.single.info?.location, tokyo);
+  });
+
+  test('올리는 사진 행에는 파일 경로·바이트 없이 키·파일 이름·촬영 정보만 있다', () async {
+    await putLocal([local('DSCF0001.JPG')]);
+
+    await sync.sync();
+
+    final row = remote.photoRows[keyOf('DSCF0001.JPG')] as Map<String, Object?>;
+    expect(row.keys, unorderedEquals(['key', 'name', 'info']));
+    expect(row['name'], 'DSCF0001.JPG');
+    expect((row['info'] as Map<String, Object?>).keys.toSet(), {
+      'shotAt',
+      'utcOffsetMinutes',
+      'model',
+      'recipe',
+    });
+    expect(jsonEncode(row), isNot(contains('/m/')));
   });
 
   test('원격에 같은 사진이 있으면 다시 올리지 않고, 위치가 새로 생겼을 때만 올린다', () async {
