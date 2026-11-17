@@ -27,7 +27,17 @@ class DialKnob extends StatefulWidget {
     this.format = formatSigned,
     this.resetValue = 0,
     this.glintDelay = Duration.zero,
+    this.unset = false,
+    this.beside = false,
   });
+
+  /// Nothing is set yet: [value] is only where the knob rests, the value
+  /// reads "—", and any touch (also the centre) reports a value.
+  final bool unset;
+
+  /// The value sits left of the knob instead of under it, with no name
+  /// above. For an editor opened under the row that already names it.
+  final bool beside;
 
   /// 판 영역과 가운데 단추. 시험에서 찾는다.
   static const knobKey = ValueKey('dial-knob');
@@ -112,7 +122,7 @@ class _DialKnobState extends State<DialKnob>
 
   void _emit(double value) {
     final snapped = _geometry.snap(value);
-    if (snapped != widget.value) widget.onChanged(snapped);
+    if (snapped != widget.value || widget.unset) widget.onChanged(snapped);
   }
 
   void _nudge(int steps) => _emit(widget.value + steps * widget.step);
@@ -208,6 +218,37 @@ class _DialKnobState extends State<DialKnob>
 
   @override
   Widget build(BuildContext context) {
+    final value = SizedBox(
+      height: 42,
+      child: _editing ? _valueField() : _valueButton(),
+    );
+    if (widget.beside) {
+      return Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                value,
+                // The ends of the scale, like the engraving's limits.
+                Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.md),
+                  child: Text(
+                    '${_engrave(widget.format(widget.min))} – '
+                    '${_engrave(widget.format(widget.max))}',
+                    style: AppType.label.copyWith(
+                      fontFamily: AppType.dialFamily,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _knob(),
+        ],
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -225,7 +266,7 @@ class _DialKnobState extends State<DialKnob>
         const SizedBox(height: AppSpacing.sm),
         _knob(),
         const SizedBox(height: AppSpacing.sm),
-        SizedBox(height: 42, child: _editing ? _valueField() : _valueButton()),
+        value,
       ],
     );
   }
@@ -377,7 +418,7 @@ class _DialKnobState extends State<DialKnob>
       shape: const RoundedRectangleBorder(),
     ),
     child: Text(
-      _engrave(widget.format(widget.value)),
+      widget.unset ? '—' : _engrave(widget.format(widget.value)),
       style: AppType.dialValue.copyWith(
         // Solid: dashes under a single digit read as a rendering fault.
         decoration: TextDecoration.underline,

@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
@@ -23,6 +24,7 @@ import java.util.concurrent.Executors
  *   다른 저장소(SD 카드 등)를 고르면 `volume` 오류
  * - `photos(path)`: 그 경로와 하위 폴더의 JPEG `[{id: content URI, name, size, modified(ms)}]`
  * - `readHead({id, length})`: 앞 `length` 바이트와 `locationRedacted`. 위치 권한이 있으면 원본을 연다
+ * - `pickImage({length})`: 갤러리에서 사진 하나를 골라 `{name, bytes}`(앞 `length` 바이트까지), 닫으면 `{}`
  *
  * 폴더는 고르기만 하고 사진은 MediaStore 로 연다. 위치 권한이 있을 때 위치가 든 원본을 받는
  * 방법이 MediaStore `setRequireOriginal` 이기 때문이다. 쿼리와 읽기는 작업 스레드에서 하고,
@@ -33,6 +35,7 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         const val CHANNEL = "recipe_slot_manager/photos"
         private const val REQUEST_CODE = 4021
         private const val FOLDER_REQUEST_CODE = 4022
+        private const val IMAGE_REQUEST_CODE = 4023
         private const val JPEG = "image/jpeg"
     }
 
@@ -40,6 +43,8 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
     private val main = Handler(Looper.getMainLooper())
     private var pendingAccess: MethodChannel.Result? = null
     private var pendingFolder: MethodChannel.Result? = null
+    private var pendingImage: MethodChannel.Result? = null
+    private var pendingImageLength = 0
 
     private val imagePermission =
         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES
@@ -61,6 +66,11 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
                     return result.error("arguments", "사진 id 나 길이가 없다", null)
                 }
                 background(result) { readHead(Uri.parse(id), length) }
+            }
+            "pickImage" -> {
+                val length = call.argument<Int>("length")
+                    ?: return result.error("arguments", "읽을 길이가 없다", null)
+                pickImage(result, length)
             }
             else -> result.notImplemented()
         }
@@ -120,8 +130,56 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), FOLDER_REQUEST_CODE)
     }
 
+    /**
+     * 갤러리 앱으로 사진 하나를 고른다(`ACTION_PICK`). 받을 앱이 없으면 시스템 파일 창으로 연다.
+     * 고른 사진의 읽기 권한은 이 액티비티에 잠시 주어지므로 사진 권한을 묻지 않는다.
+     */
+    private fun pickImage(result: MethodChannel.Result, length: Int) {
+        if (pendingImage != null) return result.error("busy", "사진 선택이 진행 중이다", null)
+        pendingImage = result
+        pendingImageLength = length
+        val gallery = Intent(Intent.ACTION_PICK)
+            .setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
+        try {
+            activity.startActivityForResult(gallery, IMAGE_REQUEST_CODE)
+        } catch (_: android.content.ActivityNotFoundException) {
+            val files = Intent(Intent.ACTION_GET_CONTENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("image/*")
+            try {
+                activity.startActivityForResult(files, IMAGE_REQUEST_CODE)
+            } catch (_: android.content.ActivityNotFoundException) {
+                pendingImage = null
+                result.error("io", "사진을 고를 앱이 없다", null)
+            }
+        }
+    }
+
+    private fun imagePicked(resultCode: Int, data: Intent?) {
+        val result = pendingImage ?: return
+        pendingImage = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(emptyMap<String, Any>())
+            return
+        }
+        val length = pendingImageLength
+        background(result) { mapOf("name" to displayName(uri), "bytes" to read(uri, length)) }
+    }
+
+    private fun displayName(uri: Uri): String =
+        activity.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            ?: uri.lastPathSegment
+            ?: ""
+
     /** [MainActivity.onActivityResult] 가 넘긴다. 이 채널의 요청이면 true. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == IMAGE_REQUEST_CODE) {
+            imagePicked(resultCode, data)
+            return true
+        }
         if (requestCode != FOLDER_REQUEST_CODE) return false
         val result = pendingFolder ?: return true
         pendingFolder = null
@@ -245,5 +303,7 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         pendingAccess = null
         pendingFolder?.error("disposed", "액티비티가 끝났다", null)
         pendingFolder = null
+        pendingImage?.error("disposed", "액티비티가 끝났다", null)
+        pendingImage = null
     }
 }

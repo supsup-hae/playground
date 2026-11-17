@@ -1,5 +1,6 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
@@ -117,11 +118,13 @@ class SlotSplit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Room for the save strip floating over the end of the scroll.
+    final under = ShutterBar.insetOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < sideBySideWidth) {
           return ListView(
-            padding: _edge,
+            padding: _edge.copyWith(bottom: _edge.bottom + under),
             children: [
               slots,
               const SizedBox(height: AppSpacing.lg),
@@ -138,7 +141,12 @@ class SlotSplit extends StatelessWidget {
               child: slots,
             ),
             main: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md + under,
+              ),
               child: detail,
             ),
           ),
@@ -529,10 +537,11 @@ class SlotSection extends StatelessWidget {
                   children: [
                     for (final field in fields)
                       _Unfolding(
-                        row: _row(context, field),
+                        row: _row(context, field, narrow: true),
                         editor: field.id != picked
                             ? null
                             : DecoratedBox(
+                                key: _openEditorKey,
                                 decoration: const BoxDecoration(
                                   color: AppColors.background,
                                   border: Border(
@@ -541,7 +550,7 @@ class SlotSection extends StatelessWidget {
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(AppSpacing.md),
-                                  child: _editor(centered: true),
+                                  child: _editor(narrow: true),
                                 ),
                               ),
                       ),
@@ -585,7 +594,32 @@ class SlotSection extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, RecipeField field) {
+  static const _openEditorKey = ValueKey('open-editor');
+
+  /// Narrow cards: the editor open above [tapped] closes at once, which
+  /// would pull the tapped row up by its height. Scrolling back by as much
+  /// in the same frame keeps the row where the finger is.
+  void _holdRow(BuildContext context, RecipeField tapped) {
+    final open = fields.indexWhere((f) => f.id == picked);
+    if (open < 0 || open >= fields.indexOf(tapped)) return;
+    var height = 0.0;
+    void visit(Element element) {
+      if (element.widget.key == _openEditorKey) {
+        height = element.size?.height ?? 0;
+      } else {
+        element.visitChildren(visit);
+      }
+    }
+
+    (context as Element).visitChildren(visit);
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null || height == 0) return;
+    position.jumpTo(
+      math.max(position.minScrollExtent, position.pixels - height),
+    );
+  }
+
+  Widget _row(BuildContext context, RecipeField field, {bool narrow = false}) {
     final on = field.id == picked;
     final value = values[field.id];
     final changed = value != null && value != camera[field.id];
@@ -610,7 +644,10 @@ class SlotSection extends StatelessWidget {
       label: changed ? '카메라와 다름' : null,
       child: InkWell(
         key: rowKey(field.id),
-        onTap: () => onPick(field.id),
+        onTap: () {
+          if (narrow) _holdRow(context, field);
+          onPick(field.id);
+        },
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
@@ -670,60 +707,61 @@ class SlotSection extends StatelessWidget {
     );
   }
 
-  /// [centered] puts a dial in the middle of a full-width editor.
-  Widget _editor({bool centered = false}) {
+  /// The picked field's editor. It is there for a blank value too, so
+  /// picking a row is enough to start choosing. [narrow] is the editor
+  /// opened under its row: the value left of the dial.
+  Widget _editor({bool narrow = false}) {
     final field = fieldById[picked];
     if (field == null) return const SizedBox.shrink();
     final value = values[field.id];
-    if (value == null) {
-      return Row(
-        children: [
-          Expanded(
-            child: Text(switch (unknown[field.id]) {
-              final raw? => unknownCodeText(raw),
-              null => unsetText,
-            }, style: const TextStyle(color: AppColors.textMuted)),
-          ),
-          TextButton(
-            key: ValueKey('set-${field.id}'),
-            onPressed: () => onChanged(field, fieldStartValue(field)),
-            child: const Text('설정'),
-          ),
-        ],
-      );
-    }
     final clear = onClear;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // A recipe's blank keeps the camera's value and needs no words; a
+    // slot's blank is a value that could not be read or named.
+    final note = value != null
+        ? null
+        : switch (unknown[field.id]) {
+            final raw? => unknownCodeText(raw),
+            null => clear == null ? unsetText : null,
+          };
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
       children: [
-        Expanded(
-          child: Align(
-            alignment: centered ? Alignment.topCenter : Alignment.topLeft,
-            child: FieldValueEditor(
-              key: ValueKey('editor-${field.id}'),
-              field: field,
-              value: value,
-              resetValue: camera[field.id],
-              showLabel: false,
-              onChanged: (v) => onChanged(field, v),
-            ),
+        if (note != null)
+          Text(note, style: const TextStyle(color: AppColors.textMuted)),
+        Align(
+          alignment: narrow ? Alignment.topCenter : Alignment.topLeft,
+          child: FieldValueEditor(
+            key: ValueKey('editor-${field.id}'),
+            field: field,
+            value: value,
+            resetValue: camera[field.id],
+            showLabel: false,
+            beside: narrow,
+            onChanged: (v) => onChanged(field, v),
           ),
         ),
-        if (clear != null)
-          IconButton(
-            tooltip: '카메라 설정 유지',
-            onPressed: () => clear(field),
-            icon: const MotionIcon(AppIcons.x, size: 16),
+        if (clear != null && value != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Tooltip(
+              message: '카메라 설정 유지',
+              child: TextButton(
+                key: ValueKey('clear-${field.id}'),
+                onPressed: () => clear(field),
+                child: const Text('비우기'),
+              ),
+            ),
           ),
       ],
     );
   }
 }
 
-/// A value row with its editor folding open under it. When the fold ends the
-/// row and editor are scrolled into view, since closing the editor above
-/// moves them.
-class _Unfolding extends StatelessWidget {
+/// A value row with its editor under it. The editor folds open; the one it
+/// replaces is gone at once, so only what is below the picked row moves.
+class _Unfolding extends StatefulWidget {
   const _Unfolding({required this.row, required this.editor});
 
   final Widget row;
@@ -731,18 +769,33 @@ class _Unfolding extends StatelessWidget {
   /// Null while another row is picked.
   final Widget? editor;
 
-  void _show(BuildContext context) {
-    for (final policy in const [
-      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-    ]) {
-      Scrollable.ensureVisible(
-        context,
-        duration: AppMotion.of(context, AppMotion.fade),
-        curve: AppMotion.ease,
-        alignmentPolicy: policy,
-      );
+  @override
+  State<_Unfolding> createState() => _UnfoldingState();
+}
+
+class _UnfoldingState extends State<_Unfolding>
+    with SingleTickerProviderStateMixin {
+  late final _open = AnimationController(
+    vsync: this,
+    value: widget.editor == null ? 0 : 1,
+  );
+  late final _eased = CurvedAnimation(parent: _open, curve: AppMotion.ease);
+
+  @override
+  void didUpdateWidget(_Unfolding old) {
+    super.didUpdateWidget(old);
+    if (widget.editor != null && old.editor == null) {
+      _open
+        ..duration = AppMotion.of(context, AppMotion.move)
+        ..forward(from: 0);
     }
+  }
+
+  @override
+  void dispose() {
+    _eased.dispose();
+    _open.dispose();
+    super.dispose();
   }
 
   @override
@@ -750,14 +803,13 @@ class _Unfolding extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        row,
-        AnimatedSize(
-          duration: AppMotion.of(context, AppMotion.move),
-          curve: AppMotion.ease,
-          alignment: Alignment.topCenter,
-          onEnd: editor == null ? null : () => _show(context),
-          child: editor ?? const SizedBox(width: double.infinity),
-        ),
+        widget.row,
+        if (widget.editor case final editor?)
+          SizeTransition(
+            sizeFactor: _eased,
+            alignment: Alignment.topCenter,
+            child: FadeTransition(opacity: _eased, child: editor),
+          ),
       ],
     );
   }

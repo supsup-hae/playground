@@ -31,6 +31,10 @@ import 'package:recipe_slot_manager/ui/slot_editor.dart';
 /// 사진을 원본 전체로 읽을 때의 상한.
 const _wholeFile = 64 * 1024 * 1024;
 
+/// Which way the last step between photos went: +1 to the next, −1 back.
+/// The photo being left swings out by it.
+var _stepToward = 1;
+
 /// One photo: the photo, and beside it SHOT (time, model, frame number),
 /// RECIPE (the library recipe it matches, or import its values) and PLACE (a
 /// map filling the height left). On wide screens the info column is as tall
@@ -130,27 +134,72 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     ),
   );
 
-  /// `3 / 184` with the photo before and after; null outside a list.
-  Widget? _stepper() {
+  /// This photo's place among [PhotoDetailPage.siblings]; −1 outside a list.
+  int get _at => widget.siblings.indexWhere((e) => e.photo == entry.photo);
+
+  /// Steps to the photo [by] places on: it swings in from that side while
+  /// this one swings out the other way ([dialTurn]). Past either end, or
+  /// outside a list, nothing happens.
+  void _step(int by) {
     final all = widget.siblings;
-    final at = all.indexWhere((e) => e.photo == entry.photo);
-    if (at < 0 || all.length < 2) return null;
-    void go(int to) => Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => PhotoDetailPage(
+    final to = _at + by;
+    if (_at < 0 || to < 0 || to >= all.length) return;
+    _stepToward = by.sign;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        transitionDuration: AppMotion.of(context, AppMotion.slide),
+        pageBuilder: (_, _, _) => PhotoDetailPage(
           entry: all[to],
           setup: setup,
           library: library,
           session: widget.session,
           siblings: all,
         ),
+        transitionsBuilder: (_, animation, covered, child) => dialTurn(
+          turn: animation,
+          toward: by.sign,
+          entering: true,
+          // Read when it is stepped away from: the way of that later step.
+          child: AnimatedBuilder(
+            animation: covered,
+            child: child,
+            builder: (_, child) => covered.isDismissed
+                ? child!
+                : dialTurn(
+                    turn: covered,
+                    toward: _stepToward,
+                    entering: false,
+                    child: child!,
+                  ),
+          ),
+        ),
       ),
     );
-    Widget step(String tooltip, int to, IconData icon) => IconButton(
-      tooltip: tooltip,
-      onPressed: to < 0 || to >= all.length ? null : () => go(to),
-      icon: Icon(icon),
-    );
+  }
+
+  /// A sideways flick over the photo steps like the arrows.
+  void _flick(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    if (speed.abs() < _flickSpeed) return;
+    _step(speed < 0 ? 1 : -1);
+  }
+
+  static const _flickSpeed = 200.0;
+
+  /// `3 / 184` with the photo before and after; null outside a list.
+  Widget? _stepper() {
+    final all = widget.siblings;
+    final at = _at;
+    if (at < 0 || all.length < 2) return null;
+    Widget step(String tooltip, int by, IconData icon) {
+      final to = at + by;
+      return IconButton(
+        tooltip: tooltip,
+        onPressed: to < 0 || to >= all.length ? null : () => _step(by),
+        icon: Icon(icon),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.only(right: AppSpacing.sm),
       child: Row(
@@ -164,8 +213,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
               style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
             ),
           ),
-          step('이전 사진', at - 1, AppIcons.caretLeft),
-          step('다음 사진', at + 1, AppIcons.caretRight),
+          step('이전 사진', -1, AppIcons.caretLeft),
+          step('다음 사진', 1, AppIcons.caretRight),
         ],
       ),
     );
@@ -199,20 +248,24 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
             builder: (context, constraints) {
               final width = constraints.maxWidth - 2 * AppSpacing.lg;
               if (constraints.maxWidth < _wide) {
-                return ListView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  children: [
-                    AspectRatio(aspectRatio: 3 / 2, child: _photo()),
-                    const SizedBox(height: AppSpacing.md),
-                    shot,
-                    const SizedBox(height: AppSpacing.sm),
-                    recipePlate,
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      height: 240,
-                      child: _place(info, interactive: false),
-                    ),
-                  ],
+                // The map here does not pan, so the whole page takes flicks.
+                return GestureDetector(
+                  onHorizontalDragEnd: _flick,
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    children: [
+                      AspectRatio(aspectRatio: 3 / 2, child: _photo()),
+                      const SizedBox(height: AppSpacing.md),
+                      shot,
+                      const SizedBox(height: AppSpacing.sm),
+                      recipePlate,
+                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(
+                        height: 240,
+                        child: _place(info, interactive: false),
+                      ),
+                    ],
+                  ),
                 );
               }
               final photoWidth = width - _asideWidth - AppSpacing.md;
@@ -230,7 +283,12 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.md,
                       children: [
-                        Expanded(child: _photo()),
+                        Expanded(
+                          child: GestureDetector(
+                            onHorizontalDragEnd: _flick,
+                            child: _photo(),
+                          ),
+                        ),
                         SizedBox(
                           width: _asideWidth,
                           child: Column(

@@ -104,15 +104,23 @@ class _SaveOffererState extends State<SaveOfferer> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The shutter strip that rises above the bottom bar while [slot] has
-/// something to save: a record button on a gradient, with what it saves.
+/// The shutter block fixed at the bottom of a screen while [slot] has
+/// something to save: a record button with what it saves written under it,
+/// on a block that is clear at the top and solid at the bottom, so the
+/// screen fades out under it. Taps beside the button reach the screen.
+/// Screens keep [insetOf] of room at the end of their scroll so nothing
+/// stays under it.
 class ShutterBar extends StatelessWidget {
   const ShutterBar({super.key, required this.slot});
 
   final ShutterSlot slot;
 
   static const buttonKey = ValueKey('shutter-button');
-  static const height = 72.0;
+  static const height = 104.0;
+
+  /// Extra room for the end of a scroll under a [ShutterScope].
+  static double insetOf(BuildContext context) =>
+      ShutterScope.maybeOf(context) == null ? 0 : height;
 
   @override
   Widget build(BuildContext context) {
@@ -172,53 +180,74 @@ class _Strip extends StatelessWidget {
               ),
             ),
     );
-    return Container(
+    final label = offer.busy ? '저장 중' : offer.label;
+    return SizedBox(
       height: ShutterBar.height,
       width: double.infinity,
-      decoration: const BoxDecoration(
-        // No edge on top: it starts in the page colour and darkens into
-        // the bottom bar's recess, so it reads as part of that bar.
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.background, AppColors.recess],
-        ),
-      ),
-      child: Center(
-        child: Semantics(
-          button: true,
-          enabled: enabled,
-          label: offer.busy ? '저장 중' : offer.label,
-          liveRegion: true,
-          excludeSemantics: true,
-          child: InkWell(
-            key: ShutterBar.buttonKey,
-            // Read on press: an offer that looks the same does not rebuild
-            // this strip, so the one it was built with may be stale.
-            onTap: enabled ? () => slot.offer?.onSave?.call() : null,
-            customBorder: const StadiumBorder(),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.md,
-                children: [
-                  PressScale(child: button),
-                  Text(
-                    offer.busy ? '저장 중' : offer.label,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: enabled ? AppColors.text : AppColors.textMuted,
-                    ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // A block fixed at the bottom: clear at its top, solid by the
+          // button's label, so the screen fades out under it with no edge.
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x00131210),
+                      Color(0xCC131210),
+                      AppColors.background,
+                    ],
+                    stops: [0, 0.45, 1],
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          Material(
+            type: MaterialType.transparency,
+            child: Semantics(
+              button: true,
+              enabled: enabled,
+              label: label,
+              liveRegion: true,
+              excludeSemantics: true,
+              child: InkWell(
+                key: ShutterBar.buttonKey,
+                // Read on press: an offer that looks the same does not
+                // rebuild this strip, so the one it was built with may be
+                // stale.
+                onTap: enabled ? () => slot.offer?.onSave?.call() : null,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.xs,
+                  ),
+                  // The shutter, with what it saves written under it.
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppSpacing.xs,
+                    children: [
+                      PressScale(child: button),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: enabled ? AppColors.text : AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -243,8 +272,19 @@ class _ShutterPageState extends State<ShutterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: ShutterScope(slot: _slot, child: widget.body),
-      bottomNavigationBar: SafeArea(top: false, child: ShutterBar(slot: _slot)),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: ShutterScope(slot: _slot, child: widget.body),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(top: false, child: ShutterBar(slot: _slot)),
+          ),
+        ],
+      ),
     );
   }
 }

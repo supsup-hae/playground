@@ -33,6 +33,18 @@ class CameraSession extends ChangeNotifier {
   /// before the first connection and after connecting again.
   ({String model, String reason})? get lost => _lost;
 
+  String? _connectFailure;
+
+  /// Why the last [connect] did not reach a camera. Null once another is
+  /// tried, or after [dismissConnectFailure].
+  String? get connectFailure => _connectFailure;
+
+  void dismissConnectFailure() {
+    if (_connectFailure == null) return;
+    _connectFailure = null;
+    notifyListeners();
+  }
+
   /// 연결된 카메라 모델 이름. 연결 전에는 null.
   String? get model => _model;
 
@@ -107,10 +119,15 @@ class CameraSession extends ChangeNotifier {
   /// step. Does nothing while a job runs or a camera is already connected.
   Future<void> connect() async {
     if (_busy || connected) return;
-    await run('연결', () async {
+    _connectFailure = null;
+    final failure = await run('연결', () async {
       _model = await camera.connect();
       _lost = null;
     });
+    if (failure != null) {
+      _connectFailure = failure;
+      notifyListeners();
+    }
     final before = _seen;
     if (connected) await run('읽기', readSlots);
     if ((before, _lastSlots) case (final before?, final now?)) {

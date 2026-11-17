@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -219,4 +220,88 @@ double shakeOffset(double t) {
   final x = t * (keys.length - 1);
   final i = x.floor().clamp(0, keys.length - 2);
   return lerpDouble(keys[i], keys[i + 1], x - i)!;
+}
+
+/// Sideways screen change, the turn of a dial: the screen swings along a
+/// wide arc whose centre is far below it, as if it sat on the rim of a
+/// large dial, and fades as it goes. Tabs and the next or previous photo
+/// change this way. Transform and opacity only.
+///
+/// [turn] runs 0→1. [toward] is +1 when the new screen lies to the right
+/// (a later tab, the next photo) and −1 to the left. With [entering] the
+/// child is the screen coming in; otherwise the one going out.
+Widget dialTurn({
+  required Animation<double> turn,
+  required int toward,
+  required bool entering,
+  required Widget child,
+}) => AnimatedBuilder(
+  animation: turn,
+  child: child,
+  builder: (context, child) {
+    final t = AppMotion.ease.transform(turn.value.clamp(0.0, 1.0));
+    final angle = toward * _dialSweep * (entering ? 1 - t : -t);
+    // The one going out is gone by the half turn; the one coming in is
+    // fully there by then, so the two never read as a double image.
+    final opacity = entering
+        ? (t * 2).clamp(0.0, 1.0)
+        : (1 - t * 2).clamp(0.0, 1.0);
+    return Opacity(
+      opacity: opacity,
+      child: Transform(
+        alignment: Alignment.bottomCenter,
+        transform: Matrix4.identity()
+          ..translateByDouble(0, _dialPivot, 0, 1)
+          ..rotateZ(angle)
+          ..translateByDouble(0, -_dialPivot, 0, 1),
+        child: child,
+      ),
+    );
+  },
+);
+
+/// How far a screen swings in [dialTurn] and how far below the screen the
+/// centre of that dial is.
+const _dialSweep = 5 * math.pi / 180;
+const _dialPivot = 1600.0;
+
+/// Going deeper, a pull of focus: the opened screen comes forward from a
+/// little smaller as it fades in, while the one behind moves past the lens,
+/// growing a little and fading out. Going back runs it in reverse. Used for
+/// every pushed page; transform and opacity only.
+class FocusPullTransitionsBuilder extends PageTransitionsBuilder {
+  const FocusPullTransitionsBuilder();
+
+  static final _ease = CurveTween(curve: AppMotion.ease);
+  static final _comeForward = Tween(begin: 0.94, end: 1.0).chain(_ease);
+  static final _passBy = Tween(begin: 1.0, end: 1.06).chain(_ease);
+  static final _fadeIn = CurveTween(curve: const Interval(0, 0.7));
+  static final _fadeOut = Tween(
+    begin: 1.0,
+    end: 0.0,
+  ).chain(CurveTween(curve: const Interval(0, 0.7)));
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (AppMotion.of(context, AppMotion.move) == Duration.zero) return child;
+    return FadeTransition(
+      opacity: animation.drive(_fadeIn),
+      child: ScaleTransition(
+        scale: animation.drive(_comeForward),
+        child: FadeTransition(
+          opacity: secondaryAnimation.drive(_fadeOut),
+          child: ScaleTransition(
+            scale: secondaryAnimation.drive(_passBy),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
 }

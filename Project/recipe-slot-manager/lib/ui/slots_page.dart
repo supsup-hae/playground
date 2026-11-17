@@ -764,7 +764,12 @@ class _SlotsPageState extends State<SlotsPage> {
     final slot = snapshot.slot;
     final renamed = _names[slot];
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md + ShutterBar.insetOf(context),
+      ),
       children: [
         ...lead,
         SlotHeader(

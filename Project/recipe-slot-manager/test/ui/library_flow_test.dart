@@ -42,8 +42,7 @@ void main() {
     expect(find.text('COLOR'), findsOneWidget);
     expect(find.text('MONOCHROMATIC COLOR WC'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('set-filmSimulation')));
-    await tester.pumpAndSettle();
+    // The film row is picked first, so its choices are already open.
     await tester.tap(find.text('B&W'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ACROS'));

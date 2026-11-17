@@ -88,8 +88,26 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell>
+    with SingleTickerProviderStateMixin {
   late var _index = widget.initialIndex;
+
+  /// The tab change in progress: the screen being left swings out while
+  /// the picked one swings in ([dialTurn]).
+  late final _turn = AnimationController(vsync: this, value: 1)
+    ..addStatusListener((status) {
+      if (status.isCompleted && _leaving != null) {
+        setState(() => _leaving = null);
+      }
+    });
+  int? _leaving;
+  var _toward = 1;
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
 
   /// 보낸 RAF 를 화면을 오가도 기억하도록 셸이 들고 있는다.
   late final _developer = RawDeveloper(widget.session.camera);
@@ -106,12 +124,22 @@ class _AppShellState extends State<AppShell> {
   ShutterSlot _shutterOf(int index) =>
       _shutters.putIfAbsent(index, ShutterSlot.new);
 
-  void _select(int index) => setState(() {
+  void _select(int index) {
+    if (index == _index) return;
     // A tick in the hand on phones; desktops ignore it.
-    if (index != _index) unawaited(HapticFeedback.selectionClick());
-    _index = index;
-    _opened.add(index);
-  });
+    unawaited(HapticFeedback.selectionClick());
+    final duration = AppMotion.of(context, AppMotion.slide);
+    setState(() {
+      _leaving = duration == Duration.zero ? null : _index;
+      _toward = index > _index ? 1 : -1;
+      _index = index;
+      _opened.add(index);
+    });
+    if (duration == Duration.zero) return;
+    _turn
+      ..duration = duration
+      ..forward(from: 0);
+  }
 
   /// 사진 탭으로 가서 [recipeId] 레시피로 찍은 사진만 보인다.
   void _showRecipePhotos(String recipeId) {
@@ -176,22 +204,44 @@ class _AppShellState extends State<AppShell> {
               for (final index in {..._opened, shown})
                 Offstage(
                   key: ValueKey('tab-$index'),
-                  offstage: index != shown,
+                  offstage: index != shown && index != _leaving,
                   // A hidden screen must not keep the keyboard.
                   child: ExcludeFocus(
                     excluding: index != shown,
                     child: TickerMode(
                       enabled: index == shown,
-                      child: _Entering(
-                        active: index == shown,
-                        child: ShutterScope(
-                          slot: _shutterOf(index),
-                          child: pageOf(index),
+                      child: IgnorePointer(
+                        ignoring: index != shown,
+                        child: dialTurn(
+                          // At rest (1) for every screen but the two turning.
+                          turn: index == shown || index == _leaving
+                              ? _turn
+                              : kAlwaysCompleteAnimation,
+                          toward: _toward,
+                          entering: index != _leaving,
+                          child: ShutterScope(
+                            slot: _shutterOf(index),
+                            child: pageOf(index),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
+              // Over the end of the screen in front, not a band of its own.
+              // On a phone the bar below gives way to it, so it keeps
+              // clear of the gesture bar itself.
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: compact
+                        ? MediaQuery.viewPaddingOf(context).bottom
+                        : 0,
+                  ),
+                  child: ShutterBar(slot: _shutterOf(shown)),
+                ),
+              ),
               ConnectingVeil(session: widget.session),
             ],
           ),
@@ -212,27 +262,35 @@ class _AppShellState extends State<AppShell> {
           child: content,
         ),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ShutterBar(slot: _shutterOf(shown)),
-          NotchNavBar(
-            dock: !compact,
-            selected: visible.indexOf(shown),
-            onSelected: (i) => _select(visible[i]),
-            shortcutLabel: compact
-                ? null
-                : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
-            items: [
-              for (final i in visible)
-                NotchNavItem(
-                  icon: _destinations[i].icon,
-                  label: _destinations[i].short,
-                  tooltip: _destinations[i].label,
-                ),
-            ],
-          ),
-        ],
+      // Phones: while the screen in front has something to save, the bar
+      // folds away and the shutter block takes the bottom. The edit is
+      // left by saving or by going back.
+      bottomNavigationBar: ListenableBuilder(
+        listenable: _shutterOf(shown),
+        builder: (context, bar) => AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.move),
+          curve: AppMotion.ease,
+          alignment: Alignment.topCenter,
+          child: compact && _shutterOf(shown).offer != null
+              ? const SizedBox(width: double.infinity)
+              : bar,
+        ),
+        child: NotchNavBar(
+          dock: !compact,
+          selected: visible.indexOf(shown),
+          onSelected: (i) => _select(visible[i]),
+          shortcutLabel: compact
+              ? null
+              : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
+          items: [
+            for (final i in visible)
+              NotchNavItem(
+                icon: _destinations[i].icon,
+                label: _destinations[i].short,
+                tooltip: _destinations[i].label,
+              ),
+          ],
+        ),
       ),
     );
     // 배치가 바뀌어도 트리 모양이 같아야 화면 상태가 남으므로 감싸개는 늘 두고 단축키만 뺀다.
@@ -247,42 +305,6 @@ class _AppShellState extends State<AppShell> {
       child: Focus(autofocus: true, skipTraversal: true, child: scaffold),
     );
   }
-}
-
-/// Plays the app's page entrance each time [active] turns on.
-class _Entering extends StatefulWidget {
-  const _Entering({required this.active, required this.child});
-
-  final bool active;
-  final Widget child;
-
-  @override
-  State<_Entering> createState() => _EnteringState();
-}
-
-class _EnteringState extends State<_Entering>
-    with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: AppMotion.move,
-    value: 1,
-  );
-
-  @override
-  void didUpdateWidget(_Entering old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) _controller.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      riseIn(context, _controller, widget.child);
 }
 
 /// The top bar: a state dot, the camera, a note (connecting, or why the
@@ -510,12 +532,16 @@ class _StateDotState extends State<_StateDot>
 }
 
 /// Covers the screens with the waiting dial while the camera is being
-/// reached, on every tab. A failed attempt ends in milliseconds, so the
-/// dial stays for [_hold] to be seen at all. Taps pass through.
+/// reached, on every tab, then says so if it was not reached (Figma 55:2).
+/// A failed attempt ends in milliseconds, so the dial stays for [_hold] to
+/// be seen at all. While the dial shows, taps pass through.
 class ConnectingVeil extends StatefulWidget {
   const ConnectingVeil({super.key, required this.session});
 
   final CameraSession session;
+
+  static const dialKey = ValueKey('connecting-veil');
+  static const failedKey = ValueKey('connect-failed');
 
   @override
   State<ConnectingVeil> createState() => _ConnectingVeilState();
@@ -525,7 +551,7 @@ class _ConnectingVeilState extends State<ConnectingVeil>
     with SingleTickerProviderStateMixin {
   static const _hold = Duration(milliseconds: 900);
 
-  /// Runs once per attempt; the veil stays until it and the attempt end.
+  /// Runs once per attempt; the dial stays until it and the attempt end.
   late final _held = AnimationController(vsync: this, duration: _hold)
     ..addStatusListener((_) => setState(() {}));
   var _connecting = false;
@@ -548,10 +574,12 @@ class _ConnectingVeilState extends State<ConnectingVeil>
 
   void _follow() {
     final connecting = _session.busy && !_session.connected;
-    if (connecting == _connecting) return;
-    if (connecting && AppMotion.of(context, AppMotion.fade) != Duration.zero) {
+    if (connecting &&
+        !_connecting &&
+        AppMotion.of(context, AppMotion.fade) != Duration.zero) {
       _held.forward(from: 0);
     }
+    // Also when only the failure changed.
     setState(() => _connecting = connecting);
   }
 
@@ -565,34 +593,132 @@ class _ConnectingVeilState extends State<ConnectingVeil>
   @override
   Widget build(BuildContext context) {
     // Once connected the screens show their own reading state.
-    final shown = _connecting || (_held.isAnimating && !_session.connected);
+    final dial = _connecting || (_held.isAnimating && !_session.connected);
+    final failure = dial ? null : _session.connectFailure;
     return IgnorePointer(
+      ignoring: failure == null,
       child: AnimatedSwitcher(
         duration: AppMotion.of(context, AppMotion.fade),
-        child: !shown
-            ? const SizedBox.expand()
-            : ColoredBox(
-                key: const ValueKey('connecting-veil'),
-                color: AppColors.background.withValues(alpha: 0.92),
-                child: const Center(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: AppSpacing.lg,
-                      children: [
-                        DialSpinLoader.waiting(size: 120),
-                        Text(
-                          '카메라 연결 중',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
+        child: switch ((dial, failure)) {
+          (true, _) => const _Veil(
+            key: ConnectingVeil.dialKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.lg,
+              children: [
+                DialSpinLoader.waiting(size: 120),
+                Text(
+                  '카메라 연결 중',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+          (_, final reason?) => GestureDetector(
+            key: ConnectingVeil.failedKey,
+            // A tap beside the card closes it.
+            behavior: HitTestBehavior.opaque,
+            onTap: _session.dismissConnectFailure,
+            child: _Veil(
+              child: _ConnectFailed(
+                reason: reason,
+                onClose: _session.dismissConnectFailure,
+                onRetry: _session.connect,
+              ),
+            ),
+          ),
+          _ => const SizedBox.expand(),
+        },
+      ),
+    );
+  }
+}
+
+/// The dimmed layer over the screens, with [child] in the middle.
+class _Veil extends StatelessWidget {
+  const _Veil({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
+    child: ColoredBox(
+      color: AppColors.background.withValues(alpha: 0.92),
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// "연결 실패": why, and the way to try again.
+class _ConnectFailed extends StatelessWidget {
+  const _ConnectFailed({
+    required this.reason,
+    required this.onClose,
+    required this.onRetry,
+  });
+
+  final String reason;
+  final VoidCallback onClose;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final tall = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(
+        Size(0, AppBreakpoints.tapHeight(context, AppControl.desktopHeight)),
+      ),
+    );
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      // Taps on the card itself do not close it.
+      child: GestureDetector(
+        onTap: () {},
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 360),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: AppDecor.panel,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.md,
+            children: [
+              const Icon(AppIcons.plugs, size: 28, color: AppColors.accent),
+              const Text(
+                '연결 실패',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              Text(
+                reason,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textMuted),
+              ),
+              Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: tall,
+                      onPressed: onClose,
+                      child: const Text('닫기'),
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: FilledButton(
+                      style: tall,
+                      onPressed: onRetry,
+                      child: const Text('다시 연결'),
+                    ),
+                  ),
+                ],
               ),
+            ],
+          ),
+        ),
       ),
     );
   }

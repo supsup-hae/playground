@@ -32,10 +32,17 @@ class FieldValueEditor extends StatelessWidget {
     required this.onChanged,
     this.resetValue,
     this.showLabel = true,
+    this.beside = false,
   });
 
+  /// See [DialKnob.beside].
+  final bool beside;
+
   final RecipeField field;
-  final double value;
+
+  /// Null while nothing is set: choices show none picked, and a dial rests
+  /// at [fieldStartValue] until it is touched.
+  final double? value;
   final ValueChanged<double> onChanged;
   final double? resetValue;
 
@@ -63,7 +70,9 @@ class FieldValueEditor extends StatelessWidget {
         usesDial(field)
             ? DialKnob(
                 label: label,
-                value: value,
+                value: value ?? fieldStartValue(field),
+                unset: value == null,
+                beside: beside,
                 min: min,
                 max: max,
                 step: step,
@@ -73,7 +82,7 @@ class FieldValueEditor extends StatelessWidget {
               )
             : DialScale(
                 label: label,
-                value: value,
+                value: value ?? fieldStartValue(field),
                 min: min,
                 max: max,
                 step: step,
@@ -96,7 +105,9 @@ class FilmPicker extends StatefulWidget {
   });
 
   final List<(int, String)> choices;
-  final double value;
+
+  /// Null while no film is set.
+  final double? value;
   final ValueChanged<double> onChanged;
 
   @override
@@ -106,8 +117,8 @@ class FilmPicker extends StatefulWidget {
 class _FilmPickerState extends State<FilmPicker> {
   late var _mono = _isMono(widget.value);
 
-  static bool _isMono(double value) =>
-      monochromeSimulations.contains(value.toInt());
+  static bool _isMono(double? value) =>
+      value != null && monochromeSimulations.contains(value.toInt());
 
   @override
   void didUpdateWidget(FilmPicker old) {

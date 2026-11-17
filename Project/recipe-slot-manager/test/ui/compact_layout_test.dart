@@ -6,6 +6,7 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ui/log_panel.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
@@ -234,5 +235,39 @@ void main() {
 
     expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).selected, 1);
     expect(find.text('새 세트'), findsOneWidget);
+  });
+
+  testWidgets('탭을 바꾸면 두 화면이 함께 돌아 넘어가고, 끝나면 앞 화면은 숨는다', (tester) async {
+    await app.pumpShell(tester, size: const Size(412, 915));
+    await tester.pumpAndSettle();
+    bool offstage(int tab) =>
+        tester.widget<Offstage>(find.byKey(ValueKey('tab-$tab'))).offstage;
+
+    await tester.tap(find.byKey(NotchNavBar.cellKey(1)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(offstage(0), isFalse, reason: '떠나는 화면도 도는 동안 보인다');
+    expect(offstage(1), isFalse);
+
+    await tester.pumpAndSettle();
+    expect(offstage(0), isTrue);
+    expect(offstage(1), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('휴대폰에서 저장할 것이 생기면 하단 막대가 접히고, 저장 단추만 남는다', (tester) async {
+    await tester.runAsync(app.session.connect);
+    await app.pumpShell(tester, index: 2, size: const Size(412, 915));
+    await TestApp.settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(NotchNavBar), findsOneWidget);
+
+    await tester.tap(find.textContaining('설정 편집').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Velvia/VIVID').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ShutterBar.buttonKey), findsOneWidget);
+    expect(find.byType(NotchNavBar), findsNothing);
   });
 }
