@@ -43,7 +43,13 @@ class FujiCamera {
 
   Future<void> disconnect() => _transport.disconnect();
 
+  /// What the last [readAllSlots] could not read. A backup missing any of it
+  /// could not put the camera back as it was.
+  List<({int slot, int code})> get unread => List.unmodifiable(_unread);
+  final _unread = <({int slot, int code})>[];
+
   Future<List<SlotSnapshot>> readAllSlots() => _keepingSelectedSlot(() async {
+    _unread.clear();
     final timing = _startTiming();
     final slots = [
       for (var slot = 1; slot <= FujiProp.slotCount; slot++)
@@ -63,15 +69,18 @@ class FujiCamera {
 
   /// 여러 슬롯을 한 번에 쓴다. 슬롯마다 [current] 에서 같은 번호의 스냅숏과 비교해
   /// 바뀐 값만 쓰고, 바뀐 값이 없는 슬롯은 선택하지 않는다. 중간에 실패하면 그대로 던진다.
+  /// [onSlot] hears each slot just before its first value goes out, so a
+  /// failure can tell which slots it may have left changed.
   Future<List<SlotWriteResult>> writeSlots(
     List<SlotSnapshot> targets, {
     required List<SlotSnapshot> current,
+    void Function(int slot)? onSlot,
   }) => _keepingSelectedSlot(() async {
     final timing = _startTiming();
     final bySlot = {for (final slot in current) slot.slot: slot};
     final results = [
       for (final target in targets)
-        await _writeSlot(target, bySlot[target.slot]),
+        await _writeSlot(target, bySlot[target.slot], onSlot),
     ];
     _logTiming('C1–C7 저장', timing);
     return results;
@@ -102,6 +111,7 @@ class FujiCamera {
   Future<Uint8List?> _readSlotProp(int slot, int code) async {
     final reply = await _send(PtpOp.getDevicePropValue, code);
     if (reply.isOk && reply.data.isNotEmpty) return reply.data;
+    _unread.add((slot: slot, code: code));
     log.add(
       'C$slot ${propLabel(code)} 읽기 실패 (0x${reply.code.toRadixString(16)})',
     );
@@ -110,8 +120,9 @@ class FujiCamera {
 
   Future<SlotWriteResult> _writeSlot(
     SlotSnapshot target,
-    SlotSnapshot? current,
-  ) async {
+    SlotSnapshot? current, [
+    void Function(int slot)? onSlot,
+  ]) async {
     final timing = _startTiming();
     final values = <int, Uint8List>{
       // 이름을 읽지 못한 슬롯은 빈 이름이 되므로, 빈 이름으로 덮어쓰지 않는다.
@@ -131,6 +142,7 @@ class FujiCamera {
         elapsed: Duration.zero,
       );
     }
+    onSlot?.call(target.slot);
     final watch = Stopwatch()..start();
     await _selectSlot(target.slot);
     final durations = ['선택 ${watch.elapsedMilliseconds}ms'];
@@ -267,7 +279,8 @@ final class SlotWriteResult {
   ];
 }
 
-/// 슬롯을 선택하지 못해 쓰기를 시작할 수 없는 경우.
+/// Writing cannot start or go on: the slot could not be picked, or what
+/// would be written over could not be backed up.
 final class SlotWriteException implements Exception {
   const SlotWriteException(this.message);
 

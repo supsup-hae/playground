@@ -376,6 +376,41 @@ void main() {
       expect(app.placeLogStore.logs, isEmpty);
     });
 
+    testWidgets('레시피가 하나도 없는 세트는 카메라 작업 전에 멈추고 알린다', (tester) async {
+      app.backups.directory.createSync(recursive: true);
+      await tester.runAsync(() async {
+        loadout = await app.library.saveLoadout(
+          Loadout(
+            id: 'l4',
+            name: '빈 세트',
+            slots: List.filled(7, null),
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+        await app.session.connect();
+      });
+      await app.pumpPage(
+        tester,
+        ApplyLoadoutPage(
+          session: app.session,
+          library: app.library,
+          loadout: loadout,
+          placeLogger: app.placeLogger,
+        ),
+      );
+      await TestApp.settle(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      app.transport.sent.clear();
+
+      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+
+      expect(find.text('세트에 레시피가 없습니다'), findsOneWidget);
+      expect(app.transport.propWrites, isEmpty);
+      expect(app.backups.directory.listSync(), isEmpty);
+      expect(app.locator.accessRequests, 0);
+      expect(app.placeLogStore.logs, isEmpty);
+    });
+
     testWidgets('저장이 실패하면 기록하지 않는다', (tester) async {
       await prepare(tester);
       app.transport.rejectSet[0xD18C] = 0x201D;
