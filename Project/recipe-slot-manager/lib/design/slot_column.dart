@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 슬롯 칸 하나: 레시피가 들었는지와 칸에 보일 내용.
@@ -113,13 +114,14 @@ class _SlotDotState extends State<_SlotDot>
   /// 고른 순간 점에서 퍼지는 물결.
   late final _ripple = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 650),
+    duration: AppMotion.slide,
   );
 
   @override
   void didUpdateWidget(_SlotDot old) {
     super.didUpdateWidget(old);
-    if (widget.selected && !old.selected) _ripple.forward(from: 0);
+    final still = AppMotion.of(context, AppMotion.slide) == Duration.zero;
+    if (widget.selected && !old.selected && !still) _ripple.forward(from: 0);
   }
 
   @override
@@ -168,10 +170,11 @@ class _SlotDotState extends State<_SlotDot>
           AnimatedScale(
             key: SlotColumn.dotKey(widget.slot),
             scale: widget.selected ? 1 : 0,
-            duration: widget.selected
-                ? const Duration(milliseconds: 420)
-                : const Duration(milliseconds: 160),
-            curve: widget.selected ? Curves.easeOutBack : Curves.easeIn,
+            duration: AppMotion.of(
+              context,
+              widget.selected ? AppMotion.slide : AppMotion.press,
+            ),
+            curve: widget.selected ? AppMotion.spring : AppMotion.ease,
             child: Container(
               width: 14,
               height: 14,
@@ -209,73 +212,75 @@ class _SlotRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Container(
-          height: SlotColumn.rowHeightOf(context),
-          decoration: BoxDecoration(
-            border: first
-                ? null
-                : const Border(top: BorderSide(color: AppColors.line)),
-          ),
-          child: Stack(
-            children: [
-              // 고르면 칸 강조가 살짝 커졌다 자리 잡고, 왼쪽 막대가 펼쳐진다.
-              Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: selected ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  child: AnimatedScale(
-                    scale: selected ? 1 : 0.94,
-                    duration: const Duration(milliseconds: 460),
-                    curve: Curves.easeOutBack,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceRaised,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
+      child: FocusRing(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            height: SlotColumn.rowHeightOf(context),
+            decoration: BoxDecoration(
+              border: first
+                  ? null
+                  : const Border(top: BorderSide(color: AppColors.line)),
+            ),
+            child: Stack(
+              children: [
+                // 고르면 칸 강조가 살짝 커졌다 자리 잡고, 왼쪽 막대가 펼쳐진다.
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: selected ? 1 : 0,
+                    duration: AppMotion.of(context, AppMotion.fade),
+                    child: AnimatedScale(
+                      scale: selected ? 1 : 0.94,
+                      duration: AppMotion.of(context, AppMotion.slide),
+                      curve: AppMotion.spring,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceRaised,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                top: 10,
-                bottom: 10,
-                child: AnimatedScale(
-                  scale: selected ? 1 : 0,
-                  alignment: Alignment.center,
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutBack,
-                  child: Container(width: 3, color: AppColors.text),
+                Positioned(
+                  left: 0,
+                  top: 10,
+                  bottom: 10,
+                  child: AnimatedScale(
+                    scale: selected ? 1 : 0,
+                    alignment: Alignment.center,
+                    duration: AppMotion.of(context, AppMotion.slide),
+                    curve: AppMotion.spring,
+                    child: Container(width: 4, color: AppColors.accent),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.md,
-                  right: AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 32,
-                      child: Text(
-                        'C$slot',
-                        style: AppType.numeric.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: selected
-                              ? AppColors.text
-                              : AppColors.textMuted,
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.md,
+                    right: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        child: Text(
+                          'C$slot',
+                          style: AppType.numeric.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: selected
+                                ? AppColors.text
+                                : AppColors.textMuted,
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(child: child),
-                  ],
+                      Expanded(child: child),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

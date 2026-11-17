@@ -40,6 +40,8 @@ Future<void> deleteWithUndo(
   if (sure != true || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
+  // A screen reader needs time to reach "되돌리기", so the bar stays.
+  final keep = MediaQuery.accessibleNavigationOf(context);
   void tell(String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));
   try {
@@ -53,7 +55,7 @@ Future<void> deleteWithUndo(
   messenger.showSnackBar(
     SnackBar(
       duration: undoTime,
-      persist: false,
+      persist: keep,
       content: Text('"$name" 삭제함'),
       action: SnackBarAction(
         label: '되돌리기',

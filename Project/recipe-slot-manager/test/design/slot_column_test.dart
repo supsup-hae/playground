@@ -7,20 +7,36 @@ void main() {
     WidgetTester tester, {
     int? selected,
     ValueChanged<int>? onSelect,
+    bool still = false,
   }) => tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(
-        body: SlotColumn(
-          selected: selected,
-          onSelect: onSelect,
-          slots: [
-            for (var i = 0; i < 7; i++)
-              (filled: i < 5, child: Text('레시피 ${i + 1}')),
-          ],
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: still),
+        child: Scaffold(
+          body: SlotColumn(
+            selected: selected,
+            onSelect: onSelect,
+            slots: [
+              for (var i = 0; i < 7; i++)
+                (filled: i < 5, child: Text('레시피 ${i + 1}')),
+            ],
+          ),
         ),
       ),
     ),
   );
+
+  testWidgets('움직임 줄이기면 고른 칸이 움직임 없이 바로 바뀐다', (tester) async {
+    await pump(tester, selected: 2, still: true);
+    await pump(tester, selected: 4, still: true);
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(
+      tester.widget<AnimatedScale>(find.byKey(SlotColumn.dotKey(4))).scale,
+      1,
+    );
+  });
 
   testWidgets('C1 부터 C7 까지 위에서 아래로 놓인다', (tester) async {
     await pump(tester);

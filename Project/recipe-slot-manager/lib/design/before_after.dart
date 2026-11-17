@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// Two pictures of the same size under one white line: [before] shows left
-/// of the line, [after] right of it. Drag or tap to move the line.
+/// of the line, [after] right of it. Drag or tap to move the line, or reach
+/// it with Tab and use ←/→.
 class BeforeAfter extends StatefulWidget {
   const BeforeAfter({
     super.key,
@@ -27,7 +30,21 @@ class _BeforeAfterState extends State<BeforeAfter> {
   /// Where the line is, 0 (all after) to 1 (all before).
   var _at = 0.5;
 
+  static const _step = 0.1;
+
   void _move(double at) => setState(() => _at = at.clamp(0, 1));
+
+  KeyEventResult _key(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final step = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowRight => _step,
+      LogicalKeyboardKey.arrowLeft => -_step,
+      _ => null,
+    };
+    if (step == null) return KeyEventResult.ignored;
+    _move(_at + step);
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,34 +55,48 @@ class _BeforeAfterState extends State<BeforeAfter> {
           slider: true,
           label: '${widget.beforeLabel}과 ${widget.afterLabel} 비교',
           value: '${(_at * 100).round()}%',
-          increasedValue: '${((_at + 0.1).clamp(0, 1) * 100).round()}%',
-          decreasedValue: '${((_at - 0.1).clamp(0, 1) * 100).round()}%',
-          onIncrease: () => _move(_at + 0.1),
-          onDecrease: () => _move(_at - 0.1),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragUpdate: (d) => _move(d.localPosition.dx / width),
-            onTapDown: (d) => _move(d.localPosition.dx / width),
-            child: Stack(
-              children: [
-                widget.after,
-                Positioned.fill(
-                  child: ClipRect(
-                    clipper: _LeftClipper(_at),
-                    child: widget.before,
-                  ),
+          increasedValue: '${((_at + _step).clamp(0, 1) * 100).round()}%',
+          decreasedValue: '${((_at - _step).clamp(0, 1) * 100).round()}%',
+          onIncrease: () => _move(_at + _step),
+          onDecrease: () => _move(_at - _step),
+          child: FocusRing(
+            child: Focus(
+              onKeyEvent: _key,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragUpdate: (d) =>
+                    _move(d.localPosition.dx / width),
+                onTapDown: (d) => _move(d.localPosition.dx / width),
+                child: Stack(
+                  children: [
+                    widget.after,
+                    Positioned.fill(
+                      child: ClipRect(
+                        clipper: _LeftClipper(_at),
+                        child: widget.before,
+                      ),
+                    ),
+                    _tag(
+                      widget.beforeLabel,
+                      left: AppSpacing.sm,
+                      show: _at > 0.15,
+                    ),
+                    _tag(
+                      widget.afterLabel,
+                      right: AppSpacing.sm,
+                      show: _at < 0.85,
+                    ),
+                    Positioned(
+                      key: BeforeAfter.lineKey,
+                      left: width * _at - 14,
+                      top: 0,
+                      bottom: 0,
+                      width: 28,
+                      child: const _Line(),
+                    ),
+                  ],
                 ),
-                _tag(widget.beforeLabel, left: AppSpacing.sm, show: _at > 0.15),
-                _tag(widget.afterLabel, right: AppSpacing.sm, show: _at < 0.85),
-                Positioned(
-                  key: BeforeAfter.lineKey,
-                  left: width * _at - 14,
-                  top: 0,
-                  bottom: 0,
-                  width: 28,
-                  child: const _Line(),
-                ),
-              ],
+              ),
             ),
           ),
         );

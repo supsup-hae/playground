@@ -170,6 +170,37 @@ void main() {
     expect(changes, [0]);
   });
 
+  testWidgets('가운데 단추는 Tab 으로 닿고 Enter 로 초기값으로 돌아간다', (tester) async {
+    await pumpKnob(tester, start: 3, resetValue: 0);
+
+    // The knob first, then its reset button.
+    for (var i = 0; i < 2; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(
+      FocusManager.instance.primaryFocus?.rect,
+      tester.getRect(find.byKey(DialKnob.resetKey)),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(changes, [0]);
+  });
+
+  testWidgets('휴대폰에서 가운데 단추의 누르는 영역은 44 이상이다', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpKnob(tester);
+
+    expect(
+      tester.getSize(find.byKey(DialKnob.resetKey)).shortestSide,
+      greaterThanOrEqualTo(AppControl.touchMin),
+    );
+  });
+
   testWidgets('값을 누르면 직접 입력하고, 범위 밖이면 끝 값으로 맞춘다', (tester) async {
     await pumpKnob(tester, min: -2, max: 4, step: 0.5);
 
