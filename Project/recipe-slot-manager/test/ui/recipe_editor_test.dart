@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
@@ -149,6 +152,87 @@ void main() {
 
     expect(find.textContaining('WHITE BALANCE'), findsWidgets);
     expect(find.text('v4 저장'), findsOneWidget);
+  });
+
+  testWidgets('저장하지 않은 변경이 있으면 뒤로 가기 전에 묻는다', (tester) async {
+    await seed(tester);
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RecipeEditorPage), findsOneWidget);
+
+    await tester.tap(find.text('레시피 목록'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('버리기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RecipeEditorPage), findsNothing);
+    expect(app.library.recipeById('r')!.name, 'Night 2');
+  });
+
+  testWidgets('태그만 고쳐도 촬영 단추가 뜨고, 저장하면 태그가 바뀐다', (tester) async {
+    await seed(tester);
+    await open(tester);
+    expect(find.byKey(ShutterBar.buttonKey), findsNothing);
+
+    await tester.enterText(find.byKey(const ValueKey('recipe-tags')), '#밤');
+    await tester.pumpAndSettle();
+    expect(find.byKey(ShutterBar.buttonKey), findsOneWidget);
+
+    await TestApp.tapAndWait(tester, find.byKey(ShutterBar.buttonKey));
+    expect(app.library.recipeById('r')!.tags, ['밤']);
+  });
+
+  testWidgets('저장하지 못하면 알리고 편집을 남긴다', (tester) async {
+    await seed(tester);
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
+    await tester.pumpAndSettle();
+    // The library folder turns into a file, so writing fails.
+    await tester.runAsync(() async {
+      await app.library.directory.delete(recursive: true);
+      await File(app.library.directory.path).writeAsString('');
+    });
+
+    await TestApp.tapAndWait(tester, find.byKey(ShutterBar.buttonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('저장하지 못했습니다'), findsOneWidget);
+    expect(find.byType(RecipeEditorPage), findsOneWidget);
+    expect(find.text('v4 저장'), findsWidgets, reason: '다시 누를 수 있다');
+  });
+
+  testWidgets('저장 중에 두 번 눌러도 한 번만 저장하고 한 번만 닫는다', (tester) async {
+    await seed(tester);
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
+    await tester.pumpAndSettle();
+
+    var writes = 0;
+    app.library.addListener(() => writes++);
+    await tester.tap(find.byKey(ShutterBar.buttonKey));
+    await tester.tap(find.byKey(ShutterBar.buttonKey));
+    await TestApp.settle(tester);
+    await tester.pumpAndSettle();
+
+    expect(writes, 1);
+    expect(find.byType(RecipeEditorPage), findsNothing);
+    expect(find.text('열기'), findsOneWidget, reason: '밑의 화면은 남는다');
+    expect(app.library.versionsOf('r'), hasLength(4));
+  });
+
+  testWidgets('고친 것이 없으면 묻지 않고 돌아간다', (tester) async {
+    await seed(tester);
+    await open(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(RecipeEditorPage), findsNothing);
   });
 
   testWidgets('값을 카메라 설정 유지로 되돌릴 수 있다', (tester) async {
