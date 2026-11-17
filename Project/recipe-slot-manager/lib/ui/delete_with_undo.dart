@@ -29,7 +29,7 @@ Future<void> deleteWithUndo(
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.chip,
-            foregroundColor: Colors.white,
+            foregroundColor: AppColors.onChip,
           ),
           onPressed: () => Navigator.pop(context, true),
           child: const Text('삭제'),

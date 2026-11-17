@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
@@ -57,5 +58,34 @@ void main() {
     expect(await thumbnails.of(photo()), isNull);
     expect(await thumbnails.of(photo()), isNull);
     expect(app.photoReader.reads, ['a.jpg']);
+  });
+
+  testWidgets('누를 수 없는 썸네일은 단추로 읽히지 않는다', (tester) async {
+    final thumbnails = PhotoThumbnails(app.photoIndexer);
+    Future<void> pump(VoidCallback? onTap) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox.square(
+            dimension: 100,
+            child: PhotoThumbnail(
+              photo: photo(),
+              thumbnails: thumbnails,
+              onTap: onTap,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await pump(null);
+    expect(
+      tester.getSemantics(find.byType(PhotoThumbnail)),
+      isSemantics(label: 'a.jpg', isButton: false),
+    );
+    await pump(() {});
+    expect(
+      tester.getSemantics(find.byType(PhotoThumbnail)),
+      isSemantics(label: 'a.jpg', isButton: true),
+    );
   });
 }

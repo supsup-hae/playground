@@ -136,7 +136,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
   Widget _row(_Row row) {
     final backup = row.backup;
     final on = backup != null && row.file.path == _picked?.path;
-    final color = on ? Colors.white : AppColors.text;
+    final color = on ? AppColors.onChip : AppColors.text;
     final content = Container(
       constraints: BoxConstraints(
         minHeight: AppBreakpoints.tapHeight(context, 44),

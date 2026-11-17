@@ -145,4 +145,66 @@ void main() {
       expect(ringBox, findsOneWidget);
     });
   });
+
+  testWidgets('알림 막대는 어두운 면에 본문 글자, 대화상자 반경은 AppRadius.lg 이하', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('알림')));
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => const AlertDialog(title: Text('묻기')),
+                );
+              },
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+
+    final bar = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(bar.color, AppColors.surfaceRaised);
+    expect(
+      tester
+          .widget<DefaultTextStyle>(
+            find
+                .ancestor(
+                  of: find.text('알림'),
+                  matching: find.byType(DefaultTextStyle),
+                )
+                .first,
+          )
+          .style
+          .color,
+      AppColors.text,
+    );
+    final dialog = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    final radius =
+        ((dialog.shape! as RoundedRectangleBorder).borderRadius as BorderRadius)
+            .topLeft
+            .x;
+    expect(radius, lessThanOrEqualTo(AppRadius.lg));
+  });
 }

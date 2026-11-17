@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart' as pick;
 import 'package:recipe_slot_manager/import/text_recognizer.dart' as ocr;
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -48,7 +49,7 @@ class ImportMenu extends StatelessWidget {
         ),
       ),
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, kMinInteractiveDimension),
+        minimumSize: const Size(0, AppControl.touchMin),
       ),
       icon: const MotionIcon(AppIcons.downloadSimple, size: 18),
       label: const Text('가져오기'),

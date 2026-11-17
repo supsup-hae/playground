@@ -242,7 +242,10 @@ class _PhotosPageState extends State<PhotosPage> {
           child: OutlinedButton.icon(
             onPressed: _openSources,
             style: OutlinedButton.styleFrom(
-              minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
+              minimumSize: Size(
+                0,
+                AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
+              ),
             ),
             icon: const MotionIcon(AppIcons.folderOpen, size: 18),
             label: Text('출처 ${_setup.store.sources.length}'),
@@ -256,7 +259,10 @@ class _PhotosPageState extends State<PhotosPage> {
             child: OutlinedButton(
               onPressed: _openFilters,
               style: OutlinedButton.styleFrom(
-                minimumSize: Size(0, AppBreakpoints.tapHeight(context, 40)),
+                minimumSize: Size(
+                  0,
+                  AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -369,7 +375,7 @@ class _PhotosPageState extends State<PhotosPage> {
   Widget _body(List<PhotoEntry> entries, List<PlaceLogEntry> logs) {
     if (_view == _View.logs) {
       if (_setup.logs.logs.isEmpty) {
-        return const _Message('세트를 카메라에 저장하면 여기에 기록됩니다');
+        return const _Message('아직 기록이 없습니다');
       }
       if (logs.isEmpty) return const _Message('조건에 맞는 기록이 없습니다');
       return PlaceLogListView(entries: logs);
@@ -439,7 +445,7 @@ class _CountBadge extends StatelessWidget {
         fontFamily: AppType.dialFamily,
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: Colors.white,
+        color: AppColors.onChip,
       ),
     ),
   );

@@ -425,7 +425,7 @@ class ChangeChip extends StatelessWidget {
                     if (i > 0)
                       TextSpan(
                         text: ' $_arrow ',
-                        style: TextStyle(fontFamily: body, fontSize: 13),
+                        style: TextStyle(fontFamily: body, fontSize: 14),
                       ),
                     TextSpan(text: part),
                   ],

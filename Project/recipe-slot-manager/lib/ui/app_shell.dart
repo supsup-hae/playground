@@ -333,23 +333,34 @@ class CameraBar extends StatelessWidget {
                 const SizedBox(width: AppSpacing.md),
               ],
               // The dot keeps its own size; the tap area around it is a full
-              // touch target.
-              InkResponse(
-                onTap: onStateTap,
-                radius: AppBreakpoints.phoneTap / 2,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
-                    minHeight: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: _StateDot(
-                      key: dotKey,
-                      label: state,
-                      color: color,
-                      pulse: connecting,
+              // touch target. Merged, the dot reads as one node: the state,
+              // and on phones a button that shows the log.
+              MergeSemantics(
+                child: Semantics(
+                  button: onStateTap != null,
+                  hint: onStateTap == null ? null : '작업 기록 보기',
+                  child: InkResponse(
+                    onTap: onStateTap,
+                    radius: AppBreakpoints.phoneTap / 2,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: onStateTap == null
+                            ? 0
+                            : AppBreakpoints.phoneTap,
+                        minHeight: onStateTap == null
+                            ? 0
+                            : AppBreakpoints.phoneTap,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: _StateDot(
+                          key: dotKey,
+                          label: state,
+                          color: color,
+                          pulse: connecting,
+                        ),
+                      ),
                     ),
                   ),
                 ),

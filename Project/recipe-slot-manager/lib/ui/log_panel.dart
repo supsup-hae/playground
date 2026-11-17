@@ -60,7 +60,7 @@ class _LogPanelState extends State<LogPanel> {
                     children: [
                       for (final (time, message)
                           in entries.reversed.skip(1).take(_shown))
-                        LogLine(time: time, message: message),
+                        LogLine(time: time, message: message, wrap: true),
                     ],
                   ),
                 ),
@@ -95,10 +95,18 @@ class _LogPanelState extends State<LogPanel> {
 
 /// One log line: time, a green or red dot, the message.
 class LogLine extends StatelessWidget {
-  const LogLine({super.key, required this.time, required this.message});
+  const LogLine({
+    super.key,
+    required this.time,
+    required this.message,
+    this.wrap = false,
+  });
 
   final DateTime time;
   final String message;
+
+  /// Opened log lines wrap; the folded last line stays one line.
+  final bool wrap;
 
   /// shortcut: log entries carry no level, so failures are told by wording;
   /// add a level to CameraLog when other wording needs a red dot.
@@ -136,8 +144,8 @@ class LogLine extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: wrap ? null : 1,
+              overflow: wrap ? null : TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12, color: AppColors.text),
             ),
           ),

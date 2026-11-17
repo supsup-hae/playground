@@ -90,7 +90,7 @@ class _SourceCard extends StatelessWidget {
           ? const BorderSide(color: AppColors.accent, width: 2)
           : const BorderSide(color: AppColors.line),
     );
-    final color = on ? Colors.white : AppColors.text;
+    final color = on ? AppColors.onChip : AppColors.text;
     return Semantics(
       button: true,
       inMutuallyExclusiveGroup: true,
@@ -189,7 +189,7 @@ class CameraSlotList extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.label.copyWith(
-                    color: on ? Colors.white : AppColors.text,
+                    color: on ? AppColors.onChip : AppColors.text,
                   ),
                 ),
               ),
@@ -507,7 +507,7 @@ class OcrLines extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.3,
                 color: on
-                    ? Colors.white
+                    ? AppColors.onChip
                     : hasValue
                     ? AppColors.text
                     : AppColors.textDim,
@@ -537,9 +537,12 @@ class OcrLines extends StatelessWidget {
 /// A short notice inside the origin panel (camera not connected, file not
 /// readable, nothing found).
 class OriginNotice extends StatelessWidget {
-  const OriginNotice(this.text, {super.key});
+  const OriginNotice(this.text, {super.key, this.action});
 
   final String text;
+
+  /// A button that fixes what the notice says, such as connecting.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -550,8 +553,13 @@ class OriginNotice extends StatelessWidget {
         children: [
           const Icon(AppIcons.warningCircle, size: 18, color: AppColors.accent),
           Expanded(
-            child: Text(text, style: const TextStyle(color: AppColors.text)),
+            // Read out when it appears, without moving focus.
+            child: Semantics(
+              liveRegion: true,
+              child: Text(text, style: const TextStyle(color: AppColors.text)),
+            ),
           ),
+          ?action,
         ],
       ),
     );

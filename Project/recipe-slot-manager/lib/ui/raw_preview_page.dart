@@ -136,7 +136,9 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
               ),
               const SizedBox(height: AppSpacing.md),
               if (AppBreakpoints.isCompact(context)) ...[
-                for (final side in sides) side,
+                sides.first,
+                const SizedBox(height: AppSpacing.md),
+                sides.last,
               ] else
                 IntrinsicHeight(
                   child: Row(

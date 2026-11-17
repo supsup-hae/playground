@@ -122,7 +122,7 @@ class _FilmPickerState extends State<FilmPicker> {
       spacing: AppSpacing.sm,
       children: [
         KnobSelector<bool>(
-          label: 'Film type',
+          label: '컬러·흑백',
           showLabel: false,
           equalWidths: true,
           options: const [(false, 'Color'), (true, 'B&W')],
@@ -130,7 +130,7 @@ class _FilmPickerState extends State<FilmPicker> {
           onChanged: (mono) => setState(() => _mono = mono),
         ),
         KnobSelector<double>(
-          label: 'Film Simulation',
+          label: '필름 시뮬레이션',
           showLabel: false,
           options: [
             for (final (code, name) in widget.choices)
