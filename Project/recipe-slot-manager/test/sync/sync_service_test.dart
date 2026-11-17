@@ -173,6 +173,24 @@ void main() {
       expect(await newService(library).sync(), isTrue);
       expect(library.versionsOf(idA), isEmpty);
     });
+
+    test('필드 표에 없거나 범위 밖 값의 원격 버전은 그 행만 건너뛴다', () async {
+      final library = newLibrary('a');
+      await library.load();
+      Map<String, Object?> row(int minute, Map<String, Object?> values) => {
+        'recipeId': idA,
+        'savedAt': DateTime.utc(2026, 1, 1, 0, minute).toIso8601String(),
+        'name': 'v$minute',
+        'values': values,
+      };
+      remote.versionRows
+        ..['ok'] = row(1, {'highlight': 1})
+        ..['unknown'] = row(2, {'bogus': 1})
+        ..['range'] = row(3, {'highlight': 99});
+
+      expect(await newService(library).sync(), isTrue);
+      expect(library.versionsOf(idA).map((v) => v.name), ['v1']);
+    });
   });
 
   test('오프라인에서 먼저 고친 기기가 늦게 동기화해도 다른 기기의 더 최근 수정을 덮어쓰지 않는다', () async {
