@@ -146,8 +146,12 @@ class _SlotsPageState extends State<SlotsPage> {
           if (was == null) continue;
           if (was.name != now.name ||
               !mapEquals(decodeSlotAll(was), decodeSlotAll(now))) {
-            _pending.remove(now.slot);
-            _names.remove(now.slot);
+            final hadEdits =
+                (_pending.remove(now.slot)?.isNotEmpty ?? false) |
+                (_names.remove(now.slot) != null);
+            if (hadEdits) {
+              _session.log.add('C${now.slot} 이 카메라에서 바뀌어 고친 값을 지웠습니다');
+            }
           }
         }
       }
@@ -862,6 +866,11 @@ class _NoCameraGuide extends StatelessWidget {
                 icon: AppIcons.power,
                 title: '카메라 전원 확인',
                 body: '카메라 전원을 켜세요',
+              ),
+              _Check(
+                icon: AppIcons.camera,
+                title: 'PC 연결 모드',
+                body: 'USB RAW 변환/백업 복원으로 두세요',
               ),
             ],
           ),

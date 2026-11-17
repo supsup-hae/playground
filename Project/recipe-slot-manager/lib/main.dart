@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:recipe_slot_manager/camera/android_ptp_transport.dart';
@@ -58,8 +59,19 @@ Future<void> main() async {
     if (call.method == 'attached') unawaited(session.connect());
   });
   // Ask the platform to report cameras from now on. Older builds and tests
-  // have no such method.
-  unawaited(ptpChannel.invokeMethod<void>('watch').catchError((Object _) {}));
+  // have no such method; any other failure means unplugging goes unnoticed.
+  unawaited(
+    ptpChannel
+        .invokeMethod<void>('watch')
+        .then<void>(
+          (_) {},
+          onError: (Object e) {
+            if (e is! MissingPluginException) {
+              session.log.add('카메라 꽂힘 감시 실패: $e');
+            }
+          },
+        ),
+  );
   final library = LibraryStore(Directory(p.join(support.path, 'library')));
   await library.load();
   library.loadErrors.forEach(session.log.add);

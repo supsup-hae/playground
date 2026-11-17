@@ -376,6 +376,16 @@ void main() {
       isTrue,
       reason: '바뀌지 않은 슬롯의 수정은 남는다',
     );
+    expect(
+      [for (final (_, line) in app.session.log.entries) line],
+      contains('C5 이 카메라에서 바뀌어 고친 값을 지웠습니다'),
+      reason: '버린 수정은 기록에 알린다',
+    );
+    expect(
+      [for (final (_, line) in app.session.log.entries) line]
+          .where((l) => l.startsWith('C4 이 카메라에서')),
+      isEmpty,
+    );
   });
 
   testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {

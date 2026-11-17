@@ -363,7 +363,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
                   name:
                       recipe?.name ??
                       p.basenameWithoutExtension(entry.photo.file.name),
-                  values: info.recipe,
+                  values: acceptedValues(info.recipe),
                 ),
                 child: const Text('카메라에 저장'),
               ),

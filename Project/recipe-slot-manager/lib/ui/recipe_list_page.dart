@@ -748,7 +748,7 @@ class _TagToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: on ? Colors.white : AppColors.textMuted,
+                  color: on ? AppColors.onChip : AppColors.textMuted,
                 ),
               ),
             ],

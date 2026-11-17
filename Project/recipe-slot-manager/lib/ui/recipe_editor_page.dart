@@ -615,7 +615,7 @@ class _VersionList extends StatelessWidget {
                   style: AppType.dialValue.copyWith(
                     fontSize: 18,
                     color: picked
-                        ? Colors.white
+                        ? AppColors.onChip
                         : current
                         ? AppColors.accent
                         : AppColors.textMuted,
