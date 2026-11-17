@@ -6,23 +6,42 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// PostgREST 가 한 번에 돌려주는 최대 행 수. 조회와 업서트 모두 이 크기씩 나눈다.
 const supabasePageSize = 1000;
 
+/// Calls [fetchPage] with inclusive row ranges of [supabasePageSize] rows
+/// until a page comes back short, and returns every row in order.
+Future<List<T>> fetchAllPages<T>(
+  Future<List<T>> Function(int from, int to) fetchPage,
+) async {
+  final rows = <T>[];
+  for (var from = 0; ; from += supabasePageSize) {
+    final page = await fetchPage(from, from + supabasePageSize - 1);
+    rows.addAll(page);
+    if (page.length < supabasePageSize) return rows;
+  }
+}
+
+/// Passes [rows] to [upsert] in order, [supabasePageSize] at a time, and
+/// stops at the first chunk that fails.
+Future<void> upsertInChunks<T>(
+  List<T> rows,
+  Future<void> Function(List<T> chunk) upsert,
+) async {
+  for (var from = 0; from < rows.length; from += supabasePageSize) {
+    await upsert(rows.skip(from).take(supabasePageSize).toList());
+  }
+}
+
 /// [table] 에서 [orderBy] 순으로 모든 행의 `body` 를 페이지 단위로 받아 온다.
 Future<List<Object?>> fetchSupabaseBodies(
   SupabaseClient client,
   String table, {
   required String orderBy,
-}) async {
-  final bodies = <Object?>[];
-  for (var from = 0; ; from += supabasePageSize) {
-    final rows = await client
-        .from(table)
-        .select('body')
-        .order(orderBy)
-        .range(from, from + supabasePageSize - 1);
-    bodies.addAll([for (final row in rows) row['body']]);
-    if (rows.length < supabasePageSize) return bodies;
-  }
-}
+}) async => [
+  for (final row in await fetchAllPages(
+    (from, to) =>
+        client.from(table).select('body').order(orderBy).range(from, to),
+  ))
+    row['body'],
+];
 
 /// [rows] 를 [supabasePageSize] 개씩 나누어 [table] 에 업서트한다.
 Future<void> upsertSupabaseChunked(
@@ -31,18 +50,16 @@ Future<void> upsertSupabaseChunked(
   List<Map<String, Object?>> rows, {
   required String onConflict,
   bool ignoreDuplicates = false,
-}) async {
-  if (rows.isEmpty) return;
-  for (var from = 0; from < rows.length; from += supabasePageSize) {
-    await client
-        .from(table)
-        .upsert(
-          rows.skip(from).take(supabasePageSize).toList(),
-          onConflict: onConflict,
-          ignoreDuplicates: ignoreDuplicates,
-        );
-  }
-}
+}) => upsertInChunks(
+  rows,
+  (chunk) => client
+      .from(table)
+      .upsert(
+        chunk,
+        onConflict: onConflict,
+        ignoreDuplicates: ignoreDuplicates,
+      ),
+);
 
 /// 원격에서 받은 행의 body. 형식 검사는 동기화 서비스가 한다.
 final class RemoteChanges {
