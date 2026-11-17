@@ -679,7 +679,7 @@ void main() {
     expect(transport.propWrites, isEmpty);
   });
 
-  testWidgets('다른 모델의 백업은 쓰지 않고 로그에 남긴다', (tester) async {
+  testWidgets('다른 카메라의 백업은 쓰지 않고 실패 팝업으로 알린다', (tester) async {
     await connectAndRead(tester);
     transport.sent.clear();
 
@@ -689,7 +689,69 @@ void main() {
       '"slots": [{"slot": 1, "name": "C1", "props": {"D19D": "0f00"}}]}',
     );
 
-    expect(find.textContaining('X-H2'), findsOneWidget);
+    expect(inPopup('다른 카메라의 백업입니다'), findsOneWidget);
     expect(transport.propWrites, isEmpty);
+    expect(
+      app.session.log.entries.map((e) => e.$2),
+      contains(contains('X-H2')),
+    );
+    await closeFailure(tester);
+    expect(find.byKey(SlotsPage.slotKey(1)), findsOneWidget, reason: '쓰지 않았다');
+  });
+
+  testWidgets('백업할 때 읽지 못한 값이 있으면 쓰지 않고 실패로 알린다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    transport
+      ..unsupported.add(0xD1A1)
+      ..sent.clear();
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(inPopup('백업할 값을 읽지 못함: C1 고감도 노이즈 감소'), findsOneWidget);
+    expect(transport.propWrites, isEmpty);
+    expect(await tester.runAsync(store.list), isEmpty);
+  });
+
+  testWidgets('백업을 저장하지 못하면 쓰지 않는다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    // A plain file where the backup folder goes: saving fails even as root.
+    root.deleteSync(recursive: true);
+    File(root.path).writeAsStringSync('');
+    transport.sent.clear();
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(transport.propWrites, isEmpty);
+    expect(transport.slots[5]![grain], u16(5));
+  });
+
+  testWidgets('읽은 뒤 다른 카메라가 연결되면 읽기 전에는 그 카메라에 쓰지 않는다', (tester) async {
+    await connectAndRead(tester);
+    await selectSlot(tester, 5);
+    await choose(tester, 'grain', 'OFF');
+    // Another body plugged in, and reading it failed: the screen still
+    // shows the first camera's slots.
+    await tester.runAsync(() async {
+      app.session.markDisconnected();
+      transport
+        ..model = 'X-H2'
+        ..rejectSet[FujiProp.presetSlot] = 0x2005;
+      await app.session.connect();
+      transport.rejectSet.clear();
+    });
+    await tester.pumpAndSettle();
+    expect(app.session.model, 'X-H2');
+    transport.sent.clear();
+
+    await tapAndWait(tester, find.text('C5에 저장'));
+
+    expect(inPopup('다른 카메라가 연결되었습니다'), findsOneWidget);
+    expect(transport.propWrites, isEmpty);
+    expect(await tester.runAsync(store.list), isEmpty);
   });
 }

@@ -29,6 +29,14 @@ class FakePtpTransport implements PtpTransport {
   /// 있으면 명령을 보낼 때 이 예외를 던진다 (카메라에 닿지 못한 경우).
   PtpTransportException? failure;
 
+  /// When set, the cable comes out after this many more slot value writes
+  /// (slot selection not counted): the next write and every command after
+  /// it throw until [failure] is cleared.
+  int? dropAfterWrites;
+
+  /// Model name [connect] reports.
+  var model = 'X-T5';
+
   /// 있으면 명령에 답하기 전에 이것이 끝나기를 기다린다 (읽는 도중의 화면을 볼 때).
   Future<void>? pause;
 
@@ -80,7 +88,7 @@ class FakePtpTransport implements PtpTransport {
   );
 
   @override
-  Future<String> connect() async => 'X-T5';
+  Future<String> connect() async => model;
 
   var disconnects = 0;
 
@@ -101,6 +109,15 @@ class FakePtpTransport implements PtpTransport {
       for (var offset = 12; offset < command.length; offset += 4)
         view.getUint32(offset, Endian.little),
     ];
+    if (op == PtpOp.setDevicePropValue && params.first != FujiProp.presetSlot) {
+      switch (dropAfterWrites) {
+        case 0:
+          dropAfterWrites = null;
+          throw failure = const PtpTransportException('USB 연결이 끊겼습니다');
+        case final left?:
+          dropAfterWrites = left - 1;
+      }
+    }
     sent.add((op, params));
     transactionIds.add(view.getUint32(8, Endian.little));
     if (rejectOps[op] case final code?) return _reply(code);

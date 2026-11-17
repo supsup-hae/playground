@@ -213,6 +213,38 @@ void main() {
     expect(app.session.log.entries.last.$2, 'C7 D19C: 거부 (0x201d)');
   });
 
+  test('모르는 예외로 끝나도 기억한 C1–C7 을 잊고, 실패로 기록해 돌려준다', () async {
+    await app.session.connect();
+
+    final failure = await app.session.run(
+      '읽기',
+      () async => throw StateError('뜻밖'),
+    );
+
+    expect(failure, contains('뜻밖'));
+    expect(app.session.lastSlots, isNull);
+    expect(app.session.busy, isFalse);
+    expect(app.session.log.entries.last.$2, startsWith('읽기 실패'));
+  });
+
+  test('이름이나 값을 읽지 못한 슬롯이 있으면 백업하지 않고 쓰기를 막는다', () async {
+    await app.session.connect();
+    app.backups.directory.createSync(recursive: true);
+    app.transport.unsupported.addAll([FujiProp.presetName, 0xD1A1]);
+
+    await expectLater(
+      app.session.backupFromCamera(),
+      throwsA(
+        isA<SlotWriteException>().having(
+          (e) => e.message,
+          'message',
+          startsWith('백업할 값을 읽지 못함: C1 이름, 고감도 노이즈 감소 · C2'),
+        ),
+      ),
+    );
+    expect(app.backups.directory.listSync(), isEmpty);
+  });
+
   test('연결 전에는 알림을 받아도 로그를 남기지 않는다', () {
     app.session.markDisconnected();
 

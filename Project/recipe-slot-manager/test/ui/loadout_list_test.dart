@@ -247,6 +247,62 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('세트 저장이 중간에 끊기면 바뀌었을 수 있는 슬롯과 백업을 알리고, 다시 시도로 마저 쓴다', (
+    tester,
+  ) async {
+    app.backups.directory.createSync(recursive: true);
+    await tester.runAsync(() async {
+      Future<Recipe> recipe(String id, String name, double film) =>
+          app.library.saveRecipe(
+            Recipe(
+              id: id,
+              name: name,
+              values: {'filmSimulation': film},
+              updatedAt: DateTime.utc(2026),
+            ),
+          );
+      final night = await recipe('r-night', 'Night', 0x11);
+      final day = await recipe('r-day', 'Day', 0x10);
+      await loadout('l1', '야간', [
+        null,
+        night.id,
+        day.id,
+        null,
+        null,
+        null,
+        null,
+      ]);
+    });
+    await pump(tester);
+    // C2 takes its name and film, then the cable comes out on C3.
+    app.transport.dropAfterWrites = 2;
+
+    await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
+
+    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(
+      find.textContaining('바뀌었을 수 있는 슬롯: C2, C3\n저장 전 백업에서 되돌릴 수 있습니다'),
+      findsOneWidget,
+    );
+    expect(
+      app.transport.slots[2]![FujiProp.presetName],
+      encodePtpString('Night'),
+    );
+
+    app.transport.failure = null;
+    await tester.tap(find.text('다시 시도'));
+    await TestApp.settle(tester);
+
+    expect(find.text('저장 못 함'), findsNothing);
+    expect(
+      app.transport.slots[3]![FujiProp.presetName],
+      encodePtpString('Day'),
+    );
+    expect(app.backups.directory.listSync(), hasLength(2));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('레시피가 하나도 없는 세트는 저장할 수 없다', (tester) async {
     await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
     await pump(tester);

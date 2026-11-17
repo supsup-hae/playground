@@ -283,24 +283,26 @@ class _SlotsPageState extends State<SlotsPage> {
     if (!mounted) return;
     final file = await showRestoreDialog(context, _session.backups, files);
     if (file == null) return;
+    var writing = false;
     var restored = false;
     String? problem;
     final failure = await _run('복원', () async {
       final backup = await _session.backups.load(file);
       if (backup.model != _session.model) {
         _session.log.add(
-          '복원 취소: 백업 모델(${backup.model})이 연결된 카메라(${_session.model})와 다릅니다',
+          '백업 모델(${backup.model})이 연결된 카메라(${_session.model})와 다릅니다',
         );
-        return;
+        throw const SlotWriteException('다른 카메라의 백업입니다');
       }
       await _session.backupFromCamera(reason: '복원 전');
+      writing = true;
       final results = await _session.camera.restore(backup.slots);
       restored = true;
       _pending.clear();
       _names.clear();
       _session.logWriteWarnings(results);
       problem = _session.checkWrite(results, await _reload());
-    }, clearSlotsIf: () => true);
+    }, clearSlotsIf: () => writing);
     if (!mounted) return;
     final name = file.uri.pathSegments.last;
     if (failure ?? problem case final reason?) {
