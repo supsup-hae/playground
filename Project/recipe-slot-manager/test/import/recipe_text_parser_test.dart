@@ -190,4 +190,32 @@ void main() {
     expect(read.values, {'color': 2});
     expect(read.lineOf, {'color': 0});
   });
+
+  test('이름만 있는 줄 다음의 숫자 줄: 부호 뒤 빈칸 하나까지, 숫자 아닌 글자는 받지 않는다', () {
+    final cases = {
+      '- 2': {'highlight': -2.0},
+      '1.5': {'highlight': 1.5},
+      '-  2': <String, double>{},
+      '1.2.3': <String, double>{},
+      '2x': <String, double>{},
+      '+': <String, double>{},
+      '.5': <String, double>{},
+    };
+    for (final MapEntry(:key, :value) in cases.entries) {
+      expect(parseRecipeText(['Highlight', key]), value, reason: key);
+    }
+    for (final numbers in ['+1 -2', '+1-2', '  +1\t-2  ']) {
+      expect(parseRecipeText(['Highlight', 'Shadow', numbers]), {
+        'highlight': 1,
+        'shadow': -2,
+      }, reason: numbers);
+    }
+  });
+
+  test('숫자 200개 뒤에 글자가 붙은 줄도 빨리 끝난다', () {
+    final watch = Stopwatch()..start();
+
+    expect(parseRecipeText(['Highlight', '${'1' * 200}x']), isEmpty);
+    expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
+  });
 }

@@ -55,4 +55,36 @@ void main() {
       expect(errors.single, startsWith('$name 읽기 실패, $name.corrupt-'));
     }
   });
+
+  group('optionalGeoPoint', () {
+    test('위도 ±90, 경도 ±180 끝값까지 받는다', () {
+      expect(optionalGeoPoint({'latitude': -90, 'longitude': 180}, '오류'), (
+        latitude: -90.0,
+        longitude: 180.0,
+      ));
+      expect(optionalGeoPoint({}, '오류'), isNull);
+    });
+
+    test('범위 밖이거나 NaN·무한대면 FormatException', () {
+      for (final (latitude, longitude) in [
+        (90.0001, 0),
+        (-91, 0),
+        (0, 180.5),
+        (0, -181),
+        (double.nan, 0),
+        (0, double.nan),
+        (double.infinity, 0),
+        (0, double.negativeInfinity),
+      ]) {
+        expect(
+          () => optionalGeoPoint({
+            'latitude': latitude,
+            'longitude': longitude,
+          }, '오류'),
+          throwsFormatException,
+          reason: '($latitude, $longitude)',
+        );
+      }
+    });
+  });
 }

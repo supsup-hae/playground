@@ -144,6 +144,49 @@ void main() {
         isNull,
       );
     });
+
+    test('썸네일 위치가 값 0개이거나 부호 있는 형식(음수)이면 null', () {
+      // IFD0 has no entries; IFD1 holds JPEGInterchangeFormat (inline value)
+      // and a length of 10.
+      Uint8List jpegWithThumbnailAt({
+        required int type,
+        required int count,
+        required int value,
+      }) {
+        final tiff = ByteData(64)
+          ..setUint16(0, 0x4949, Endian.little)
+          ..setUint16(2, 42, Endian.little)
+          ..setUint32(4, 8, Endian.little)
+          ..setUint32(10, 14, Endian.little)
+          ..setUint16(14, 2, Endian.little)
+          ..setUint16(16, 0x0201, Endian.little)
+          ..setUint16(18, type, Endian.little)
+          ..setUint32(20, count, Endian.little)
+          ..setInt32(24, value, Endian.little)
+          ..setUint16(28, 0x0202, Endian.little)
+          ..setUint16(30, tiffLong, Endian.little)
+          ..setUint32(32, 1, Endian.little)
+          ..setUint32(36, 10, Endian.little);
+        final app1 = [...'Exif'.codeUnits, 0, 0, ...tiff.buffer.asUint8List()];
+        return Uint8List.fromList([
+          0xFF, 0xD8, 0xFF, 0xE1, 0, app1.length + 2, ...app1, //
+          0xFF, 0xD9,
+        ]);
+      }
+
+      expect(
+        readExifThumbnail(
+          jpegWithThumbnailAt(type: tiffLong, count: 0, value: 40),
+        ),
+        isNull,
+      );
+      expect(
+        readExifThumbnail(
+          jpegWithThumbnailAt(type: tiffSLong, count: 1, value: -8),
+        ),
+        isNull,
+      );
+    });
   });
 
   test('ifdBytes 는 값 바이트 전체를 돌려준다', () {
@@ -168,6 +211,28 @@ void main() {
     );
 
     expect(ifdString(exif.tiff, exif.ifd0[0x010F]!), 'FUJIFILM');
+  });
+
+  test('한 IFD 의 값 개수 합이 maxIfdTotalValueCount 를 넘으면 깨진 파일로 본다', () {
+    // Entries that all share the same bytes at offset 0.
+    ByteData overlapping(int entries) {
+      final view = ByteData(maxIfdValueCount)
+        ..setUint16(0, entries, Endian.little);
+      for (var i = 0; i < entries; i++) {
+        view
+          ..setUint16(2 + 12 * i, 0x2000 + i, Endian.little)
+          ..setUint16(4 + 12 * i, tiffByte, Endian.little)
+          ..setUint32(6 + 12 * i, maxIfdValueCount, Endian.little);
+      }
+      return view;
+    }
+
+    final atLimit = maxIfdTotalValueCount ~/ maxIfdValueCount;
+    expect(readIfd(overlapping(atLimit), 0, Endian.little), hasLength(atLimit));
+    expect(
+      () => readIfd(overlapping(atLimit + 1), 0, Endian.little),
+      throwsA(isA<ImportException>()),
+    );
   });
 
   test('IFD 항목의 값 개수가 maxIfdValueCount 를 넘으면 깨진 파일로 본다', () {

@@ -283,6 +283,45 @@ void main() {
       );
     });
 
+    test('다른 명령의 컨테이너는 maxSkippedContainers 개까지만 건너뛴다', () async {
+      List<Uint8List> stale(int count) => [
+        for (var i = 0; i < count; i++) response(PtpResponse.ok, 4),
+      ];
+      const limit = AndroidPtpTransport.maxSkippedContainers;
+      final transport = AndroidPtpTransport();
+
+      packets.add(join([...stale(limit), response(PtpResponse.ok, 5)]));
+      expect((await transport.send(getSlot)).isOk, isTrue);
+
+      packets.add(join([...stale(limit + 1), response(PtpResponse.ok, 5)]));
+      await expectLater(
+        transport.send(getSlot),
+        throwsA(isA<PtpTransportException>()),
+      );
+    });
+
+    test('한 명령의 데이터가 상한을 넘으면 나머지를 받기 전에 그만둔다', () async {
+      // A small data container, then the header of one that would push the
+      // total past the limit. The rest of it never arrives.
+      final second = ByteData(ptpHeaderLength)
+        ..setUint32(0, AndroidPtpTransport.maxContainerLength, Endian.little)
+        ..setUint16(4, ptpDataType, Endian.little)
+        ..setUint32(8, 5, Endian.little);
+      packets.addAll([
+        join([
+          ptpDataContainer(getSlot, Uint8List(100)),
+          second.buffer.asUint8List(),
+        ]),
+        for (var i = 0; i < 10; i++) Uint8List(0),
+      ]);
+
+      await expectLater(
+        AndroidPtpTransport().send(getSlot),
+        throwsA(isA<PtpTransportException>()),
+      );
+      expect(methods.where((m) => m == 'read'), hasLength(1));
+    });
+
     test('빈 패킷만 이어지면 PtpTransportException 을 던진다', () async {
       packets.addAll([for (var i = 0; i < 10; i++) Uint8List(0)]);
 
