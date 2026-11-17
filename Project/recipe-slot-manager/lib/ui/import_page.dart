@@ -187,13 +187,20 @@ class _ImportPageState extends State<ImportPage>
     if (source == ImportSource.cameraSlot) _readCamera();
   }
 
+  static const _connectFirst = '카메라를 먼저 연결하세요';
+
+  Future<void> _connect() async {
+    await widget.session.connect();
+    if (mounted && widget.session.connected) await _readCamera();
+  }
+
   Future<void> _readCamera() async {
     // A read this page started is still running; its result will show.
     if (_readingCamera) return;
     final session = widget.session;
     setState(_clear);
     if (!session.connected) {
-      return setState(() => _notice = '카메라를 먼저 연결하세요');
+      return setState(() => _notice = _connectFirst);
     }
     // Reading while another job writes slots could make that job write the
     // wrong slot.
@@ -449,7 +456,10 @@ class _ImportPageState extends State<ImportPage>
               onPressed: onAgain,
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.plateText,
-                minimumSize: Size(0, AppBreakpoints.tapHeight(context, 28)),
+                minimumSize: Size(
+                  0,
+                  AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
+                ),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                 textStyle: AppType.label.copyWith(fontSize: 12),
               ),
@@ -459,7 +469,13 @@ class _ImportPageState extends State<ImportPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ..._originBody(),
-          if (_notice case final notice?) OriginNotice(notice),
+          if (_notice case final notice?)
+            OriginNotice(
+              notice,
+              action: notice == _connectFirst
+                  ? FilledButton(onPressed: _connect, child: const Text('연결'))
+                  : null,
+            ),
         ],
       ),
     );

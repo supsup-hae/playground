@@ -94,6 +94,32 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.background,
       foregroundColor: AppColors.text,
       elevation: 0,
+      titleTextStyle: AppType.screenTitle,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: const BorderSide(color: AppColors.line),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
+      modalBackgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+    ),
+    // Material's default is the light inverse surface; keep it dark.
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: AppColors.surfaceRaised,
+      contentTextStyle: const TextStyle(color: AppColors.text),
+      actionTextColor: AppColors.accent,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: const BorderSide(color: AppColors.lineStrong),
+      ),
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,

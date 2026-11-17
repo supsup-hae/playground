@@ -314,7 +314,13 @@ class _SortToggle extends StatelessWidget {
                 child: TextButton(
                   onPressed: () => onChanged(sort),
                   style: TextButton.styleFrom(
-                    minimumSize: Size(0, AppBreakpoints.tapHeight(context, 32)),
+                    minimumSize: Size(
+                      0,
+                      AppBreakpoints.tapHeight(
+                        context,
+                        AppControl.desktopHeight,
+                      ),
+                    ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                     ),
@@ -322,7 +328,7 @@ class _SortToggle extends StatelessWidget {
                         ? AppColors.chip
                         : Colors.transparent,
                     foregroundColor: sort == value
-                        ? Colors.white
+                        ? AppColors.onChip
                         : AppColors.textMuted,
                     textStyle: const TextStyle(
                       fontSize: 12,
@@ -376,7 +382,10 @@ class _LoadoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonSize = Size(0, AppBreakpoints.tapHeight(context, 34));
+    final buttonSize = Size(
+      0,
+      AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
+    );
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(

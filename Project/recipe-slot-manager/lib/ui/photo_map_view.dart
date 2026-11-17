@@ -99,8 +99,8 @@ class _PhotoMapViewState extends State<PhotoMapView> {
     for (final (:entry, :point) in logs)
       Marker(
         point: point,
-        width: 36,
-        height: 36,
+        width: AppControl.touchMin,
+        height: AppControl.touchMin,
         child: _LogDot(
           key: ValueKey('log-${entry.log.id}'),
           name: entry.log.loadoutName,
@@ -194,20 +194,29 @@ class _LogDot extends StatelessWidget {
   final String name;
   final VoidCallback onTap;
 
+  static const _size = 36.0;
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: '세트 저장: $name',
+    // The whole marker takes the tap; the mark itself is smaller.
     child: GestureDetector(
       onTap: onTap,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: AppColors.accent, width: 2),
-        ),
-        child: const Center(
-          child: Icon(AppIcons.stack, size: 18, color: AppColors.text),
+      behavior: HitTestBehavior.opaque,
+      child: Center(
+        child: SizedBox.square(
+          dimension: _size,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.accent, width: 2),
+            ),
+            child: const Center(
+              child: Icon(AppIcons.stack, size: 18, color: AppColors.text),
+            ),
+          ),
         ),
       ),
     ),
@@ -222,11 +231,7 @@ class _NoLocationHint extends StatelessWidget {
     child: Card(
       child: Padding(
         padding: EdgeInsets.all(AppSpacing.lg),
-        child: Text(
-          '위치가 있는 사진이 없습니다.\n'
-          'XApp 위치 정보 동기화를 켜고 찍은 사진에 위치가 들어갑니다.',
-          textAlign: TextAlign.center,
-        ),
+        child: Text('위치가 있는 사진이 없습니다', textAlign: TextAlign.center),
       ),
     ),
   );
@@ -249,10 +254,10 @@ class OsmAttribution extends StatelessWidget {
     child: ColoredBox(
       color: AppColors.plate.withValues(alpha: 0.8),
       child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
         child: Text(
           '© OpenStreetMap contributors',
-          style: TextStyle(color: AppColors.plateText, fontSize: 11),
+          style: TextStyle(color: AppColors.plateText, fontSize: 12),
         ),
       ),
     ),

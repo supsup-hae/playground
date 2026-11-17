@@ -16,8 +16,10 @@ void main() {
   Future<void> pump(WidgetTester tester) =>
       app.pumpPage(tester, Scaffold(body: CameraBar(session: app.session)));
 
-  String state(WidgetTester tester) =>
-      tester.getSemantics(find.byKey(CameraBar.dotKey)).label;
+  String state(WidgetTester tester) => tester
+      .getSemantics(find.byKey(CameraBar.dotKey))
+      .getSemanticsData()
+      .label;
 
   testWidgets('카메라가 없으면 "카메라 없음" 과 연결 단추', (tester) async {
     await pump(tester);
@@ -25,6 +27,25 @@ void main() {
     expect(find.text('카메라 없음'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '연결'), findsOneWidget);
     expect(state(tester), '카메라 없음');
+  });
+
+  testWidgets('누를 수 있는 상태 점은 "작업 기록 보기" 단추로 읽힌다', (tester) async {
+    await app.pumpPage(
+      tester,
+      Scaffold(
+        body: CameraBar(session: app.session, onStateTap: () {}),
+      ),
+    );
+
+    expect(
+      tester.getSemantics(find.byKey(CameraBar.dotKey)),
+      isSemantics(
+        label: '카메라 없음',
+        hint: '작업 기록 보기',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
   });
 
   testWidgets('연결하는 동안 "연결 중" 이고 단추가 없다', (tester) async {

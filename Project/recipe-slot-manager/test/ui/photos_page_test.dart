@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -279,7 +280,7 @@ void main() {
       await pumpPhotos(tester, photos: false);
       await tester.tap(find.text('기록'));
       await tester.pumpAndSettle();
-      expect(find.text('세트를 카메라에 저장하면 여기에 기록됩니다'), findsOneWidget);
+      expect(find.text('아직 기록이 없습니다'), findsOneWidget);
 
       await seedLogs(tester);
       await tester.pumpAndSettle();
@@ -295,6 +296,10 @@ void main() {
       expect(rowCount(tester, '세트 저장 위치'), '1');
       await tester.tap(row('세트 저장 위치'));
       await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byKey(const ValueKey('log-tokyo'))),
+        const Size.square(AppControl.touchMin),
+      );
       await tester.tap(find.byKey(const ValueKey('log-tokyo')));
       await tester.pumpAndSettle();
 

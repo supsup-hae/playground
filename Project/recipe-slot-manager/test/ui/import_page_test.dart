@@ -110,7 +110,23 @@ void main() {
       await source(tester, '카메라');
 
       expect(find.text('카메라를 먼저 연결하세요'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text('카메라를 먼저 연결하세요')),
+        isSemantics(isLiveRegion: true),
+      );
       expect(canImport(tester), isFalse);
+    });
+
+    testWidgets('알림 옆 연결 단추로 연결하면 슬롯을 읽는다', (tester) async {
+      await open(tester);
+      await source(tester, '카메라');
+
+      await TestApp.tapAndWait(tester, find.widgetWithText(FilledButton, '연결'));
+      await tester.pumpAndSettle();
+
+      expect(app.session.connected, isTrue);
+      expect(find.text('카메라를 먼저 연결하세요'), findsNothing);
+      expect(find.text('Recipe 1'), findsOneWidget);
     });
 
     testWidgets('다른 카메라 작업 중이면 끝난 뒤 하라고 알리고 명령을 보내지 않는다', (tester) async {

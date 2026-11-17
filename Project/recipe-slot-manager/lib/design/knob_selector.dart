@@ -236,7 +236,7 @@ class _Segment extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color;
     if (selected) {
-      color = Colors.white;
+      color = AppColors.onChip;
     } else if (enabled) {
       color = AppColors.textMuted;
     } else {

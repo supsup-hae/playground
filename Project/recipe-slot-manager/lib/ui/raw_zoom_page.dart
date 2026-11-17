@@ -149,9 +149,14 @@ class _RawZoomPageState extends State<RawZoomPage> {
               _view.value = Matrix4.identity();
             }),
             style: TextButton.styleFrom(
-              minimumSize: Size(44, AppBreakpoints.tapHeight(context, 32)),
+              minimumSize: Size(
+                AppControl.touchMin,
+                AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
+              ),
               backgroundColor: key == _key ? AppColors.chip : null,
-              foregroundColor: key == _key ? Colors.white : AppColors.textMuted,
+              foregroundColor: key == _key
+                  ? AppColors.onChip
+                  : AppColors.textMuted,
               textStyle: const TextStyle(
                 fontFamily: AppType.dialFamily,
                 fontSize: 16,

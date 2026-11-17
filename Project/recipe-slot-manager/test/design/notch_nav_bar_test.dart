@@ -72,14 +72,14 @@ void main() {
     expect(picked, 3);
   });
 
-  testWidgets('고른 칸은 고른 상태로 읽히고, 짧은 이름 대신 전체 이름을 읽는다', (tester) async {
+  testWidgets('고른 칸은 고른 상태로 읽히고, 보이는 이름과 전체 이름을 함께 읽는다', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester, size: const Size(360, 800), selected: 2);
 
     expect(
       tester.getSemantics(find.byKey(NotchNavBar.cellKey(2))),
       matchesSemantics(
-        label: '사용자 설정',
+        label: 'C1–C7 사용자 설정',
         isButton: true,
         isSelected: true,
         hasSelectedState: true,

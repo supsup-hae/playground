@@ -13,6 +13,12 @@ class NotchNavItem {
   final String? tooltip;
 
   String get fullLabel => tooltip ?? label;
+
+  /// What a screen reader says: the full name, led by the visible [label]
+  /// so a name heard matches the name seen.
+  String get spokenLabel => tooltip == null || tooltip!.contains(label)
+      ? fullLabel
+      : '$label $tooltip';
 }
 
 /// 화면 아래에 파인 홈(앱 마크의 슬롯)에 칸을 둔 하단 막대. 고른 칸에는 화면 바탕이 흘러내려
@@ -205,7 +211,7 @@ class _Cell extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        label: item.fullLabel,
+        label: item.spokenLabel,
         child: tooltip == null
             ? ink
             : Tooltip(message: tooltip, excludeFromSemantics: true, child: ink),

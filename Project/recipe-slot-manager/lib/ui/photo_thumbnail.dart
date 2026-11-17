@@ -80,7 +80,7 @@ class PhotoThumbnail extends StatelessWidget {
       ),
     );
     return Semantics(
-      button: true,
+      button: onTap != null,
       label: photo.file.name,
       child: InkWell(
         key: ValueKey('photo-${photo.file.id}'),
