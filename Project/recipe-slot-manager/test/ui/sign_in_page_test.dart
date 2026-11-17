@@ -53,4 +53,32 @@ void main() {
     );
     expect(find.textContaining('Supabase'), findsNothing);
   });
+
+  testWidgets('로그인이 거부되면 한국어로 알리고 다시 누를 수 있다', (tester) async {
+    final auth = _PendingAuth();
+    await tester.pumpWidget(MaterialApp(home: SignInPage(auth: auth)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byType(TextField).first, 'a@example.com');
+    await tester.enterText(find.byType(TextField).last, 'wrong');
+    await tester.tap(find.widgetWithText(FilledButton, '로그인'));
+    await tester.pump();
+
+    auth.reply.completeError(
+      const AuthException(
+        'Invalid login credentials',
+        code: 'invalid_credentials',
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('이메일 또는 비밀번호가 맞지 않습니다'), findsOneWidget);
+    expect(find.text('Invalid login credentials'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '로그인'))
+          .onPressed,
+      isNotNull,
+    );
+  });
 }

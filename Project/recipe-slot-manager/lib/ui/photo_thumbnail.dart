@@ -60,23 +60,40 @@ class PhotoThumbnail extends StatelessWidget {
   final PhotoThumbnails thumbnails;
   final VoidCallback? onTap;
 
+  /// Shortest side from which "다른 기기" is written under the icon.
+  static const _wordsFrom = 64.0;
+
   @override
   Widget build(BuildContext context) {
+    // Small cells (the recipe list's 40×28) have no room for the words.
     final placeholder = ColoredBox(
       color: AppColors.surfaceRaised,
-      child: Center(
-        child: photo.fromOtherDevice
-            ? const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(AppIcons.devices, color: AppColors.textMuted),
-                  Text(
-                    '다른 기기',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-                  ),
-                ],
-              )
-            : const Icon(AppIcons.image, color: AppColors.textMuted),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final small = constraints.biggest.shortestSide < _wordsFrom;
+          final icon = Icon(
+            photo.fromOtherDevice ? AppIcons.devices : AppIcons.image,
+            size: small ? 16 : 24,
+            color: AppColors.textMuted,
+          );
+          return Center(
+            child: photo.fromOtherDevice && !small
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      icon,
+                      const Text(
+                        '다른 기기',
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  )
+                : icon,
+          );
+        },
       ),
     );
     return Semantics(

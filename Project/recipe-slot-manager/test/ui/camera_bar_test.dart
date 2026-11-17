@@ -86,4 +86,22 @@ void main() {
     expect(find.text('USB 연결이 끊어졌습니다'), findsNothing);
     expect(state(tester), '연결됨');
   });
+
+  testWidgets('연결에 바로 실패해도 연결 중 다이얼이 잠시 보였다가 사라진다', (tester) async {
+    app.transport.connectFailure = const PtpTransportException('카메라 없음');
+    await app.pumpShell(tester, size: const Size(412, 915));
+    await tester.pump(const Duration(seconds: 1));
+    const veil = ValueKey('connecting-veil');
+    expect(find.byKey(veil), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, '연결'));
+    await TestApp.settle(tester);
+    expect(app.session.busy, isFalse, reason: '연결은 이미 실패로 끝났다');
+    expect(find.byKey(veil), findsOneWidget);
+    expect(find.text('카메라 연결 중'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(veil), findsNothing);
+  });
 }

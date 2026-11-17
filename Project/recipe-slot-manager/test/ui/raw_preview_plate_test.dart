@@ -73,12 +73,15 @@ void main() {
     expect(find.text('값이 바뀌었습니다'), findsOneWidget);
   });
 
-  testWidgets('카메라가 연결되지 않았으면 RAF 를 보내지 않고 알린다', (tester) async {
+  testWidgets('카메라가 없으면 RAF 고르기 대신 연결 단추가 있고, 누르면 연결한다', (tester) async {
     await pump(tester);
 
-    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
+    expect(find.text('RAF 고르기'), findsNothing);
+    expect(find.text('카메라를 연결하면 현상할 수 있습니다'), findsOneWidget);
+    await TestApp.tapAndWait(tester, find.text('카메라 연결'));
 
-    expect(find.text('카메라를 먼저 연결하세요'), findsOneWidget);
+    expect(app.session.connected, isTrue);
+    expect(find.text('RAF 고르기'), findsOneWidget);
     expect(app.transport.raf, isNull);
   });
 }

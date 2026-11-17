@@ -180,6 +180,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('출처가 없어도 다른 기기에서 받은 사진은 목록에 보인다', (tester) async {
+    await tester.runAsync(
+      () => app.photoStore.replaceOtherDevice([
+        IndexedPhoto(
+          sourceId: otherDeviceSourceId,
+          file: (id: 'k', name: 'DSCF9999.JPG', size: 0, modifiedMs: 0),
+          info: PhotoInfo(shotAt: DateTime.utc(2026, 5, 5)),
+        ),
+      ]),
+    );
+    await pumpPhotos(tester, photos: false);
+
+    expect(find.text('사진 출처를 추가하세요'), findsNothing);
+    expect(find.text('1장'), findsOneWidget);
+    expect(find.text('다른 기기'), findsOneWidget);
+  });
+
   testWidgets('다른 기기 사진은 썸네일 자리에 "다른 기기", 상세에 "이 기기에 없는 사진"', (tester) async {
     await seed(tester);
     await tester.runAsync(

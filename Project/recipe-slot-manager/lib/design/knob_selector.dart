@@ -56,8 +56,11 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
 
   static const _gap = 2.0;
   static const _inset = 2.0;
-  static const _textStyle = TextStyle(
-    fontSize: 12,
+
+  /// Option text: one step larger in the phone layout, where an option is a
+  /// full touch target tall.
+  static TextStyle _textStyleOf(BuildContext context) => TextStyle(
+    fontSize: AppBreakpoints.isCompact(context) ? 14 : 12,
     fontWeight: FontWeight.w700,
   );
 
@@ -97,7 +100,7 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
 
   Widget _option(T value, String name, {required bool vertical}) => _Segment(
     name: name,
-    style: _textStyle,
+    style: _textStyleOf(context),
     selected: value == widget.value,
     enabled: widget.enabled,
     vertical: vertical,
@@ -124,7 +127,8 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
   Widget _rows(BuildContext context, double width) {
     final scaler = MediaQuery.textScalerOf(context);
     // Measure in the font the options are drawn in.
-    final style = DefaultTextStyle.of(context).style.merge(_textStyle);
+    final style = DefaultTextStyle.of(context).style
+        .merge(_textStyleOf(context));
     final basis = [
       for (final (_, name) in widget.options)
         _measure(name, style, scaler) + AppSpacing.md * 2 + 1,
@@ -250,20 +254,29 @@ class _Segment extends StatelessWidget {
       child: InkWell(
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Container(
+        // The chip fades in on the picked option and out of the old one.
+        child: AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.fade),
+          curve: AppMotion.ease,
           height: AppBreakpoints.tapHeight(context, vertical ? 30 : 34),
           alignment: vertical ? Alignment.centerLeft : Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           // The picked option is a dark red chip with white text (6:1).
           decoration: BoxDecoration(
-            color: selected ? AppColors.chip : null,
+            color: selected
+                ? AppColors.chip
+                : AppColors.chip.withValues(alpha: 0),
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          child: Text(
-            name,
+          child: AnimatedDefaultTextStyle(
+            duration: AppMotion.of(context, AppMotion.fade),
+            curve: AppMotion.ease,
+            style: DefaultTextStyle.of(context).style
+                .merge(style)
+                .copyWith(color: color),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: color),
+            child: Text(name),
           ),
         ),
       ),

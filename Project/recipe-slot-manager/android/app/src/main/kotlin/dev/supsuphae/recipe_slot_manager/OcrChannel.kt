@@ -38,7 +38,7 @@ class OcrChannel : MethodChannel.MethodCallHandler {
         decoder.execute {
             val bitmap = decode(bytes)
             if (bitmap == null) {
-                main.post { result.error("image", "이미지를 열지 못했다", null) }
+                main.post { result.error("image", "이미지를 열지 못했습니다", null) }
                 return@execute
             }
             recognizer.process(InputImage.fromBitmap(bitmap, rotationOf(bytes)))

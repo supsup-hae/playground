@@ -379,8 +379,8 @@ class _DialKnobState extends State<DialKnob>
     child: Text(
       _engrave(widget.format(widget.value)),
       style: AppType.dialValue.copyWith(
+        // Solid: dashes under a single digit read as a rendering fault.
         decoration: TextDecoration.underline,
-        decorationStyle: TextDecorationStyle.dashed,
         decorationColor: AppColors.faint,
       ),
     ),

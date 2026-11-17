@@ -12,6 +12,7 @@ import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
+import 'package:recipe_slot_manager/ui/raw_preview_plate.dart';
 import 'package:recipe_slot_manager/ui/raw_zoom_page.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -131,6 +132,8 @@ class _RawPreviewPageState extends State<RawPreviewPage> {
               _RafBar(
                 name: widget.developer.rafName,
                 size: widget.developer.rafSize,
+                connected: _session.connected,
+                onConnect: busy ? null : _session.connect,
                 onPick: busy ? null : _loadRaf,
                 onDevelop: canDevelop ? _develop : null,
               ),
@@ -160,9 +163,15 @@ class _RafBar extends StatelessWidget {
   const _RafBar({
     required this.name,
     required this.size,
+    required this.connected,
+    required this.onConnect,
     required this.onPick,
     required this.onDevelop,
   });
+
+  /// Without a camera the picker gives way to a connect button.
+  final bool connected;
+  final VoidCallback? onConnect;
 
   final String? name;
   final int? size;
@@ -187,7 +196,7 @@ class _RafBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                name ?? 'RAF 없음',
+                name ?? rafStateText(connected),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: name == null ? AppColors.textMuted : AppColors.text,
@@ -204,10 +213,16 @@ class _RafBar extends StatelessWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              OutlinedButton(
-                onPressed: onPick,
-                child: Text(name == null ? 'RAF 고르기' : '다른 RAF 고르기'),
-              ),
+              if (!connected)
+                OutlinedButton(
+                  onPressed: onConnect,
+                  child: const Text(connectCameraText),
+                )
+              else
+                OutlinedButton(
+                  onPressed: onPick,
+                  child: Text(name == null ? 'RAF 고르기' : '다른 RAF 고르기'),
+                ),
               FilledButton(onPressed: onDevelop, child: const Text('A·B 현상')),
             ],
           ),

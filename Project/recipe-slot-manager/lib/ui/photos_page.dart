@@ -380,7 +380,8 @@ class _PhotosPageState extends State<PhotosPage> {
       if (logs.isEmpty) return const _Message('조건에 맞는 기록이 없습니다');
       return PlaceLogListView(entries: logs);
     }
-    if (_setup.store.sources.isEmpty) {
+    // Photos synced from another device are listed without a source here.
+    if (_setup.store.sources.isEmpty && _setup.store.photos.isEmpty) {
       return Center(
         child: TextButton.icon(
           onPressed: _openSources,

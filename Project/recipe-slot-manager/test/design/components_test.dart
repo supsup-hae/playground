@@ -102,18 +102,21 @@ void main() {
 
       BoxDecoration? fillOf(String text) =>
           tester
-                  .widget<Container>(
+                  .widget<AnimatedContainer>(
                     find
                         .ancestor(
                           of: find.text(text),
-                          matching: find.byType(Container),
+                          matching: find.byType(AnimatedContainer),
                         )
                         .first,
                   )
                   .decoration
               as BoxDecoration?;
       expect(fillOf('약')?.color, AppColors.chip);
-      expect(tester.widget<Text>(find.text('약')).style?.color, Colors.white);
+      expect(
+        DefaultTextStyle.of(tester.element(find.text('약'))).style.color,
+        Colors.white,
+      );
       expect(fillOf('강')?.color, isNot(AppColors.chip));
     });
 

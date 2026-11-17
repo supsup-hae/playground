@@ -388,18 +388,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
         height: 28,
         child: photo == null
             ? const ColoredBox(color: AppColors.surfaceRaised)
-            // Drawn larger and scaled down so the placeholder icon fits.
-            : FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: 120,
-                  height: 84,
-                  child: PhotoThumbnail(
-                    photo: photo,
-                    thumbnails: photos.thumbnails,
-                  ),
-                ),
-              ),
+            : PhotoThumbnail(photo: photo, thumbnails: photos.thumbnails),
       ),
     );
   }

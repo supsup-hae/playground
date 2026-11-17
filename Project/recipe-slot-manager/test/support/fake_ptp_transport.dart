@@ -87,8 +87,14 @@ class FakePtpTransport implements PtpTransport {
         c.$1 == PtpOp.setDevicePropValue && c.$2.first != FujiProp.presetSlot,
   );
 
+  /// When set, [connect] throws it (no camera on the cable).
+  PtpTransportException? connectFailure;
+
   @override
-  Future<String> connect() async => model;
+  Future<String> connect() async {
+    if (connectFailure case final error?) throw error;
+    return model;
+  }
 
   var disconnects = 0;
 

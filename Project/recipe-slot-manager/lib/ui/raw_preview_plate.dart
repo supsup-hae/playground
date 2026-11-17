@@ -39,6 +39,13 @@ class RawPreviewPlate extends StatefulWidget {
   State<RawPreviewPlate> createState() => _RawPreviewPlateState();
 }
 
+/// The connect button shown in place of the RAF picker without a camera.
+const connectCameraText = '카메라 연결';
+
+/// What stands where the RAF's name goes while none is sent.
+String rafStateText(bool connected) =>
+    connected ? 'RAF 없음' : '카메라를 연결하면 현상할 수 있습니다';
+
 /// Width the result is decoded at; see the RAW screen.
 const _previewWidth = 2048;
 
@@ -108,6 +115,7 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
       listenable: _session,
       builder: (context, _) {
         final busy = _session.busy;
+        final connected = _session.connected;
         final raf = widget.developer.rafName;
         final result = _result;
         final stale = result != null && !mapEquals(_developed, widget.values());
@@ -144,7 +152,7 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                   runSpacing: AppSpacing.sm,
                   children: [
                     Text(
-                      stale ? '값이 바뀌었습니다' : raf ?? 'RAF 없음',
+                      stale ? '값이 바뀌었습니다' : raf ?? rafStateText(connected),
                       style: TextStyle(
                         color: stale ? AppColors.accent : AppColors.textMuted,
                       ),
@@ -153,10 +161,17 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                       spacing: AppSpacing.sm,
                       runSpacing: AppSpacing.sm,
                       children: [
-                        OutlinedButton(
-                          onPressed: busy ? null : _loadRaf,
-                          child: Text(raf == null ? 'RAF 고르기' : '다른 RAF 고르기'),
-                        ),
+                        // The camera develops the RAF, so it comes first.
+                        if (!connected)
+                          OutlinedButton(
+                            onPressed: busy ? null : _session.connect,
+                            child: const Text(connectCameraText),
+                          )
+                        else
+                          OutlinedButton(
+                            onPressed: busy ? null : _loadRaf,
+                            child: Text(raf == null ? 'RAF 고르기' : '다른 RAF 고르기'),
+                          ),
                         FilledButton(
                           onPressed: busy || !widget.developer.rafLoaded
                               ? null

@@ -149,6 +149,27 @@ void main() {
     expect(picked['TONE'], 'shadow');
   });
 
+  testWidgets('좁으면 고른 줄 바로 아래에 편집기가 열린다', (tester) async {
+    picked = {'TONE': 'shadow'};
+    await pump(tester, width: 400);
+    await tester.pumpAndSettle();
+
+    final dial = tester.getRect(find.byType(DialKnob));
+    expect(
+      dial.top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byKey(const ValueKey('row-shadow'))).bottom,
+      ),
+    );
+    expect(
+      dial.bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const ValueKey('row-color'))).top,
+      ),
+      reason: '다음 줄(COLOR)보다 위',
+    );
+  });
+
   testWidgets('넓으면 WB 와 TONE 을 나란히, 좁으면 위아래로 둔다', (tester) async {
     double top(String title) =>
         tester.getTopLeft(find.byKey(SettingsPlates.plateKey(title))).dy;

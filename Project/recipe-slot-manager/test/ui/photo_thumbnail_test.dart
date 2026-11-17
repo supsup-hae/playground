@@ -88,4 +88,36 @@ void main() {
       isSemantics(label: 'a.jpg', isButton: true),
     );
   });
+
+  testWidgets('작은 칸의 다른 기기 사진은 글자 없이 아이콘만 보인다', (tester) async {
+    const other = IndexedPhoto(
+      sourceId: otherDeviceSourceId,
+      file: (id: 'k', name: 'k.jpg', size: 0, modifiedMs: 0),
+    );
+    Future<void> pump(Size size) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox.fromSize(
+              size: size,
+              child: PhotoThumbnail(
+                photo: other,
+                thumbnails: PhotoThumbnails(app.photoIndexer),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await pump(const Size(40, 28));
+    await tester.pump();
+    expect(find.text('다른 기기'), findsNothing);
+    expect(find.byType(Icon), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await pump(const Size(120, 120));
+    await tester.pump();
+    expect(find.text('다른 기기'), findsOneWidget);
+  });
 }

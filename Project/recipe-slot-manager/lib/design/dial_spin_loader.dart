@@ -12,15 +12,27 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 /// 돈다. 움직임 줄이기면 움직이지 않고 끝난 모습(대기는 꺼진 모습)으로 둔다.
 class DialSpinLoader extends StatefulWidget {
   const DialSpinLoader({super.key, required String this.model, this.size = 144})
-    : waiting = false;
+    : waiting = false,
+      intro = false;
 
   const DialSpinLoader.waiting({super.key, this.size = 144})
     : model = null,
-      waiting = true;
+      waiting = true,
+      intro = false;
+
+  /// The app opening: the same turn-in and C1–C7 dots, with no camera named.
+  const DialSpinLoader.intro({super.key, this.size = 144})
+    : model = null,
+      waiting = false,
+      intro = true;
+
+  /// How long the turn-in and the seven dots take.
+  static const introLength = Duration(milliseconds: _modelAt);
 
   /// 읽는 카메라 기종(X-T5). 대기면 null.
   final String? model;
   final bool waiting;
+  final bool intro;
 
   /// 마크 지름.
   final double size;
@@ -138,9 +150,11 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
 
   @override
   Widget build(BuildContext context) {
-    final label = widget.waiting
-        ? '카메라 연결 대기'
-        : '${widget.model} 에서 C1–C7 읽는 중';
+    final label = switch (widget) {
+      DialSpinLoader(intro: true) => '여는 중',
+      DialSpinLoader(waiting: true) => '카메라 연결 대기',
+      _ => '${widget.model} 에서 C1–C7 읽는 중',
+    };
     return Semantics(
       container: true,
       liveRegion: true,
@@ -205,8 +219,10 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        if (model != null)
+        if (!widget.intro) const SizedBox(height: AppSpacing.xl),
+        if (widget.intro)
+          const SizedBox.shrink()
+        else if (model != null)
           Opacity(
             opacity: _seg(_modelAt, 300, AppMotion.ease),
             child: Text(model, style: _cameraStyle),
@@ -218,7 +234,7 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
               color: AppColors.textMuted.withValues(alpha: 0.6),
             ),
           ),
-        if (!waiting) ...[
+        if (!waiting && !widget.intro) ...[
           const SizedBox(height: AppSpacing.xl),
           // Shown with the model so it reads as what this camera is doing.
           Opacity(

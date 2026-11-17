@@ -36,7 +36,7 @@ enum OcrChannel {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
       let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     else {
-      return FlutterError(code: "image", message: "이미지를 열지 못했다", details: nil)
+      return FlutterError(code: "image", message: "이미지를 열지 못했습니다", details: nil)
     }
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate

@@ -475,7 +475,7 @@ class _SlotsPageState extends State<SlotsPage> {
 
   /// No slots yet: without a camera the waiting dial and how to connect
   /// (Figma 55:2), while reading the model's dial, otherwise a prompt to
-  /// read. On short screens the dial shrinks and the rest scrolls.
+  /// read. On short screens it all scrolls.
   Widget _empty() {
     final model = _session.model;
     final Widget? dial = switch (model) {
@@ -500,20 +500,15 @@ class _SlotsPageState extends State<SlotsPage> {
         ],
       ),
     };
+    // One scroll for the dial and the guide: split in two, the guide got
+    // only half the height on a phone and its last card was cut off.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.xl,
-          children: [
-            if (dial != null)
-              Flexible(
-                child: FittedBox(fit: BoxFit.scaleDown, child: dial),
-              ),
-            if (below != null)
-              Flexible(child: SingleChildScrollView(child: below)),
-          ],
+          children: [?dial, ?below],
         ),
       ),
     );

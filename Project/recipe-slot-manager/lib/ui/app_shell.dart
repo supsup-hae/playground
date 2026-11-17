@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/brand_spinner.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -191,6 +192,7 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                 ),
+              ConnectingVeil(session: widget.session),
             ],
           ),
         ),
@@ -367,6 +369,9 @@ class CameraBar extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               Flexible(
+                // More room than the note, so "카메라 없음" is not cut short
+                // on a phone.
+                flex: 3,
                 // The camera's name rolls in when it connects or drops.
                 child: RollSwitcher(
                   alignment: Alignment.centerLeft,
@@ -400,7 +405,7 @@ class CameraBar extends StatelessWidget {
               ),
               // With large text the buttons scroll sideways instead of overflowing.
               Flexible(
-                flex: 3,
+                flex: 6,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: SingleChildScrollView(
@@ -499,6 +504,95 @@ class _StateDotState extends State<_StateDot>
           ),
           child: const SizedBox.square(dimension: 8),
         ),
+      ),
+    );
+  }
+}
+
+/// Covers the screens with the waiting dial while the camera is being
+/// reached, on every tab. A failed attempt ends in milliseconds, so the
+/// dial stays for [_hold] to be seen at all. Taps pass through.
+class ConnectingVeil extends StatefulWidget {
+  const ConnectingVeil({super.key, required this.session});
+
+  final CameraSession session;
+
+  @override
+  State<ConnectingVeil> createState() => _ConnectingVeilState();
+}
+
+class _ConnectingVeilState extends State<ConnectingVeil>
+    with SingleTickerProviderStateMixin {
+  static const _hold = Duration(milliseconds: 900);
+
+  /// Runs once per attempt; the veil stays until it and the attempt end.
+  late final _held = AnimationController(vsync: this, duration: _hold)
+    ..addStatusListener((_) => setState(() {}));
+  var _connecting = false;
+
+  CameraSession get _session => widget.session;
+
+  @override
+  void initState() {
+    super.initState();
+    _session.addListener(_follow);
+  }
+
+  @override
+  void didUpdateWidget(ConnectingVeil old) {
+    super.didUpdateWidget(old);
+    if (old.session == _session) return;
+    old.session.removeListener(_follow);
+    _session.addListener(_follow);
+  }
+
+  void _follow() {
+    final connecting = _session.busy && !_session.connected;
+    if (connecting == _connecting) return;
+    if (connecting && AppMotion.of(context, AppMotion.fade) != Duration.zero) {
+      _held.forward(from: 0);
+    }
+    setState(() => _connecting = connecting);
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_follow);
+    _held.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Once connected the screens show their own reading state.
+    final shown = _connecting || (_held.isAnimating && !_session.connected);
+    return IgnorePointer(
+      child: AnimatedSwitcher(
+        duration: AppMotion.of(context, AppMotion.fade),
+        child: !shown
+            ? const SizedBox.expand()
+            : ColoredBox(
+                key: const ValueKey('connecting-veil'),
+                color: AppColors.background.withValues(alpha: 0.92),
+                child: const Center(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.lg,
+                      children: [
+                        DialSpinLoader.waiting(size: 120),
+                        Text(
+                          '카메라 연결 중',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }

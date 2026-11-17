@@ -5,6 +5,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 첫 점이 켜지는 때와 점 사이 간격(ms).
@@ -221,7 +222,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
 
   Widget _card(double width) {
     final appear = _seg(0, 460, AppMotion.spring);
-    final shake = widget.failed ? _shakeOffset(_seg(520, 420)) : 0.0;
+    final shake = widget.failed ? shakeOffset(_seg(520, 420)) : 0.0;
     final slide = 1 - _seg(0, 420, AppMotion.ease);
     final label = widget.failed
         ? [widget.big, ...widget.names, '저장 못 함', widget.reason].join(' ')
@@ -487,14 +488,6 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
     opacity: t,
     child: Transform.translate(offset: Offset(0, 4 * (1 - t)), child: child),
   );
-
-  /// 흔들림: 0, -4, 4, -3, 2, 0 (px).
-  static double _shakeOffset(double t) {
-    const keys = [0.0, -4.0, 4.0, -3.0, 2.0, 0.0];
-    final x = t * (keys.length - 1);
-    final i = x.floor().clamp(0, keys.length - 2);
-    return lerpDouble(keys[i], keys[i + 1], x - i)!;
-  }
 }
 
 /// 저장 팝업 홈의 점 하나. [lit] 이면 [progress] 에 따라 커졌다 자리 잡으며 빨갛게 켜지고,
