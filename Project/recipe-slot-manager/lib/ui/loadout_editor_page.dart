@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
@@ -187,32 +188,33 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Title, name, save in one row (Figma 27:2).
+            // Back beside the set's name, which is the title (Figma 27:2).
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: ScreenHeader(
-                widget.isNew ? '새 세트' : '세트 편집',
-                backLabel: '세트 목록으로',
-                trailing: [
+              child: Row(
+                spacing: AppSpacing.md,
+                children: [
+                  if (Navigator.of(context).canPop())
+                    const BackTile(label: '세트 목록으로'),
                   Expanded(
                     child: TextField(
                       key: LoadoutEditorPage.nameKey,
                       controller: _name,
+                      style: AppType.screenTitle,
                       decoration: const InputDecoration(
                         isDense: true,
-                        prefixIcon: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                          ),
-                          child: Text('이름', style: AppType.label),
-                        ),
-                        prefixIconConstraints: BoxConstraints(),
+                        hintText: '세트 이름',
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        contentPadding: EdgeInsets.zero,
                       ),
                     ),
                   ),
                   if (!widget.isNew)
-                    IconButton(
-                      tooltip: '삭제',
+                    AppIconButton(
+                      label: '삭제',
                       onPressed: _delete,
                       icon: const MotionIcon(AppIcons.trash),
                     ),

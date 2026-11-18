@@ -6,6 +6,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/ui/import_parts.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
@@ -17,6 +18,9 @@ import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
 
 import '../support/exif_builder.dart';
 import '../support/test_app.dart';
+
+/// Pasting an image is a desktop thing; phones pick from the gallery.
+final desktop = TargetPlatformVariant.only(TargetPlatform.macOS);
 
 void main() {
   late TestApp app;
@@ -58,7 +62,7 @@ void main() {
       ),
       size: size ?? TestApp.largeWindow,
     );
-    await tester.tap(find.text('가져오기'));
+    await tester.tap(find.byTooltip('가져오기'));
     await tester.pumpAndSettle();
   }
 
@@ -92,9 +96,10 @@ void main() {
 
     expect(
       tester.getSize(find.byType(ImportMenu)).height,
-      greaterThanOrEqualTo(kMinInteractiveDimension),
+      AppBreakpoints.iconSide,
+      reason: '넓은 창의 아이콘 단추는 40(휴대폰 44)',
     );
-    await tester.tap(find.text('가져오기'));
+    await tester.tap(find.byTooltip('가져오기'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ImportPage), findsOneWidget);
@@ -121,7 +126,7 @@ void main() {
       await open(tester);
       await source(tester, '카메라');
 
-      await TestApp.tapAndWait(tester, find.widgetWithText(FilledButton, '연결'));
+      await TestApp.tapAndWait(tester, find.byTooltip('연결'));
       await tester.pumpAndSettle();
 
       expect(app.session.connected, isTrue);
@@ -183,7 +188,7 @@ void main() {
       );
       await open(tester);
       await source(tester, '사진 정보');
-      await TestApp.tapAndWait(tester, find.text('사진 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
       expect(find.text('DSCF0001'), findsWidgets);
@@ -205,7 +210,7 @@ void main() {
       );
       await open(tester);
       await source(tester, '사진 정보');
-      await TestApp.tapAndWait(tester, find.text('사진 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
       expect(find.text('JPEG 파일이 아닙니다'), findsOneWidget);
@@ -215,10 +220,10 @@ void main() {
     testWidgets('파일을 고르지 않으면 아무 일도 없다', (tester) async {
       await open(tester);
       await source(tester, '사진 정보');
-      await TestApp.tapAndWait(tester, find.text('사진 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
-      expect(find.text('사진 고르기'), findsOneWidget);
+      expect(find.byKey(FilePickArea.areaKey), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
       expect(canImport(tester), isFalse);
     });
@@ -231,8 +236,12 @@ void main() {
       recognized = () => reading.future;
       await open(tester);
 
-      expect(find.text('이미지 고르기'), findsOneWidget, reason: '처음 고른 곳');
-      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+      expect(
+        find.byKey(FilePickArea.areaKey),
+        findsOneWidget,
+        reason: '처음 고른 곳',
+      );
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       expect(find.bySemanticsLabel('읽는 중인 이미지'), findsOneWidget);
       expect(canImport(tester), isFalse);
 
@@ -253,7 +262,7 @@ void main() {
       picked = (name: 'insta', bytes: Uint8List(4));
       recognized = () async => ['Shadow: -1', 'Highlight: +2', 'Color: +4'];
       await open(tester);
-      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
 
       // Each value takes one press beat; halfway only the first are in.
       await tester.pump(AppMotion.press + const Duration(milliseconds: 20));
@@ -269,7 +278,7 @@ void main() {
       picked = (name: 'insta', bytes: Uint8List(4));
       recognized = () async => ['Film Simulation: Eterna', 'Shadow: -1'];
       await open(tester);
-      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
       bool selected(String text) =>
@@ -291,7 +300,7 @@ void main() {
       picked = (name: 'insta', bytes: Uint8List(4));
       recognized = () async => ['Shadow: -1'];
       await open(tester);
-      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
       final button = find.text('레시피로 가져오기');
@@ -307,7 +316,7 @@ void main() {
       picked = (name: 'cat', bytes: Uint8List(4));
       recognized = () async => ['고양이 사진'];
       await open(tester);
-      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
       expect(find.text('이미지에서 레시피 항목을 찾지 못했습니다'), findsOneWidget);
@@ -318,13 +327,13 @@ void main() {
       picked = (name: 'insta', bytes: Uint8List(4));
       recognized = () async => ['Shadow: -1'];
       await open(tester);
-      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('다른 이미지'));
+      await tester.tap(find.byTooltip('다른 이미지'));
       await tester.pumpAndSettle();
 
-      expect(find.text('이미지 고르기'), findsOneWidget);
+      expect(find.byKey(FilePickArea.areaKey), findsOneWidget);
       expect(canImport(tester), isFalse);
     });
   });
@@ -359,26 +368,32 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('"붙여 넣기" 는 클립보드의 이미지를 읽는다', (tester) async {
+    testWidgets('휴대폰에서는 붙여 넣기가 없고, 칸을 누르면 갤러리에서 고른다', (tester) async {
+      await open(tester);
+      expect(find.textContaining('붙여 넣기'), findsNothing);
+      expect(find.text('갤러리에서 고르기'), findsOneWidget);
+    });
+
+    testWidgets('"붙여 넣기" 는 클립보드의 이미지를 읽는다', variant: desktop, (tester) async {
       pasted = (name: '붙여 넣은 이미지', bytes: Uint8List(4));
       recognized = () async => lines;
       await open(tester);
 
-      await TestApp.tapAndWait(tester, find.text('붙여 넣기'));
+      await TestApp.tapAndWait(tester, find.textContaining('붙여 넣기'));
       await tester.pumpAndSettle();
 
       expect(find.text('Shadow: -1'), findsOneWidget);
       expect(canImport(tester), isTrue);
     });
 
-    testWidgets('클립보드에 이미지가 없으면 알린다', (tester) async {
+    testWidgets('클립보드에 이미지가 없으면 알린다', variant: desktop, (tester) async {
       await open(tester);
 
-      await TestApp.tapAndWait(tester, find.text('붙여 넣기'));
+      await TestApp.tapAndWait(tester, find.textContaining('붙여 넣기'));
       await tester.pumpAndSettle();
 
       expect(find.text('클립보드에 이미지가 없습니다'), findsOneWidget);
-      expect(find.text('이미지 고르기'), findsOneWidget);
+      expect(find.byKey(FilePickArea.areaKey), findsOneWidget);
     });
 
     testWidgets('Ctrl+V 로 붙여 넣고, 이름 칸에서는 글자 붙여 넣기를 막지 않는다', (tester) async {
@@ -442,7 +457,7 @@ void main() {
       await drop(tester, 'gone.png', exists: false);
 
       expect(find.textContaining('파일을 읽지 못했습니다'), findsOneWidget);
-      expect(find.text('이미지 고르기'), findsOneWidget);
+      expect(find.byKey(FilePickArea.areaKey), findsOneWidget);
     });
 
     testWidgets('이미지가 아닌 파일을 놓으면 알린다', (tester) async {
@@ -460,7 +475,7 @@ void main() {
       picked = (name: 'insta', bytes: Uint8List(4));
       recognized = () async => ['Film Simulation: Eterna', 'Shadow: -1'];
       await open(tester, size: size);
-      await TestApp.tapAndWait(tester, find.text('이미지 고르기'));
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

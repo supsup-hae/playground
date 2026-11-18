@@ -137,9 +137,9 @@ void main() {
     await pumpHub(tester);
     await pick(tester, '도쿄 밤');
 
-    await tester.ensureVisible(find.text('모두 보기'));
+    await tester.ensureVisible(find.byTooltip('사진 모두 보기'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('모두 보기'));
+    await tester.tap(find.byTooltip('사진 모두 보기'));
     await tester.pumpAndSettle();
 
     expect(find.byType(PhotosPage), findsOneWidget);

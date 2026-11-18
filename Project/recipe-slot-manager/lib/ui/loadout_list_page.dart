@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -144,7 +147,10 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
             ),
             Expanded(
               child: loadouts.isEmpty
-                  ? const EmptyState('세트 없음')
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppSpacing.lg),
+                      child: EmptyState('세트 없음'),
+                    )
                   : LayoutBuilder(
                       builder: (context, constraints) =>
                           _grid(constraints.maxWidth, loadouts, latest),
@@ -277,7 +283,12 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _SortToggle(value: sort, onChanged: onSort),
-              FilledButton(onPressed: onCreate, child: const Text('새 세트')),
+              AppIconButton(
+                look: IconButtonLook.outline,
+                label: '새 세트',
+                onPressed: onCreate,
+                icon: const MotionIcon(AppIcons.plus),
+              ),
             ],
           ),
         ],
@@ -436,32 +447,25 @@ class _LoadoutCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  OutlinedButton(
+                  AppIconButton(
+                    label: '편집',
                     onPressed: onEdit,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: buttonSize,
-                      padding: _buttonPadding,
-                      textStyle: _buttonText,
-                    ),
-                    child: const Text('편집'),
+                    icon: const MotionIcon(AppIcons.pencilSimple),
                   ),
-                  OutlinedButton(
+                  AppIconButton(
+                    label: '비교',
                     onPressed: onApply,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: buttonSize,
-                      padding: _buttonPadding,
-                      textStyle: _buttonText,
-                    ),
-                    child: const Text('비교'),
+                    icon: const MotionIcon(AppIcons.arrowsLeftRight),
                   ),
-                  FilledButton(
+                  FilledButton.icon(
                     onPressed: onSave,
                     style: FilledButton.styleFrom(
                       minimumSize: buttonSize,
                       padding: _buttonPadding,
                       textStyle: _buttonText,
                     ),
-                    child: const Text('카메라에 저장'),
+                    icon: const MotionIcon(AppIcons.camera, size: 18),
+                    label: const Text('카메라에 저장'),
                   ),
                 ],
               ),

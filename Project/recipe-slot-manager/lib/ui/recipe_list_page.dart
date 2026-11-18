@@ -1,5 +1,6 @@
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
@@ -285,15 +286,36 @@ class _RecipeListPageState extends State<RecipeListPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        if (!wide)
-          const Padding(
-            padding: EdgeInsets.only(bottom: AppSpacing.md),
-            child: Text('레시피', style: AppType.screenTitle),
+        // Screen-wide actions sit at the right of the head, not at the end
+        // of the list (button-layout.plan.md).
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Row(
+            spacing: AppSpacing.sm,
+            children: [
+              Expanded(
+                child: wide
+                    ? const SizedBox.shrink()
+                    : const Text('레시피', style: AppType.screenTitle),
+              ),
+              ImportMenu(
+                library: library,
+                session: widget.session,
+                tools: widget.importTools,
+              ),
+              AppIconButton(
+                look: IconButtonLook.outline,
+                label: '새 레시피',
+                onPressed: () => _newRecipe(context, wide: wide),
+                icon: const MotionIcon(AppIcons.plus),
+              ),
+            ],
           ),
+        ),
         if (recipes.isNotEmpty) _finder(recipes),
         if (empty)
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+            padding: EdgeInsets.only(top: AppSpacing.md),
             child: EmptyState('레시피 없음'),
           ),
         if (groups.isEmpty && recipes.isNotEmpty)
@@ -343,8 +365,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
               slot: null,
               selected: false,
               thumbnail: _thumbnail(setting.photos),
-              trailing: IconButton(
-                tooltip: '레시피로 저장',
+              trailing: AppIconButton(
+                label: '레시피로 저장',
                 onPressed: () => _saveUnnamed(context, setting, wide: wide),
                 icon: const MotionIcon(AppIcons.bookmarkSimple),
               ),
@@ -352,19 +374,6 @@ class _RecipeListPageState extends State<RecipeListPage> {
             ),
         ],
         const SizedBox(height: AppSpacing.lg),
-        OutlinedButton.icon(
-          onPressed: () => _newRecipe(context, wide: wide),
-          icon: const MotionIcon(AppIcons.plus),
-          label: const Text('새 레시피'),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Align(
-          child: ImportMenu(
-            library: library,
-            session: widget.session,
-            tools: widget.importTools,
-          ),
-        ),
       ],
     );
   }
@@ -813,19 +822,25 @@ class RecipePeek extends StatelessWidget {
                   ),
             ],
           ),
+          // The peeked recipe's own actions, at its end edge.
           Row(
-            spacing: AppSpacing.sm,
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: AppSpacing.xs,
             children: [
               if (photos.isNotEmpty)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onShowPhotos,
-                    icon: const MotionIcon(AppIcons.images, size: 18),
-                    label: Text('사진 ${photos.length}장'),
+                TextButton.icon(
+                  onPressed: onShowPhotos,
+                  icon: const MotionIcon(AppIcons.images, size: 18),
+                  label: Text(
+                    '${photos.length}',
+                    semanticsLabel: '사진 ${photos.length}장',
                   ),
                 ),
-              Expanded(
-                child: FilledButton(onPressed: onEdit, child: const Text('수정')),
+              AppIconButton(
+                look: IconButtonLook.outline,
+                label: '수정',
+                onPressed: onEdit,
+                icon: const MotionIcon(AppIcons.pencilSimple),
               ),
             ],
           ),

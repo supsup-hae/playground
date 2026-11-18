@@ -50,7 +50,7 @@ void main() {
       reason: 'RAF 가 없다',
     );
 
-    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
+    await TestApp.tapAndWait(tester, find.byTooltip('RAF 고르기'));
     expect(find.text('DSCF0042'), findsOneWidget);
     await TestApp.tapAndWait(tester, find.text('이 값으로 현상'));
     await tester.pumpAndSettle();
@@ -62,7 +62,7 @@ void main() {
   testWidgets('현상한 뒤 값이 바뀌면 다시 현상하라고 알린다', (tester) async {
     await tester.runAsync(app.session.connect);
     await pump(tester);
-    await TestApp.tapAndWait(tester, find.text('RAF 고르기'));
+    await TestApp.tapAndWait(tester, find.byTooltip('RAF 고르기'));
     await TestApp.tapAndWait(tester, find.text('이 값으로 현상'));
     await tester.pumpAndSettle();
     expect(find.text('값이 바뀌었습니다'), findsNothing);
@@ -76,12 +76,12 @@ void main() {
   testWidgets('카메라가 없으면 RAF 고르기 대신 연결 단추가 있고, 누르면 연결한다', (tester) async {
     await pump(tester);
 
-    expect(find.text('RAF 고르기'), findsNothing);
+    expect(find.byTooltip('RAF 고르기'), findsNothing);
     expect(find.text('카메라를 연결하면 현상할 수 있습니다'), findsOneWidget);
-    await TestApp.tapAndWait(tester, find.text('카메라 연결'));
+    await TestApp.tapAndWait(tester, find.byTooltip('카메라 연결'));
 
     expect(app.session.connected, isTrue);
-    expect(find.text('RAF 고르기'), findsOneWidget);
+    expect(find.byTooltip('RAF 고르기'), findsOneWidget);
     expect(app.transport.raf, isNull);
   });
 }

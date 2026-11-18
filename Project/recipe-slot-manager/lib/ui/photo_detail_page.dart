@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -194,8 +196,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     if (at < 0 || all.length < 2) return null;
     Widget step(String tooltip, int by, IconData icon) {
       final to = at + by;
-      return IconButton(
-        tooltip: tooltip,
+      return AppIconButton(
+        label: tooltip,
         onPressed: to < 0 || to >= all.length ? null : () => _step(by),
         icon: Icon(icon),
       );
@@ -388,11 +390,12 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
           '' => '필름 모름',
           final film => film,
         },
-        tail: FilledButton(
+        tail: FilledButton.icon(
           onPressed: info.recipe.isEmpty || _importing
               ? null
               : () => _importRecipe(info),
-          child: const Text('레시피로 가져오기'),
+          icon: const MotionIcon(AppIcons.downloadSimple, size: 18),
+          label: const Text('레시피로 가져오기'),
         ),
       ),
     };
@@ -415,7 +418,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
             ),
             child: Align(
               alignment: Alignment.centerRight,
-              child: OutlinedButton(
+              child: OutlinedButton.icon(
                 key: PhotoDetailPage.putInSlotKey,
                 onPressed: () => putInSlot(
                   context,
@@ -425,7 +428,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
                       p.basenameWithoutExtension(entry.photo.file.name),
                   values: acceptedValues(info.recipe),
                 ),
-                child: const Text('카메라에 저장'),
+                icon: const MotionIcon(AppIcons.camera, size: 18),
+                label: const Text('카메라에 저장'),
               ),
             ),
           ),

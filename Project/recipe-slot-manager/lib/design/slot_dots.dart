@@ -42,19 +42,24 @@ class SlotDots extends StatelessWidget {
 /// An empty list: an unlit C1–C7 groove and a short name for what is missing
 /// (`design/canvas/SystemScreens.dc.html` EMPTY).
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.label, {super.key});
+  const EmptyState(this.label, {super.key, this.action});
 
   final String label;
 
+  /// The one thing to do about it, under the label.
+  final Widget? action;
+
+  // On the content's left edge from the top, not floated in the middle
+  // (button-layout.plan.md).
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.md,
-      children: [
-        ExcludeSemantics(child: SlotDots(List.filled(7, false))),
-        Text(label, style: AppType.label),
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: AppSpacing.md,
+    children: [
+      ExcludeSemantics(child: SlotDots(List.filled(7, false))),
+      Text(label, style: AppType.label),
+      ?action,
+    ],
   );
 }

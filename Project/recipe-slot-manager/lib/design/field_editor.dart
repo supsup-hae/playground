@@ -33,7 +33,12 @@ class FieldValueEditor extends StatelessWidget {
     this.resetValue,
     this.showLabel = true,
     this.beside = false,
+    this.onCleared,
   });
+
+  /// Clears the value: the picked choice tapped again, or the dial's centre
+  /// button. Null keeps a choice picked and resets a dial to [resetValue].
+  final VoidCallback? onCleared;
 
   /// See [DialKnob.beside].
   final bool beside;
@@ -57,6 +62,7 @@ class FieldValueEditor extends StatelessWidget {
         choices: choices,
         value: value,
         onChanged: onChanged,
+        onUnpick: onCleared,
       ),
       ChoiceField(:final choices) => KnobSelector<double>(
         label: label,
@@ -64,6 +70,7 @@ class FieldValueEditor extends StatelessWidget {
         options: [for (final (code, name) in choices) (code.toDouble(), name)],
         value: value,
         onChanged: onChanged,
+        onUnpick: onCleared,
       ),
       ScaleField(:final min, :final max, :final step) ||
       TableField(:final min, :final max, :final step) =>
@@ -78,6 +85,7 @@ class FieldValueEditor extends StatelessWidget {
                 step: step,
                 format: field.display,
                 resetValue: resetValue ?? fieldStartValue(field),
+                onReset: onCleared,
                 onChanged: onChanged,
               )
             : DialScale(
@@ -102,9 +110,13 @@ class FilmPicker extends StatefulWidget {
     required this.choices,
     required this.value,
     required this.onChanged,
+    this.onUnpick,
   });
 
   final List<(int, String)> choices;
+
+  /// See [KnobSelector.onUnpick].
+  final VoidCallback? onUnpick;
 
   /// Null while no film is set.
   final double? value;
@@ -150,6 +162,7 @@ class _FilmPickerState extends State<FilmPicker> {
           ],
           value: widget.value,
           onChanged: widget.onChanged,
+          onUnpick: widget.onUnpick,
         ),
       ],
     );

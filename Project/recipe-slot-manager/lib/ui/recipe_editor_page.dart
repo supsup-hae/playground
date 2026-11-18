@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/raw_preview_plate.dart';
@@ -321,14 +322,6 @@ class _RecipeEditorState extends State<RecipeEditor> {
         AppSpacing.md + ShutterBar.insetOf(context),
       ),
       children: [
-        if (widget.onBack case final back?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: TitleRow(
-              title: _savedName,
-              back: BackTile(label: '레시피 목록으로', onPressed: back),
-            ),
-          ),
         _header(changes, compact || !ownSave ? null : save),
         if (widget.note case final note?)
           Padding(
@@ -419,6 +412,11 @@ class _RecipeEditorState extends State<RecipeEditor> {
     final title = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Back sits beside the name itself; no title of its own above it.
+        if (widget.onBack case final back?) ...[
+          BackTile(label: '레시피 목록으로', onPressed: back),
+          const SizedBox(width: AppSpacing.md),
+        ],
         if (version != null && _versions.isNotEmpty) ...[
           Text(
             version,
@@ -484,9 +482,9 @@ class _RecipeEditorState extends State<RecipeEditor> {
           ),
         ),
         if (widget.session case final session?)
-          IconButton(
+          AppIconButton(
             key: const ValueKey('recipe-put-in-slot'),
-            tooltip: '카메라에 저장',
+            label: '카메라에 저장',
             onPressed: _values.isEmpty
                 ? null
                 : () => putInSlot(
@@ -498,8 +496,8 @@ class _RecipeEditorState extends State<RecipeEditor> {
             icon: const MotionIcon(AppIcons.camera),
           ),
         if (!widget.isNew)
-          IconButton(
-            tooltip: '삭제',
+          AppIconButton(
+            label: '삭제',
             onPressed: _delete,
             icon: const MotionIcon(AppIcons.trash),
           ),

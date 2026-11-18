@@ -114,13 +114,13 @@ class _SlotDotState extends State<_SlotDot>
   /// 고른 순간 점에서 퍼지는 물결.
   late final _ripple = AnimationController(
     vsync: this,
-    duration: AppMotion.slide,
+    duration: AppMotion.move,
   );
 
   @override
   void didUpdateWidget(_SlotDot old) {
     super.didUpdateWidget(old);
-    final still = AppMotion.of(context, AppMotion.slide) == Duration.zero;
+    final still = AppMotion.of(context, AppMotion.move) == Duration.zero;
     if (widget.selected && !old.selected && !still) _ripple.forward(from: 0);
   }
 
@@ -172,7 +172,7 @@ class _SlotDotState extends State<_SlotDot>
             scale: widget.selected ? 1 : 0,
             duration: AppMotion.of(
               context,
-              widget.selected ? AppMotion.slide : AppMotion.press,
+              widget.selected ? AppMotion.move : AppMotion.press,
             ),
             curve: widget.selected ? AppMotion.spring : AppMotion.ease,
             child: Container(
@@ -232,8 +232,8 @@ class _SlotRow extends StatelessWidget {
                     duration: AppMotion.of(context, AppMotion.fade),
                     child: AnimatedScale(
                       scale: selected ? 1 : 0.94,
-                      duration: AppMotion.of(context, AppMotion.slide),
-                      curve: AppMotion.spring,
+                      duration: AppMotion.of(context, AppMotion.move),
+                      curve: AppMotion.ease,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: AppColors.surfaceRaised,
@@ -250,8 +250,8 @@ class _SlotRow extends StatelessWidget {
                   child: AnimatedScale(
                     scale: selected ? 1 : 0,
                     alignment: Alignment.center,
-                    duration: AppMotion.of(context, AppMotion.slide),
-                    curve: AppMotion.spring,
+                    duration: AppMotion.of(context, AppMotion.move),
+                    curve: AppMotion.ease,
                     child: Container(width: 4, color: AppColors.accent),
                   ),
                 ),

@@ -28,12 +28,17 @@ class DialKnob extends StatefulWidget {
     this.resetValue = 0,
     this.glintDelay = Duration.zero,
     this.unset = false,
+    this.onReset,
     this.beside = false,
   });
 
   /// Nothing is set yet: [value] is only where the knob rests, the value
   /// reads "—", and any touch (also the centre) reports a value.
   final bool unset;
+
+  /// Replaces going back to [resetValue] from the centre button (a recipe's
+  /// dial clears to keep the camera's value).
+  final VoidCallback? onReset;
 
   /// The value sits left of the knob instead of under it, with no name
   /// above. For an editor opened under the row that already names it.
@@ -354,7 +359,7 @@ class _DialKnobState extends State<DialKnob>
                       tween: Tween(end: geometry.discRotation(widget.value)),
                       duration: AppMotion.of(
                         context,
-                        _dragging ? AppMotion.stagger : AppMotion.slide,
+                        _dragging ? AppMotion.stagger : AppMotion.move,
                       ),
                       curve: AppMotion.ease,
                       builder: (context, degrees, child) => Transform.rotate(
@@ -384,7 +389,8 @@ class _DialKnobState extends State<DialKnob>
                     child: _ResetButton(
                       size: hit,
                       label: widget.label,
-                      onPressed: () => _emit(widget.resetValue),
+                      onPressed:
+                          widget.onReset ?? () => _emit(widget.resetValue),
                     ),
                   ),
                   Positioned(

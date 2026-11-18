@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
@@ -213,17 +216,24 @@ class _RafBar extends StatelessWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
+              // The camera develops the RAF: connect first, then pick one.
               if (!connected)
-                OutlinedButton(
+                StateIcon(
+                  icon: AppIcons.plugs,
+                  label: connectCameraText,
                   onPressed: onConnect,
-                  child: const Text(connectCameraText),
                 )
               else
-                OutlinedButton(
+                StateIcon(
+                  icon: AppIcons.folderOpen,
+                  label: name == null ? 'RAF 고르기' : '다른 RAF 고르기',
                   onPressed: onPick,
-                  child: Text(name == null ? 'RAF 고르기' : '다른 RAF 고르기'),
                 ),
-              FilledButton(onPressed: onDevelop, child: const Text('A·B 현상')),
+              FilledButton.icon(
+                onPressed: onDevelop,
+                icon: const MotionIcon(AppIcons.aperture, size: 18),
+                label: const Text('A·B 현상'),
+              ),
             ],
           ),
         ],

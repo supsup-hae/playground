@@ -102,7 +102,7 @@ class _MotionIconState extends State<MotionIcon>
   void _react() {
     final on = _on;
     if (on && !_was) {
-      final duration = AppMotion.of(context, AppMotion.slide);
+      final duration = AppMotion.of(context, AppMotion.move);
       if (duration != Duration.zero) {
         _controller
           ..duration = duration

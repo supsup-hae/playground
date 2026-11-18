@@ -235,16 +235,34 @@ void main() {
     expect(find.byType(RecipeEditorPage), findsNothing);
   });
 
-  testWidgets('값을 카메라 설정 유지로 되돌릴 수 있다', (tester) async {
+  testWidgets('다이얼 가운데 단추로 값을 비워 카메라 설정을 쓴다', (tester) async {
+    final semantics = tester.ensureSemantics();
     await seed(tester);
     await open(tester);
 
     await tester.tap(find.byKey(const ValueKey('row-shadow')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('카메라 설정 유지').first);
+    await tester.tap(find.bySemanticsLabel(RegExp('초기값으로')).first);
     await tester.pumpAndSettle();
+    semantics.dispose();
     await TestApp.tapAndWait(tester, find.text('v4 저장'));
 
     expect(app.library.recipeById('r')!.values, {'highlight': -1});
+  });
+
+  testWidgets('고른 선택지를 다시 누르면 선택이 풀려 카메라 설정을 쓴다', (tester) async {
+    await seed(tester);
+    await open(tester);
+
+    await tester.tap(find.byKey(const ValueKey('row-grain')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('WEAK, SMALL').last);
+    await tester.pumpAndSettle();
+    expect(find.text('v4 저장'), findsOneWidget);
+
+    await tester.tap(find.text('WEAK, SMALL').last);
+    await tester.pumpAndSettle();
+    expect(find.text('v4 저장'), findsNothing, reason: '고르기 전과 같아졌다');
+    expect(find.text('비우기'), findsNothing);
   });
 }

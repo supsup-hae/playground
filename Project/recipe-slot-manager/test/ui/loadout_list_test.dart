@@ -85,8 +85,8 @@ void main() {
     expect(inCard(find.bySemanticsLabel('1개 슬롯에 레시피')), findsOneWidget);
     expect(inCard(find.text('—')), findsOneWidget, reason: '카메라에 저장한 적 없음');
     expect(inCard(find.text('카메라')), findsNothing);
-    expect(inCard(find.text('편집')), findsOneWidget);
-    expect(inCard(find.text('비교')), findsOneWidget);
+    expect(inCard(find.byTooltip('편집')), findsOneWidget);
+    expect(inCard(find.byTooltip('비교')), findsOneWidget);
   });
 
   testWidgets('최근 카메라에 저장한 곳과 때를 보이고, 최근 저장 순으로 늘어놓는다', (tester) async {
@@ -191,7 +191,14 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester, size: const Size(320, 900));
 
-    for (final label in ['편집', '비교', '카메라에 저장', '이름']) {
+    for (final label in ['편집', '비교']) {
+      expect(
+        tester.getSize(find.byTooltip(label)).height,
+        greaterThanOrEqualTo(44),
+        reason: label,
+      );
+    }
+    for (final label in ['카메라에 저장', '이름']) {
       final button = find.ancestor(
         of: find.text(label),
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
@@ -209,13 +216,13 @@ void main() {
     await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
     await pump(tester);
 
-    await tester.tap(find.text('편집'));
+    await tester.tap(find.byTooltip('편집'));
     await tester.pumpAndSettle();
     expect(find.byType(LoadoutEditorPage), findsOneWidget);
 
     await tester.tap(find.byTooltip('세트 목록으로'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('비교'));
+    await tester.tap(find.byTooltip('비교'));
     await tester.pumpAndSettle();
     expect(find.byType(ApplyLoadoutPage), findsOneWidget);
   });

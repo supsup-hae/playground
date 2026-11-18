@@ -159,8 +159,17 @@
       "x": 1360,
       "y": 10860,
       "w": 1280,
-      "h": 1520,
-      "title": "단추와 뒤로 가기 (기획안: 뒤로 가기 A·B안, 단추 일곱 가지, 누를 때의 움직임)",
+      "h": 2460,
+      "title": "단추와 뒤로 가기 (뒤로 가기 A안, 단추 일곱 가지, 누를 때의 움직임, 단추 자리)",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "InteractionScreen.dc.html": {
+      "x": 0,
+      "y": 11760,
+      "w": 1280,
+      "h": 2720,
+      "title": "인터랙션 개편 (세 출처 기준 검토, 아이콘 컨트롤, 한국어 단추 전수조사, 움직임 정리, 앱 화면)",
       "is_interactive": true,
       "expand": "fill"
     }
@@ -223,7 +232,8 @@
     "ImportScreen.dc.html",
     "PhotoDetailScreen.dc.html",
     "SystemScreens.dc.html",
-    "ButtonsScreen.dc.html"
+    "ButtonsScreen.dc.html",
+    "InteractionScreen.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"

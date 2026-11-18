@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -329,6 +330,7 @@ class CameraBar extends StatelessWidget {
   final bool showMark;
 
   static const dotKey = ValueKey('camera-state-dot');
+  static const connectKey = ValueKey('camera-connect');
 
   @override
   Widget build(BuildContext context) {
@@ -440,10 +442,26 @@ class CameraBar extends StatelessWidget {
                         if (session.busy && session.connected)
                           const BrandSpinner(),
                         ...actions,
-                        if (!session.connected && !connecting)
-                          FilledButton(
-                            onPressed: session.connect,
-                            child: Text(lost == null ? '연결' : '다시 연결'),
+                        // The connection as an icon control: what it shows
+                        // is the state, a press connects.
+                        if (!session.connected)
+                          StateIcon(
+                            key: CameraBar.connectKey,
+                            icon: switch ((connecting, lost)) {
+                              (true, _) => AppIcons.aperture,
+                              (_, _?) => AppIcons.linkBreak,
+                              _ => AppIcons.plugs,
+                            },
+                            color: lost == null || connecting
+                                ? AppColors.text
+                                : AppColors.accent,
+                            busy: connecting,
+                            label: switch ((connecting, lost)) {
+                              (true, _) => '연결 중',
+                              (_, _?) => '다시 연결',
+                              _ => '연결',
+                            },
+                            onPressed: connecting ? null : session.connect,
                           ),
                       ],
                     ),

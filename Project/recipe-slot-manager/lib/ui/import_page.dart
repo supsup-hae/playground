@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -468,18 +470,16 @@ class _ImportPageState extends State<ImportPage>
       title: title,
       trailing: onAgain == null
           ? null
-          : TextButton(
+          : AppIconButton(
+              look: IconButtonLook.plate,
+              label: again,
               onPressed: onAgain,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.plateText,
-                minimumSize: Size(
-                  0,
-                  AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                textStyle: AppType.label.copyWith(fontSize: 12),
+              icon: Icon(
+                _source == ImportSource.cameraSlot
+                    ? AppIcons.arrowsClockwise
+                    : AppIcons.x,
+                size: 16,
               ),
-              child: Text(again),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -489,7 +489,11 @@ class _ImportPageState extends State<ImportPage>
             OriginNotice(
               notice,
               action: notice == _connectFirst
-                  ? FilledButton(onPressed: _connect, child: const Text('연결'))
+                  ? StateIcon(
+                      icon: AppIcons.plugs,
+                      label: '연결',
+                      onPressed: _connect,
+                    )
                   : null,
             ),
         ],
@@ -538,7 +542,8 @@ class _ImportPageState extends State<ImportPage>
           onPick: _pickImage,
           formats: 'JPG   PNG   HEIC   WEBP',
           highlight: _dragging,
-          extra: OutlinedButton.icon(
+          // Second to picking: a text button beside it.
+          extra: TextButton.icon(
             onPressed: _paste,
             icon: const MotionIcon(AppIcons.clipboardText, size: 18),
             label: Text(switch (defaultTargetPlatform) {

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -12,9 +14,17 @@ import 'package:recipe_slot_manager/ui/photos_setup.dart';
 
 /// 사진 출처 등록, 새 사진 읽기, 색인 요약. 사진 탭의 "출처" 시트에 보인다.
 class PhotoSourcesPanel extends StatefulWidget {
-  const PhotoSourcesPanel({super.key, required this.setup});
+  const PhotoSourcesPanel({
+    super.key,
+    required this.setup,
+    this.startAdding = false,
+  });
 
   final PhotosSetup setup;
+
+  /// Opens the folder picker as soon as the panel shows (from the empty
+  /// photos screen, where adding a folder is the only thing to do).
+  final bool startAdding;
 
   @override
   State<PhotoSourcesPanel> createState() => _PhotoSourcesPanelState();
@@ -22,6 +32,16 @@ class PhotoSourcesPanel extends StatefulWidget {
 
 class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
   PhotoIndexStore get _store => widget.setup.store;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startAdding) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _add();
+      });
+    }
+  }
 
   void _tell(String message) =>
       ScaffoldMessenger.of(context)
@@ -109,10 +129,11 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                       spacing: AppSpacing.sm,
                       children: [
                         if (progress == null) ...[
-                          OutlinedButton.icon(
+                          AppIconButton(
+                            look: IconButtonLook.outline,
+                            label: '출처 추가',
                             onPressed: _add,
-                            icon: const MotionIcon(AppIcons.plus, size: 18),
-                            label: const Text('추가'),
+                            icon: const MotionIcon(AppIcons.plus),
                           ),
                           const Spacer(),
                         ] else
@@ -140,11 +161,13 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                               ],
                             ),
                           ),
-                        FilledButton(
+                        StateIcon(
+                          icon: AppIcons.arrowsClockwise,
+                          label: progress == null ? '새 사진 읽기' : '읽는 중',
+                          busy: progress != null,
                           onPressed: sources.isNotEmpty && progress == null
                               ? _indexAll
                               : null,
-                          child: const Text('새 사진 읽기'),
                         ),
                       ],
                     ),
@@ -202,8 +225,8 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
             : '$kind · $count장 · ${formatDateTime(indexedAt)} 읽음',
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: IconButton(
-        tooltip: '목록에서 빼기',
+      trailing: AppIconButton(
+        label: '목록에서 빼기',
         onPressed: enabled ? () => _remove(source) : null,
         icon: const MotionIcon(AppIcons.x),
       ),

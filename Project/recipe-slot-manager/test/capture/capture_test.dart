@@ -116,7 +116,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         await _shot(tester, 'app-$index-${size.width.toInt()}');
         final next = switch (index) {
-          0 => find.text('가져오기'),
+          0 => find.byTooltip('가져오기'),
           1 => find.text('편집'),
           2 => find.text('C1–C7 읽기'),
           _ => null,

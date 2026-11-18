@@ -444,7 +444,7 @@ void main() {
     await tester.tap(row('위치 없음'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('DATE & PLACE 지우기'));
+    await tester.tap(find.byTooltip('DATE & PLACE 지우기'));
     await tester.pumpAndSettle();
 
     expect(app.photoFilter.value.year, isNull);
@@ -612,7 +612,7 @@ void main() {
   testWidgets('출처 버튼은 출처 관리를 시트로 연다', (tester) async {
     await pumpPhotos(tester);
 
-    await tester.tap(find.byTooltip('사진 출처'));
+    await tester.tap(find.byKey(PhotosPage.sourcesKey));
     await tester.pumpAndSettle();
 
     expect(find.byType(PhotoSourcesPanel), findsOneWidget);
@@ -628,10 +628,10 @@ void main() {
         location: '/photos',
       ),
     );
-    await tester.tap(find.byTooltip('사진 출처'));
+    await tester.tap(find.byKey(PhotosPage.sourcesKey));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('추가'));
+    await tester.tap(find.byTooltip('출처 추가'));
     await tester.pumpAndSettle();
 
     expect(
@@ -664,9 +664,9 @@ void main() {
     await pumpPhotos(tester, size: const Size(412, 915));
 
     expect(row('위치 없음'), findsNothing, reason: '판은 접혀 있다');
-    expect(find.bySemanticsLabel('거르기, 조건 1개'), findsOneWidget);
+    expect(find.byTooltip('조건으로 좁히기, 1개 켜짐'), findsOneWidget);
 
-    await tester.tap(find.text('거르기'));
+    await tester.tap(find.byKey(PhotosPage.filterKey));
     await tester.pumpAndSettle();
     expect(row('위치 없음'), findsOneWidget);
   });

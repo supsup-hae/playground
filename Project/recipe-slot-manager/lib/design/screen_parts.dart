@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// A screen title (Figma "Screen Title") over [child], which takes the rest
 /// of the height.
 class TitledScreen extends StatelessWidget {
-  const TitledScreen({super.key, required this.title, required this.child});
+  const TitledScreen({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing = const [],
+  });
 
   final String title;
   final Widget child;
+
+  /// Screen-wide actions at the right of the title.
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +27,13 @@ class TitledScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.md,
         children: [
-          Text(title, style: AppType.screenTitle),
+          Row(
+            spacing: AppSpacing.xs,
+            children: [
+              Expanded(child: Text(title, style: AppType.screenTitle)),
+              ...trailing,
+            ],
+          ),
           Expanded(child: child),
         ],
       ),
@@ -110,33 +125,6 @@ class FramedSplit extends StatelessWidget {
   }
 }
 
-/// [back] then [title] on one row, the title cut short when it runs long
-/// (Figma "제목 줄").
-class TitleRow extends StatelessWidget {
-  const TitleRow({super.key, required this.title, required this.back});
-
-  final String title;
-  final Widget back;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      spacing: AppSpacing.md,
-      children: [
-        back,
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.screenTitle,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Back, the same square everywhere (`ButtonsScreen` A, Figma 141:2536): a
 /// framed arrow, 40 square (44 on phones). [label] names where it goes
 /// ("레시피 목록으로") for screen readers and the mouse; it is not drawn.
@@ -148,7 +136,6 @@ class BackTile extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  static const side = 40.0;
   static const nudge = 3.0;
 
   @override
@@ -164,33 +151,21 @@ class _BackTileState extends State<BackTile> {
 
   @override
   Widget build(BuildContext context) {
-    final side = AppBreakpoints.tapHeight(context, BackTile.side);
     return Listener(
       onPointerDown: (_) => _press(true),
       onPointerUp: (_) => _press(false),
       onPointerCancel: (_) => _press(false),
-      child: IconButton.outlined(
-        tooltip: widget.label,
+      child: AppIconButton(
+        look: IconButtonLook.outline,
+        label: widget.label,
         onPressed: widget.onPressed ?? () => Navigator.of(context).maybePop(),
-        style:
-            IconButton.styleFrom(
-              fixedSize: Size.square(side),
-              minimumSize: Size.square(side),
-              padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              foregroundColor: AppColors.text,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ).copyWith(
-              side: const WidgetStatePropertyAll(
-                BorderSide(color: AppColors.line),
-              ),
-            ),
         icon: AnimatedSlide(
           offset: Offset(_down ? -BackTile.nudge / 18 : 0, 0),
-          duration: AppMotion.of(context, AppMotion.press),
-          curve: _down ? AppMotion.ease : AppMotion.spring,
+          duration: AppMotion.of(
+            context,
+            _down ? AppMotion.press : AppMotion.release,
+          ),
+          curve: AppMotion.ease,
           child: const Icon(AppIcons.arrowLeft, size: 18),
         ),
       ),

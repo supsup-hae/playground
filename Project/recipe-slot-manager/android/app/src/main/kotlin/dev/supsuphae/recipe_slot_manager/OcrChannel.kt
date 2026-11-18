@@ -8,6 +8,7 @@ import android.os.Looper
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -26,8 +27,9 @@ class OcrChannel : MethodChannel.MethodCallHandler {
         private const val MAX_SIDE = 4096
     }
 
-    private val recognizer =
-        TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+    // Made on first use, not at app start: a failure here then breaks only text
+    // reading instead of stopping the activity from starting.
+    private var recognizer: TextRecognizer? = null
     private val decoder = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -41,7 +43,14 @@ class OcrChannel : MethodChannel.MethodCallHandler {
                 main.post { result.error("image", "이미지를 열지 못했습니다", null) }
                 return@execute
             }
-            recognizer.process(InputImage.fromBitmap(bitmap, rotationOf(bytes)))
+            val reader = try {
+                recognizer ?: TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+                    .also { recognizer = it }
+            } catch (e: RuntimeException) {
+                main.post { result.error("ocr", e.message, null) }
+                return@execute
+            }
+            reader.process(InputImage.fromBitmap(bitmap, rotationOf(bytes)))
                 .addOnSuccessListener { text ->
                     result.success(rows(text.textBlocks.flatMap { it.lines }))
                 }
@@ -102,7 +111,8 @@ class OcrChannel : MethodChannel.MethodCallHandler {
 
     /** 액티비티가 끝날 때 부른다. */
     fun dispose() {
-        recognizer.close()
+        recognizer?.close()
+        recognizer = null
         decoder.shutdown()
     }
 }

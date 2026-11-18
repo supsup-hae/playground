@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -176,28 +177,11 @@ class PhotoFilterPanels extends StatelessWidget {
     title: title,
     trailing: clear == null
         ? null
-        : Semantics(
-            container: true,
+        : AppIconButton(
+            look: IconButtonLook.plate,
             label: '$title 지우기',
-            button: true,
-            excludeSemantics: true,
-            child: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => onChange(clear),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.plateText,
-                  minimumSize: Size(
-                    0,
-                    AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                  ),
-                  textStyle: AppType.label.copyWith(fontSize: 12),
-                ),
-                child: const Text('지우기'),
-              ),
-            ),
+            onPressed: () => onChange(clear),
+            icon: const Icon(AppIcons.x, size: 14),
           ),
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.xs),
