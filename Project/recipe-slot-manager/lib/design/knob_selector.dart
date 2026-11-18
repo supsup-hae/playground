@@ -18,6 +18,7 @@ class KnobSelector<T> extends StatefulWidget {
     this.equalWidths = false,
     this.enabled = true,
     this.fill = true,
+    this.onUnpick,
   });
 
   /// The options' frame. Tests measure it.
@@ -31,6 +32,10 @@ class KnobSelector<T> extends StatefulWidget {
   /// The picked value. Null or a value not in [options] picks nothing.
   final T? value;
   final ValueChanged<T> onChanged;
+
+  /// Called when the picked option is tapped again; it then picks nothing
+  /// (a recipe's field goes back to the camera's value). Null keeps it.
+  final VoidCallback? onUnpick;
 
   /// Shows [label] above the frame. Value plates already name the field.
   final bool showLabel;
@@ -106,7 +111,12 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
     vertical: vertical,
     onTap: () {
       _focus.requestFocus();
-      _select(value);
+      final unpick = widget.onUnpick;
+      if (value == widget.value && unpick != null) {
+        unpick();
+      } else {
+        _select(value);
+      }
     },
   );
 

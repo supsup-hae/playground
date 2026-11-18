@@ -110,33 +110,6 @@ class FramedSplit extends StatelessWidget {
   }
 }
 
-/// [back] then [title] on one row, the title cut short when it runs long
-/// (Figma "제목 줄").
-class TitleRow extends StatelessWidget {
-  const TitleRow({super.key, required this.title, required this.back});
-
-  final String title;
-  final Widget back;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      spacing: AppSpacing.md,
-      children: [
-        back,
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.screenTitle,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Back, the same square everywhere (`ButtonsScreen` A, Figma 141:2536): a
 /// framed arrow, 40 square (44 on phones). [label] names where it goes
 /// ("레시피 목록으로") for screen readers and the mouse; it is not drawn.

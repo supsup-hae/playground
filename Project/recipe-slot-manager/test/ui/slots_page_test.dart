@@ -400,7 +400,11 @@ void main() {
 
     await tester.tap(find.byKey(SlotsPage.slotKey(3)));
     await tester.pumpAndSettle();
-    expect(find.text('C3 설정 편집'), findsOneWidget, reason: '한 번 눌러 바로 편집');
+    expect(
+      find.byTooltip('사용자 설정 목록으로'),
+      findsOneWidget,
+      reason: '한 번 눌러 바로 편집',
+    );
     expect(find.byType(SettingsPlates), findsOneWidget);
 
     await tester.tap(find.byTooltip('사용자 설정 목록으로'));

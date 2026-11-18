@@ -136,20 +136,6 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   Widget _header() {
     final elapsed = _elapsed;
     final slow = elapsed != null && elapsed > ApplyLoadoutPage.targetDuration;
-    final name = [
-      Expanded(
-        child: Text(
-          widget.loadout.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textMuted,
-          ),
-        ),
-      ),
-    ];
     final save = [
       if (elapsed != null)
         Text(
@@ -163,10 +149,11 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     // Figma 25:2 keeps it on one row; phones put the save button under it.
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
+      // The set's name is the title; the shutter says what saving does.
       child: ScreenHeader(
-        '세트 비교·저장',
+        widget.loadout.name,
         backLabel: '세트 목록으로',
-        trailing: [...name, ...save],
+        trailing: save,
       ),
     );
   }

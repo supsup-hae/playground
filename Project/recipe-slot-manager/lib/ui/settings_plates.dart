@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
-import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -169,6 +167,14 @@ class _WhiteBalancePlate extends StatelessWidget {
 
   void _set(String id, double value) => onChanged(fieldById[id]!, value);
 
+  void _clearAll() {
+    final clear = onClear;
+    if (clear == null) return;
+    for (final id in _ids) {
+      if (values.containsKey(id)) clear(fieldById[id]!);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final wb = values['whiteBalance']?.toInt();
@@ -192,6 +198,7 @@ class _WhiteBalancePlate extends StatelessWidget {
             options: _modes,
             value: fluorescent ? 0x8001 : wb,
             onChanged: (v) => _set('whiteBalance', v.toDouble()),
+            onUnpick: onClear == null ? null : _clearAll,
           ),
           if (unknownMode case final raw? when wb == null)
             Text(
@@ -218,25 +225,8 @@ class _WhiteBalancePlate extends StatelessWidget {
       blue: values['wbShiftBlue'],
       onChanged: _set,
     );
-    final clear = onClear;
     return PlateCard(
       title: 'WHITE BALANCE',
-      trailing: clear == null || !_ids.any(values.containsKey)
-          ? null
-          : IconButton(
-              tooltip: '카메라 설정 유지',
-              visualDensity: VisualDensity.compact,
-              onPressed: () {
-                for (final id in _ids) {
-                  if (values.containsKey(id)) clear(fieldById[id]!);
-                }
-              },
-              icon: const MotionIcon(
-                AppIcons.x,
-                size: 14,
-                color: AppColors.plateText,
-              ),
-            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

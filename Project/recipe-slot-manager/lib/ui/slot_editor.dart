@@ -214,6 +214,7 @@ class SlotHeader extends StatefulWidget {
     required this.onChangeTap,
     required this.onSave,
     required this.menuKey,
+    this.back,
   });
 
   final int slot;
@@ -230,6 +231,9 @@ class SlotHeader extends StatefulWidget {
   /// 저장할 것이 없거나 카메라가 바쁘면 null.
   final VoidCallback? onSave;
   final Key menuKey;
+
+  /// Back to the slot list, beside the slot number (phones).
+  final Widget? back;
 
   @override
   State<SlotHeader> createState() => _SlotHeaderState();
@@ -273,6 +277,10 @@ class _SlotHeaderState extends State<SlotHeader> {
             final stacked = constraints.maxWidth / scale < _oneLineWidth;
             final top = Row(
               children: [
+                if (widget.back case final back?) ...[
+                  back,
+                  const SizedBox(width: AppSpacing.md),
+                ],
                 number,
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: _recipeMenu(context)),
@@ -740,20 +748,12 @@ class SlotSection extends StatelessWidget {
             showLabel: false,
             beside: narrow,
             onChanged: (v) => onChanged(field, v),
+            // Tapping the picked value again keeps the camera's.
+            onCleared: clear == null || value == null
+                ? null
+                : () => clear(field),
           ),
         ),
-        if (clear != null && value != null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: Tooltip(
-              message: '카메라 설정 유지',
-              child: TextButton(
-                key: ValueKey('clear-${field.id}'),
-                onPressed: () => clear(field),
-                child: const Text('비우기'),
-              ),
-            ),
-          ),
       ],
     );
   }

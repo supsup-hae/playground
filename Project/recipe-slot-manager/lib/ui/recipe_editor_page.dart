@@ -321,14 +321,6 @@ class _RecipeEditorState extends State<RecipeEditor> {
         AppSpacing.md + ShutterBar.insetOf(context),
       ),
       children: [
-        if (widget.onBack case final back?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: TitleRow(
-              title: _savedName,
-              back: BackTile(label: '레시피 목록으로', onPressed: back),
-            ),
-          ),
         _header(changes, compact || !ownSave ? null : save),
         if (widget.note case final note?)
           Padding(
@@ -419,6 +411,11 @@ class _RecipeEditorState extends State<RecipeEditor> {
     final title = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Back sits beside the name itself; no title of its own above it.
+        if (widget.onBack case final back?) ...[
+          BackTile(label: '레시피 목록으로', onPressed: back),
+          const SizedBox(width: AppSpacing.md),
+        ],
         if (version != null && _versions.isNotEmpty) ...[
           Text(
             version,

@@ -586,23 +586,16 @@ class _SlotsPageState extends State<SlotsPage> {
   /// "설정 편집" 으로 그 슬롯의 편집을 열고, 위의 단추나 뒤로 가기로 목록에 돌아온다.
   Widget _compact() {
     if (_editing) {
-      final slot = (_snapshot(_selected) ?? _slots.first).slot;
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) setState(() => _editing = false);
         },
         child: _pane(
-          lead: [
-            TitleRow(
-              title: 'C$slot 설정 편집',
-              back: BackTile(
-                label: '사용자 설정 목록으로',
-                onPressed: () => setState(() => _editing = false),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
+          back: BackTile(
+            label: '사용자 설정 목록으로',
+            onPressed: () => setState(() => _editing = false),
+          ),
         ),
       );
     }
@@ -740,8 +733,9 @@ class _SlotsPageState extends State<SlotsPage> {
     ...fieldChanges(_cameraOf(snapshot), _valuesOf(snapshot)),
   ];
 
-  /// 고른 슬롯: [lead] 아래 머리와 FILM·WHITE BALANCE·TONE 묶음.
-  Widget _pane({List<Widget> lead = const []}) {
+  /// The picked slot: its head ([back] beside the number on phones) and the
+  /// FILM, WHITE BALANCE and TONE plates.
+  Widget _pane({Widget? back}) {
     final snapshot = _snapshot(_selected) ?? _slots.first;
     final slot = snapshot.slot;
     final changes = _changesOf(snapshot);
@@ -755,13 +749,13 @@ class _SlotsPageState extends State<SlotsPage> {
               busy: _session.busy,
               saved: 'C$slot · ${_names[slot] ?? snapshot.name}',
             ),
-      child: _paneList(snapshot, lead, changes, save),
+      child: _paneList(snapshot, back, changes, save),
     );
   }
 
   Widget _paneList(
     SlotSnapshot snapshot,
-    List<Widget> lead,
+    Widget? back,
     List<SlotChange> changes,
     VoidCallback? save,
   ) {
@@ -777,8 +771,8 @@ class _SlotsPageState extends State<SlotsPage> {
         AppSpacing.md + ShutterBar.insetOf(context),
       ),
       children: [
-        ...lead,
         SlotHeader(
+          back: back,
           slot: slot,
           name: renamed ?? snapshot.name,
           film: filmOf(values),
