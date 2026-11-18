@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -177,11 +178,12 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                             label: raf == null ? 'RAF 고르기' : '다른 RAF 고르기',
                             onPressed: busy ? null : _loadRaf,
                           ),
-                        FilledButton(
+                        FilledButton.icon(
                           onPressed: busy || !widget.developer.rafLoaded
                               ? null
                               : _develop,
-                          child: const Text('이 값으로 현상'),
+                          icon: const MotionIcon(AppIcons.aperture, size: 18),
+                          label: const Text('이 값으로 현상'),
                         ),
                       ],
                     ),

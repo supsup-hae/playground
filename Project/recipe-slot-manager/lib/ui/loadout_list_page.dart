@@ -464,14 +464,15 @@ class _LoadoutCard extends StatelessWidget {
                     onPressed: onApply,
                     icon: const MotionIcon(AppIcons.arrowsLeftRight),
                   ),
-                  FilledButton(
+                  FilledButton.icon(
                     onPressed: onSave,
                     style: FilledButton.styleFrom(
                       minimumSize: buttonSize,
                       padding: _buttonPadding,
                       textStyle: _buttonText,
                     ),
-                    child: const Text('카메라에 저장'),
+                    icon: const MotionIcon(AppIcons.camera, size: 18),
+                    label: const Text('카메라에 저장'),
                   ),
                 ],
               ),

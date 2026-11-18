@@ -90,7 +90,15 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
             style: PlateCard.titleStyle.copyWith(color: AppColors.plateMuted),
           ),
           if (showAll != null && photos.isNotEmpty)
-            TextButton(onPressed: showAll, child: const Text('모두 보기')),
+            IconButton(
+              tooltip: '사진 모두 보기',
+              onPressed: showAll,
+              style: IconButton.styleFrom(
+                foregroundColor: AppColors.plateText,
+                minimumSize: AppBreakpoints.iconTap(context),
+              ),
+              icon: const Icon(AppIcons.caretRight, size: 16),
+            ),
         ],
       ),
       child: Padding(

@@ -329,7 +329,7 @@ void main() {
       await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('다른 이미지'));
+      await tester.tap(find.byTooltip('다른 이미지'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(FilePickArea.areaKey), findsOneWidget);

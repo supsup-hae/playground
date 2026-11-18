@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:recipe_slot_manager/design/slot_dots.dart';
+import 'package:recipe_slot_manager/ui/import_parts.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -69,7 +69,7 @@ class _PhotosPageState extends State<PhotosPage> {
         ),
       );
 
-  void _openSources() => showModalBottomSheet<void>(
+  void _openSources({bool adding = false}) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     // 시트 안의 알림이 시트 뒤에 가리지 않도록 시트에 따로 메신저를 둔다.
@@ -78,7 +78,7 @@ class _PhotosPageState extends State<PhotosPage> {
       child: ScaffoldMessenger(
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          body: PhotoSourcesPanel(setup: _setup),
+          body: PhotoSourcesPanel(setup: _setup, startAdding: adding),
         ),
       ),
     ),
@@ -247,7 +247,7 @@ class _PhotosPageState extends State<PhotosPage> {
           style: IconButton.styleFrom(
             minimumSize: AppBreakpoints.iconTap(context),
           ),
-          tooltip: '사진 출처 ${_setup.store.sources.length}곳',
+          tooltip: '사진 폴더 ${_setup.store.sources.length}곳',
           onPressed: _openSources,
           icon: Badge.count(
             count: _setup.store.sources.length,
@@ -381,19 +381,18 @@ class _PhotosPageState extends State<PhotosPage> {
     }
     // Photos synced from another device are listed without a source here.
     if (_setup.store.sources.isEmpty && _setup.store.photos.isEmpty) {
-      // On the left edge from the top, with its one action under it.
-      return Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: EmptyState(
-            '사진 출처가 없습니다',
-            action: OutlinedButton.icon(
-              onPressed: _openSources,
-              icon: const MotionIcon(AppIcons.plus),
-              label: const Text('출처 추가'),
-            ),
-          ),
+      // Nothing to show until a folder is picked: the whole area picks one,
+      // like the import screen's pick area.
+      // Scrolls on a phone held sideways, where the area is taller than the
+      // room under the header.
+      return SingleChildScrollView(
+        child: FilePickArea(
+          icon: AppIcons.folderSimple,
+          pickLabel: '사진 폴더 고르기',
+          phoneLabel: '사진 폴더 고르기',
+          droppable: false,
+          formats: 'JPG   RAF',
+          onPick: () => _openSources(adding: true),
         ),
       );
     }

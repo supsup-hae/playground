@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
@@ -228,7 +229,11 @@ class _RafBar extends StatelessWidget {
                   label: name == null ? 'RAF 고르기' : '다른 RAF 고르기',
                   onPressed: onPick,
                 ),
-              FilledButton(onPressed: onDevelop, child: const Text('A·B 현상')),
+              FilledButton.icon(
+                onPressed: onDevelop,
+                icon: const MotionIcon(AppIcons.aperture, size: 18),
+                label: const Text('A·B 현상'),
+              ),
             ],
           ),
         ],

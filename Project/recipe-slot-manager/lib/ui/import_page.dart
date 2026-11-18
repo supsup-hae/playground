@@ -469,18 +469,19 @@ class _ImportPageState extends State<ImportPage>
       title: title,
       trailing: onAgain == null
           ? null
-          : TextButton(
+          : IconButton(
+              tooltip: again,
               onPressed: onAgain,
-              style: TextButton.styleFrom(
+              style: IconButton.styleFrom(
                 foregroundColor: AppColors.plateText,
-                minimumSize: Size(
-                  0,
-                  AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                textStyle: AppType.label.copyWith(fontSize: 12),
+                minimumSize: AppBreakpoints.iconTap(context),
               ),
-              child: Text(again),
+              icon: Icon(
+                _source == ImportSource.cameraSlot
+                    ? AppIcons.arrowsClockwise
+                    : AppIcons.x,
+                size: 16,
+              ),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

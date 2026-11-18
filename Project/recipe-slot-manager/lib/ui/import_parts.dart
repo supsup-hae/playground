@@ -224,7 +224,15 @@ class FilePickArea extends StatelessWidget {
     required this.formats,
     this.extra,
     this.highlight = false,
+    this.phoneLabel = '갤러리에서 고르기',
+    this.droppable = true,
   });
+
+  /// What the area says on phones, where it opens the gallery.
+  final String phoneLabel;
+
+  /// A file can be dropped on it (desktops say so).
+  final bool droppable;
 
   static const areaKey = ValueKey('file-pick-area');
 
@@ -245,7 +253,7 @@ class FilePickArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = _phone ? '갤러리에서 고르기' : pickLabel;
+    final label = _phone ? phoneLabel : pickLabel;
     final area = Semantics(
       button: true,
       label: label,
@@ -279,7 +287,7 @@ class FilePickArea extends StatelessWidget {
               children: [
                 Icon(icon, size: 32, color: AppColors.textMuted),
                 Text(
-                  _phone ? label : '$label · 끌어 놓기',
+                  _phone || !droppable ? label : '$label · 끌어 놓기',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),

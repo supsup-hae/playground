@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
@@ -455,17 +456,6 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  List<Widget> _actions({required bool loaded}) => [
-    OutlinedButton(
-      onPressed: _idle ? _readAll : null,
-      child: Text(loaded ? '다시 읽기' : 'C1–C7 읽기'),
-    ),
-    OutlinedButton(
-      onPressed: _idle ? _restore : null,
-      child: const Text('백업에서 복원'),
-    ),
-  ];
-
   /// Screen-wide actions at the right of the title: read C1–C7 again as an
   /// icon that turns while the camera works, and the rarer, harder to undo
   /// restore inside the "more" menu (button-layout.plan.md).
@@ -503,18 +493,28 @@ class _SlotsPageState extends State<SlotsPage> {
     final Widget? below = switch (model) {
       null => const _NoCameraGuide(),
       _ when _session.busy => null,
-      _ => Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.lg,
-        children: [
-          const Text('C1–C7을 읽으세요', textAlign: TextAlign.center),
-          Wrap(
+      // Connected but not read: one thing to do, on the left edge; the rare
+      // restore stays a quiet text button beside it.
+      _ => SizedBox(
+        width: double.infinity,
+        child: EmptyState(
+          'C1–C7 을 아직 읽지 않았습니다',
+          action: Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.center,
-            children: _actions(loaded: false),
+            children: [
+              FilledButton.icon(
+                onPressed: _idle ? _readAll : null,
+                icon: const MotionIcon(AppIcons.arrowsClockwise),
+                label: const Text('C1–C7 읽기'),
+              ),
+              TextButton(
+                onPressed: _idle ? _restore : null,
+                child: const Text('백업에서 복원'),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     };
     // One scroll for the dial and the guide: split in two, the guide got
