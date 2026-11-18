@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/ui/import_parts.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -242,36 +243,21 @@ class _PhotosPageState extends State<PhotosPage> {
           onChanged: (view) => setState(() => _view = view),
         ),
         // Screen-wide tools as icons; a count rides on the icon as a badge.
-        IconButton(
+        AppIconButton(
           key: PhotosPage.sourcesKey,
-          style: IconButton.styleFrom(
-            minimumSize: AppBreakpoints.iconTap(context),
-          ),
-          tooltip: '사진 폴더 ${_setup.store.sources.length}곳',
+          label: '사진 폴더 ${_setup.store.sources.length}곳',
           onPressed: _openSources,
-          icon: Badge.count(
-            count: _setup.store.sources.length,
-            isLabelVisible: _setup.store.sources.isNotEmpty,
-            backgroundColor: AppColors.surfaceRaised,
-            textColor: AppColors.text,
-            child: const MotionIcon(AppIcons.folderSimple),
-          ),
+          count: _setup.store.sources.length,
+          icon: const MotionIcon(AppIcons.folderSimple),
         ),
         if (filterCount case final count?)
-          IconButton(
+          AppIconButton(
             key: PhotosPage.filterKey,
-            style: IconButton.styleFrom(
-              minimumSize: AppBreakpoints.iconTap(context),
-            ),
-            tooltip: count == 0 ? '조건으로 좁히기' : '조건으로 좁히기, $count개 켜짐',
+            label: count == 0 ? '조건으로 좁히기' : '조건으로 좁히기, $count개 켜짐',
             onPressed: _openFilters,
-            icon: Badge.count(
-              count: count,
-              isLabelVisible: count > 0,
-              backgroundColor: AppColors.accent,
-              textColor: AppColors.onChip,
-              child: const MotionIcon(AppIcons.funnel),
-            ),
+            count: count,
+            accentBadge: true,
+            icon: const MotionIcon(AppIcons.funnel),
           ),
       ],
     );

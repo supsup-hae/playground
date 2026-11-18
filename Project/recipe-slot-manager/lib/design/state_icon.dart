@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// An icon control that shows a state and acts on it (camera connection,
@@ -65,22 +66,15 @@ class _StateIconState extends State<StateIcon>
 
   @override
   Widget build(BuildContext context) {
-    final side = AppBreakpoints.iconTap(context);
     final icon = RotationTransition(
       key: ValueKey((widget.icon, widget.color)),
       turns: _spin,
       child: Icon(widget.icon, size: 20, color: widget.color),
     );
-    return IconButton(
-      tooltip: widget.label,
+    return AppIconButton(
+      label: widget.label,
       onPressed: widget.onPressed,
-      style: IconButton.styleFrom(
-        fixedSize: side,
-        minimumSize: side,
-        padding: EdgeInsets.zero,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        disabledForegroundColor: widget.color,
-      ),
+      color: widget.color,
       icon: AnimatedSwitcher(
         duration: AppMotion.of(context, AppMotion.fade),
         switchInCurve: AppMotion.ease,

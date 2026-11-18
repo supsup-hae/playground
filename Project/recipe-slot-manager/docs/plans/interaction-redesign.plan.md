@@ -158,6 +158,8 @@ tasteskill.dev 는 이 세션의 WebFetch 로는 열리지 않아 사이트 첫 
 - [x] Figma 반영(2026-11-18): 디자인 시스템 페이지에 `06 · 아이콘` 구역(node 144:2529)을 만들고 아이콘 부품 23개(`Icon/*`, Phosphor Regular, 색은 `color/text`)와 `Icon Button`(node 144:2619, Style=Ghost·Outline × Size=Desktop 40·Touch 44, 속성 Icon 교체·Badge·Count)을 정의했다. 원본을 고쳐 모든 화면에 퍼지게 한 것: `Connect Pill` → `Connect Control`(플러그, 끊김 상태는 빨간 끊긴 고리), `Login Pill` → `Sync Control`(빗금 구름), `Link Pill` → `More Link`(＞), `Loadout Card Footer` 의 편집·비교 → 연필·⇆, 위 막대 `Status Row` 의 동기화 글자 → 체크 구름·도는 화살표. 화면 인스턴스 교체: 데스크톱·태블릿 25곳, 모바일 18곳(모바일 "C3 설정 편집 →" 삭제, 다시 읽기·⋯·＋·가져오기·폴더는 제목·탭 줄 오른쪽으로). 사진 조건 판의 "전체 보기"는 조건을 푸는 선택지라 글자로 두었다
 - [x] 휴대폰 폭 그림으로 확인, 검사, 커밋
 
+- [x] 코드의 아이콘 단추를 `AppIconButton`(`lib/design/app_icon_button.dart`) 하나로 통일: Figma `Icon Button` 과 같은 뜻. 모양(`IconButtonLook`: ghost·outline·plate·photo·solid), 크기(넓은 창 40·휴대폰 44), 수 배지, 이름표를 이 부품이 맡는다. 화면 23곳과 `StateIcon`·`BackTile` 이 이 위에 있고, ⋯ 메뉴는 `AppIconButton.styleOf` 를 쓴다
+
 ## 확인하지 못한 것
 
 - 세 출처의 규칙은 웹 기준이다. 마우스 올림을 "가리킬 수 있는 장치에서만" 켜는 규칙은 Flutter 에서 맥에서만 올림이 생기므로 따로 할 일이 없다고 판단했다.

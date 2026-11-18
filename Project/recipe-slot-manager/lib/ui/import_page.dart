@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:flutter/services.dart';
@@ -469,13 +470,10 @@ class _ImportPageState extends State<ImportPage>
       title: title,
       trailing: onAgain == null
           ? null
-          : IconButton(
-              tooltip: again,
+          : AppIconButton(
+              look: IconButtonLook.plate,
+              label: again,
               onPressed: onAgain,
-              style: IconButton.styleFrom(
-                foregroundColor: AppColors.plateText,
-                minimumSize: AppBreakpoints.iconTap(context),
-              ),
               icon: Icon(
                 _source == ImportSource.cameraSlot
                     ? AppIcons.arrowsClockwise

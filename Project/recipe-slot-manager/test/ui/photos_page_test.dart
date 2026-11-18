@@ -444,7 +444,7 @@ void main() {
     await tester.tap(row('위치 없음'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('DATE & PLACE 지우기'));
+    await tester.tap(find.byTooltip('DATE & PLACE 지우기'));
     await tester.pumpAndSettle();
 
     expect(app.photoFilter.value.year, isNull);

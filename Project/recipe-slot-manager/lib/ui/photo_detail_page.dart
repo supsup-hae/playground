@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
@@ -195,8 +196,8 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     if (at < 0 || all.length < 2) return null;
     Widget step(String tooltip, int by, IconData icon) {
       final to = at + by;
-      return IconButton(
-        tooltip: tooltip,
+      return AppIconButton(
+        label: tooltip,
         onPressed: to < 0 || to >= all.length ? null : () => _step(by),
         icon: Icon(icon),
       );

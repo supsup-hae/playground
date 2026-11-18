@@ -96,7 +96,8 @@ void main() {
 
     expect(
       tester.getSize(find.byType(ImportMenu)).height,
-      greaterThanOrEqualTo(kMinInteractiveDimension),
+      AppBreakpoints.iconSide,
+      reason: '넓은 창의 아이콘 단추는 40(휴대폰 44)',
     );
     await tester.tap(find.byTooltip('가져오기'));
     await tester.pumpAndSettle();

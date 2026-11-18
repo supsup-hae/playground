@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
@@ -470,7 +471,7 @@ class _SlotsPageState extends State<SlotsPage> {
     PopupMenuButton<VoidCallback>(
       key: SlotsPage.moreKey,
       tooltip: '더 보기',
-      style: IconButton.styleFrom(minimumSize: AppBreakpoints.iconTap(context)),
+      style: AppIconButton.styleOf(context),
       icon: const Icon(AppIcons.dotsThree),
       enabled: _idle,
       onSelected: (action) => action(),

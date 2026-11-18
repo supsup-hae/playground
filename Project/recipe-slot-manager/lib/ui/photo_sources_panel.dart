@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
@@ -128,11 +129,9 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                       spacing: AppSpacing.sm,
                       children: [
                         if (progress == null) ...[
-                          IconButton.outlined(
-                            style: IconButton.styleFrom(
-                              minimumSize: AppBreakpoints.iconTap(context),
-                            ),
-                            tooltip: '출처 추가',
+                          AppIconButton(
+                            look: IconButtonLook.outline,
+                            label: '출처 추가',
                             onPressed: _add,
                             icon: const MotionIcon(AppIcons.plus),
                           ),
@@ -226,8 +225,8 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
             : '$kind · $count장 · ${formatDateTime(indexedAt)} 읽음',
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: IconButton(
-        tooltip: '목록에서 빼기',
+      trailing: AppIconButton(
+        label: '목록에서 빼기',
         onPressed: enabled ? () => _remove(source) : null,
         icon: const MotionIcon(AppIcons.x),
       ),

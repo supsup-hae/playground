@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -90,12 +91,9 @@ class _RawZoomPageState extends State<RawZoomPage> {
                     ),
                   ),
                   _zoomButtons(),
-                  IconButton.filled(
-                    tooltip: '닫기',
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.plate,
-                      foregroundColor: AppColors.plateText,
-                    ),
+                  AppIconButton(
+                    look: IconButtonLook.solid,
+                    label: '닫기',
                     onPressed: () => Navigator.pop(context),
                     icon: const MotionIcon(AppIcons.x),
                   ),
@@ -174,8 +172,9 @@ class _RawZoomPageState extends State<RawZoomPage> {
     builder: (context, _) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton.outlined(
-          tooltip: '작게',
+        AppIconButton(
+          look: IconButtonLook.outline,
+          label: '작게',
           onPressed: _scale > RawZoomPage.steps.first + 0.01
               ? () => _step(-1)
               : null,
@@ -197,8 +196,9 @@ class _RawZoomPageState extends State<RawZoomPage> {
             ),
           ),
         ),
-        IconButton.outlined(
-          tooltip: '크게',
+        AppIconButton(
+          look: IconButtonLook.outline,
+          label: '크게',
           onPressed: _scale < RawZoomPage.steps.last - 0.01
               ? () => _step(1)
               : null,

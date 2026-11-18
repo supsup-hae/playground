@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -90,13 +91,10 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
             style: PlateCard.titleStyle.copyWith(color: AppColors.plateMuted),
           ),
           if (showAll != null && photos.isNotEmpty)
-            IconButton(
-              tooltip: '사진 모두 보기',
+            AppIconButton(
+              look: IconButtonLook.plate,
+              label: '사진 모두 보기',
               onPressed: showAll,
-              style: IconButton.styleFrom(
-                foregroundColor: AppColors.plateText,
-                minimumSize: AppBreakpoints.iconTap(context),
-              ),
               icon: const Icon(AppIcons.caretRight, size: 16),
             ),
         ],
@@ -140,12 +138,9 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
       ?place?.cityLabel,
       if (shotAt != null) formatDate(shotAt.toLocal()),
     ].join(', ');
-    Widget arrow(String tooltip, int to, IconData icon) => IconButton.filled(
-      tooltip: tooltip,
-      style: IconButton.styleFrom(
-        backgroundColor: AppColors.background.withValues(alpha: 0.7),
-        foregroundColor: AppColors.text,
-      ),
+    Widget arrow(String tooltip, int to, IconData icon) => AppIconButton(
+      look: IconButtonLook.photo,
+      label: tooltip,
       onPressed: to < 0 || to >= photos.length
           ? null
           : () => setState(() => _at = to),

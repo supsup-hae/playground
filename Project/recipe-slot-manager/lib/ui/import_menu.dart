@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
-import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/file_pick.dart' as pick;
 import 'package:recipe_slot_manager/import/text_recognizer.dart' as ocr;
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -42,9 +42,8 @@ class ImportMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A screen-wide action: an icon at the right of the list's head.
-    return IconButton(
-      style: IconButton.styleFrom(minimumSize: AppBreakpoints.iconTap(context)),
-      tooltip: '가져오기',
+    return AppIconButton(
+      label: '가져오기',
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) =>

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
@@ -212,8 +213,8 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
                     ),
                   ),
                   if (!widget.isNew)
-                    IconButton(
-                      tooltip: '삭제',
+                    AppIconButton(
+                      label: '삭제',
                       onPressed: _delete,
                       icon: const MotionIcon(AppIcons.trash),
                     ),

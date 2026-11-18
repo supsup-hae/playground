@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -135,7 +136,6 @@ class BackTile extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  static const side = 40.0;
   static const nudge = 3.0;
 
   @override
@@ -151,29 +151,14 @@ class _BackTileState extends State<BackTile> {
 
   @override
   Widget build(BuildContext context) {
-    final side = AppBreakpoints.tapHeight(context, BackTile.side);
     return Listener(
       onPointerDown: (_) => _press(true),
       onPointerUp: (_) => _press(false),
       onPointerCancel: (_) => _press(false),
-      child: IconButton.outlined(
-        tooltip: widget.label,
+      child: AppIconButton(
+        look: IconButtonLook.outline,
+        label: widget.label,
         onPressed: widget.onPressed ?? () => Navigator.of(context).maybePop(),
-        style:
-            IconButton.styleFrom(
-              fixedSize: Size.square(side),
-              minimumSize: Size.square(side),
-              padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              foregroundColor: AppColors.text,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ).copyWith(
-              side: const WidgetStatePropertyAll(
-                BorderSide(color: AppColors.line),
-              ),
-            ),
         icon: AnimatedSlide(
           offset: Offset(_down ? -BackTile.nudge / 18 : 0, 0),
           duration: AppMotion.of(

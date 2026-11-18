@@ -1,5 +1,6 @@
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
@@ -302,11 +303,9 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 session: widget.session,
                 tools: widget.importTools,
               ),
-              IconButton.outlined(
-                style: IconButton.styleFrom(
-                  minimumSize: AppBreakpoints.iconTap(context),
-                ),
-                tooltip: '새 레시피',
+              AppIconButton(
+                look: IconButtonLook.outline,
+                label: '새 레시피',
                 onPressed: () => _newRecipe(context, wide: wide),
                 icon: const MotionIcon(AppIcons.plus),
               ),
@@ -366,8 +365,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
               slot: null,
               selected: false,
               thumbnail: _thumbnail(setting.photos),
-              trailing: IconButton(
-                tooltip: '레시피로 저장',
+              trailing: AppIconButton(
+                label: '레시피로 저장',
                 onPressed: () => _saveUnnamed(context, setting, wide: wide),
                 icon: const MotionIcon(AppIcons.bookmarkSimple),
               ),
@@ -837,11 +836,9 @@ class RecipePeek extends StatelessWidget {
                     semanticsLabel: '사진 ${photos.length}장',
                   ),
                 ),
-              IconButton.outlined(
-                style: IconButton.styleFrom(
-                  minimumSize: AppBreakpoints.iconTap(context),
-                ),
-                tooltip: '수정',
+              AppIconButton(
+                look: IconButtonLook.outline,
+                label: '수정',
                 onPressed: onEdit,
                 icon: const MotionIcon(AppIcons.pencilSimple),
               ),

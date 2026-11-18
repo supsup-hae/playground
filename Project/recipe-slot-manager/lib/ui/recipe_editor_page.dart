@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/raw_preview_plate.dart';
@@ -481,9 +482,9 @@ class _RecipeEditorState extends State<RecipeEditor> {
           ),
         ),
         if (widget.session case final session?)
-          IconButton(
+          AppIconButton(
             key: const ValueKey('recipe-put-in-slot'),
-            tooltip: '카메라에 저장',
+            label: '카메라에 저장',
             onPressed: _values.isEmpty
                 ? null
                 : () => putInSlot(
@@ -495,8 +496,8 @@ class _RecipeEditorState extends State<RecipeEditor> {
             icon: const MotionIcon(AppIcons.camera),
           ),
         if (!widget.isNew)
-          IconButton(
-            tooltip: '삭제',
+          AppIconButton(
+            label: '삭제',
             onPressed: _delete,
             icon: const MotionIcon(AppIcons.trash),
           ),
