@@ -48,6 +48,12 @@ button:disabled{cursor:default}
 .bt-shutter i{width:38px;height:38px;border-radius:999px;background:#E85A47;box-shadow:0 0 14px rgba(232,90,71,0.5);transition:transform 120ms cubic-bezier(0.22,1,0.36,1)}
 .bt-shutter:active i,.bt-shutter.is-press i{transform:scale(0.8)}
 .bt-shutter:not(:active) i{transition:transform 300ms cubic-bezier(0.34,1.56,0.64,1)}
+/* 저장 중: 회색 고리만 남았다가 가운데 점부터 채워진다 */
+.bt-shutter.is-empty{border-color:#5E5C59}
+.bt-shutter.is-empty i{transform:scale(0);box-shadow:none}
+@keyframes shutterFill{0%{transform:scale(0.12);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0.35}}
+.bt-shutter.is-filling{border-color:#5E5C59}
+.bt-shutter.is-filling i{box-shadow:none;animation:shutterFill 900ms cubic-bezier(0.22,1,0.36,1) infinite}
 .bt-state{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:96px}
 .bt-row{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .bt-kind{display:grid;grid-template-columns:168px 1fr;gap:16px;align-items:center;padding:12px;border-top:1px solid #262523}
@@ -68,10 +74,10 @@ table.bt-table td.m{color:#9C9A96}
 
     <!-- 1. 뒤로 가기 -->
     <section class="bt-card" aria-label="뒤로 가기">
-      <div class="bt-head">BACK<small>뒤로 가기: 화면마다 다르던 세 가지를 하나로</small></div>
+      <div class="bt-head">BACK<small>뒤로 가기: 화면마다 다르던 세 가지를 테 있는 네모 아이콘 하나로 (2026-11-17 정함)</small></div>
       <div style="display: flex; gap: 24px; padding: 16px; flex-wrap: wrap; align-items: flex-start">
         <div style="display: flex; flex-direction: column; gap: 8px">
-          <span class="bt-label">지금 (세 가지가 섞여 있음)</span>
+          <span class="bt-label">바꾸기 전 (세 가지가 섞여 있었음)</span>
           <div class="bt-phone">
             <div style="padding: 12px; display: flex; flex-direction: column; gap: 12px">
               <button type="button" class="bt-outline" style="height: 32px; align-self: flex-start">← 레시피 목록</button>
@@ -82,7 +88,7 @@ table.bt-table td.m{color:#9C9A96}
           <span class="bt-note">글자 화살표 단추 · 기본 화살표 아이콘 · 제목 막대 화살표</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px">
-          <span class="bt-label"><span class="bt-tag" style="background: #B8331F; color: #FFFFFF">A안 · 권장</span> 테 있는 네모 아이콘 (사진 상세 시안과 같음)</span>
+          <span class="bt-label"><span class="bt-tag" style="background: #B8331F; color: #FFFFFF">정한 것</span> 테 있는 네모 아이콘 (사진 상세 시안과 같음)</span>
           <div class="bt-phone">
             <div class="bar">
               <button type="button" class="bt-icon line bt-back" aria-label="레시피 목록으로"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg></button>
@@ -92,18 +98,6 @@ table.bt-table td.m{color:#9C9A96}
             <div style="padding: 12px"><span class="bt-note">ASTIA/SOFT · #밤</span></div>
           </div>
           <span class="bt-note">40×40(휴대폰 44), 반경 8, 테 #2F2D2B, 화살표 18<br>제목 왼쪽에 붙고, 스크롤해도 위에 남는다<br>부모 화면 이름은 쓰지 않는다(화면 읽기에는 "레시피 목록으로")</span>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 8px">
-          <span class="bt-label"><span class="bt-tag" style="background: #2F2D2B; color: #EDEDEB">B안</span> 테 없는 꺾쇠와 부모 이름</span>
-          <div class="bt-phone">
-            <div class="bar" style="gap: 4px">
-              <button type="button" class="bt-text bt-back" style="height: 40px; padding: 0 8px 0 4px; display: inline-flex; align-items: center; gap: 4px; color: #9C9A96" aria-label="레시피 목록으로"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>레시피</button>
-              <span class="title" style="text-align: center; font-size: 16px">Clear Blue</span>
-              <button type="button" class="bt-icon" aria-label="삭제"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"></path></svg></button>
-            </div>
-            <div style="padding: 12px"><span class="bt-note">ASTIA/SOFT · #밤</span></div>
-          </div>
-          <span class="bt-note">아이폰식. 가볍지만 제목이 작아지고,<br>다른 화면의 네모 단추와 모양이 달라진다</span>
         </div>
       </div>
     </section>
@@ -170,7 +164,9 @@ table.bt-table td.m{color:#9C9A96}
         <div class="bt-row">
           <div class="bt-state"><button type="button" class="bt-shutter" aria-label="C3에 저장"><i></i></button><span style="font-size: 12px; font-weight: 700">C3에 저장</span><span class="bt-label">기본</span></div>
           <div class="bt-state"><button type="button" class="bt-shutter is-press" aria-label="C3에 저장"><i></i></button><span style="font-size: 12px; font-weight: 700">C3에 저장</span><span class="bt-label">누름: 속이 80%</span></div>
-          <div class="bt-state"><button type="button" class="bt-shutter" style="border-color: #5E5C59" disabled aria-label="저장 중"><span class="bt-spin" style="width: 22px; height: 22px"></span></button><span style="font-size: 12px; font-weight: 700; color: #9C9A96">저장 중</span><span class="bt-label">진행 중</span></div>
+          <div class="bt-state"><button type="button" class="bt-shutter is-empty" disabled aria-label="저장 중"><i></i></button><span style="font-size: 12px; font-weight: 700; color: #9C9A96">저장 중</span><span class="bt-label">저장 시작: 회색 고리만</span></div>
+          <div class="bt-state"><button type="button" class="bt-shutter is-filling" disabled aria-label="저장 중"><i></i></button><span style="font-size: 12px; font-weight: 700; color: #9C9A96">저장 중</span><span class="bt-label">가운데 점부터 채워짐</span></div>
+          <div class="bt-state"><button type="button" class="bt-shutter" disabled aria-label="저장됨" style="border-color: #EDEDEB"><i></i></button><span style="font-size: 12px; font-weight: 700">C3 · Night</span><span class="bt-label">다 차면 저장한 값</span></div>
           <div class="bt-state"><button type="button" class="bt-shutter" style="border-color: #5E5C59" disabled aria-label="C3에 저장"><i style="background: #2F2D2B; box-shadow: none"></i></button><span style="font-size: 12px; font-weight: 700; color: #9C9A96">C3에 저장</span><span class="bt-label">꺼짐</span></div>
         </div>
       </div>
@@ -190,7 +186,7 @@ table.bt-table td.m{color:#9C9A96}
         <tr><td>내려왔다 오기</td><td class="m">아래로 3px 갔다 온다</td><td class="m">가져오기</td></tr>
         <tr><td>90° 돌기</td><td class="m">4분의 1 바퀴</td><td class="m">새 레시피, 새 세트, 추가</td></tr>
         <tr><td>깡충</td><td class="m">위로 3px 뛰었다 내려온다</td><td class="m">하단 막대, 세트, 폴더</td></tr>
-        <tr><td>촬영 단추</td><td class="m">누르면 빨간 속이 80%(반셔터), 떼면 튀어나오고 저장 팝업으로 이어진다</td><td class="m">저장</td></tr>
+        <tr><td>촬영 단추</td><td class="m">누르면 빨간 속이 80%(반셔터). 저장이 시작되면 회색 고리만 남고, 가운데 점부터 900ms 에 차오르기를 되풀이한다. 끝나면 가득 찬 채 저장한 값(C3 · 이름)을 보이고 저장 팝업으로 이어진다</td><td class="m">저장</td></tr>
         <tr><td>이름 바뀜</td><td class="m">단추 이름이 바뀔 때 아래에서 올라오며 200ms (연결 → 다시 연결)</td><td class="m">상태에 따라 이름이 바뀌는 단추</td></tr>
       </table>
     </section>

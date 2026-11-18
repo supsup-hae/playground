@@ -36,9 +36,9 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저로 띄워 스크린
 | `LoadingScreen` | 초기 로딩 (다이얼 회전 채택) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=33-2) |
 | `NavFinal` | 하단 노치 막대 (맥 560px 독, 안드로이드 아이콘 아래 이름) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=34-2) |
 | `SystemScreens` | 출처, 로그인, 상태 막대, 로그, 복원, 빈 목록·실패, 삭제·되돌리기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=35-2) |
-| `ButtonsScreen` | 단추와 뒤로 가기 기획안: 뒤로 가기 A·B안, 단추 일곱 가지와 상태, 누를 때의 움직임 (`docs/plans/buttons.plan.md`). 게시본에는 2026-11-17 에 더했다 | 아직 옮기지 않음 |
+| `ButtonsScreen` | 단추와 뒤로 가기: 뒤로 가기 A안(2026-11-17 정함), 단추 일곱 가지와 상태, 누를 때의 움직임, 촬영 단추의 저장 중 (`docs/plans/buttons.plan.md`). 게시본에는 2026-11-17 에 더했다 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=139-2349) · [Back Tile](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=141-2536) |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
-| (Figma 에만 있음) | 하단 막대 위 촬영 단추(`Shutter Strip`), TONE 판의 톤 곡선(`Tone Curve`), PREVIEW 판의 전후 비교선(`Before After`). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
+| (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), TONE 판의 톤 곡선(`Tone Curve`), PREVIEW 판의 전후 비교선(`Before After`). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |
 
 ## 띄워 보기
