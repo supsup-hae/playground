@@ -12,6 +12,7 @@ abstract final class AppIcons {
   static const arrowLeft = IconData(0xe058, fontFamily: _family);
   static const arrowRight = IconData(0xe06c, fontFamily: _family);
   static const arrowsClockwise = IconData(0xe094, fontFamily: _family);
+  static const arrowsLeftRight = IconData(0xe0a0, fontFamily: _family);
   static const bookmarkSimple = IconData(0xe0ea, fontFamily: _family);
   static const calendarBlank = IconData(0xe10a, fontFamily: _family);
   static const camera = IconData(0xe10e, fontFamily: _family);
@@ -24,7 +25,6 @@ abstract final class AppIcons {
   static const cloud = IconData(0xe1aa, fontFamily: _family);
   static const cloudCheck = IconData(0xe1b0, fontFamily: _family);
   static const cloudSlash = IconData(0xe1b6, fontFamily: _family);
-  static const columns = IconData(0xe546, fontFamily: _family);
   static const deviceMobile = IconData(0xe1e0, fontFamily: _family);
   static const devices = IconData(0xeba4, fontFamily: _family);
   static const dotsThree = IconData(0xe1fe, fontFamily: _family);
@@ -32,6 +32,7 @@ abstract final class AppIcons {
   static const filmStrip = IconData(0xe792, fontFamily: _family);
   static const folderOpen = IconData(0xe256, fontFamily: _family);
   static const folderSimple = IconData(0xe25a, fontFamily: _family);
+  static const funnel = IconData(0xe266, fontFamily: _family);
   static const image = IconData(0xe2ca, fontFamily: _family);
   static const images = IconData(0xe836, fontFamily: _family);
   static const linkBreak = IconData(0xe2e4, fontFamily: _family);

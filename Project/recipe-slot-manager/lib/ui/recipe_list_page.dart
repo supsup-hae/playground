@@ -302,10 +302,13 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 session: widget.session,
                 tools: widget.importTools,
               ),
-              OutlinedButton.icon(
+              IconButton.outlined(
+                style: IconButton.styleFrom(
+                  minimumSize: AppBreakpoints.iconTap(context),
+                ),
+                tooltip: '새 레시피',
                 onPressed: () => _newRecipe(context, wide: wide),
                 icon: const MotionIcon(AppIcons.plus),
-                label: const Text('새 레시피'),
               ),
             ],
           ),

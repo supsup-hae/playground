@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/before_after.dart';
@@ -163,14 +165,17 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                       children: [
                         // The camera develops the RAF, so it comes first.
                         if (!connected)
-                          OutlinedButton(
+                          StateIcon(
+                            icon: AppIcons.plugs,
+                            label: connectCameraText,
+                            busy: busy,
                             onPressed: busy ? null : _session.connect,
-                            child: const Text(connectCameraText),
                           )
                         else
-                          OutlinedButton(
+                          StateIcon(
+                            icon: AppIcons.folderOpen,
+                            label: raf == null ? 'RAF 고르기' : '다른 RAF 고르기',
                             onPressed: busy ? null : _loadRaf,
-                            child: Text(raf == null ? 'RAF 고르기' : '다른 RAF 고르기'),
                           ),
                         FilledButton(
                           onPressed: busy || !widget.developer.rafLoaded

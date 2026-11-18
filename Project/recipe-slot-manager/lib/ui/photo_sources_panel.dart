@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -109,10 +110,13 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                       spacing: AppSpacing.sm,
                       children: [
                         if (progress == null) ...[
-                          OutlinedButton.icon(
+                          IconButton.outlined(
+                            style: IconButton.styleFrom(
+                              minimumSize: AppBreakpoints.iconTap(context),
+                            ),
+                            tooltip: '출처 추가',
                             onPressed: _add,
-                            icon: const MotionIcon(AppIcons.plus, size: 18),
-                            label: const Text('추가'),
+                            icon: const MotionIcon(AppIcons.plus),
                           ),
                           const Spacer(),
                         ] else
@@ -140,11 +144,13 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                               ],
                             ),
                           ),
-                        FilledButton(
+                        StateIcon(
+                          icon: AppIcons.arrowsClockwise,
+                          label: progress == null ? '새 사진 읽기' : '읽는 중',
+                          busy: progress != null,
                           onPressed: sources.isNotEmpty && progress == null
                               ? _indexAll
                               : null,
-                          child: const Text('새 사진 읽기'),
                         ),
                       ],
                     ),

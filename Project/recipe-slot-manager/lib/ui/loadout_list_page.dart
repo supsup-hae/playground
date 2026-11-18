@@ -282,7 +282,14 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _SortToggle(value: sort, onChanged: onSort),
-              FilledButton(onPressed: onCreate, child: const Text('새 세트')),
+              IconButton.outlined(
+                style: IconButton.styleFrom(
+                  minimumSize: AppBreakpoints.iconTap(context),
+                ),
+                tooltip: '새 세트',
+                onPressed: onCreate,
+                icon: const MotionIcon(AppIcons.plus),
+              ),
             ],
           ),
         ],
@@ -455,7 +462,7 @@ class _LoadoutCard extends StatelessWidget {
                     ),
                     tooltip: '비교',
                     onPressed: onApply,
-                    icon: const MotionIcon(AppIcons.columns),
+                    icon: const MotionIcon(AppIcons.arrowsLeftRight),
                   ),
                   FilledButton(
                     onPressed: onSave,

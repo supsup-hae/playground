@@ -260,7 +260,7 @@ void main() {
   testWidgets('넓은 화면의 새 레시피는 옆에 열리고, 저장하면 목록에서 고른다', (tester) async {
     await pump(tester, size: const Size(1280, 1000));
 
-    await tester.tap(find.text('새 레시피'));
+    await tester.tap(find.byTooltip('새 레시피'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Fresh');
     await TestApp.tapAndWait(tester, find.text('저장'));

@@ -115,7 +115,7 @@ void main() {
 
       testWidgets('레시피 편집과 세트 편집이 넘치지 않는다', (tester) async {
         await app.pumpShell(tester, size: size);
-        await tester.tap(find.text('새 레시피'));
+        await tester.tap(find.byTooltip('새 레시피'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '레시피 편집');
 
@@ -123,7 +123,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(NotchNavBar.cellKey(1)));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('새 세트'));
+        await tester.tap(find.byTooltip('새 세트'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '세트 편집');
       });
@@ -206,7 +206,7 @@ void main() {
     TestApp.useWindow(tester, phoneSizes['S26 울트라 세로']!);
     await tester.pumpAndSettle();
     expect(find.byType(DesignGalleryPage), findsNothing);
-    expect(find.text('새 레시피'), findsOneWidget);
+    expect(find.byTooltip('새 레시피'), findsOneWidget);
 
     TestApp.useWindow(tester);
     await tester.pumpAndSettle();
@@ -242,7 +242,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).selected, 1);
-    expect(find.text('새 세트'), findsOneWidget);
+    expect(find.byTooltip('새 세트'), findsOneWidget);
   });
 
   testWidgets('탭을 바꾸면 두 화면이 함께 돌아 넘어가고, 끝나면 앞 화면은 숨는다', (tester) async {

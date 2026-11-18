@@ -36,7 +36,7 @@ void main() {
 
   testWidgets('새 레시피에서 흑백 시뮬레이션을 고르면 컬러 대신 모노 필드가 보이고, 저장된다', (tester) async {
     await app.pumpShell(tester);
-    await tester.tap(find.text('새 레시피'));
+    await tester.tap(find.byTooltip('새 레시피'));
     await tester.pumpAndSettle();
 
     expect(find.text('COLOR'), findsOneWidget);
@@ -79,7 +79,7 @@ void main() {
 
   testWidgets('레시피 이름은 카메라 슬롯이 받는 25자까지만 들어간다', (tester) async {
     await app.pumpShell(tester);
-    await tester.tap(find.text('새 레시피'));
+    await tester.tap(find.byTooltip('새 레시피'));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -103,7 +103,7 @@ void main() {
       ),
     ))!;
     await app.pumpShell(tester, index: 1);
-    await tester.tap(find.text('새 세트'));
+    await tester.tap(find.byTooltip('새 세트'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(LoadoutEditorPage.slotKey(2)));
@@ -171,7 +171,7 @@ void main() {
       await tester.runAsync(() async => app.session.markDisconnected());
       await tester.pump();
       app.transport.pause = gate.future;
-      await tester.tap(find.text('카메라 연결 후 읽기'));
+      await tester.tap(find.text('연결하고 C1–C7 읽기'));
       await tester.pump();
 
       final loader = find.byType(DialSpinLoader);
@@ -235,7 +235,7 @@ void main() {
         ),
       );
 
-      await TestApp.tapAndWait(tester, find.text('카메라 연결 후 읽기'));
+      await TestApp.tapAndWait(tester, find.text('연결하고 C1–C7 읽기'));
 
       expect(app.session.connected, isTrue);
       expect(

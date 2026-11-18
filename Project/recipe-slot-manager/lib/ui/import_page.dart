@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -489,7 +490,11 @@ class _ImportPageState extends State<ImportPage>
             OriginNotice(
               notice,
               action: notice == _connectFirst
-                  ? FilledButton(onPressed: _connect, child: const Text('연결'))
+                  ? StateIcon(
+                      icon: AppIcons.plugs,
+                      label: '연결',
+                      onPressed: _connect,
+                    )
                   : null,
             ),
         ],

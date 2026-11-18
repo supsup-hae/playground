@@ -23,6 +23,9 @@ enum _View { list, map, logs }
 /// The log view (loadout save records) uses only date, place and search. The
 /// map can show save places too. Sources are managed in a sheet.
 class PhotosPage extends StatefulWidget {
+  static const sourcesKey = ValueKey('photos-sources');
+  static const filterKey = ValueKey('photos-filter');
+
   const PhotosPage({
     super.key,
     required this.setup,
@@ -238,41 +241,36 @@ class _PhotosPageState extends State<PhotosPage> {
           value: _view,
           onChanged: (view) => setState(() => _view = view),
         ),
-        Tooltip(
-          message: '사진 출처',
-          child: OutlinedButton.icon(
-            onPressed: _openSources,
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size(
-                0,
-                AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
-              ),
-            ),
-            icon: const MotionIcon(AppIcons.folderOpen, size: 18),
-            label: Text('출처 ${_setup.store.sources.length}'),
+        // Screen-wide tools as icons; a count rides on the icon as a badge.
+        IconButton(
+          key: PhotosPage.sourcesKey,
+          style: IconButton.styleFrom(
+            minimumSize: AppBreakpoints.iconTap(context),
+          ),
+          tooltip: '사진 출처 ${_setup.store.sources.length}곳',
+          onPressed: _openSources,
+          icon: Badge.count(
+            count: _setup.store.sources.length,
+            isLabelVisible: _setup.store.sources.isNotEmpty,
+            backgroundColor: AppColors.surfaceRaised,
+            textColor: AppColors.text,
+            child: const MotionIcon(AppIcons.folderSimple),
           ),
         ),
         if (filterCount case final count?)
-          Semantics(
-            label: count == 0 ? '거르기' : '거르기, 조건 $count개',
-            button: true,
-            excludeSemantics: true,
-            child: OutlinedButton(
-              onPressed: _openFilters,
-              style: OutlinedButton.styleFrom(
-                minimumSize: Size(
-                  0,
-                  AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.sm,
-                children: [
-                  const Text('거르기'),
-                  if (count > 0) _CountBadge(count),
-                ],
-              ),
+          IconButton(
+            key: PhotosPage.filterKey,
+            style: IconButton.styleFrom(
+              minimumSize: AppBreakpoints.iconTap(context),
+            ),
+            tooltip: count == 0 ? '조건으로 좁히기' : '조건으로 좁히기, $count개 켜짐',
+            onPressed: _openFilters,
+            icon: Badge.count(
+              count: count,
+              isLabelVisible: count > 0,
+              backgroundColor: AppColors.accent,
+              textColor: AppColors.onChip,
+              child: const MotionIcon(AppIcons.funnel),
             ),
           ),
       ],
@@ -430,33 +428,5 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Text(text, style: const TextStyle(color: AppColors.textMuted)),
-  );
-}
-
-/// The red count on the filter button.
-class _CountBadge extends StatelessWidget {
-  const _CountBadge(this.count);
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 20),
-    height: 20,
-    alignment: Alignment.center,
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-    decoration: const BoxDecoration(
-      color: AppColors.chip,
-      borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
-    ),
-    child: Text(
-      '$count',
-      style: const TextStyle(
-        fontFamily: AppType.dialFamily,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        color: AppColors.onChip,
-      ),
-    ),
   );
 }

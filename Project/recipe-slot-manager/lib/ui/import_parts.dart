@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
@@ -212,8 +212,9 @@ class CameraSlotList extends StatelessWidget {
   }
 }
 
-/// Where a file is picked: a framed area with the pick button and the file
-/// formats. [extra] goes next to the pick button.
+/// Where a file is picked: the whole framed area is the button (and the
+/// drop target), with what it opens and the file formats. On phones it opens
+/// the gallery. [extra] sits under the area (pasting, on desktops only).
 class FilePickArea extends StatelessWidget {
   const FilePickArea({
     super.key,
@@ -225,6 +226,8 @@ class FilePickArea extends StatelessWidget {
     this.highlight = false,
   });
 
+  static const areaKey = ValueKey('file-pick-area');
+
   final IconData icon;
   final String pickLabel;
   final VoidCallback onPick;
@@ -234,49 +237,74 @@ class FilePickArea extends StatelessWidget {
   /// True while a file is dragged over it.
   final bool highlight;
 
+  /// Phones pick from the gallery; desktops from files or by dropping one.
+  static bool get _phone => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: AnimatedContainer(
-        duration: AppMotion.of(context, AppMotion.fade),
-        curve: AppMotion.ease,
-        constraints: const BoxConstraints(minHeight: 240),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.xl,
-        ),
-        decoration: BoxDecoration(
-          color: highlight ? AppColors.selectedTint : AppColors.background,
+    final label = _phone ? '갤러리에서 고르기' : pickLabel;
+    final area = Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: areaKey,
+          onTap: onPick,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: highlight ? AppColors.accent : AppColors.lineStrong,
-            width: 1.5,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: AppSpacing.lg,
-          children: [
-            Icon(icon, size: 40, color: AppColors.textDim),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                FilledButton(onPressed: onPick, child: Text(pickLabel)),
-                ?extra,
-              ],
+          child: AnimatedContainer(
+            duration: AppMotion.of(context, AppMotion.fade),
+            curve: AppMotion.ease,
+            constraints: const BoxConstraints(minHeight: 200),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xl,
             ),
-            Text(
-              formats,
-              style: importNumeric.copyWith(
-                fontSize: 12,
-                color: AppColors.textDim,
+            decoration: BoxDecoration(
+              color: highlight ? AppColors.selectedTint : null,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: highlight ? AppColors.accent : AppColors.lineStrong,
+                width: 1.5,
               ),
             ),
-          ],
+            // Inside a drop target, centred is right.
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppSpacing.md,
+              children: [
+                Icon(icon, size: 32, color: AppColors.textMuted),
+                Text(
+                  _phone ? label : '$label · 끌어 놓기',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  formats,
+                  style: importNumeric.copyWith(
+                    fontSize: 12,
+                    color: AppColors.textDim,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: AppSpacing.sm,
+        children: [
+          SizedBox(width: double.infinity, child: area),
+          if (!_phone) ?extra,
+        ],
       ),
     );
   }

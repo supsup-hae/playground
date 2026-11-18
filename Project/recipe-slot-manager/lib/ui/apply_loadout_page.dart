@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -162,10 +164,18 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     final current = _current;
     final model = _session.model;
     if (model == null) {
-      return Center(
-        child: FilledButton(
-          onPressed: _session.busy ? null : _connectAndRead,
-          child: const Text('카메라 연결 후 읽기'),
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: EmptyState(
+            '카메라 없음',
+            action: FilledButton.icon(
+              onPressed: _session.busy ? null : _connectAndRead,
+              icon: const MotionIcon(AppIcons.plugs),
+              label: const Text('연결하고 C1–C7 읽기'),
+            ),
+          ),
         ),
       );
     }
@@ -179,7 +189,20 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   child: DialSpinLoader(model: model),
                 ),
               )
-            : OutlinedButton(onPressed: _read, child: const Text('다시 읽기')),
+            : Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: EmptyState(
+                    'C1–C7 을 읽지 못했습니다',
+                    action: OutlinedButton.icon(
+                      onPressed: _read,
+                      icon: const MotionIcon(AppIcons.arrowsClockwise),
+                      label: const Text('다시 읽기'),
+                    ),
+                  ),
+                ),
+              ),
       );
     }
     return _comparison(current);
