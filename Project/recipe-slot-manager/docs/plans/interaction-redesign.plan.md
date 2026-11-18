@@ -155,7 +155,7 @@ tasteskill.dev 는 이 세션의 WebFetch 로는 열리지 않아 사이트 첫 
 - [x] 게시본 보드 `InteractionScreen`(v87)
 - [x] 2차 재검수(위 표) 적용과 시험
 - [x] 3차 전수조사(위 표) 적용과 시험
-- [ ] Figma 반영
+- [x] Figma 반영(2026-11-18): 디자인 시스템 페이지에 `06 · 아이콘` 구역(node 144:2529)을 만들고 아이콘 부품 23개(`Icon/*`, Phosphor Regular, 색은 `color/text`)와 `Icon Button`(node 144:2619, Style=Ghost·Outline × Size=Desktop 40·Touch 44, 속성 Icon 교체·Badge·Count)을 정의했다. 원본을 고쳐 모든 화면에 퍼지게 한 것: `Connect Pill` → `Connect Control`(플러그, 끊김 상태는 빨간 끊긴 고리), `Login Pill` → `Sync Control`(빗금 구름), `Link Pill` → `More Link`(＞), `Loadout Card Footer` 의 편집·비교 → 연필·⇆, 위 막대 `Status Row` 의 동기화 글자 → 체크 구름·도는 화살표. 화면 인스턴스 교체: 데스크톱·태블릿 25곳, 모바일 18곳(모바일 "C3 설정 편집 →" 삭제, 다시 읽기·⋯·＋·가져오기·폴더는 제목·탭 줄 오른쪽으로). 사진 조건 판의 "전체 보기"는 조건을 푸는 선택지라 글자로 두었다
 - [x] 휴대폰 폭 그림으로 확인, 검사, 커밋
 
 ## 확인하지 못한 것
