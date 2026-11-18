@@ -218,4 +218,64 @@ void main() {
     await tester.pump();
     expect(find.text('앱이 모르는 값 0x8020'), findsNothing);
   });
+
+  testWidgets('빈 값의 줄을 고르면 설정 단추 없이 바로 선택지가 보이고, 누르면 값이 정해진다', (tester) async {
+    values = {};
+    picked = {'FILM': 'grain'};
+    await pump(tester, width: 400);
+    await tester.pumpAndSettle();
+
+    expect(find.text('설정'), findsNothing);
+    await tester.tap(find.text('STRONG, LARGE'));
+    await tester.pumpAndSettle();
+
+    expect(values['grain'], isNotNull);
+  });
+
+  testWidgets('빈 값의 다이얼은 값 자리에 줄표를 보이고, 가운데를 누르면 비교 값으로 정해진다', (tester) async {
+    values = {};
+    picked = {'TONE': 'highlight'};
+    await pump(tester, width: 400);
+    await tester.pumpAndSettle();
+
+    final dial = find.byType(DialKnob);
+    expect(find.descendant(of: dial, matching: find.text('—')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(DialKnob.resetKey));
+    await tester.tap(find.byKey(DialKnob.resetKey));
+    await tester.pumpAndSettle();
+
+    // The centre goes to the compared (camera) value, here −1.
+    expect(values['highlight'], camera['highlight']);
+  });
+
+  testWidgets('좁은 화면의 다이얼은 값을 왼쪽에, 노브를 오른쪽에 둔다', (tester) async {
+    picked = {'TONE': 'shadow'};
+    await pump(tester, width: 400);
+    await tester.pumpAndSettle();
+
+    final knob = tester.getRect(find.byKey(DialKnob.knobKey));
+    final value = tester.getRect(
+      find.descendant(
+        of: find.byType(DialKnob),
+        matching: find.byType(TextButton),
+      ),
+    );
+    expect(value.right, lessThanOrEqualTo(knob.left));
+    expect(value.center.dy, inInclusiveRange(knob.top, knob.bottom));
+  });
+
+  testWidgets('아래 줄을 고르면 위에서 닫힌 편집기만큼 스크롤해 누른 줄이 제자리에 있다', (tester) async {
+    picked = {'TONE': 'highlight'};
+    await pump(tester, width: 400);
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('row-clarity'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    final before = tester.getTopLeft(row).dy;
+
+    await tester.tap(row);
+    await tester.pump();
+
+    expect(tester.getTopLeft(row).dy, moreOrLessEquals(before, epsilon: 1));
+  });
 }

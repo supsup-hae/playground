@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -7,7 +8,12 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 /// bottom bar.
 @immutable
 class SaveOffer {
-  const SaveOffer({required this.label, this.onSave, this.busy = false});
+  const SaveOffer({
+    required this.label,
+    this.onSave,
+    this.busy = false,
+    this.saved,
+  });
 
   /// What pressing saves (`C3에 저장`).
   final String label;
@@ -18,10 +24,15 @@ class SaveOffer {
   /// The save is running.
   final bool busy;
 
+  /// What was saved, shown under the full shutter once the save is done
+  /// (`C3 · Night`). `저장함` when null.
+  final String? saved;
+
   bool _looksLike(SaveOffer? other) =>
       other != null &&
       other.label == label &&
       other.busy == busy &&
+      other.saved == saved &&
       (other.onSave == null) == (onSave == null);
 }
 
@@ -104,122 +115,332 @@ class _SaveOffererState extends State<SaveOfferer> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The shutter strip that rises above the bottom bar while [slot] has
-/// something to save: a record button on a gradient, with what it saves.
-class ShutterBar extends StatelessWidget {
+/// The shutter block fixed at the bottom of a screen while [slot] has
+/// something to save: a record button with what it saves written under it,
+/// on a block that is clear at the top and solid at the bottom, so the
+/// screen fades out under it. Taps beside the button reach the screen.
+/// Screens keep [insetOf] of room at the end of their scroll so nothing
+/// stays under it.
+///
+/// While a save runs only the grey ring stays and the red fills in from the
+/// centre again and again. When the offer goes away right after a save (it
+/// was saved), the block stays full for [savedHold] with [SaveOffer.saved]
+/// written under it, then folds away.
+class ShutterBar extends StatefulWidget {
   const ShutterBar({super.key, required this.slot});
 
   final ShutterSlot slot;
 
   static const buttonKey = ValueKey('shutter-button');
-  static const height = 72.0;
+  static const coreKey = ValueKey('shutter-core');
+  static const height = 104.0;
+
+  /// One fill of the red while saving, and how long the saved value stays.
+  static const fillPeriod = Duration(milliseconds: 900);
+  static const savedHold = fillPeriod;
+
+  /// Extra room for the end of a scroll under a [ShutterScope].
+  static double insetOf(BuildContext context) =>
+      ShutterScope.maybeOf(context) == null ? 0 : height;
+
+  @override
+  State<ShutterBar> createState() => _ShutterBarState();
+}
+
+class _ShutterBarState extends State<ShutterBar> {
+  SaveOffer? _last;
+
+  /// The offer just saved, shown full until [_holdTimer] ends.
+  SaveOffer? _saved;
+  Timer? _holdTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _last = widget.slot.offer;
+    widget.slot.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(ShutterBar old) {
+    super.didUpdateWidget(old);
+    if (old.slot == widget.slot) return;
+    old.slot.removeListener(_changed);
+    widget.slot.addListener(_changed);
+    _last = widget.slot.offer;
+  }
+
+  @override
+  void dispose() {
+    widget.slot.removeListener(_changed);
+    _holdTimer?.cancel();
+    super.dispose();
+  }
+
+  void _changed() {
+    final offer = widget.slot.offer;
+    // A busy offer that is withdrawn was saved; one that stays was refused.
+    if (offer == null && (_last?.busy ?? false)) {
+      _saved = _last;
+      _holdTimer?.cancel();
+      _holdTimer = Timer(ShutterBar.savedHold, () {
+        if (mounted) setState(() => _saved = null);
+      });
+    } else if (offer != null) {
+      _holdTimer?.cancel();
+      _saved = null;
+    }
+    _last = offer;
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: slot,
-      builder: (context, _) {
-        final offer = slot.offer;
-        return AnimatedSize(
-          duration: AppMotion.of(context, AppMotion.move),
-          curve: AppMotion.ease,
-          alignment: Alignment.topCenter,
-          child: offer == null
-              ? const SizedBox(width: double.infinity)
-              : _Strip(slot: slot, offer: offer),
-        );
-      },
+    final offer = widget.slot.offer;
+    final shown = offer ?? _saved;
+    final phase = offer == null
+        ? _Phase.saved
+        : offer.busy
+        ? _Phase.saving
+        : _Phase.ready;
+    return AnimatedSize(
+      duration: AppMotion.of(context, AppMotion.move),
+      curve: AppMotion.ease,
+      alignment: Alignment.topCenter,
+      child: shown == null
+          ? const SizedBox(width: double.infinity)
+          : _Strip(slot: widget.slot, offer: shown, phase: phase),
     );
   }
 }
 
-class _Strip extends StatelessWidget {
-  const _Strip({required this.slot, required this.offer});
+enum _Phase { ready, saving, saved }
+
+class _Strip extends StatefulWidget {
+  const _Strip({required this.slot, required this.offer, required this.phase});
 
   final ShutterSlot slot;
   final SaveOffer offer;
+  final _Phase phase;
+
+  @override
+  State<_Strip> createState() => _StripState();
+}
+
+class _StripState extends State<_Strip> {
+  var _down = false;
+
+  void _press(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final enabled = offer.onSave != null;
-    final button = Container(
+    final phase = widget.phase;
+    final enabled = phase == _Phase.ready && widget.offer.onSave != null;
+    final label = switch (phase) {
+      _Phase.ready => widget.offer.label,
+      _Phase.saving => '저장 중',
+      _Phase.saved => widget.offer.saved ?? '저장함',
+    };
+    return SizedBox(
+      height: ShutterBar.height,
+      width: double.infinity,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // A block fixed at the bottom: clear at its top, solid by the
+          // button's label, so the screen fades out under it with no edge.
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x00131210),
+                      Color(0xCC131210),
+                      AppColors.background,
+                    ],
+                    stops: [0, 0.45, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: Semantics(
+              button: true,
+              enabled: enabled,
+              label: label,
+              liveRegion: true,
+              excludeSemantics: true,
+              child: Listener(
+                onPointerDown: (_) => _press(true),
+                onPointerUp: (_) => _press(false),
+                onPointerCancel: (_) => _press(false),
+                child: InkWell(
+                  key: ShutterBar.buttonKey,
+                  // Read on press: an offer that looks the same does not
+                  // rebuild this strip, so the one it was built with may be
+                  // stale.
+                  onTap: enabled
+                      ? () => widget.slot.offer?.onSave?.call()
+                      : null,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.xs,
+                    ),
+                    // The shutter, with what it saves written under it.
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.xs,
+                      children: [
+                        _Shutter(
+                          phase: phase,
+                          enabled: enabled,
+                          halfPressed: enabled && _down,
+                        ),
+                        // Keeps the tap area as narrow as the label:
+                        // the switcher alone fills the width.
+                        IntrinsicWidth(
+                          child: RollSwitcher(
+                            alignment: Alignment.center,
+                            child: Text(
+                              label,
+                              key: ValueKey(label),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: enabled || phase == _Phase.saved
+                                    ? AppColors.text
+                                    : AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The record button: a ring with a red core. Half-pressed the core sinks
+/// to [halfScale]; saving, the ring turns grey and the core fills in from
+/// the centre on a loop; saved, it stays full.
+class _Shutter extends StatefulWidget {
+  const _Shutter({
+    required this.phase,
+    required this.enabled,
+    required this.halfPressed,
+  });
+
+  static const halfScale = 0.8;
+  static const fillFrom = 0.12;
+
+  final _Phase phase;
+  final bool enabled;
+  final bool halfPressed;
+
+  @override
+  State<_Shutter> createState() => _ShutterState();
+}
+
+class _ShutterState extends State<_Shutter>
+    with SingleTickerProviderStateMixin {
+  late final _fill = AnimationController(
+    vsync: this,
+    duration: ShutterBar.fillPeriod,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Shutter old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    final still = AppMotion.of(context, ShutterBar.fillPeriod) == Duration.zero;
+    if (widget.phase == _Phase.saving && !still) {
+      if (!_fill.isAnimating) _fill.repeat();
+    } else {
+      _fill.stop();
+      _fill.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final phase = widget.phase;
+    final lit = widget.enabled || phase != _Phase.ready;
+    final ring = phase == _Phase.saving
+        ? AppColors.textMuted
+        : lit
+        ? AppColors.text
+        : AppColors.faint;
+    final core = Container(
+      key: ShutterBar.coreKey,
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: lit ? AppColors.accent : AppColors.line,
+        boxShadow: [
+          if (lit)
+            BoxShadow(
+              color: AppColors.accent.withValues(alpha: 0.5),
+              blurRadius: 14,
+            ),
+        ],
+      ),
+    );
+    return Container(
       width: 52,
       height: 52,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          color: enabled ? AppColors.text : AppColors.faint,
-          width: 1.5,
-        ),
+        border: Border.all(color: ring, width: 1.5),
       ),
-      child: offer.busy
-          ? const BrandSpinner(size: 24, label: '저장 중')
-          : AnimatedContainer(
-              duration: AppMotion.of(context, AppMotion.fade),
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: enabled ? AppColors.accent : AppColors.line,
-                boxShadow: [
-                  if (enabled)
-                    BoxShadow(
-                      color: AppColors.accent.withValues(alpha: 0.5),
-                      blurRadius: 14,
-                    ),
-                ],
+      child: phase == _Phase.saving
+          ? ScaleTransition(
+              scale: _fill.drive(
+                Tween(
+                  begin: _Shutter.fillFrom,
+                  end: 1.0,
+                ).chain(CurveTween(curve: AppMotion.ease)),
               ),
+              child: core,
+            )
+          : AnimatedScale(
+              scale: widget.halfPressed ? _Shutter.halfScale : 1,
+              duration: AppMotion.of(context, AppMotion.press),
+              curve: widget.halfPressed ? AppMotion.ease : AppMotion.spring,
+              child: core,
             ),
-    );
-    return Container(
-      height: ShutterBar.height,
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        // No edge on top: it starts in the page colour and darkens into
-        // the bottom bar's recess, so it reads as part of that bar.
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.background, AppColors.recess],
-        ),
-      ),
-      child: Center(
-        child: Semantics(
-          button: true,
-          enabled: enabled,
-          label: offer.busy ? '저장 중' : offer.label,
-          liveRegion: true,
-          excludeSemantics: true,
-          child: InkWell(
-            key: ShutterBar.buttonKey,
-            // Read on press: an offer that looks the same does not rebuild
-            // this strip, so the one it was built with may be stale.
-            onTap: enabled ? () => slot.offer?.onSave?.call() : null,
-            customBorder: const StadiumBorder(),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: AppSpacing.md,
-                children: [
-                  PressScale(child: button),
-                  Text(
-                    offer.busy ? '저장 중' : offer.label,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: enabled ? AppColors.text : AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -243,8 +464,19 @@ class _ShutterPageState extends State<ShutterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: ShutterScope(slot: _slot, child: widget.body),
-      bottomNavigationBar: SafeArea(top: false, child: ShutterBar(slot: _slot)),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: ShutterScope(slot: _slot, child: widget.body),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(top: false, child: ShutterBar(slot: _slot)),
+          ),
+        ],
+      ),
     );
   }
 }

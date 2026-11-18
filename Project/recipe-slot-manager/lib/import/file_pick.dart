@@ -7,6 +7,8 @@ import 'package:pasteboard/pasteboard.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
+import 'package:recipe_slot_manager/photo/media_folder_reader.dart'
+    show photoChannel;
 
 /// 고른 파일의 이름(확장자 제외)과 바이트. 고르지 않으면 null.
 typedef PickedFile = ({String name, Uint8List bytes});
@@ -28,8 +30,30 @@ const _images = XTypeGroup(
   uniformTypeIdentifiers: ['public.image'],
 );
 
+/// Android: one photo from the gallery app rather than the file manager
+/// (`PhotoChannel.kt` `pickImage`), read up to [length] bytes. Null when
+/// the gallery is closed without a pick.
+Future<PickedFile?> pickFromGallery(
+  int length, {
+  MethodChannel channel = photoChannel,
+}) async {
+  final Map<Object?, Object?>? result;
+  try {
+    result = await channel.invokeMethod<Map<Object?, Object?>>('pickImage', {
+      'length': length,
+    });
+  } on PlatformException catch (e) {
+    throw ImportException('사진을 열지 못했습니다: ${e.message ?? e.code}');
+  }
+  if (result case {'name': final String name, 'bytes': final Uint8List bytes}) {
+    return (name: p.basenameWithoutExtension(name), bytes: bytes);
+  }
+  return null;
+}
+
 /// JPEG 하나를 골라 앞부분만 읽는다.
 Future<PickedFile?> pickJpegHead() async {
+  if (Platform.isAndroid) return pickFromGallery(jpegHeadBytes);
   final file = await openFile(acceptedTypeGroups: [_jpeg]);
   if (file == null) return null;
   final chunks = await file.openRead(0, jpegHeadBytes).toList();
@@ -41,6 +65,14 @@ Future<PickedFile?> pickJpegHead() async {
 
 /// 이미지 하나를 골라 전부 읽는다.
 Future<PickedFile?> pickImage() async {
+  if (Platform.isAndroid) {
+    // One byte over the limit tells a too-large photo from one that fits.
+    final picked = await pickFromGallery(maxPickedFileBytes + 1);
+    if (picked != null && picked.bytes.length > maxPickedFileBytes) {
+      throw const ImportException('파일이 너무 큽니다 (최대 128MB)');
+    }
+    return picked;
+  }
   final file = await openFile(acceptedTypeGroups: [_images]);
   if (file == null) return null;
   return _readWholeFile(file);

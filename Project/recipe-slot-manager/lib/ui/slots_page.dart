@@ -594,12 +594,13 @@ class _SlotsPageState extends State<SlotsPage> {
         },
         child: _pane(
           lead: [
-            ListBackButton(
-              '사용자 설정 목록',
-              onPressed: () => setState(() => _editing = false),
+            TitleRow(
+              title: 'C$slot 설정 편집',
+              back: BackTile(
+                label: '사용자 설정 목록으로',
+                onPressed: () => setState(() => _editing = false),
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Text('C$slot 설정 편집', style: AppType.screenTitle),
             const SizedBox(height: AppSpacing.md),
           ],
         ),
@@ -748,7 +749,12 @@ class _SlotsPageState extends State<SlotsPage> {
     return SaveOfferer(
       offer: changes.isEmpty
           ? null
-          : SaveOffer(label: 'C$slot에 저장', onSave: save, busy: _session.busy),
+          : SaveOffer(
+              label: 'C$slot에 저장',
+              onSave: save,
+              busy: _session.busy,
+              saved: 'C$slot · ${_names[slot] ?? snapshot.name}',
+            ),
       child: _paneList(snapshot, lead, changes, save),
     );
   }
@@ -764,7 +770,12 @@ class _SlotsPageState extends State<SlotsPage> {
     final slot = snapshot.slot;
     final renamed = _names[slot];
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md + ShutterBar.insetOf(context),
+      ),
       children: [
         ...lead,
         SlotHeader(

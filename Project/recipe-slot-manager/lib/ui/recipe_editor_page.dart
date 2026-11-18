@@ -314,10 +314,21 @@ class _RecipeEditorState extends State<RecipeEditor> {
     // Under the shell the shutter above the bottom bar saves instead.
     final ownSave = ShutterScope.maybeOf(context) == null;
     final list = ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md + ShutterBar.insetOf(context),
+      ),
       children: [
         if (widget.onBack case final back?)
-          ListBackButton('레시피 목록', onPressed: back),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: TitleRow(
+              title: _savedName,
+              back: BackTile(label: '레시피 목록으로', onPressed: back),
+            ),
+          ),
         _header(changes, compact || !ownSave ? null : save),
         if (widget.note case final note?)
           Padding(
@@ -333,7 +344,6 @@ class _RecipeEditorState extends State<RecipeEditor> {
           camera: widget.recipe.values,
           picked: _picked,
           rowKey: (id) => ValueKey('row-$id'),
-          unsetText: '카메라 설정 유지',
           onPick: (plate, id) => setState(() => _picked[plate] = id),
           onChanged: _set,
           onClear: (field) => _set(field, null),
@@ -376,6 +386,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
               label: _saveLabel,
               onSave: _saving ? null : _save,
               busy: _saving,
+              saved: _savedName,
             )
           : null,
       child: list,

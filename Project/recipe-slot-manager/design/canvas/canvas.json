@@ -154,6 +154,15 @@
       "title": "공통 화면과 상태 (출처, 로그인, 상태 막대, 로그, 복원, 빈 목록과 실패)",
       "is_interactive": true,
       "expand": "fill"
+    },
+    "ButtonsScreen.dc.html": {
+      "x": 1360,
+      "y": 10860,
+      "w": 1280,
+      "h": 1520,
+      "title": "단추와 뒤로 가기 (기획안: 뒤로 가기 A·B안, 단추 일곱 가지, 누를 때의 움직임)",
+      "is_interactive": true,
+      "expand": "fill"
     }
   },
   "createdOnFiles": {
@@ -213,7 +222,8 @@
     "LoadoutListScreen.dc.html",
     "ImportScreen.dc.html",
     "PhotoDetailScreen.dc.html",
-    "SystemScreens.dc.html"
+    "SystemScreens.dc.html",
+    "ButtonsScreen.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"

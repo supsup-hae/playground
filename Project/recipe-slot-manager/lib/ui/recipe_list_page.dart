@@ -24,6 +24,7 @@ import 'package:recipe_slot_manager/ui/import_menu.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
+import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// Recipes (Figma 28:2, 98:56719): the library, plus settings found only in
@@ -70,6 +71,9 @@ class _RecipeListPageState extends State<RecipeListPage> {
 
   /// List and editor side by side from this width (Figma 28:2).
   static const _sideBySide = 840.0;
+
+  /// Narrow: the recipe opened in place to look at (values, photos, 수정).
+  String? _peekedId;
 
   /// Side by side: the recipe being edited, or a new one not saved yet.
   String? _selectedId;
@@ -318,20 +322,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
               Reveal(
                 key: ValueKey('reveal-${usage.recipe.id}'),
                 index: index,
-                child: _RecipeRow(
-                  name: usage.recipe.name,
-                  meta: _meta(usage.recipe),
-                  slot: slot,
-                  selected: wide && usage.recipe.id == selected,
-                  thumbnail: _thumbnail(usage.photos),
-                  onTap: () => _edit(
-                    context,
-                    usage.recipe,
-                    isNew: false,
-                    wide: wide,
-                    shot: usage.photos,
-                  ),
-                ),
+                child: _recipe(context, usage, slot, wide, selected),
               ),
         ],
         if (hub.unnamed.isNotEmpty) ...[
@@ -373,6 +364,54 @@ class _RecipeListPageState extends State<RecipeListPage> {
             session: widget.session,
             tools: widget.importTools,
           ),
+        ),
+      ],
+    );
+  }
+
+  /// One recipe's row. Beside the editor a tap edits it; on a narrow screen
+  /// a tap opens it in place (values at a glance, its photos, 수정) and
+  /// another closes it.
+  Widget _recipe(
+    BuildContext context,
+    RecipeUsage usage,
+    int? slot,
+    bool wide,
+    String? selected,
+  ) {
+    final recipe = usage.recipe;
+    void edit() =>
+        _edit(context, recipe, isNew: false, wide: wide, shot: usage.photos);
+    final peeked = !wide && recipe.id == _peekedId;
+    final row = _RecipeRow(
+      name: recipe.name,
+      meta: _meta(recipe),
+      slot: slot,
+      selected: wide ? recipe.id == selected : peeked,
+      open: wide ? null : peeked,
+      thumbnail: _thumbnail(usage.photos),
+      onTap: wide
+          ? edit
+          : () => setState(() => _peekedId = peeked ? null : recipe.id),
+    );
+    if (wide) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.move),
+          curve: AppMotion.ease,
+          alignment: Alignment.topCenter,
+          child: peeked
+              ? RecipePeek(
+                  recipe: recipe,
+                  photos: usage.photos,
+                  thumbnails: photos.thumbnails,
+                  onEdit: edit,
+                  onShowPhotos: () => widget.onShowPhotos(recipe.id),
+                )
+              : const SizedBox(width: double.infinity),
         ),
       ],
     );
@@ -615,7 +654,11 @@ class _RecipeRow extends StatelessWidget {
     required this.thumbnail,
     required this.onTap,
     this.trailing,
+    this.open,
   });
+
+  /// Whether the row is opened in place; null when it does not open.
+  final bool? open;
 
   final String name;
   final String meta;
@@ -692,9 +735,144 @@ class _RecipeRow extends StatelessWidget {
                     ),
                   ),
                 ?trailing,
+                if (open case final open?)
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: AppMotion.of(context, AppMotion.move),
+                    curve: AppMotion.ease,
+                    child: const Icon(
+                      AppIcons.caretDown,
+                      size: 16,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A recipe opened in place under its row: the photos shot with it, every
+/// set value as a chip, and the way into the editor.
+class RecipePeek extends StatelessWidget {
+  const RecipePeek({
+    super.key,
+    required this.recipe,
+    required this.photos,
+    required this.thumbnails,
+    required this.onEdit,
+    required this.onShowPhotos,
+  });
+
+  final Recipe recipe;
+  final List<IndexedPhoto> photos;
+  final PhotoThumbnails thumbnails;
+  final VoidCallback onEdit;
+  final VoidCallback onShowPhotos;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = recipe.values;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(
+          left: BorderSide(color: AppColors.accent, width: 4),
+          bottom: BorderSide(color: AppColors.divider),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.md,
+        children: [
+          if (photos.isEmpty)
+            const Text(
+              '찍은 사진 없음',
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            )
+          else
+            RecipePhotoStrip(
+              photos: photos,
+              thumbnails: thumbnails,
+              onOpen: (_) => onShowPhotos(),
+            ),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final field in recipeFields)
+                if (values[field.id] case final value?
+                    when isApplicable(field, values))
+                  _ValueChip(
+                    label: field.englishLabel.toUpperCase(),
+                    value: field.display(value),
+                  ),
+            ],
+          ),
+          Row(
+            spacing: AppSpacing.sm,
+            children: [
+              if (photos.isNotEmpty)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onShowPhotos,
+                    icon: const MotionIcon(AppIcons.images, size: 18),
+                    label: Text('사진 ${photos.length}장'),
+                  ),
+                ),
+              Expanded(
+                child: FilledButton(onPressed: onEdit, child: const Text('수정')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One set value: its engraved name, then the value.
+class _ValueChip extends StatelessWidget {
+  const _ValueChip({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label  ',
+              style: const TextStyle(
+                fontSize: 12,
+                letterSpacing: 0.4,
+                color: AppColors.textMuted,
+              ),
+            ),
+            TextSpan(text: value),
+          ],
+        ),
+        style: const TextStyle(
+          fontFamily: AppType.dialFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
         ),
       ),
     );

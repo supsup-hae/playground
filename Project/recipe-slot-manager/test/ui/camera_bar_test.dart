@@ -87,21 +87,53 @@ void main() {
     expect(state(tester), '연결됨');
   });
 
-  testWidgets('연결에 바로 실패해도 연결 중 다이얼이 잠시 보였다가 사라진다', (tester) async {
+  testWidgets('연결에 바로 실패하면 연결 중 다이얼 뒤에 연결 실패와 다시 연결을 보인다', (tester) async {
     app.transport.connectFailure = const PtpTransportException('카메라 없음');
     await app.pumpShell(tester, size: const Size(412, 915));
     await tester.pump(const Duration(seconds: 1));
-    const veil = ValueKey('connecting-veil');
-    expect(find.byKey(veil), findsNothing);
+    expect(find.byKey(ConnectingVeil.dialKey), findsNothing);
 
     await tester.tap(find.widgetWithText(FilledButton, '연결'));
     await TestApp.settle(tester);
     expect(app.session.busy, isFalse, reason: '연결은 이미 실패로 끝났다');
-    expect(find.byKey(veil), findsOneWidget);
+    expect(find.byKey(ConnectingVeil.dialKey), findsOneWidget);
     expect(find.text('카메라 연결 중'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(veil), findsNothing);
+    expect(find.byKey(ConnectingVeil.dialKey), findsNothing);
+    final failed = find.byKey(ConnectingVeil.failedKey);
+    expect(
+      find.descendant(of: failed, matching: find.text('연결 실패')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: failed, matching: find.text('카메라 없음')),
+      findsOneWidget,
+    );
+
+    // The camera is there now: trying again connects and the card goes.
+    app.transport.connectFailure = null;
+    await tester.tap(find.widgetWithText(FilledButton, '다시 연결'));
+    await TestApp.settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(app.session.connected, isTrue);
+    expect(failed, findsNothing);
+  });
+
+  testWidgets('연결 실패는 닫기로 닫는다', (tester) async {
+    app.transport.connectFailure = const PtpTransportException('카메라 없음');
+    await app.pumpShell(tester, size: const Size(412, 915));
+    await tester.tap(find.widgetWithText(FilledButton, '연결'));
+    await TestApp.settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text('닫기'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byKey(ConnectingVeil.failedKey), findsNothing);
+    expect(app.session.connectFailure, isNull);
   });
 }

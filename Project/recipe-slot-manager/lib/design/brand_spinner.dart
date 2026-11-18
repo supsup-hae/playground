@@ -53,20 +53,3 @@ class _BrandSpinnerState extends State<BrandSpinner>
     );
   }
 }
-
-/// Fades [child] in while it rises a little. With animations turned off the
-/// child just appears.
-Widget riseIn(BuildContext context, Animation<double> animation, Widget child) {
-  if (AppMotion.of(context, AppMotion.move) == Duration.zero) return child;
-  final eased = CurvedAnimation(parent: animation, curve: AppMotion.ease);
-  return FadeTransition(
-    opacity: eased,
-    child: SlideTransition(
-      position: Tween(
-        begin: const Offset(0, 0.02),
-        end: Offset.zero,
-      ).animate(eased),
-      child: child,
-    ),
-  );
-}

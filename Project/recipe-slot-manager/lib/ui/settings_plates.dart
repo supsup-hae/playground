@@ -304,6 +304,18 @@ class _WbShift extends StatelessWidget {
   static const _cell = 10.0;
   static const _limit = 9;
 
+  /// Phones: larger cells, so one step is easier to hit with a finger.
+  static const _phoneCell = 14.0;
+
+  /// The cell for [room] across the arrows and grid: as large as fits on
+  /// a phone, the design's size elsewhere.
+  static double _cellOf(BuildContext context, double room) {
+    if (!AppBreakpoints.isCompact(context)) return _cell;
+    final arrow = AppBreakpoints.tapHeight(context, _arrowWidth);
+    final fits = (room - arrow - AppSpacing.sm - 2) / (_limit * 2 + 1);
+    return fits.floorToDouble().clamp(_cell, _phoneCell);
+  }
+
   final double? red;
   final double? blue;
   final void Function(String id, double value) onChanged;
@@ -314,17 +326,25 @@ class _WbShift extends StatelessWidget {
   void _step(String id, double? from, int by) =>
       onChanged(id, ((from ?? 0) + by).clamp(-_limit, _limit).toDouble());
 
-  void _pointAt(Offset local) {
-    int cell(double d) => (d / _cell).round().clamp(-_limit, _limit);
-    final r = cell(local.dx - _grid / 2);
-    final b = -cell(local.dy - _grid / 2);
+  void _pointAt(Offset local, double cellSize, double grid) {
+    int cell(double d) => (d / cellSize).round().clamp(-_limit, _limit);
+    final r = cell(local.dx - grid / 2);
+    final b = -cell(local.dy - grid / 2);
     if (r != red) onChanged('wbShiftRed', r.toDouble());
     if (b != blue) onChanged('wbShiftBlue', b.toDouble());
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _build(context, constraints.maxWidth - AppSpacing.md * 2),
+  );
+
+  Widget _build(BuildContext context, double room) {
     final arrow = AppBreakpoints.tapHeight(context, _arrowWidth);
+    final cell = _cellOf(context, room);
+    // Nineteen cells and the 1px frame each side, as in the 192px grid.
+    final grid = cell * (_limit * 2 + 1) + 2;
     final shown =
         'R ${_shown('wbShiftRed', red)}  B ${_shown('wbShiftBlue', blue)}';
     return Padding(
@@ -335,7 +355,7 @@ class _WbShift extends StatelessWidget {
         AppSpacing.md,
       ),
       child: SizedBox(
-        width: arrow + AppSpacing.sm + _grid,
+        width: arrow + AppSpacing.sm + grid,
         child: Column(
           spacing: AppSpacing.sm,
           children: [
@@ -395,11 +415,11 @@ class _WbShift extends StatelessWidget {
                   value: shown,
                   child: GestureDetector(
                     key: SettingsPlates.wbShiftKey,
-                    onTapDown: (d) => _pointAt(d.localPosition),
-                    onPanUpdate: (d) => _pointAt(d.localPosition),
+                    onTapDown: (d) => _pointAt(d.localPosition, cell, grid),
+                    onPanUpdate: (d) => _pointAt(d.localPosition, cell, grid),
                     child: CustomPaint(
-                      size: const Size.square(_grid),
-                      painter: _GridPainter(red: red, blue: blue),
+                      size: Size.square(grid),
+                      painter: _GridPainter(red: red, blue: blue, cell: cell),
                     ),
                   ),
                 ),
@@ -514,15 +534,21 @@ class _CaretPainter extends CustomPainter {
   bool shouldRepaint(_CaretPainter old) => false;
 }
 
-/// The shift grid: dots every 10 px, faint axes, an L-shaped trace from the
-/// centre to the picked cell, and the picked cell as a red square.
+/// The shift grid: a dot per cell, the R and B axes as lines through the
+/// centre with a tick every third step, and the picked cell as a red dot
+/// in a light ring with lines dropped to both axes.
 class _GridPainter extends CustomPainter {
-  const _GridPainter({required this.red, required this.blue});
+  const _GridPainter({
+    required this.red,
+    required this.blue,
+    required this.cell,
+  });
 
   final double? red;
   final double? blue;
+  final double cell;
 
-  static const _cell = _WbShift._cell;
+  double get _cell => cell;
   static const _limit = _WbShift._limit;
 
   @override
@@ -541,45 +567,53 @@ class _GridPainter extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
     final c = rect.center;
-    final axis = Paint()..color = AppColors.divider;
-    const reach = _limit * _cell + 4;
-    canvas
-      ..drawRect(Rect.fromCenter(center: c, width: 1, height: reach * 2), axis)
-      ..drawRect(Rect.fromCenter(center: c, width: reach * 2, height: 1), axis);
     final dot = Paint()..color = AppColors.lineStrong;
-    final axisDot = Paint()..color = AppColors.faint;
     for (var x = -_limit; x <= _limit; x++) {
       for (var y = -_limit; y <= _limit; y++) {
-        if (x == 0 && y == 0) continue;
-        canvas.drawRect(
-          Rect.fromCenter(
-            center: c + Offset(x * _cell, y * _cell),
-            width: 2,
-            height: 2,
-          ),
-          x == 0 || y == 0 ? axisDot : dot,
-        );
+        if (x == 0 || y == 0) continue;
+        canvas.drawCircle(c + Offset(x * _cell, y * _cell), 1, dot);
       }
+    }
+    // The axes are lines, not rows of dots, so they read at a glance.
+    final axis = Paint()
+      ..color = AppColors.faint
+      ..strokeWidth = 1;
+    final reach = _limit * _cell + _cell / 2;
+    canvas
+      ..drawLine(c - Offset(reach, 0), c + Offset(reach, 0), axis)
+      ..drawLine(c - Offset(0, reach), c + Offset(0, reach), axis);
+    for (var step = -_limit; step <= _limit; step += 3) {
+      if (step == 0) continue;
+      final d = step * _cell;
+      canvas
+        ..drawLine(c + Offset(d, -3), c + Offset(d, 3), axis)
+        ..drawLine(c + Offset(-3, d), c + Offset(3, d), axis);
     }
     canvas.drawCircle(c, 2.5, Paint()..color = AppColors.textMuted);
     final r = red, b = blue;
     if (r == null || b == null) return;
     final at = c + Offset(r * _cell, -b * _cell);
-    final trace = Paint()
-      ..color = AppColors.accent.withValues(alpha: 0.35)
+    final drop = Paint()
+      ..color = AppColors.accent.withValues(alpha: 0.6)
       ..strokeWidth = 1;
     canvas
-      ..drawLine(c, Offset(c.dx, at.dy), trace)
-      ..drawLine(Offset(c.dx, at.dy), at, trace);
-    final marker = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: at, width: 10, height: 10),
-      const Radius.circular(AppRadius.sm),
-    );
+      ..drawLine(at, Offset(c.dx, at.dy), drop)
+      ..drawLine(at, Offset(at.dx, c.dy), drop);
+    final radius = _cell / 2 + 1;
     canvas
-      ..drawRRect(marker.inflate(2), Paint()..color = AppColors.background)
-      ..drawRRect(marker, Paint()..color = AppColors.chip);
+      ..drawCircle(at, radius + 3, Paint()..color = AppColors.background)
+      ..drawCircle(
+        at,
+        radius + 2,
+        Paint()
+          ..color = AppColors.text
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      )
+      ..drawCircle(at, radius, Paint()..color = AppColors.accent);
   }
 
   @override
-  bool shouldRepaint(_GridPainter old) => old.red != red || old.blue != blue;
+  bool shouldRepaint(_GridPainter old) =>
+      old.red != red || old.blue != blue || old.cell != cell;
 }

@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -77,12 +76,12 @@ ThemeData buildAppTheme() {
     visualDensity: VisualDensity.standard,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
-    // Pushed screens slide in from the right and can be swiped back, the
-    // same on the Mac and the phone.
+    // Pushed screens come forward like a pull of focus, the same on the
+    // Mac and the phone.
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {
         for (final platform in TargetPlatform.values)
-          platform: const CupertinoPageTransitionsBuilder(),
+          platform: const FocusPullTransitionsBuilder(),
       },
     ),
     // A press dims and gives instead of rippling.

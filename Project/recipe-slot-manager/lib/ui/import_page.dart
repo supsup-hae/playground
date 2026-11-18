@@ -227,8 +227,18 @@ class _ImportPageState extends State<ImportPage>
     _values = acceptedValues(decodeSlot(slot));
   });
 
+  /// What was picked, or null with the reason shown when it failed.
+  Future<PickedFile?> _picked(Future<PickedFile?> Function() pick) async {
+    try {
+      return await pick();
+    } on ImportException catch (e) {
+      if (mounted) setState(() => _notice = e.message);
+      return null;
+    }
+  }
+
   Future<void> _pickPhoto() async {
-    final file = await widget.tools.pickJpeg();
+    final file = await _picked(widget.tools.pickJpeg);
     if (file == null || !mounted || _source != ImportSource.exif) return;
     try {
       final values = acceptedValues(
@@ -251,7 +261,7 @@ class _ImportPageState extends State<ImportPage>
   }
 
   Future<void> _pickImage() async {
-    final file = await widget.tools.pickImage();
+    final file = await _picked(widget.tools.pickImage);
     if (file == null || !mounted || _source != ImportSource.text) return;
     await _readImage(file);
   }
@@ -378,6 +388,7 @@ class _ImportPageState extends State<ImportPage>
                 label: '레시피로 가져오기',
                 onSave: _waiting || _saving ? null : _save,
                 busy: _saving,
+                saved: _name.text.trim().isEmpty ? null : _name.text.trim(),
               ),
         child: _page(),
       ),
@@ -403,7 +414,12 @@ class _ImportPageState extends State<ImportPage>
 
   Widget _body() {
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg + ShutterBar.insetOf(context),
+      ),
       children: [
         const ScreenHeader('레시피 가져오기'),
         const SizedBox(height: AppSpacing.md),

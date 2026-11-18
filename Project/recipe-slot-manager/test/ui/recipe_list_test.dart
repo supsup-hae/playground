@@ -271,7 +271,9 @@ void main() {
     expect(find.text('v1'), findsWidgets, reason: '저장한 레시피를 편집 중');
   });
 
-  testWidgets('좁은 화면은 레시피를 누르면 편집 화면으로 가고 목록으로 돌아온다', (tester) async {
+  testWidgets('좁은 화면은 레시피를 누르면 그 자리에서 값을 펼쳐 보이고, 수정으로 편집 화면에 간다', (
+    tester,
+  ) async {
     await seed(tester);
     await pump(tester, size: const Size(412, 900));
 
@@ -281,8 +283,30 @@ void main() {
     await tester.tap(find.text('Acros Street'));
     await tester.pumpAndSettle();
 
+    // Opened in place: the values at a glance, not the editor yet.
+    expect(find.byType(RecipeEditorPage), findsNothing);
+    final peek = find.byType(RecipePeek);
+    expect(peek, findsOneWidget);
+    expect(
+      find.descendant(
+        of: peek,
+        matching: find.textContaining('FILM SIMULATION'),
+      ),
+      findsOneWidget,
+    );
+
+    // Tapping the row again folds it away.
+    await tester.tap(find.text('Acros Street'));
+    await tester.pumpAndSettle();
+    expect(peek, findsNothing);
+
+    await tester.tap(find.text('Acros Street'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: peek, matching: find.text('수정')));
+    await tester.pumpAndSettle();
+
     expect(find.byType(RecipeEditorPage), findsOneWidget);
-    await tester.tap(find.text('레시피 목록'));
+    await tester.tap(find.byTooltip('레시피 목록으로'));
     await tester.pumpAndSettle();
     expect(find.byType(RecipeEditorPage), findsNothing);
     expect(tester.takeException(), isNull);
