@@ -113,6 +113,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                           label: 'C1–C7 전체에 저장',
                           onSave: _session.busy ? null : _write,
                           busy: _session.busy,
+                          saved: 'C1–C7',
                         ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,7 +163,11 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
     // Figma 25:2 keeps it on one row; phones put the save button under it.
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: ScreenHeader('세트 비교·저장', trailing: [...name, ...save]),
+      child: ScreenHeader(
+        '세트 비교·저장',
+        backLabel: '세트 목록으로',
+        trailing: [...name, ...save],
+      ),
     );
   }
 

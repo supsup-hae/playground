@@ -119,7 +119,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '레시피 편집');
 
-        await tester.tap(find.text('레시피 목록'));
+        await tester.tap(find.byTooltip('레시피 목록으로'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(NotchNavBar.cellKey(1)));
         await tester.pumpAndSettle();

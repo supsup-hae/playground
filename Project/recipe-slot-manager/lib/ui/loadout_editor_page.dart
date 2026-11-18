@@ -167,6 +167,9 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
                       label: '세트 저장',
                       onSave: _saving ? null : _save,
                       busy: _saving,
+                      saved: _name.text.trim().isEmpty
+                          ? widget.loadout.name
+                          : _name.text.trim(),
                     )
                   : null,
               child: child!,
@@ -189,6 +192,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: ScreenHeader(
                 widget.isNew ? '새 세트' : '세트 편집',
+                backLabel: '세트 목록으로',
                 trailing: [
                   Expanded(
                     child: TextField(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// A screen title (Figma "Screen Title") over [child], which takes the rest
@@ -29,16 +30,26 @@ class TitledScreen extends StatelessWidget {
 /// [trailing] on the same row (Figma 25:2, 27:2, 29:2). On phones [trailing]
 /// moves to a row of its own so neither gets squeezed.
 class ScreenHeader extends StatelessWidget {
-  const ScreenHeader(this.title, {super.key, this.trailing = const []});
+  const ScreenHeader(
+    this.title, {
+    super.key,
+    this.trailing = const [],
+    this.backLabel = '이전 화면으로',
+  });
 
   final String title;
+
+  /// Where back goes, read out on the [BackTile].
+  final String backLabel;
 
   /// Widgets after the title, laid out in a [Row] (they may use [Expanded]).
   final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
-    final back = [if (Navigator.of(context).canPop()) const BackButton()];
+    final back = [
+      if (Navigator.of(context).canPop()) BackTile(label: backLabel),
+    ];
     final text = Text(
       title,
       maxLines: 1,
@@ -99,24 +110,88 @@ class FramedSplit extends StatelessWidget {
   }
 }
 
-/// "← [label]": goes back from an editor to its list on phones (Figma
-/// 98:55530, 98:56954).
-class ListBackButton extends StatelessWidget {
-  const ListBackButton(this.label, {super.key, required this.onPressed});
+/// [back] then [title] on one row, the title cut short when it runs long
+/// (Figma "제목 줄").
+class TitleRow extends StatelessWidget {
+  const TitleRow({super.key, required this.title, required this.back});
 
-  final String label;
-  final VoidCallback onPressed;
+  final String title;
+  final Widget back;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs,
-          children: [const Text('←'), Text(label)],
+    return Row(
+      spacing: AppSpacing.md,
+      children: [
+        back,
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.screenTitle,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Back, the same square everywhere (`ButtonsScreen` A, Figma 141:2536): a
+/// framed arrow, 40 square (44 on phones). [label] names where it goes
+/// ("레시피 목록으로") for screen readers and the mouse; it is not drawn.
+/// While pressed the arrow steps 3px left, then springs back. Without
+/// [onPressed] it pops the route.
+class BackTile extends StatefulWidget {
+  const BackTile({super.key, this.label = '이전 화면으로', this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  static const side = 40.0;
+  static const nudge = 3.0;
+
+  @override
+  State<BackTile> createState() => _BackTileState();
+}
+
+class _BackTileState extends State<BackTile> {
+  var _down = false;
+
+  void _press(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final side = AppBreakpoints.tapHeight(context, BackTile.side);
+    return Listener(
+      onPointerDown: (_) => _press(true),
+      onPointerUp: (_) => _press(false),
+      onPointerCancel: (_) => _press(false),
+      child: IconButton.outlined(
+        tooltip: widget.label,
+        onPressed: widget.onPressed ?? () => Navigator.of(context).maybePop(),
+        style:
+            IconButton.styleFrom(
+              fixedSize: Size.square(side),
+              minimumSize: Size.square(side),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: AppColors.text,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ).copyWith(
+              side: const WidgetStatePropertyAll(
+                BorderSide(color: AppColors.line),
+              ),
+            ),
+        icon: AnimatedSlide(
+          offset: Offset(_down ? -BackTile.nudge / 18 : 0, 0),
+          duration: AppMotion.of(context, AppMotion.press),
+          curve: _down ? AppMotion.ease : AppMotion.spring,
+          child: const Icon(AppIcons.arrowLeft, size: 18),
         ),
       ),
     );

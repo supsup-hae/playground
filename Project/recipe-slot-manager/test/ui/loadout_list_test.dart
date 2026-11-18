@@ -213,7 +213,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LoadoutEditorPage), findsOneWidget);
 
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('세트 목록으로'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('비교'));
     await tester.pumpAndSettle();

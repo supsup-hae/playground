@@ -127,7 +127,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         await _shot(tester, 'app-$index-${size.width.toInt()}-b');
         if (index != 1) return;
-        await tester.pageBack();
+        await tester.tap(find.byTooltip('세트 목록으로'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('비교').first);
         await TestApp.settle(tester);

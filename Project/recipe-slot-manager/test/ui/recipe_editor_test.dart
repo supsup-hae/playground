@@ -167,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RecipeEditorPage), findsOneWidget);
 
-    await tester.tap(find.text('레시피 목록'));
+    await tester.tap(find.byTooltip('레시피 목록으로'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('버리기'));
     await tester.pumpAndSettle();

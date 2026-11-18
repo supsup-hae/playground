@@ -388,6 +388,7 @@ class _ImportPageState extends State<ImportPage>
                 label: '레시피로 가져오기',
                 onSave: _waiting || _saving ? null : _save,
                 busy: _saving,
+                saved: _name.text.trim().isEmpty ? null : _name.text.trim(),
               ),
         child: _page(),
       ),

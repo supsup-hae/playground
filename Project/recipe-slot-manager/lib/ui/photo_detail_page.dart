@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -225,6 +226,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     final info = entry.photo.info ?? const PhotoInfo();
     return Scaffold(
       appBar: AppBar(
+        leading: const Center(child: BackTile(label: '사진 목록으로')),
         title: Text(
           entry.photo.file.name,
           style: const TextStyle(

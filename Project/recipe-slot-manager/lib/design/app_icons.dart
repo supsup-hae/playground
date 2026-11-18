@@ -9,6 +9,7 @@ abstract final class AppIcons {
   static const _family = 'PhosphorRegular';
 
   static const aperture = IconData(0xe00a, fontFamily: _family);
+  static const arrowLeft = IconData(0xe058, fontFamily: _family);
   static const arrowRight = IconData(0xe06c, fontFamily: _family);
   static const arrowsClockwise = IconData(0xe094, fontFamily: _family);
   static const bookmarkSimple = IconData(0xe0ea, fontFamily: _family);

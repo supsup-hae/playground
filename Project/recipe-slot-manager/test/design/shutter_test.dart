@@ -85,6 +85,81 @@ void main() {
     semantics.dispose();
   });
 
+  double coreScale(WidgetTester tester) =>
+      tester.getRect(find.byKey(ShutterBar.coreKey)).width / 38;
+
+  testWidgets('누르는 동안 빨간 속이 80% 로 줄고, 떼면 돌아온다', (tester) async {
+    final slot = ShutterSlot()..offer = SaveOffer(label: '저장', onSave: () {});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(bottomNavigationBar: ShutterBar(slot: slot)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(coreScale(tester), closeTo(1, 0.01));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(ShutterBar.buttonKey)),
+    );
+    await tester.pumpAndSettle();
+    expect(coreScale(tester), closeTo(0.8, 0.01));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(coreScale(tester), closeTo(1, 0.01));
+  });
+
+  testWidgets('저장 중에는 속이 가운데부터 차오르고, 끝나면 저장한 값을 보인 뒤 들어간다', (tester) async {
+    final slot = ShutterSlot()
+      ..offer = SaveOffer(label: 'C3에 저장', onSave: () {});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(bottomNavigationBar: ShutterBar(slot: slot)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    slot.offer = const SaveOffer(
+      label: 'C3에 저장',
+      busy: true,
+      saved: 'C3 · Night',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    final early = coreScale(tester);
+    await tester.pump(const Duration(milliseconds: 600));
+    final later = coreScale(tester);
+    expect(early, lessThan(0.5), reason: '가운데 점에서 시작한다');
+    expect(later, greaterThan(early));
+    expect(find.text('저장 중'), findsOneWidget);
+
+    slot.offer = null;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('C3 · Night'), findsOneWidget);
+    expect(coreScale(tester), closeTo(1, 0.01));
+
+    await tester.pump(ShutterBar.savedHold);
+    await tester.pumpAndSettle();
+    expect(find.byKey(ShutterBar.buttonKey), findsNothing);
+  });
+
+  testWidgets('저장이 거절되어 제안이 남으면 저장한 값을 보이지 않는다', (tester) async {
+    final slot = ShutterSlot()
+      ..offer = const SaveOffer(label: 'C3에 저장', busy: true, saved: 'C3 · N');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(bottomNavigationBar: ShutterBar(slot: slot)),
+      ),
+    );
+    await tester.pump();
+    slot.offer = SaveOffer(label: 'C3에 저장', onSave: () {}, saved: 'C3 · N');
+    await tester.pumpAndSettle();
+
+    expect(find.text('C3에 저장'), findsOneWidget);
+    expect(find.text('C3 · N'), findsNothing);
+  });
+
   test('톤 곡선: 하이라이트는 밝은 쪽을 올리고 섀도우는 어두운 쪽을 내린다', () {
     expect(ToneCurve.at(0.8, 0, 0), closeTo(0.8, 1e-9));
     expect(ToneCurve.at(0.8, 2, 0), greaterThan(0.8));

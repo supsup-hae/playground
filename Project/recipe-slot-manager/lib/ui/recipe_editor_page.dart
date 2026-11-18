@@ -322,7 +322,13 @@ class _RecipeEditorState extends State<RecipeEditor> {
       ),
       children: [
         if (widget.onBack case final back?)
-          ListBackButton('레시피 목록', onPressed: back),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: TitleRow(
+              title: _savedName,
+              back: BackTile(label: '레시피 목록으로', onPressed: back),
+            ),
+          ),
         _header(changes, compact || !ownSave ? null : save),
         if (widget.note case final note?)
           Padding(
@@ -380,6 +386,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
               label: _saveLabel,
               onSave: _saving ? null : _save,
               busy: _saving,
+              saved: _savedName,
             )
           : null,
       child: list,
