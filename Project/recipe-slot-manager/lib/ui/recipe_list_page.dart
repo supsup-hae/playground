@@ -215,6 +215,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
           if (!wide) return list;
           return TitledScreen(
             title: '레시피',
+            trailing: _headActions(context, wide: true),
             child: FramedSplit(side: list, main: _editor(shown, hub)),
           );
         },
@@ -274,6 +275,21 @@ class _RecipeListPageState extends State<RecipeListPage> {
 
   /// Search, tags, the grouped recipes and settings found only in photos,
   /// then "새 레시피" and import (Figma 28:2 left, 98:56719).
+  /// Import and new recipe, at the right of the title.
+  List<Widget> _headActions(BuildContext context, {required bool wide}) => [
+    ImportMenu(
+      library: library,
+      session: widget.session,
+      tools: widget.importTools,
+    ),
+    AppIconButton(
+      look: IconButtonLook.outline,
+      label: '새 레시피',
+      onPressed: () => _newRecipe(context, wide: wide),
+      icon: const MotionIcon(AppIcons.plus),
+    ),
+  ];
+
   Widget _list(
     BuildContext context,
     RecipeHub hub,
@@ -286,32 +302,20 @@ class _RecipeListPageState extends State<RecipeListPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        // Screen-wide actions sit at the right of the head, not at the end
-        // of the list (button-layout.plan.md).
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-          child: Row(
-            spacing: AppSpacing.sm,
-            children: [
-              Expanded(
-                child: wide
-                    ? const SizedBox.shrink()
-                    : const Text('레시피', style: AppType.screenTitle),
-              ),
-              ImportMenu(
-                library: library,
-                session: widget.session,
-                tools: widget.importTools,
-              ),
-              AppIconButton(
-                look: IconButtonLook.outline,
-                label: '새 레시피',
-                onPressed: () => _newRecipe(context, wide: wide),
-                icon: const MotionIcon(AppIcons.plus),
-              ),
-            ],
+        // Screen-wide actions sit at the right of the title, not at the end
+        // of the list (button-layout.plan.md). Wide windows put them on the
+        // screen title instead, so they never hang alone inside the list.
+        if (!wide)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Row(
+              spacing: AppSpacing.sm,
+              children: [
+                const Expanded(child: Text('레시피', style: AppType.screenTitle)),
+                ..._headActions(context, wide: false),
+              ],
+            ),
           ),
-        ),
         if (recipes.isNotEmpty) _finder(recipes),
         if (empty)
           const Padding(

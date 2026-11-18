@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/raw_developer.dart';
@@ -169,6 +170,19 @@ class _RecipeEditorState extends State<RecipeEditor> {
   /// Index into [_versions] of the older version loaded, or null.
   int? _viewing;
 
+  /// The value plates are built one frame after the head. Built together
+  /// they made the first frame long enough to hold the page's opening
+  /// motion back; this way the page moves at once and the plates rise in.
+  var _platesReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _platesReady = true);
+    });
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -332,15 +346,18 @@ class _RecipeEditorState extends State<RecipeEditor> {
             ),
           ),
         const SizedBox(height: AppSpacing.md),
-        SettingsPlates(
-          values: _values,
-          camera: widget.recipe.values,
-          picked: _picked,
-          rowKey: (id) => ValueKey('row-$id'),
-          onPick: (plate, id) => setState(() => _picked[plate] = id),
-          onChanged: _set,
-          onClear: (field) => _set(field, null),
-        ),
+        if (_platesReady)
+          Reveal(
+            child: SettingsPlates(
+              values: _values,
+              camera: widget.recipe.values,
+              picked: _picked,
+              rowKey: (id) => ValueKey('row-$id'),
+              onPick: (plate, id) => setState(() => _picked[plate] = id),
+              onChanged: _set,
+              onClear: (field) => _set(field, null),
+            ),
+          ),
         if ((widget.session, widget.developer) case (
           final session?,
           final developer?,
