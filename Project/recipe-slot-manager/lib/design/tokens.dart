@@ -115,6 +115,12 @@ abstract final class AppBreakpoints {
   /// the phone layout.
   static double tapHeight(BuildContext context, double wide) =>
       isCompact(context) && wide < phoneTap ? phoneTap : wide;
+
+  /// An icon button's square: 40 on large windows, [phoneTap] on phones.
+  static Size iconTap(BuildContext context) =>
+      Size.square(tapHeight(context, iconSide));
+
+  static const iconSide = 40.0;
 }
 
 /// 모서리. 안에 든 모양은 바깥 반경에서 간격을 뺀 값을 쓴다(카드 [lg] 안 4px 띄운 줄은 [md]).
@@ -134,8 +140,11 @@ abstract final class AppControl {
   static const focusWidth = 2.0;
 }
 
-/// 움직임. 위치·크기는 [ease] 로 감속, 점이 튀어나올 때만 [spring].
-/// 색·투명도 전환은 [fade] 이상. 움직임 줄이기 설정이면 [AppMotion.of] 가 0 을 준다.
+/// Motion. Position and size decelerate on [ease]; [spring] overshoots and is
+/// kept for rare moments (a dot popping, the save popup), never for things
+/// pressed tens of times a day. In-screen moves stay at [move] or under;
+/// [slide] is for whole-screen changes. [AppMotion.of] gives zero when the
+/// system asks for less motion.
 abstract final class AppMotion {
   static const ease = Cubic(0.22, 1, 0.36, 1);
   static const spring = Cubic(0.34, 1.56, 0.64, 1);
@@ -146,6 +155,9 @@ abstract final class AppMotion {
   /// A press giving way under the finger, and how far it gives.
   static const press = Duration(milliseconds: 120);
   static const pressScale = 0.98;
+
+  /// Letting go: back on [ease] with no overshoot.
+  static const release = Duration(milliseconds: 200);
 
   /// The beat between items that appear one after another, and how far
   /// each rises as it comes in.

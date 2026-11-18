@@ -538,7 +538,8 @@ class _ImportPageState extends State<ImportPage>
           onPick: _pickImage,
           formats: 'JPG   PNG   HEIC   WEBP',
           highlight: _dragging,
-          extra: OutlinedButton.icon(
+          // Second to picking: a text button beside it.
+          extra: TextButton.icon(
             onPressed: _paste,
             icon: const MotionIcon(AppIcons.clipboardText, size: 18),
             label: Text(switch (defaultTargetPlatform) {

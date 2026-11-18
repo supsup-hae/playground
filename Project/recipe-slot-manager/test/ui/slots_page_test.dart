@@ -58,7 +58,7 @@ void main() {
 
   Future<void> connectAndRead(WidgetTester tester, {Size? size}) async {
     await pumpPage(tester, size: size);
-    await tapAndWait(tester, find.text('연결'));
+    await tapAndWait(tester, find.byTooltip('연결'));
   }
 
   /// The slot pane's list (the first scrollable may be a sideways chip row).
@@ -66,18 +66,17 @@ void main() {
       .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
       .first;
 
-  /// Picks [slot]; on phones also opens its editor from the summary card.
+  /// Picks [slot]; on phones that also opens its editor.
   Future<void> selectSlot(WidgetTester tester, int slot) async {
     await tester.tap(find.byKey(SlotsPage.slotKey(slot)));
     await tester.pumpAndSettle();
-    if (find.byType(SettingsPlates).evaluate().isNotEmpty) return;
-    final edit = find.text('C$slot 설정 편집 →');
-    // Building it is not enough: it must be on screen to take the tap.
-    await tester.scrollUntilVisible(edit, 100, scrollable: paneScroll);
-    await tester.ensureVisible(edit);
+  }
+
+  /// Opens the head's "more" menu and picks restore.
+  Future<void> openRestore(WidgetTester tester) async {
+    await tester.tap(find.byKey(SlotsPage.moreKey));
     await tester.pumpAndSettle();
-    await tester.tap(edit);
-    await tester.pumpAndSettle();
+    await tapAndWait(tester, find.text('백업에서 복원'));
   }
 
   /// [field] 줄을 고르고, 그 묶음의 선택지에서 [option] 을 누른다.
@@ -274,7 +273,7 @@ void main() {
     await selectSlot(tester, 5);
     await choose(tester, 'grain', 'OFF');
 
-    await tapAndWait(tester, find.text('백업에서 복원'));
+    await openRestore(tester);
     expect(find.textContaining('저장하지 않은 변경'), findsOneWidget);
     await tapAndWait(tester, find.text('취소'));
 
@@ -410,12 +409,15 @@ void main() {
     await tester.tap(find.byTooltip('사용자 설정 목록으로'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPlates), findsNothing);
-    expect(find.text('C3 · Recipe 3'), findsOneWidget, reason: '고른 슬롯 요약');
+    expect(find.text('C3 설정 편집 →'), findsNothing, reason: '줄을 누르면 편집이라 단추가 없다');
 
-    await tester.ensureVisible(find.text('C3 설정 편집 →'));
-    await tester.tap(find.text('C3 설정 편집 →'));
+    await tester.tap(find.byKey(SlotsPage.slotKey(3)));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsPlates), findsOneWidget, reason: '요약에서도 다시 연다');
+    expect(
+      find.byType(SettingsPlates),
+      findsOneWidget,
+      reason: '같은 줄을 다시 눌러 다시 연다',
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -425,7 +427,7 @@ void main() {
           File('${root.path}/slots-20990101-000000-000.json')
               .writeAsString(content),
     );
-    await tapAndWait(tester, find.text('백업에서 복원'));
+    await openRestore(tester);
     // The newest backup (this file) is picked first.
     await tapAndWait(tester, find.text('C1–C7 복원'));
   }
@@ -470,7 +472,7 @@ void main() {
     final gate = Completer<void>();
     transport.pause = gate.future;
 
-    await tester.tap(find.text('연결'));
+    await tester.tap(find.byTooltip('연결'));
     await tester.pump();
     final loader = find.byType(DialSpinLoader);
     expect(loader, findsOneWidget);
@@ -646,7 +648,7 @@ void main() {
       await tester.runAsync(file.delete);
     }
 
-    await tapAndWait(tester, find.text('백업에서 복원'));
+    await openRestore(tester);
 
     expect(tester.takeException(), isNull);
     expect(find.text('백업 없음'), findsOneWidget);
@@ -681,7 +683,7 @@ void main() {
     await tester.runAsync(() => app.session.backupFromCamera(reason: '복원 전'));
     transport.sent.clear();
 
-    await tapAndWait(tester, find.text('백업에서 복원'));
+    await openRestore(tester);
 
     expect(
       tester.getTopLeft(find.text('복원 전')).dy,

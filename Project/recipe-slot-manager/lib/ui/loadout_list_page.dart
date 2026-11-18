@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -144,7 +146,10 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
             ),
             Expanded(
               child: loadouts.isEmpty
-                  ? const EmptyState('세트 없음')
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppSpacing.lg),
+                      child: EmptyState('세트 없음'),
+                    )
                   : LayoutBuilder(
                       builder: (context, constraints) =>
                           _grid(constraints.maxWidth, loadouts, latest),
@@ -436,23 +441,21 @@ class _LoadoutCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  OutlinedButton(
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      minimumSize: AppBreakpoints.iconTap(context),
+                    ),
+                    tooltip: '편집',
                     onPressed: onEdit,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: buttonSize,
-                      padding: _buttonPadding,
-                      textStyle: _buttonText,
-                    ),
-                    child: const Text('편집'),
+                    icon: const MotionIcon(AppIcons.pencilSimple),
                   ),
-                  OutlinedButton(
-                    onPressed: onApply,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: buttonSize,
-                      padding: _buttonPadding,
-                      textStyle: _buttonText,
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      minimumSize: AppBreakpoints.iconTap(context),
                     ),
-                    child: const Text('비교'),
+                    tooltip: '비교',
+                    onPressed: onApply,
+                    icon: const MotionIcon(AppIcons.columns),
                   ),
                   FilledButton(
                     onPressed: onSave,

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>인터랙션 개편</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #EDEDEB;outline-offset:2px}
+body{word-break:keep-all;overflow-wrap:break-word}
+.ix-card{background:#1A1917;border:1px solid #2F2D2B;border-radius:12px;overflow:hidden}
+.ix-head{height:32px;display:flex;align-items:center;gap:12px;padding:0 12px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:1.2px}
+.ix-head small{font-family:-apple-system,'Noto Sans KR',sans-serif;font-size:12px;font-weight:600;letter-spacing:0;color:#5E5C59}
+.ix-body{padding:16px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.ix-label{font-size:12px;color:#8A8781}
+.ix-note{font-size:12px;color:#9C9A96;line-height:18px;max-width:520px}
+.ix-icon{position:relative;width:40px;height:40px;border-radius:8px;border:none;background:transparent;color:#EDEDEB;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:transform 120ms cubic-bezier(0.22,1,0.36,1)}
+.ix-icon:active{transform:scale(0.98)}
+.ix-icon:not(:active){transition-duration:200ms}
+.ix-icon.static{background:#201F1D}
+.ix-icon.busy svg{animation:ixSpin 1200ms linear infinite}
+@keyframes ixSpin{to{transform:rotate(360deg)}}
+/* State cycle: each state holds, then the next grows in from 0.9 as the old fades (200ms) */
+.ix-frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;animation:ixShow 6s infinite;animation-delay:calc(var(--i) * 6s / var(--n))}
+@keyframes ixShow{0%{opacity:0;transform:scale(0.9)}3.3%{opacity:1;transform:scale(1)}30%{opacity:1;transform:scale(1)}33.3%{opacity:0;transform:scale(0.9)}100%{opacity:0}}
+.ix-frame .spin{display:none}
+.ix-frame:nth-child(2) svg{animation:ixSpin 1200ms linear infinite}
+.ix-cycle{display:flex;align-items:center;gap:12px;min-width:330px}
+.ix-caps{position:relative;height:18px;flex:1}
+.ix-cap{position:absolute;left:0;top:0;font-size:12px;color:#EDEDEB;opacity:0;animation:ixCap 6s infinite;animation-delay:calc(var(--i) * 6s / var(--n));white-space:nowrap}
+@keyframes ixCap{0%{opacity:0;transform:translateY(4px)}3.3%{opacity:1;transform:none}30%{opacity:1}33.3%{opacity:0}100%{opacity:0}}
+.ix-states{display:flex;gap:16px;flex-wrap:wrap}
+.ix-state{display:flex;flex-direction:column;gap:6px;align-items:flex-start;width:150px}
+.ix-l{font-size:12px;color:#9C9A96;line-height:16px}
+.ix-bar{width:360px;display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 12px;border:1px solid #2F2D2B;border-radius:12px;background:#131210}
+.ix-dot{width:8px;height:8px;border-radius:99px}
+.ix-model{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;flex:1}
+.ix-old{height:32px;padding:0 14px;border-radius:8px;border:none;background:#E6E3DD;color:#131210;font-size:14px;font-weight:700}
+.ix-old.line{background:transparent;border:1px solid #2F2D2B;color:#EDEDEB;font-weight:600}
+.ix-press{height:40px;padding:0 16px;border-radius:8px;border:1px solid #2F2D2B;background:transparent;color:#EDEDEB;font-size:14px;font-weight:600}
+.ix-press.bounce{transition:transform 300ms cubic-bezier(0.34,1.56,0.64,1)}
+.ix-press.bounce:active{transform:scale(0.98);transition:transform 120ms cubic-bezier(0.22,1,0.36,1)}
+.ix-press.calm{transition:transform 200ms cubic-bezier(0.22,1,0.36,1)}
+.ix-press.calm:active{transform:scale(0.98);transition-duration:120ms}
+table.ix-table{width:100%;border-collapse:collapse;font-size:12px}
+table.ix-table th{text-align:left;font-weight:600;color:#8A8781;padding:8px 12px;border-top:1px solid #262523}
+table.ix-table td{padding:8px 12px;border-top:1px solid #262523;color:#EDEDEB;vertical-align:top}
+table.ix-table td.m{color:#9C9A96}
+.ix-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;background:#2F2D2B;color:#EDEDEB}
+.ix-tag.red{background:#B8331F;color:#fff}
+.ix-shot{display:block;width:100%;max-width:1208px;border:1px solid #2F2D2B;border-radius:12px}
+@media (prefers-reduced-motion: reduce){.ix-frame,.ix-cap{animation:none}.ix-frame:first-child,.ix-cap:first-child{opacity:1}.ix-icon.busy svg,.ix-frame svg{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; box-sizing: border-box; background: #131210; color: #EDEDEB; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif; padding: 16px; -webkit-font-smoothing: antialiased">
+  <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+
+    <!-- 1. 기준 -->
+    <section class="ix-card" aria-label="기준">
+      <div class="ix-head">BASIS<small>세 출처로 본 이 앱의 기준 (Operate 화면: 표현보다 훑어보기·일관성·익숙한 패턴)</small></div>
+      <table class="ix-table">
+        <tr><th style="border-top:none;width:200px">출처</th><th style="border-top:none">가져온 규칙</th></tr>
+        <tr><td>Emil Kowalski skills</td><td class="m">자주 쓰는 동작일수록 덜 움직인다 · 들고 나는 것은 강한 ease-out · UI 움직임 300ms 아래(시트·대화상자 예외) · 누름 100–160ms, 0.95–0.98 · 튕김은 끌어서 닫기 같은 놀이에만 · 움직임 줄이기는 0 이 아니라 더 적게</td></tr>
+        <tr><td>impeccable</td><td class="m">아이콘은 한 벌·한 굵기, 글자 화살표(← →)로 대신하지 않는다 · 모달은 끊어야 할 결정에만 · Android 48dp 누르는 영역과 시스템 뒤로 가기 · 1px 넘는 색 왼쪽 테는 기본값 습관</td></tr>
+        <tr><td>taste-skill (tasteskill.dev)</td><td class="m">왼쪽 정렬 위계 · 짧은 덩어리를 빈 화면 가운데 혼자 띄우지 않는다 · 앱 화면은 조용한 판, 맞춘 숫자, 색은 데이터에만</td></tr>
+      </table>
+    </section>
+
+    <!-- 2. 아이콘 컨트롤 -->
+    <section class="ix-card" aria-label="아이콘 컨트롤">
+      <div class="ix-head">STATE ICON<small>글자 단추 대신 상태를 보여 주는 아이콘 컨트롤 · 40×40(휴대폰 44) · 이름은 화면 읽기·마우스 올림 이름표로만</small></div>
+      <div class="ix-body" style="flex-direction:column;gap:20px">
+        <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span class="ix-label">지금: 위 막대 (글자 단추)</span>
+            <div class="ix-bar"><span class="ix-dot" style="background:#5E5C59"></span><span class="ix-model" style="color:#9C9A96;font-family:inherit;font-size:14px">카메라 없음</span><button type="button" class="ix-old line">로그인</button><button type="button" class="ix-old">연결</button></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span class="ix-label"><span class="ix-tag red">바꾼 것</span> 같은 자리, 상태가 곧 단추</span>
+            <div class="ix-bar"><span class="ix-dot" style="background:#5E5C59"></span><span class="ix-model" style="color:#9C9A96;font-family:inherit;font-size:14px">카메라 없음</span><button type="button" class="ix-icon" aria-label="로그인" style="color:#9C9A96"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L81.32,88.55l-.06.12A65,65,0,0,0,72,88a64,64,0,0,0,0,128h88a87.34,87.34,0,0,0,31.8-5.93l10.28,11.31a8,8,0,1,0,11.84-10.76ZM160,200H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.3.12A88.4,88.4,0,0,0,72,128a8,8,0,0,0,16,0,72.25,72.25,0,0,1,5.06-26.54l87,95.7A71.66,71.66,0,0,1,160,200Zm88-72a87.89,87.89,0,0,1-22.35,58.61A8,8,0,0,1,213.71,176,72,72,0,0,0,117.37,70a8,8,0,0,1-9.48-12.89A88,88,0,0,1,248,128Z"></path></svg></button><button type="button" class="ix-icon" aria-label="연결" style="color:#5E5C59"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z"></path></svg></button></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span class="ix-label">카메라 연결 (상태가 바뀌면 앞 아이콘이 0.9 로 줄며 사라지고 새 아이콘이 커지며 들어온다, 200ms)</span>
+          <div class="ix-cycle"><button type="button" class="ix-icon" aria-label="카메라 없음 · 누르면 연결"><span class="ix-frame cam" style="--i:0;--n:3;color:#5E5C59"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z"></path></svg></span><span class="ix-frame cam" style="--i:1;--n:3;color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M201.54,54.46A104,104,0,0,0,54.46,201.54,104,104,0,0,0,201.54,54.46ZM190.23,65.78a88.18,88.18,0,0,1,11,13.48L167.55,119,139.63,40.78A87.34,87.34,0,0,1,190.23,65.78ZM155.59,133l-18.16,21.37-27.59-5L100.41,123l18.16-21.37,27.59,5ZM65.77,65.78a87.34,87.34,0,0,1,56.66-25.59l17.51,49L58.3,74.32A88,88,0,0,1,65.77,65.78ZM46.65,161.54a88.41,88.41,0,0,1,2.53-72.62l51.21,9.35Zm19.12,28.68a88.18,88.18,0,0,1-11-13.48L88.45,137l27.92,78.18A87.34,87.34,0,0,1,65.77,190.22Zm124.46,0a87.34,87.34,0,0,1-56.66,25.59l-17.51-49,81.64,14.91A88,88,0,0,1,190.23,190.22Zm-34.62-32.49,53.74-63.27a88.41,88.41,0,0,1-2.53,72.62Z"></path></svg><b class=spin></b></span><span class="ix-frame cam" style="--i:2;--n:3;color:#E85A47"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M198.63,57.37a32,32,0,0,0-45.19-.06L141.79,69.52a8,8,0,0,1-11.58-11l11.72-12.29a1.59,1.59,0,0,1,.13-.13,48,48,0,0,1,67.88,67.88,1.59,1.59,0,0,1-.13.13l-12.29,11.72a8,8,0,0,1-11-11.58l12.21-11.65A32,32,0,0,0,198.63,57.37ZM114.21,186.48l-11.65,12.21a32,32,0,0,1-45.25-45.25l12.21-11.65a8,8,0,0,0-11-11.58L46.19,141.93a1.59,1.59,0,0,0-.13.13,48,48,0,0,0,67.88,67.88,1.59,1.59,0,0,0,.13-.13l11.72-12.29a8,8,0,1,0-11.58-11ZM216,152H192a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16ZM40,104H64a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm120,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V192A8,8,0,0,0,160,184ZM96,72a8,8,0,0,0,8-8V40a8,8,0,0,0-16,0V64A8,8,0,0,0,96,72Z"></path></svg></span></button><span class="ix-caps"><span class="ix-cap" style="--i:0;--n:3">카메라 없음 · 누르면 연결</span><span class="ix-cap" style="--i:1;--n:3">연결 중 · 돈다</span><span class="ix-cap" style="--i:2;--n:3">연결 끊김 · 누르면 다시 연결</span></span></div>
+          <div class="ix-states"><div class="ix-state"><span class="ix-icon static" style="color:#5E5C59"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M149.66,138.34a8,8,0,0,0-11.32,0L120,156.69,99.31,136l18.35-18.34a8,8,0,0,0-11.32-11.32L88,124.69,69.66,106.34a8,8,0,0,0-11.32,11.32L64.69,124,41.37,147.31a32,32,0,0,0,0,45.26l5.38,5.37-28.41,28.4a8,8,0,0,0,11.32,11.32l28.4-28.41,5.37,5.38a32,32,0,0,0,45.26,0L132,191.31l6.34,6.35a8,8,0,0,0,11.32-11.32L131.31,168l18.35-18.34A8,8,0,0,0,149.66,138.34Zm-52.29,65a16,16,0,0,1-22.62,0L52.69,181.25a16,16,0,0,1,0-22.62L76,135.31,120.69,180Zm140.29-185a8,8,0,0,0-11.32,0l-28.4,28.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L124,64.69l-6.34-6.35a8,8,0,0,0-11.32,11.32l80,80a8,8,0,0,0,11.32-11.32L191.31,132l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,28.41-28.4A8,8,0,0,0,237.66,18.34Zm-34.35,79L180,120.69,135.31,76l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,203.31,97.37Z"></path></svg></span><span class="ix-l">카메라 없음 · 누르면 연결</span></div><div class="ix-state"><span class="ix-icon static busy" style="color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M201.54,54.46A104,104,0,0,0,54.46,201.54,104,104,0,0,0,201.54,54.46ZM190.23,65.78a88.18,88.18,0,0,1,11,13.48L167.55,119,139.63,40.78A87.34,87.34,0,0,1,190.23,65.78ZM155.59,133l-18.16,21.37-27.59-5L100.41,123l18.16-21.37,27.59,5ZM65.77,65.78a87.34,87.34,0,0,1,56.66-25.59l17.51,49L58.3,74.32A88,88,0,0,1,65.77,65.78ZM46.65,161.54a88.41,88.41,0,0,1,2.53-72.62l51.21,9.35Zm19.12,28.68a88.18,88.18,0,0,1-11-13.48L88.45,137l27.92,78.18A87.34,87.34,0,0,1,65.77,190.22Zm124.46,0a87.34,87.34,0,0,1-56.66,25.59l-17.51-49,81.64,14.91A88,88,0,0,1,190.23,190.22Zm-34.62-32.49,53.74-63.27a88.41,88.41,0,0,1-2.53,72.62Z"></path></svg></span><span class="ix-l">연결 중 · 돈다</span></div><div class="ix-state"><span class="ix-icon static" style="color:#E85A47"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M198.63,57.37a32,32,0,0,0-45.19-.06L141.79,69.52a8,8,0,0,1-11.58-11l11.72-12.29a1.59,1.59,0,0,1,.13-.13,48,48,0,0,1,67.88,67.88,1.59,1.59,0,0,1-.13.13l-12.29,11.72a8,8,0,0,1-11-11.58l12.21-11.65A32,32,0,0,0,198.63,57.37ZM114.21,186.48l-11.65,12.21a32,32,0,0,1-45.25-45.25l12.21-11.65a8,8,0,0,0-11-11.58L46.19,141.93a1.59,1.59,0,0,0-.13.13,48,48,0,0,0,67.88,67.88,1.59,1.59,0,0,0,.13-.13l11.72-12.29a8,8,0,1,0-11.58-11ZM216,152H192a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16ZM40,104H64a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm120,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V192A8,8,0,0,0,160,184ZM96,72a8,8,0,0,0,8-8V40a8,8,0,0,0-16,0V64A8,8,0,0,0,96,72Z"></path></svg></span><span class="ix-l">연결 끊김 · 누르면 다시 연결</span></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span class="ix-label">동기화 (시각은 아이콘 대신 이름표에: "동기화 14:02 · 지금 동기화")</span>
+          <div class="ix-cycle"><button type="button" class="ix-icon" aria-label="로그인 전 · 누르면 로그인"><span class="ix-frame sync" style="--i:0;--n:3;color:#9C9A96"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L81.32,88.55l-.06.12A65,65,0,0,0,72,88a64,64,0,0,0,0,128h88a87.34,87.34,0,0,0,31.8-5.93l10.28,11.31a8,8,0,1,0,11.84-10.76ZM160,200H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.3.12A88.4,88.4,0,0,0,72,128a8,8,0,0,0,16,0,72.25,72.25,0,0,1,5.06-26.54l87,95.7A71.66,71.66,0,0,1,160,200Zm88-72a87.89,87.89,0,0,1-22.35,58.61A8,8,0,0,1,213.71,176,72,72,0,0,0,117.37,70a8,8,0,0,1-9.48-12.89A88,88,0,0,1,248,128Z"></path></svg></span><span class="ix-frame sync" style="--i:1;--n:3;color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"></path></svg><b class=spin></b></span><span class="ix-frame sync" style="--i:2;--n:3;color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Zm37.66-93.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L144,148.69l42.34-42.35A8,8,0,0,1,197.66,106.34Z"></path></svg></span></button><span class="ix-caps"><span class="ix-cap" style="--i:0;--n:3">로그인 전 · 누르면 로그인</span><span class="ix-cap" style="--i:1;--n:3">동기화 중 · 돈다</span><span class="ix-cap" style="--i:2;--n:3">맞음 · 이름표에 시각, 누르면 지금 동기화</span></span></div>
+          <div class="ix-states"><div class="ix-state"><span class="ix-icon static" style="color:#9C9A96"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L81.32,88.55l-.06.12A65,65,0,0,0,72,88a64,64,0,0,0,0,128h88a87.34,87.34,0,0,0,31.8-5.93l10.28,11.31a8,8,0,1,0,11.84-10.76ZM160,200H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.3.12A88.4,88.4,0,0,0,72,128a8,8,0,0,0,16,0,72.25,72.25,0,0,1,5.06-26.54l87,95.7A71.66,71.66,0,0,1,160,200Zm88-72a87.89,87.89,0,0,1-22.35,58.61A8,8,0,0,1,213.71,176,72,72,0,0,0,117.37,70a8,8,0,0,1-9.48-12.89A88,88,0,0,1,248,128Z"></path></svg></span><span class="ix-l">로그인 전 · 누르면 로그인</span></div><div class="ix-state"><span class="ix-icon static busy" style="color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"></path></svg></span><span class="ix-l">동기화 중 · 돈다</span></div><div class="ix-state"><span class="ix-icon static" style="color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Zm37.66-93.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L144,148.69l42.34-42.35A8,8,0,0,1,197.66,106.34Z"></path></svg></span><span class="ix-l">맞음 · 이름표에 시각, 누르면 지금 동기화</span></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span class="ix-label">사용자 설정 머리: C1–C7 다시 읽기와 ⋯ (드문 백업 복원은 메뉴 안)</span>
+          <div class="ix-states"><div class="ix-state"><span class="ix-icon static" style="color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"></path></svg></span><span class="ix-l">다시 읽기</span></div><div class="ix-state"><span class="ix-icon static busy" style="color:#EDEDEB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"></path></svg></span><span class="ix-l">읽는 중 · 돈다</span></div><div class="ix-state"><span class="ix-icon static"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"></path></svg></span><span class="ix-l">⋯ → 백업에서 복원</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 아이콘 단추 -->
+    <section class="ix-card" aria-label="아이콘 단추">
+      <div class="ix-head">ICON ACTIONS<small>누구나 아는 모양만 아이콘으로 · 결정과 저장은 글자로 남긴다</small></div>
+      <table class="ix-table">
+        <tr><th style="border-top:none;width:200px">화면</th><th style="border-top:none;width:420px">지금</th><th style="border-top:none">바꾼 것</th></tr>
+        <tr><td>레시피 목록</td><td class="m">목록 끝 화면 폭 "＋ 새 레시피", 그 아래 가운데 "가져오기"</td><td>머리 오른쪽 <span style="display:inline-flex;vertical-align:middle"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"></path></svg></span> 가져오기 · ＋ 새 레시피(보조)</td></tr>
+        <tr><td>레시피 펼쳐 보기</td><td class="m">반반 "사진 N장" · "수정"</td><td>끝에 <span style="display:inline-flex;vertical-align:middle"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V184h16a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM72,56H216v62.75l-10.07-10.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L72,109.37ZM184,200H40V88H56v80a16,16,0,0,0,16,16H184Zm32-32H72V132l36-36,49.66,49.66a8,8,0,0,0,11.31,0L194.63,120,216,141.38V168ZM160,84a12,12,0,1,1,12,12A12,12,0,0,1,160,84Z"></path></svg></span> 수 · <span style="display:inline-flex;vertical-align:middle"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path></svg></span> 수정</td></tr>
+        <tr><td>세트 카드</td><td class="m">"편집" · "비교" · "카메라에 저장"</td><td><span style="display:inline-flex;vertical-align:middle"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path></svg></span> 편집 · <span style="display:inline-flex;vertical-align:middle"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M104,32H64A16,16,0,0,0,48,48V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H64V48h40ZM192,32H152a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,192,32Zm0,176H152V48h40Z"></path></svg></span> 비교 · 카메라에 저장(주, 글자)</td></tr>
+        <tr><td>사용자 설정(휴대폰)</td><td class="m">화면 폭 실버 "C1 설정 편집 →", 맨 아래 반반 두 단추</td><td>없앰(줄을 누르면 편집) · 머리의 새로 고침과 ⋯</td></tr>
+        <tr><td>사진</td><td class="m">빈 화면 가운데 "＋ 사진 출처를 추가하세요", 필터 판 "지우기"</td><td>왼쪽 정렬 빈 화면 + "＋ 출처 추가" · 판 머리 <span style="display:inline-flex;vertical-align:middle"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg></span></td></tr>
+        <tr><td>가져오기</td><td class="m">같은 무게의 "이미지 고르기" · "붙여 넣기"</td><td>이미지 고르기(주) · 붙여 넣기(글자 단추)</td></tr>
+        <tr><td>글자로 남김</td><td class="m" colspan="2">대화상자의 삭제·버리기·복원·닫기, 촬영 단추 이름, A·B 현상, 로그인 화면 안의 로그인·계정 만들기, 연결 실패 카드의 다시 연결: 결정이고 아이콘만으로는 무엇이 바뀌는지 모른다</td></tr>
+      </table>
+    </section>
+
+    <!-- 4. 움직임 -->
+    <section class="ix-card" aria-label="움직임">
+      <div class="ix-head">MOTION<small>움직임 틀 정리 (Emil 감사 8항목 중 걸린 것)</small></div>
+      <div class="ix-body">
+        <div style="display:flex;flex-direction:column;gap:8px"><span class="ix-label">지금: 놓으면 56% 넘쳐 튕김 (300ms)</span><button type="button" class="ix-press bounce">눌러 보기</button></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><span class="ix-label"><span class="ix-tag red">바꾼 것</span> 놓으면 넘침 없이 돌아옴 (200ms)</span><button type="button" class="ix-press calm">눌러 보기</button></div>
+      </div>
+      <table class="ix-table">
+        <tr><th style="width:60px">#</th><th style="width:420px">찾은 것</th><th>바꾼 것</th></tr>
+        <tr><td>M1</td><td class="m">단추·줄·칩·뒤로 가기·촬영 단추 속의 놓기가 넘침 곡선으로 튕김</td><td>새 토큰 release 200ms, ease. 넘침(spring)은 고른 슬롯 점, 저장 팝업 같은 드문 순간만</td></tr>
+        <tr><td>M2</td><td class="m">화면 안 움직임에 slide 440ms: 고른 슬롯 표시·물결, 다이얼 값, 아이콘 움직임</td><td>move 300ms. slide 는 탭 돌림·사진 넘기기 같은 화면 전환에만</td></tr>
+        <tr><td>M3</td><td class="m">대화상자 들어올 때 넘침 곡선</td><td>ease (대화상자는 가운데에서 0.94 → 1)</td></tr>
+        <tr><td>M4</td><td class="m">"연결 → 다시 연결" 이름이 툭 바뀜</td><td>아이콘 컨트롤이 겹쳐 바뀜(위)</td></tr>
+        <tr><td>둠</td><td class="m" colspan="2">하단 막대의 노치 이동(넘침·480ms): "하단 막대는 원래대로" 요청에 따라 손대지 않음 · 고른 슬롯 왼쪽 빨간 4px: Figma 23:2 에서 정한 표시라 둠 · Reveal 40ms 계단, 0.98 누름, 움직임 줄이기 처리는 기준에 맞음</td></tr>
+      </table>
+    </section>
+
+    <!-- 5. 앱 화면 -->
+    <section class="ix-card" aria-label="앱 화면">
+      <div class="ix-head">APP 412<small>앱에 넣은 뒤 휴대폰 폭으로 그린 화면 (레시피 · 가져오기 · 세트 · 사용자 설정 · 사진)</small></div>
+      <div class="ix-body"><img class="ix-shot" src="./shots/interaction-phones.png" alt="앱 휴대폰 화면 다섯 개: 레시피 목록 머리의 가져오기 아이콘과 새 레시피, 가져오기의 이미지 고르기와 붙여 넣기, 세트 카드의 연필·비교 아이콘과 카메라에 저장, 사용자 설정 머리의 새로 고침과 더 보기, 사진의 왼쪽 정렬 빈 화면"></div>
+    </section>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

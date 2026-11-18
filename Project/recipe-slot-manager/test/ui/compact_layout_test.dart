@@ -175,7 +175,7 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.text('연결'), findsOneWidget);
+    expect(find.byTooltip('연결'), findsOneWidget);
   });
 
   testWidgets('창 크기가 배치 기준을 넘나들어도 화면 상태가 남는다', (tester) async {
@@ -188,7 +188,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).dock, isFalse);
-    expect(find.text('C7 · Recipe 7'), findsOneWidget, reason: '고른 슬롯이 남는다');
+    final row = tester.widget<Semantics>(
+      find
+          .ancestor(
+            of: find.byKey(SlotsPage.slotKey(7)),
+            matching: find.byType(Semantics),
+          )
+          .first,
+    );
+    expect(row.properties.selected, isTrue, reason: '고른 슬롯이 남는다');
   });
 
   testWidgets('디자인 화면을 보다가 창이 좁아지면 첫 탭을, 넓어지면 디자인을 다시 보인다', (tester) async {
@@ -262,7 +270,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NotchNavBar), findsOneWidget);
 
-    await tester.tap(find.textContaining('설정 편집').first);
+    await tester.tap(find.byKey(SlotsPage.slotKey(1)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Velvia/VIVID').first);
     await tester.pumpAndSettle();

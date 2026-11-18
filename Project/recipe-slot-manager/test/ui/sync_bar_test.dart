@@ -8,9 +8,8 @@ void main() {
       const MaterialApp(home: Scaffold(body: SyncBar(sync: null, auth: null))),
     );
 
-    final button = tester.widget<TextButton>(find.byType(TextButton));
-    expect(find.text('동기화 설정 없음'), findsOneWidget);
+    final button = tester.widget<IconButton>(find.byType(IconButton));
+    expect(find.byTooltip('동기화 설정 없음'), findsOneWidget);
     expect(button.onPressed, isNull);
-    expect(find.byType(Tooltip), findsNothing);
   });
 }

@@ -302,7 +302,7 @@ void main() {
 
     await tester.tap(find.text('Acros Street'));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: peek, matching: find.text('수정')));
+    await tester.tap(find.descendant(of: peek, matching: find.byTooltip('수정')));
     await tester.pumpAndSettle();
 
     expect(find.byType(RecipeEditorPage), findsOneWidget);

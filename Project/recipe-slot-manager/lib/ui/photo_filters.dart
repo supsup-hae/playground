@@ -195,7 +195,7 @@ class PhotoFilterPanels extends StatelessWidget {
                   ),
                   textStyle: AppType.label.copyWith(fontSize: 12),
                 ),
-                child: const Text('지우기'),
+                child: const Icon(AppIcons.x, size: 14),
               ),
             ),
           ),

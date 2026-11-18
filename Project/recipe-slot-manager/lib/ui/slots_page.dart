@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
@@ -55,6 +56,8 @@ class SlotsPage extends StatefulWidget {
       ValueKey('slot-row-$fieldId');
 
   static const recipeMenuKey = ValueKey('slot-recipe-menu');
+  static const rereadKey = ValueKey('slots-reread');
+  static const moreKey = ValueKey('slots-more');
 
   /// 왼쪽 슬롯 줄을 두는 폭. 좁으면 위쪽 탭으로 바꾼다.
   static const _columnWidth = 840.0;
@@ -463,15 +466,29 @@ class _SlotsPageState extends State<SlotsPage> {
     ),
   ];
 
-  /// 단추 둘을 같은 폭으로 나란히 둔다.
-  Widget _actionRow() => Row(
-    children: [
-      for (final (i, action) in _actions(loaded: true).indexed) ...[
-        if (i > 0) const SizedBox(width: AppSpacing.sm),
-        Expanded(child: action),
+  /// Screen-wide actions at the right of the title: read C1–C7 again as an
+  /// icon that turns while the camera works, and the rarer, harder to undo
+  /// restore inside the "more" menu (button-layout.plan.md).
+  List<Widget> _headActions() => [
+    StateIcon(
+      key: SlotsPage.rereadKey,
+      icon: AppIcons.arrowsClockwise,
+      label: '다시 읽기',
+      busy: _session.busy,
+      onPressed: _idle ? _readAll : null,
+    ),
+    PopupMenuButton<VoidCallback>(
+      key: SlotsPage.moreKey,
+      tooltip: '더 보기',
+      style: IconButton.styleFrom(minimumSize: AppBreakpoints.iconTap(context)),
+      icon: const Icon(AppIcons.dotsThree),
+      enabled: _idle,
+      onSelected: (action) => action(),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: _restore, child: const Text('백업에서 복원')),
       ],
-    ],
-  );
+    ),
+  ];
 
   /// No slots yet: without a camera the waiting dial and how to connect
   /// (Figma 55:2), while reading the model's dial, otherwise a prompt to
@@ -520,6 +537,7 @@ class _SlotsPageState extends State<SlotsPage> {
   Widget _wide() {
     return TitledScreen(
       title: _title,
+      trailing: _headActions(),
       child: FramedSplit(
         side: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -534,8 +552,6 @@ class _SlotsPageState extends State<SlotsPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              _actionRow(),
             ],
           ),
         ),
@@ -602,15 +618,17 @@ class _SlotsPageState extends State<SlotsPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Text(_title, style: AppType.screenTitle),
+        Row(
+          spacing: AppSpacing.xs,
+          children: [
+            Expanded(child: Text(_title, style: AppType.screenTitle)),
+            ..._headActions(),
+          ],
+        ),
         const SizedBox(height: AppSpacing.md),
         const Text('C1–C7', style: AppType.label),
         const SizedBox(height: AppSpacing.sm),
         for (final snapshot in _slots) _row(snapshot),
-        const SizedBox(height: AppSpacing.lg),
-        _summary(),
-        const SizedBox(height: AppSpacing.md),
-        _actionRow(),
       ],
     );
   }
@@ -685,43 +703,6 @@ class _SlotsPageState extends State<SlotsPage> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  /// 고른 슬롯 요약 카드: 번호와 이름, 바뀐 값 하나, 설정 편집 단추.
-  Widget _summary() {
-    final snapshot = _snapshot(_selected) ?? _slots.first;
-    final slot = snapshot.slot;
-    final name = _names[slot] ?? snapshot.name;
-    final changes = _changesOf(snapshot);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: AppDecor.panel,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sm,
-        children: [
-          Text(
-            'C$slot · ${name.isEmpty ? '이름 없는 설정' : name}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          if (changes.isNotEmpty)
-            Text(
-              [
-                changeText(changes.first),
-                if (changes.length > 1) '+${changes.length - 1}',
-              ].join('  '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          FilledButton(
-            onPressed: () => setState(() => _editing = true),
-            child: Text('C$slot 설정 편집 →'),
-          ),
-        ],
       ),
     );
   }

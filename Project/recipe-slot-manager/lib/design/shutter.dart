@@ -437,8 +437,11 @@ class _ShutterState extends State<_Shutter>
             )
           : AnimatedScale(
               scale: widget.halfPressed ? _Shutter.halfScale : 1,
-              duration: AppMotion.of(context, AppMotion.press),
-              curve: widget.halfPressed ? AppMotion.ease : AppMotion.spring,
+              duration: AppMotion.of(
+                context,
+                widget.halfPressed ? AppMotion.press : AppMotion.release,
+              ),
+              curve: AppMotion.ease,
               child: core,
             ),
     );

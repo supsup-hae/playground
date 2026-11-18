@@ -25,7 +25,7 @@ void main() {
     await pump(tester);
 
     expect(find.text('카메라 없음'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, '연결'), findsOneWidget);
+    expect(find.byTooltip('연결'), findsOneWidget);
     expect(state(tester), '카메라 없음');
   });
 
@@ -82,7 +82,7 @@ void main() {
     expect(state(tester), '연결 끊김');
 
     app.transport.failure = null;
-    await TestApp.tapAndWait(tester, find.text('다시 연결'));
+    await TestApp.tapAndWait(tester, find.byTooltip('다시 연결'));
     expect(find.text('USB 연결이 끊어졌습니다'), findsNothing);
     expect(state(tester), '연결됨');
   });
@@ -93,7 +93,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(ConnectingVeil.dialKey), findsNothing);
 
-    await tester.tap(find.widgetWithText(FilledButton, '연결'));
+    await tester.tap(find.byTooltip('연결'));
     await TestApp.settle(tester);
     expect(app.session.busy, isFalse, reason: '연결은 이미 실패로 끝났다');
     expect(find.byKey(ConnectingVeil.dialKey), findsOneWidget);
@@ -124,7 +124,7 @@ void main() {
   testWidgets('연결 실패는 닫기로 닫는다', (tester) async {
     app.transport.connectFailure = const PtpTransportException('카메라 없음');
     await app.pumpShell(tester, size: const Size(412, 915));
-    await tester.tap(find.widgetWithText(FilledButton, '연결'));
+    await tester.tap(find.byTooltip('연결'));
     await TestApp.settle(tester);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));

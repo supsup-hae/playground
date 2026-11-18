@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -382,11 +383,19 @@ class _PhotosPageState extends State<PhotosPage> {
     }
     // Photos synced from another device are listed without a source here.
     if (_setup.store.sources.isEmpty && _setup.store.photos.isEmpty) {
-      return Center(
-        child: TextButton.icon(
-          onPressed: _openSources,
-          icon: const MotionIcon(AppIcons.plus),
-          label: const Text('사진 출처를 추가하세요'),
+      // On the left edge from the top, with its one action under it.
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: EmptyState(
+            '사진 출처가 없습니다',
+            action: OutlinedButton.icon(
+              onPressed: _openSources,
+              icon: const MotionIcon(AppIcons.plus),
+              label: const Text('출처 추가'),
+            ),
+          ),
         ),
       );
     }

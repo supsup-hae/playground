@@ -5,10 +5,18 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 /// A screen title (Figma "Screen Title") over [child], which takes the rest
 /// of the height.
 class TitledScreen extends StatelessWidget {
-  const TitledScreen({super.key, required this.title, required this.child});
+  const TitledScreen({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing = const [],
+  });
 
   final String title;
   final Widget child;
+
+  /// Screen-wide actions at the right of the title.
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +26,13 @@ class TitledScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.md,
         children: [
-          Text(title, style: AppType.screenTitle),
+          Row(
+            spacing: AppSpacing.xs,
+            children: [
+              Expanded(child: Text(title, style: AppType.screenTitle)),
+              ...trailing,
+            ],
+          ),
           Expanded(child: child),
         ],
       ),
@@ -162,8 +176,11 @@ class _BackTileState extends State<BackTile> {
             ),
         icon: AnimatedSlide(
           offset: Offset(_down ? -BackTile.nudge / 18 : 0, 0),
-          duration: AppMotion.of(context, AppMotion.press),
-          curve: _down ? AppMotion.ease : AppMotion.spring,
+          duration: AppMotion.of(
+            context,
+            _down ? AppMotion.press : AppMotion.release,
+          ),
+          curve: AppMotion.ease,
           child: const Icon(AppIcons.arrowLeft, size: 18),
         ),
       ),

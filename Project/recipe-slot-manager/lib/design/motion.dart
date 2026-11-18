@@ -100,8 +100,11 @@ class _PressScaleState extends State<PressScale> {
       onPointerCancel: (_) => _set(false),
       child: AnimatedScale(
         scale: _down ? AppMotion.pressScale : 1,
-        duration: AppMotion.of(context, AppMotion.press),
-        curve: _down ? AppMotion.ease : AppMotion.spring,
+        duration: AppMotion.of(
+          context,
+          _down ? AppMotion.press : AppMotion.release,
+        ),
+        curve: AppMotion.ease,
         child: widget.child,
       ),
     );
@@ -166,7 +169,7 @@ Future<T?> showAppDialog<T>({
         scale: Tween(
           begin: AppMotion.dialogScale,
           end: 1.0,
-        ).animate(CurvedAnimation(parent: animation, curve: AppMotion.spring)),
+        ).animate(CurvedAnimation(parent: animation, curve: AppMotion.ease)),
         child: child,
       ),
     );
@@ -196,8 +199,8 @@ Widget pressGive(BuildContext context, Set<WidgetState> states, Widget? child) {
   final down = states.contains(WidgetState.pressed);
   return AnimatedScale(
     scale: down ? AppMotion.pressScale : 1,
-    duration: AppMotion.of(context, AppMotion.press),
-    curve: down ? AppMotion.ease : AppMotion.spring,
+    duration: AppMotion.of(context, down ? AppMotion.press : AppMotion.release),
+    curve: AppMotion.ease,
     child: child,
   );
 }

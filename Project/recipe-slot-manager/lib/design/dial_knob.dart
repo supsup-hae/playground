@@ -359,7 +359,7 @@ class _DialKnobState extends State<DialKnob>
                       tween: Tween(end: geometry.discRotation(widget.value)),
                       duration: AppMotion.of(
                         context,
-                        _dragging ? AppMotion.stagger : AppMotion.slide,
+                        _dragging ? AppMotion.stagger : AppMotion.move,
                       ),
                       curve: AppMotion.ease,
                       builder: (context, degrees, child) => Transform.rotate(

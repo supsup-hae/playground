@@ -58,7 +58,7 @@ void main() {
       ),
       size: size ?? TestApp.largeWindow,
     );
-    await tester.tap(find.text('가져오기'));
+    await tester.tap(find.byTooltip('가져오기'));
     await tester.pumpAndSettle();
   }
 
@@ -94,7 +94,7 @@ void main() {
       tester.getSize(find.byType(ImportMenu)).height,
       greaterThanOrEqualTo(kMinInteractiveDimension),
     );
-    await tester.tap(find.text('가져오기'));
+    await tester.tap(find.byTooltip('가져오기'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ImportPage), findsOneWidget);
