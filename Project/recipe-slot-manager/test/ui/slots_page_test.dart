@@ -18,6 +18,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
+import 'package:recipe_slot_manager/ui/waiting_slots.dart';
 
 import '../support/fake_ptp_transport.dart';
 import '../support/test_app.dart';
@@ -402,7 +403,7 @@ void main() {
     await connectAndRead(tester);
 
     expect(find.text('카메라'), findsWidgets);
-    expect(find.text('X-T5 · C1–C7 사용자 설정'), findsOneWidget);
+    expect(find.text('X-T5 · 사용자 설정 슬롯 C1–C7'), findsOneWidget);
   });
 
   testWidgets('휴대폰 폭에서는 C1–C7 목록에서 고르고, 설정 편집으로 들어갔다 돌아온다', (tester) async {
@@ -452,21 +453,22 @@ void main() {
     expect(find.textContaining('앱이 모르는 값 0x0001'), findsWidgets);
   });
 
-  testWidgets('카메라가 없으면 점이 도는 대기 다이얼을 보인다', (tester) async {
+  testWidgets('카메라가 없으면 제목과 빈 사용자 설정 슬롯 C1–C7 을 보이고, 확인할 것은 눌러야 펼친다', (
+    tester,
+  ) async {
     await pumpPage(tester);
 
-    final loader = find.byType(DialSpinLoader);
-    expect(loader, findsOneWidget);
-    expect(tester.widget<DialSpinLoader>(loader).waiting, isTrue);
-  });
-
-  testWidgets('카메라가 없으면 연결 대기 안내와 케이블·전원 확인 카드를 보인다(55:2)', (tester) async {
-    await pumpPage(tester);
-
-    expect(find.text('카메라 연결 대기'), findsOneWidget);
-    expect(find.text('USB 케이블 연결'), findsOneWidget);
-    expect(find.text('카메라 전원 확인'), findsOneWidget);
+    expect(find.byType(WaitingSlots), findsOneWidget);
+    expect(find.text('연결 안 됨'), findsOneWidget);
+    for (var slot = 1; slot <= 7; slot++) {
+      expect(find.text('C$slot'), findsOneWidget);
+    }
     expect(find.text('C1–C7 읽기'), findsNothing, reason: '카메라가 없으면 읽을 수 없다');
+    expect(find.textContaining('PC 연결 모드'), findsNothing, reason: '접혀 있다');
+
+    await tester.tap(find.byKey(WaitingSlots.helpKey));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('PC 연결 모드'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -474,6 +476,8 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpPage(tester, size: const Size(360, 800));
+    await tester.tap(find.byKey(WaitingSlots.helpKey));
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(tester.takeException(), isNull);
   });
@@ -705,7 +709,7 @@ void main() {
       tester.getTopLeft(find.text('복원 전')).dy,
       lessThan(tester.getTopLeft(find.text('세트 저장 전')).dy),
     );
-    expect(find.bySemanticsLabel(RegExp('7개 슬롯')), findsNWidgets(2));
+    expect(find.bySemanticsLabel(RegExp('슬롯 7개')), findsNWidgets(2));
     await tapAndWait(tester, find.text('닫기'));
     expect(find.text('C1–C7 복원'), findsNothing);
     expect(transport.propWrites, isEmpty);

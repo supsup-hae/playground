@@ -82,7 +82,7 @@ void main() {
     for (var slot = 1; slot <= 7; slot++) {
       expect(inCard(find.text('C$slot')), findsOneWidget);
     }
-    expect(inCard(find.bySemanticsLabel('1개 슬롯에 레시피')), findsOneWidget);
+    expect(inCard(find.bySemanticsLabel('슬롯 1개에 레시피')), findsOneWidget);
     expect(inCard(find.text('—')), findsOneWidget, reason: '카메라에 저장한 적 없음');
     expect(inCard(find.text('카메라')), findsNothing);
     expect(inCard(find.byTooltip('편집')), findsOneWidget);

@@ -11,7 +11,7 @@ class SlotDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = filled.where((f) => f).length;
     return Semantics(
-      label: '$count개 슬롯',
+      label: '슬롯 $count개',
       excludeSemantics: true,
       child: Container(
         height: 12,

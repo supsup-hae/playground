@@ -33,7 +33,7 @@ const _destinations = [
   (icon: AppIcons.stack, label: '세트', short: '세트', onPhone: true),
   (
     icon: AppIcons.camera,
-    label: '카메라 (C1–C7 사용자 설정)',
+    label: '카메라 (사용자 설정 슬롯 C1–C7)',
     short: '카메라',
     onPhone: true,
   ),

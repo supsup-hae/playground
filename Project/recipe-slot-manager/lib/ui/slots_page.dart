@@ -30,6 +30,7 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/restore_dialog.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
+import 'package:recipe_slot_manager/ui/waiting_slots.dart';
 
 /// 사용자 설정(C1–C7): 슬롯을 골라 값을 묶음별로 보고, 값을 바꾸거나 저장한 레시피로 바꿔
 /// 카메라에 쓴다. 백업에서 복원도 여기서 한다.
@@ -451,18 +452,15 @@ class _SlotsPageState extends State<SlotsPage> {
     ),
   ];
 
-  /// No slots yet: without a camera the waiting dial and how to connect
-  /// (Figma 55:2), while reading the model's dial, otherwise a prompt to
-  /// read. On short screens it all scrolls.
+  /// No slots yet: without a camera the blank slots ([WaitingSlots]), while
+  /// reading the model's dial, otherwise a prompt to read. On short screens
+  /// it all scrolls.
   Widget _empty() {
     final model = _session.model;
-    final Widget? dial = switch (model) {
-      null => const DialSpinLoader.waiting(),
-      _ when _session.busy => DialSpinLoader(model: model),
-      _ => null,
-    };
+    // No camera: the tab's own shape with blank slots (WaitScreen plan B).
+    if (model == null) return const WaitingSlots();
+    final Widget? dial = _session.busy ? DialSpinLoader(model: model) : null;
     final Widget? below = switch (model) {
-      null => const _NoCameraGuide(),
       _ when _session.busy => null,
       // Connected but not read: one thing to do, on the left edge; the rare
       // restore stays a quiet text button beside it.
@@ -504,7 +502,7 @@ class _SlotsPageState extends State<SlotsPage> {
 
   static const _title = '카메라';
 
-  String get _subtitle => [?_session.model, 'C1–C7 사용자 설정'].join(' · ');
+  String get _subtitle => [?_session.model, '사용자 설정 슬롯 C1–C7'].join(' · ');
 
   /// 넓은 화면(Figma 23:2): 화면 제목 아래 한 틀 안에 왼쪽 C1–C7 줄과 단추, 오른쪽 고른 슬롯.
   Widget _wide() {
@@ -764,104 +762,6 @@ class _PendingDot extends StatelessWidget {
           color: AppColors.plate,
           shape: BoxShape.circle,
         ),
-      ),
-    );
-  }
-}
-
-/// How to get the camera talking (Figma 55:2): a note and two checks.
-class _NoCameraGuide extends StatelessWidget {
-  const _NoCameraGuide();
-
-  static const _maxWidth = 440.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _maxWidth),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sm,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: AppDecor.panel,
-            child: const Column(
-              spacing: AppSpacing.sm,
-              children: [
-                Text(
-                  '카메라 연결 대기',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'USB 케이블과 카메라 전원을 확인하세요',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                ),
-              ],
-            ),
-          ),
-          const Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.center,
-            children: [
-              _Check(
-                icon: AppIcons.plugs,
-                title: 'USB 케이블 연결',
-                body: '카메라를 USB로 연결하세요',
-              ),
-              _Check(
-                icon: AppIcons.power,
-                title: '카메라 전원 확인',
-                body: '카메라 전원을 켜세요',
-              ),
-              _Check(
-                icon: AppIcons.camera,
-                title: 'PC 연결 모드',
-                body: 'USB RAW 변환/백업 복원으로 두세요',
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Check extends StatelessWidget {
-  const _Check({required this.icon, required this.title, required this.body});
-
-  final IconData icon;
-  final String title;
-  final String body;
-
-  static const _width = 216.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: _width,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: AppDecor.panel,
-      child: Column(
-        spacing: AppSpacing.xs,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.xs),
-            decoration: const BoxDecoration(
-              color: AppColors.plate,
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
-            ),
-            child: Icon(icon, size: 18, color: AppColors.plateText),
-          ),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-          ),
-        ],
       ),
     );
   }
