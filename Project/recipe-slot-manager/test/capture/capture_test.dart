@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
@@ -119,6 +120,11 @@ void main() {
   });
 
   for (final size in [
+    const Size(1920, 1080),
+    const Size(1520, 1000),
+    const Size(1100, 720),
+    const Size(960, 640),
+    const Size(1440, 900),
     const Size(1280, 800),
     const Size(960, 1280),
     const Size(412, 900),
@@ -131,7 +137,10 @@ void main() {
         await app.pumpShell(tester, index: index, size: size);
         await TestApp.settle(tester);
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
-        await _shot(tester, 'app-$index-${size.width.toInt()}');
+        await _shot(
+          tester,
+          'app-$index-${size.width.toInt()}x${size.height.toInt()}',
+        );
         final next = switch (index) {
           0 => find.byTooltip('가져오기'),
           1 => find.text('편집'),
@@ -142,26 +151,35 @@ void main() {
         await tester.tap(next.first);
         await TestApp.settle(tester);
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
-        await _shot(tester, 'app-$index-${size.width.toInt()}-b');
+        await _shot(
+          tester,
+          'app-$index-${size.width.toInt()}x${size.height.toInt()}-b',
+        );
         if (index != 1) return;
         await tester.tap(find.byTooltip('세트 목록으로'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('비교').first);
         await TestApp.settle(tester);
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
-        await _shot(tester, 'app-1-${size.width.toInt()}-c');
+        await _shot(
+          tester,
+          'app-1-${size.width.toInt()}x${size.height.toInt()}-c',
+        );
         final c4 = find.byKey(ApplyLoadoutPage.slotKey(4));
         if (c4.evaluate().isEmpty) return;
         await tester.ensureVisible(c4);
         await tester.tap(c4);
         await tester.pumpAndSettle();
-        await _shot(tester, 'app-1-${size.width.toInt()}-d');
+        await _shot(
+          tester,
+          'app-1-${size.width.toInt()}x${size.height.toInt()}-d',
+        );
       });
     }
     testWidgets('camera detail ${size.width}', skip: _skip != null, (
       tester,
     ) async {
-      final w = size.width.toInt();
+      final w = '${size.width.toInt()}x${size.height.toInt()}';
       await seed(tester);
       await app.pumpShell(tester, index: 2, size: size);
       await TestApp.settle(tester);
@@ -184,13 +202,35 @@ void main() {
       await tester.pumpAndSettle();
       await _shot(tester, 'app-2-$w-loaded');
     });
+    testWidgets('recipe end ${size.width}', skip: _skip != null, (
+      tester,
+    ) async {
+      await seed(tester);
+      await app.pumpShell(tester, index: 0, size: size);
+      await TestApp.settle(tester);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      final editor = find.descendant(
+        of: find.byType(RecipeEditor),
+        matching: find.byType(Scrollable),
+      );
+      if (editor.evaluate().isEmpty) return;
+      await tester.drag(editor.first, const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      await _shot(
+        tester,
+        'app-0-${size.width.toInt()}x${size.height.toInt()}-end',
+      );
+    });
     testWidgets('camera waiting ${size.width}', skip: _skip != null, (
       tester,
     ) async {
       // No camera: the waiting dial turns for ever, so pump a fixed time.
       await app.pumpShell(tester, index: 2, size: size);
       await tester.pump(const Duration(seconds: 2));
-      await _shot(tester, 'app-2-${size.width.toInt()}-wait');
+      await _shot(
+        tester,
+        'app-2-${size.width.toInt()}x${size.height.toInt()}-wait',
+      );
     });
   }
 }
