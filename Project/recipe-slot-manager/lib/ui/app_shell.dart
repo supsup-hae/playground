@@ -31,7 +31,12 @@ import 'package:recipe_slot_manager/ui/slots_page.dart';
 const _destinations = [
   (icon: AppIcons.filmStrip, label: '레시피', short: '레시피', onPhone: true),
   (icon: AppIcons.stack, label: '세트', short: '세트', onPhone: true),
-  (icon: AppIcons.camera, label: '사용자 설정', short: 'C1–C7', onPhone: true),
+  (
+    icon: AppIcons.camera,
+    label: '카메라 (사용자 설정 슬롯 C1–C7)',
+    short: '카메라',
+    onPhone: true,
+  ),
   (icon: AppIcons.aperture, label: 'RAW 미리보기', short: 'RAW', onPhone: true),
   (icon: AppIcons.images, label: '사진', short: '사진', onPhone: true),
   // 개발용 화면이라 휴대폰 막대(5칸)에서는 뺀다.

@@ -532,7 +532,7 @@ class _CardHead extends StatelessWidget {
             ],
           ),
           Semantics(
-            label: '$filled개 슬롯에 레시피',
+            label: '슬롯 $filled개에 레시피',
             container: true,
             excludeSemantics: true,
             child: Container(

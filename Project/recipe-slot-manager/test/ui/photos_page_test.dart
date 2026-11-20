@@ -240,7 +240,7 @@ void main() {
       expect(find.text('10. 12  15:00'), findsOneWidget);
       expect(find.text('도쿄 밤'), findsOneWidget);
       expect(find.text('시부야구, 일본'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('2개 슬롯')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('슬롯 2개')), findsOneWidget);
       expect(find.text('03. 01  09:00'), findsOneWidget);
       expect(find.text('위치 없음'), findsWidgets);
       expect(

@@ -209,7 +209,7 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 |---|---|---|
 | 사진 기록(색인·지도·장소 이름·위치 기록·사진 동기화) | `photo-log.prd.md`, `plans/photo-log-*.plan.md` | lib 약 4.8k 줄, 네이티브 채널(사진·위치·주소 변환), 실기기 미확인 항목 대부분 |
 | 레시피 버전과 원격 버전 표 | `plans/design-apply.plan.md` | `recipe_versions` 표, 동기화 경로 하나 더 |
-| 움직임·진동·밀어서 돌아가기, 촬영 단추·톤 곡선·전후 비교 | `plans/convenience.plan.md`, `plans/followup.plan.md` | lib/design 약 4.9k 줄, 실제 느낌은 실기기 확인 필요 |
+| 움직임·진동·밀어서 돌아가기, 촬영 단추·전후 비교 | `plans/convenience.plan.md`, `plans/followup.plan.md` | lib/design 약 4.9k 줄, 실제 느낌은 실기기 확인 필요 |
 | 끌어다 놓기·붙여 넣기 | `plans/convenience.plan.md` | 의존성 2개 |
 
 ---

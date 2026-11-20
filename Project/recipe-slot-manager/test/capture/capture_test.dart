@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
+import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 
@@ -40,6 +41,18 @@ Future<void> _shot(WidgetTester tester, String name) async {
   );
   await tester.runAsync(() async {
     final image = await boundary.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+/// The whole window, overlays (menus, dialogs) included.
+Future<void> _shotAll(WidgetTester tester, String name) async {
+  final dir = Platform.environment['CAPTURE_DIR']!;
+  final view = tester.binding.renderViews.first;
+  final layer = view.debugLayer! as OffsetLayer;
+  await tester.runAsync(() async {
+    final image = await layer.toImage(Offset.zero & view.size);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
   });
@@ -105,7 +118,11 @@ void main() {
     }
   });
 
-  for (final size in [const Size(1280, 800), const Size(412, 900)]) {
+  for (final size in [
+    const Size(1280, 800),
+    const Size(960, 1280),
+    const Size(412, 900),
+  ]) {
     for (var index = 0; index < 5; index++) {
       testWidgets('shell $index ${size.width}', skip: _skip != null, (
         tester,
@@ -141,5 +158,39 @@ void main() {
         await _shot(tester, 'app-1-${size.width.toInt()}-d');
       });
     }
+    testWidgets('camera detail ${size.width}', skip: _skip != null, (
+      tester,
+    ) async {
+      final w = size.width.toInt();
+      await seed(tester);
+      await app.pumpShell(tester, index: 2, size: size);
+      await TestApp.settle(tester);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(SlotsPage.moreKey));
+      await tester.pumpAndSettle();
+      await _shotAll(tester, 'app-2-$w-more');
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      final c3 = find.byKey(SlotsPage.slotKey(3));
+      await tester.ensureVisible(c3);
+      await tester.pumpAndSettle();
+      await tester.tap(c3);
+      await TestApp.settle(tester);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await _shot(tester, 'app-2-$w-edit');
+      await tester.tap(find.byKey(SlotsPage.recipeMenuKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CAFE-ETERNA').last);
+      await tester.pumpAndSettle();
+      await _shot(tester, 'app-2-$w-loaded');
+    });
+    testWidgets('camera waiting ${size.width}', skip: _skip != null, (
+      tester,
+    ) async {
+      // No camera: the waiting dial turns for ever, so pump a fixed time.
+      await app.pumpShell(tester, index: 2, size: size);
+      await tester.pump(const Duration(seconds: 2));
+      await _shot(tester, 'app-2-${size.width.toInt()}-wait');
+    });
   }
 }

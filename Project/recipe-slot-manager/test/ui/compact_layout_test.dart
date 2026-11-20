@@ -188,6 +188,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<NotchNavBar>(find.byType(NotchNavBar)).dock, isFalse);
+    // The phone's slot cards are tall; C7 starts below the fold.
+    await tester.scrollUntilVisible(
+      find.byKey(SlotsPage.slotKey(7)),
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     final row = tester.widget<Semantics>(
       find
           .ancestor(

@@ -30,6 +30,7 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/restore_dialog.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
+import 'package:recipe_slot_manager/ui/waiting_slots.dart';
 
 /// 사용자 설정(C1–C7): 슬롯을 골라 값을 묶음별로 보고, 값을 바꾸거나 저장한 레시피로 바꿔
 /// 카메라에 쓴다. 백업에서 복원도 여기서 한다.
@@ -374,15 +375,6 @@ class _SlotsPageState extends State<SlotsPage> {
     });
   }
 
-  /// 칩을 누르면 그 값 줄을 고른다.
-  void _goTo(SlotChange change) {
-    final id = change.field?.id;
-    if (id == null) return;
-    for (final (title, ids) in slotSections) {
-      if (ids.contains(id)) setState(() => _picked[title] = id);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -391,17 +383,7 @@ class _SlotsPageState extends State<SlotsPage> {
         builder: (context, constraints) {
           if (_slots.isEmpty) return _empty();
           final wide = constraints.maxWidth >= SlotsPage._columnWidth;
-          final slots = wide ? _wide() : _compact();
-          final sets = widget.library.loadouts;
-          // The editor of one slot (phones) is no place to swap all seven.
-          if (sets.isEmpty || (_editing && !wide)) return slots;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _setRow(sets),
-              Expanded(child: slots),
-            ],
-          );
+          return wide ? _wide() : _compact();
         },
       ),
     );
@@ -409,49 +391,32 @@ class _SlotsPageState extends State<SlotsPage> {
 
   bool get _idle => _session.connected && !_session.busy;
 
-  /// The sets, each one tap from being written to C1–C7. A set already on
-  /// the camera is ticked and cannot be pressed.
-  Widget _setRow(List<Loadout> sets) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.lg,
-      AppSpacing.sm,
-      AppSpacing.lg,
-      0,
-    ),
-    child: Row(
-      spacing: AppSpacing.sm,
-      children: [
-        Text('세트', style: AppType.label),
-        for (final set in sets)
-          _setButton(set, widget.library.slotRecipes(set)),
-      ],
-    ),
-  );
-
-  Widget _setButton(Loadout set, List<Recipe?> recipes) {
+  /// A set as a "more" menu item, one tap from being written to C1–C7. A set
+  /// already on the camera is ticked and cannot be picked.
+  PopupMenuEntry<VoidCallback> _setItem(Loadout set) {
+    final recipes = widget.library.slotRecipes(set);
     final onCamera = loadoutOnCamera(recipes, _slots);
     final empty = recipes.every((r) => r == null);
-    return Semantics(
-      label: onCamera ? '${set.name}, 카메라에 있음' : '${set.name} 세트를 C1–C7에 저장',
-      button: true,
-      child: ExcludeSemantics(
-        child: OutlinedButton.icon(
-          key: SlotsPage.loadoutKey(set.id),
-          onPressed: onCamera || empty || !_idle
-              ? null
-              : () => saveLoadout(
-                  context,
-                  session: _session,
-                  library: widget.library,
-                  loadout: set,
-                  placeLogger: widget.placeLogger,
-                ),
-          icon: MotionIcon(
-            onCamera ? AppIcons.check : AppIcons.stack,
-            size: 18,
+    return PopupMenuItem(
+      key: SlotsPage.loadoutKey(set.id),
+      enabled: !onCamera && !empty,
+      value: () => saveLoadout(
+        context,
+        session: _session,
+        library: widget.library,
+        loadout: set,
+        placeLogger: widget.placeLogger,
+      ),
+      child: Semantics(
+        label: onCamera ? '${set.name}, 카메라에 있음' : '${set.name} 세트를 C1–C7에 저장',
+        child: ExcludeSemantics(
+          child: Row(
+            spacing: AppSpacing.sm,
+            children: [
+              Icon(onCamera ? AppIcons.check : AppIcons.stack, size: 18),
+              Expanded(child: Text(set.name, overflow: TextOverflow.ellipsis)),
+            ],
           ),
-          label: Text(set.name),
         ),
       ),
     );
@@ -459,7 +424,8 @@ class _SlotsPageState extends State<SlotsPage> {
 
   /// Screen-wide actions at the right of the title: read C1–C7 again as an
   /// icon that turns while the camera works, and the rarer, harder to undo
-  /// restore inside the "more" menu (button-layout.plan.md).
+  /// restore inside the "more" menu (button-layout.plan.md). Sets are
+  /// written from the same menu (camera-screen plan B).
   List<Widget> _headActions() => [
     StateIcon(
       key: SlotsPage.rereadKey,
@@ -476,23 +442,25 @@ class _SlotsPageState extends State<SlotsPage> {
       enabled: _idle,
       onSelected: (action) => action(),
       itemBuilder: (_) => [
+        if (widget.library.loadouts case final sets when sets.isNotEmpty) ...[
+          const PopupMenuItem(enabled: false, child: Text('세트 적용')),
+          for (final set in sets) _setItem(set),
+          const PopupMenuDivider(),
+        ],
         PopupMenuItem(value: _restore, child: const Text('백업에서 복원')),
       ],
     ),
   ];
 
-  /// No slots yet: without a camera the waiting dial and how to connect
-  /// (Figma 55:2), while reading the model's dial, otherwise a prompt to
-  /// read. On short screens it all scrolls.
+  /// No slots yet: without a camera the blank slots ([WaitingSlots]), while
+  /// reading the model's dial, otherwise a prompt to read. On short screens
+  /// it all scrolls.
   Widget _empty() {
     final model = _session.model;
-    final Widget? dial = switch (model) {
-      null => const DialSpinLoader.waiting(),
-      _ when _session.busy => DialSpinLoader(model: model),
-      _ => null,
-    };
+    // No camera: the tab's own shape with blank slots (WaitScreen plan B).
+    if (model == null) return const WaitingSlots();
+    final Widget? dial = _session.busy ? DialSpinLoader(model: model) : null;
     final Widget? below = switch (model) {
-      null => const _NoCameraGuide(),
       _ when _session.busy => null,
       // Connected but not read: one thing to do, on the left edge; the rare
       // restore stays a quiet text button beside it.
@@ -532,12 +500,15 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  String get _title => ['사용자 설정', ?_session.model].join(' ');
+  static const _title = '카메라';
+
+  String get _subtitle => [?_session.model, '사용자 설정 슬롯 C1–C7'].join(' · ');
 
   /// 넓은 화면(Figma 23:2): 화면 제목 아래 한 틀 안에 왼쪽 C1–C7 줄과 단추, 오른쪽 고른 슬롯.
   Widget _wide() {
     return TitledScreen(
       title: _title,
+      subtitle: _subtitle,
       trailing: _headActions(),
       child: FramedSplit(
         side: Padding(
@@ -610,7 +581,7 @@ class _SlotsPageState extends State<SlotsPage> {
         },
         child: _pane(
           back: BackTile(
-            label: '사용자 설정 목록으로',
+            label: 'C1–C7 목록으로',
             onPressed: () => setState(() => _editing = false),
           ),
         ),
@@ -622,108 +593,109 @@ class _SlotsPageState extends State<SlotsPage> {
         Row(
           spacing: AppSpacing.xs,
           children: [
-            Expanded(child: Text(_title, style: AppType.screenTitle)),
+            const Expanded(child: Text(_title, style: AppType.screenTitle)),
             ..._headActions(),
           ],
         ),
+        Text(
+          _subtitle,
+          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+        ),
         const SizedBox(height: AppSpacing.md),
-        const Text('C1–C7', style: AppType.label),
-        const SizedBox(height: AppSpacing.sm),
-        for (final snapshot in _slots) _row(snapshot),
+        for (final snapshot in _slots) ...[
+          _card(snapshot),
+          const SizedBox(height: AppSpacing.sm),
+        ],
       ],
     );
   }
 
-  /// 휴대폰 목록의 슬롯 한 줄: C 번호, 이름과 필름, 쓰지 않은 변경 점. 고른 줄은 빨간 막대.
-  Widget _row(SlotSnapshot snapshot) {
+  /// A phone slot card (camera-screen plan B): the C number, name and film,
+  /// a few values to tell slots apart, and a dot while something waits to
+  /// be saved. The picked card has an accent border.
+  Widget _card(SlotSnapshot snapshot) {
     final on = snapshot.slot == _selected;
     final name = _names[snapshot.slot] ?? snapshot.name;
+    final values = _valuesOf(snapshot);
     return Semantics(
       selected: on,
       button: true,
-      child: InkWell(
-        key: SlotsPage.slotKey(snapshot.slot),
-        // One tap picks the slot and opens its editor; the summary card
-        // below stays for coming back to the same slot.
-        onTap: () => setState(() {
-          _selected = snapshot.slot;
-          _editing = true;
-        }),
-        child: AnimatedContainer(
-          duration: AppMotion.of(context, AppMotion.fade),
-          curve: AppMotion.ease,
-          constraints: BoxConstraints(
-            minHeight: AppBreakpoints.tapHeight(context, 64),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          decoration: BoxDecoration(
-            color: on ? AppColors.surfaceRaised : null,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border(
-              left: BorderSide(
-                color: on ? AppColors.accent : Colors.transparent,
-                width: 4,
-              ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: SlotsPage.slotKey(snapshot.slot),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          // One tap picks the slot and opens its editor.
+          onTap: () => setState(() {
+            _selected = snapshot.slot;
+            _editing = true;
+          }),
+          child: AnimatedContainer(
+            duration: AppMotion.of(context, AppMotion.fade),
+            curve: AppMotion.ease,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: on ? AppColors.surfaceRaised : AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: on ? AppColors.accent : AppColors.line),
             ),
-          ),
-          child: Row(
-            spacing: AppSpacing.lg,
-            children: [
-              Text(
-                'C${snapshot.slot}',
-                style: TextStyle(
-                  fontFamily: AppType.dialFamily,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: on ? AppColors.accent : AppColors.textMuted,
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name.isEmpty ? '이름 없는 설정' : name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.md,
+              children: [
+                SizedBox(
+                  width: _cardNumberWidth,
+                  child: Text(
+                    'C${snapshot.slot}',
+                    style: TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: on ? AppColors.accent : AppColors.textMuted,
                     ),
-                    Text(
-                      filmOf(_valuesOf(snapshot)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.xs,
+                    children: [
+                      RecipeNameFilm(
+                        name: name.isEmpty ? '이름 없는 설정' : name,
+                        film: filmOf(values),
                       ),
-                    ),
-                  ],
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          for (final (label, value) in slotHighlights(values))
+                            ValueChip(label: label, value: value),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (_hasChanges(snapshot)) const _PendingDot(),
-            ],
+                if (_hasChanges(snapshot)) const _PendingDot(),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// 이름을 바꿨으면 그것부터, 이어 카메라 값과 달라진 값.
-  List<SlotChange> _changesOf(SlotSnapshot snapshot) => [
-    if (_names[snapshot.slot] case final renamed?)
-      (field: null, before: snapshot.name, after: renamed),
-    ...fieldChanges(_cameraOf(snapshot), _valuesOf(snapshot)),
-  ];
+  /// Room for "C7" in the card's dial type.
+  static const _cardNumberWidth = 34.0;
 
   /// The picked slot: its head ([back] beside the number on phones) and the
   /// FILM, WHITE BALANCE and TONE plates.
   Widget _pane({Widget? back}) {
     final snapshot = _snapshot(_selected) ?? _slots.first;
     final slot = snapshot.slot;
-    final changes = _changesOf(snapshot);
-    final save = _idle && changes.isNotEmpty ? () => _writeSlot(slot) : null;
+    final changed = _hasChanges(snapshot);
+    final save = _idle && changed ? () => _writeSlot(slot) : null;
     return SaveOfferer(
-      offer: changes.isEmpty
+      offer: !changed
           ? null
           : SaveOffer(
               label: 'C$slot에 저장',
@@ -731,16 +703,11 @@ class _SlotsPageState extends State<SlotsPage> {
               busy: _session.busy,
               saved: 'C$slot · ${_names[slot] ?? snapshot.name}',
             ),
-      child: _paneList(snapshot, back, changes, save),
+      child: _paneList(snapshot, back, save),
     );
   }
 
-  Widget _paneList(
-    SlotSnapshot snapshot,
-    Widget? back,
-    List<SlotChange> changes,
-    VoidCallback? save,
-  ) {
+  Widget _paneList(SlotSnapshot snapshot, Widget? back, VoidCallback? save) {
     final camera = _cameraOf(snapshot);
     final values = _valuesOf(snapshot);
     final slot = snapshot.slot;
@@ -758,12 +725,10 @@ class _SlotsPageState extends State<SlotsPage> {
           slot: slot,
           name: renamed ?? snapshot.name,
           film: filmOf(values),
-          loaded: renamed != null,
+          onCamera: renamed == null ? null : snapshot.name,
           recipes: widget.library.recipes,
-          changes: changes,
           menuKey: SlotsPage.recipeMenuKey,
           onLoad: (recipe) => _load(snapshot, recipe),
-          onChangeTap: _goTo,
           onSave: save,
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -797,104 +762,6 @@ class _PendingDot extends StatelessWidget {
           color: AppColors.plate,
           shape: BoxShape.circle,
         ),
-      ),
-    );
-  }
-}
-
-/// How to get the camera talking (Figma 55:2): a note and two checks.
-class _NoCameraGuide extends StatelessWidget {
-  const _NoCameraGuide();
-
-  static const _maxWidth = 440.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _maxWidth),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sm,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: AppDecor.panel,
-            child: const Column(
-              spacing: AppSpacing.sm,
-              children: [
-                Text(
-                  '카메라 연결 대기',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'USB 케이블과 카메라 전원을 확인하세요',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                ),
-              ],
-            ),
-          ),
-          const Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.center,
-            children: [
-              _Check(
-                icon: AppIcons.plugs,
-                title: 'USB 케이블 연결',
-                body: '카메라를 USB로 연결하세요',
-              ),
-              _Check(
-                icon: AppIcons.power,
-                title: '카메라 전원 확인',
-                body: '카메라 전원을 켜세요',
-              ),
-              _Check(
-                icon: AppIcons.camera,
-                title: 'PC 연결 모드',
-                body: 'USB RAW 변환/백업 복원으로 두세요',
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Check extends StatelessWidget {
-  const _Check({required this.icon, required this.title, required this.body});
-
-  final IconData icon;
-  final String title;
-  final String body;
-
-  static const _width = 216.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: _width,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: AppDecor.panel,
-      child: Column(
-        spacing: AppSpacing.xs,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.xs),
-            decoration: const BoxDecoration(
-              color: AppColors.plate,
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
-            ),
-            child: Icon(icon, size: 18, color: AppColors.plateText),
-          ),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-          ),
-        ],
       ),
     );
   }

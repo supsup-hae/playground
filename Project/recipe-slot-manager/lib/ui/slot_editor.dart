@@ -200,84 +200,68 @@ class RecipeNameFilm extends StatelessWidget {
   }
 }
 
-/// 고른 슬롯의 머리: 슬롯 번호, 레시피로 바꾸기, 저장, 그 아래 바뀐 값 칩.
-class SlotHeader extends StatefulWidget {
+/// The picked slot's head: back (phones), the slot number, the recipe menu
+/// and save. After a recipe is put in but not yet written, a quiet line
+/// names what the camera still holds; which values differ is not listed,
+/// since swapping one recipe for another changes most of them.
+class SlotHeader extends StatelessWidget {
   const SlotHeader({
     super.key,
     required this.slot,
     required this.name,
     required this.film,
-    required this.loaded,
     required this.recipes,
-    required this.changes,
     required this.onLoad,
-    required this.onChangeTap,
     required this.onSave,
     required this.menuKey,
+    this.onCamera,
     this.back,
   });
 
   final int slot;
   final String name;
   final String film;
-
-  /// 레시피로 바꿔 넣었는지. 넣었으면 고른 모양(빨간빛 바탕, 왼쪽 막대)으로 보인다.
-  final bool loaded;
   final List<Recipe> recipes;
-  final List<SlotChange> changes;
   final ValueChanged<Recipe> onLoad;
-  final ValueChanged<SlotChange> onChangeTap;
 
   /// 저장할 것이 없거나 카메라가 바쁘면 null.
   final VoidCallback? onSave;
   final Key menuKey;
 
+  /// The name still on the camera while another recipe waits to be saved;
+  /// null when nothing was put in.
+  final String? onCamera;
+
   /// Back to the slot list, beside the slot number (phones).
   final Widget? back;
 
-  @override
-  State<SlotHeader> createState() => _SlotHeaderState();
-}
-
-class _SlotHeaderState extends State<SlotHeader> {
-  /// 바뀐 값이 많으면(레시피를 넣으면 열 개가 넘는다) 세 개만 보이고 나머지는 접는다.
-  static const _chipLimit = 3;
-
   /// 번호·레시피 메뉴·저장 단추를 한 줄에 두는 최소 폭(글자 배율 1 기준).
   static const _oneLineWidth = 420.0;
-  var _allChanges = false;
-
-  @override
-  void didUpdateWidget(SlotHeader old) {
-    super.didUpdateWidget(old);
-    if (old.slot != widget.slot) _allChanges = false;
-  }
 
   @override
   Widget build(BuildContext context) {
-    final changes = widget.changes;
-    final shown = _allChanges ? changes : changes.take(_chipLimit);
     final save = FilledButton(
-      onPressed: widget.onSave,
+      onPressed: onSave,
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, AppControl.touchMin),
       ),
-      child: Text('C${widget.slot}에 저장'),
+      child: Text('C$slot에 저장'),
     );
-    final number = SlotNumber(widget.slot);
+    final number = SlotNumber(slot);
     // Under the shell the shutter above the bottom bar saves instead.
     final ownSave = ShutterScope.maybeOf(context) == null;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final before = onCamera;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            // 좁거나 글자가 크면 저장 단추를 다음 줄로 내린다.
+            // Narrow or large text: save drops to its own row.
             final stacked = constraints.maxWidth / scale < _oneLineWidth;
             final top = Row(
               children: [
-                if (widget.back case final back?) ...[
+                if (back case final back?) ...[
                   back,
                   const SizedBox(width: AppSpacing.md),
                 ],
@@ -301,26 +285,13 @@ class _SlotHeaderState extends State<SlotHeader> {
             );
           },
         ),
-        if (changes.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final change in shown)
-                ChangeChip(
-                  text: changeText(change),
-                  onTap: () => widget.onChangeTap(change),
-                ),
-              if (changes.length > _chipLimit)
-                TextButton(
-                  onPressed: () => setState(() => _allChanges = !_allChanges),
-                  child: Text(
-                    _allChanges ? '접기' : '+${changes.length - _chipLimit}',
-                  ),
-                ),
-            ],
+        if (before != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '카메라에는 아직 ${before.isEmpty ? '이름 없는 설정' : before}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
           ),
         ],
       ],
@@ -328,17 +299,17 @@ class _SlotHeaderState extends State<SlotHeader> {
   }
 
   Widget _recipeMenu(BuildContext context) {
-    final loaded = widget.loaded;
+    final loaded = onCamera != null;
     final edge = loaded ? Colors.transparent : AppColors.line;
     return PopupMenuButton<Recipe>(
-      key: widget.menuKey,
+      key: menuKey,
       tooltip: '레시피로 바꾸기',
       position: PopupMenuPosition.under,
-      onSelected: widget.onLoad,
+      onSelected: onLoad,
       itemBuilder: (context) => [
-        if (widget.recipes.isEmpty)
+        if (recipes.isEmpty)
           const PopupMenuItem(enabled: false, child: Text('저장한 레시피가 없습니다')),
-        for (final recipe in widget.recipes)
+        for (final recipe in recipes)
           PopupMenuItem(
             value: recipe,
             child: Row(
@@ -379,7 +350,7 @@ class _SlotHeaderState extends State<SlotHeader> {
           children: [
             Expanded(
               child: Text(
-                widget.name,
+                name,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
@@ -387,7 +358,7 @@ class _SlotHeaderState extends State<SlotHeader> {
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
-                widget.film,
+                film,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
@@ -478,11 +449,7 @@ class SlotSection extends StatelessWidget {
     this.unsetText = '카메라 값을 읽지 못했습니다',
     this.onClear,
     this.unknown = const {},
-    this.footer,
   });
-
-  /// Shown under the rows and editor (the tone curve).
-  final Widget? footer;
 
   /// Raw codes the camera holds that the app cannot name, by field id.
   final Map<String, int> unknown;
@@ -590,13 +557,6 @@ class SlotSection extends StatelessWidget {
               );
             },
           ),
-          if (footer case final footer?) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: footer,
-            ),
-          ],
         ],
       ),
     );
@@ -813,4 +773,71 @@ class _UnfoldingState extends State<_Unfolding>
       ],
     );
   }
+}
+
+/// One set value: its engraved name, then the value.
+class ValueChip extends StatelessWidget {
+  const ValueChip({super.key, required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label  ',
+              style: const TextStyle(
+                fontSize: 12,
+                letterSpacing: 0.4,
+                color: AppColors.textMuted,
+              ),
+            ),
+            TextSpan(text: value),
+          ],
+        ),
+        style: const TextStyle(
+          fontFamily: AppType.dialFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
+      ),
+    );
+  }
+}
+
+/// The few values a slot card shows so slots can be told apart without
+/// opening them: dynamic range, highlight, shadow, grain and white balance
+/// (camera-screen plan B). Values that do not apply are left out.
+List<(String, String)> slotHighlights(Map<String, double> values) {
+  String? shown(String id) {
+    final field = fieldById[id]!;
+    final value = values[id];
+    if (value == null || !isApplicable(field, values)) return null;
+    return field.display(value);
+  }
+
+  final wb = values['whiteBalance'] == wbColorTemperature.toDouble()
+      ? shown('colorTemperature')
+      : shown('whiteBalance');
+  return [
+    if (shown('dynamicRange') case final dr?) ('DR', dr.replaceFirst('DR', '')),
+    if (shown('highlight') case final h?) ('H', h),
+    if (shown('shadow') case final s?) ('S', s),
+    if (shown('grain') case final g?) ('GRAIN', g),
+    ?(wb == null ? null : ('WB', wb)),
+  ];
 }
