@@ -128,7 +128,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     if (!mounted) return;
     final navigator = Navigator.of(context)..pop();
     final recipes = widget.library.slotRecipes(saved);
-    // 편집 화면은 닫히므로 목록 위에 띄운다.
+    // Show the popup on the navigator overlay because the editor route just popped.
     showSavePopup(
       navigator.overlay!.context,
       big: saved.name,
@@ -290,7 +290,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
       itemBuilder: (context) => [
         PopupMenuItem(
           value: '',
-          child: _MenuLine(name: '비움', detail: '', on: current == null),
+          child: _MenuLine(name: '비워 둠', detail: '', on: current == null),
         ),
         for (final recipe in widget.library.recipes)
           PopupMenuItem(
@@ -314,7 +314,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
           children: [
             Expanded(
               child: Text(
-                current?.name ?? '비움',
+                current?.name ?? '비워 둠',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,

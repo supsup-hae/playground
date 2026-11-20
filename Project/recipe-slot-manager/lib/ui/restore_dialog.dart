@@ -121,7 +121,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
                       onPressed: _picked == null
                           ? null
                           : () => Navigator.pop(context, _picked),
-                      child: const Text('C1–C7 복원'),
+                      child: const Text('사용자 설정 복원'),
                     ),
                   ],
                 ),

@@ -104,14 +104,15 @@ class CameraSession extends ChangeNotifier {
     return failure;
   }
 
-  /// 플랫폼이 카메라가 빠졌다고 알리면 부른다. 연결 버튼을 다시 쓸 수 있게 된다.
+  /// Called when the platform reports the camera was unplugged; re-enables
+  /// the connect action.
   void markDisconnected() {
     final model = _model;
     if (model == null) return;
     _lost = (model: model, reason: '카메라 연결이 끊겼습니다');
     _model = null;
     _lastSlots = null;
-    log.add('카메라 연결이 끊겼습니다');
+    log.add('카메라 연결 끊김');
     notifyListeners();
   }
 
@@ -183,7 +184,7 @@ class CameraSession extends ChangeNotifier {
   Future<List<SlotSnapshot>> backupFromCamera({String? reason}) async {
     final slots = await readSlots();
     if (camera.unread.isNotEmpty) {
-      throw SlotWriteException('백업할 값을 읽지 못함: ${_bySlot(camera.unread)}');
+      throw SlotWriteException('백업할 설정값을 읽지 못했습니다: ${_bySlot(camera.unread)}');
     }
     final file = await backups.save(_model ?? 'unknown', slots, reason: reason);
     log.add('백업 저장: ${file.uri.pathSegments.last}');
@@ -218,7 +219,7 @@ class CameraSession extends ChangeNotifier {
         failed.add((slot: result.slot, code: code));
       }
     }
-    return failed.isEmpty ? null : '일부 값 저장 못 함: ${_bySlot(failed)}';
+    return failed.isEmpty ? null : '일부 설정값을 저장하지 못했습니다: ${_bySlot(failed)}';
   }
 
   /// `C2 이름, 하이라이트 · C3 이름`, slots in the order first met.

@@ -257,7 +257,7 @@ class Component extends DCLogic {
     const places = ['도쿄', '서울', '교토', '부산'];
     const EMPTY = '비움';
     // 저장 완료 팝업. 실버 판에 크게(슬롯 번호, 세트 이름, 레시피 버전), 그 아래 홈의 점 7개(C1–C7) 중 해당하는 점에 불을 켜고,
-    // 이름과 함께 완료 문구를 보인다. 점이 여럿이면 C1 쪽부터 차례로 켜진다(sweep 이면 C1–C7 전부).
+    // 이름과 함께 완료 문구를 보인다. 점이 여럿이면 C1 쪽부터 차례로 켜진다(sweep 이면 C1–C7 일곱 점).
     // 2초쯤 뒤 저절로 닫히고, 누르면 바로 닫힌다.
     const showToast = (slots, names, opts = {}) => {
       clearTimeout(this.toastTimer);

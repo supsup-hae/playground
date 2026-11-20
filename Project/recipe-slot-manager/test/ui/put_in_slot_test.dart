@@ -41,7 +41,7 @@ void main() {
     await pump(tester);
 
     await TestApp.tapAndWait(tester, find.text('넣기'));
-    expect(find.textContaining('바뀜'), findsWidgets);
+    expect(find.textContaining('변경'), findsWidgets);
     await TestApp.tapAndWait(tester, find.byKey(putInSlotKey(3)));
 
     final slot = app.transport.slots[3]!;
@@ -68,8 +68,8 @@ void main() {
     await TestApp.tapAndWait(tester, find.text('넣기'));
     await TestApp.tapAndWait(tester, find.byKey(putInSlotKey(3)));
 
-    expect(find.text('저장 못 함'), findsOneWidget);
-    expect(find.text('일부 값 저장 못 함: C3 하이라이트'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
+    expect(find.text('일부 설정값을 저장하지 못했습니다: C3 하이라이트'), findsOneWidget);
   });
 
   testWidgets('다시 읽은 값이 쓴 값과 다르면 실패 팝업을 띄운다', (tester) async {
@@ -79,8 +79,8 @@ void main() {
 
     await TestApp.tapAndWait(tester, find.byKey(putInSlotKey(3)));
 
-    expect(find.text('저장 못 함'), findsOneWidget);
-    expect(find.text('일부 값 저장 못 함: C3 하이라이트'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
+    expect(find.text('일부 설정값을 저장하지 못했습니다: C3 하이라이트'), findsOneWidget);
   });
 
   testWidgets('카메라에서 읽지 못하면 슬롯을 묻지 않고 실패를 알린다', (tester) async {

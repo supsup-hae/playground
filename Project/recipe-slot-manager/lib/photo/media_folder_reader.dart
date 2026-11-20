@@ -52,7 +52,7 @@ class MediaFolderReader implements PhotoSourceReader {
         (id: id, name: name, size: size, modifiedMs: modified),
   ];
 
-  /// MediaStore 는 열어 둔 접근이 없다.
+  /// MediaStore does not hold stateful folder sessions across calls.
   @override
   Future<void> close(PhotoSource source) async {}
 
@@ -86,6 +86,6 @@ Future<T> _call<T>(String method, [Object? arguments]) async {
     }
     throw PhotoSourceException('사진을 읽지 못했습니다: ${e.message ?? e.code}');
   } on MissingPluginException {
-    throw const PhotoSourceException('이 기기에서는 휴대폰 폴더를 읽을 수 없습니다');
+    throw const PhotoSourceException('현재 기기에서는 휴대폰 폴더를 읽을 수 없습니다');
   }
 }

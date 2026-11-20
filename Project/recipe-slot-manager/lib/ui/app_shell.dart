@@ -33,13 +33,13 @@ const _destinations = [
   (icon: AppIcons.stack, label: '세트', short: '세트', onPhone: true),
   (
     icon: AppIcons.camera,
-    label: '카메라 (사용자 설정 슬롯 C1–C7)',
+    label: '카메라 (사용자 설정 C1–C7)',
     short: '카메라',
     onPhone: true,
   ),
   (icon: AppIcons.aperture, label: 'RAW 미리보기', short: 'RAW', onPhone: true),
   (icon: AppIcons.images, label: '사진', short: '사진', onPhone: true),
-  // 개발용 화면이라 휴대폰 막대(5칸)에서는 뺀다.
+  // Shown only in the wide dock and via Cmd/Ctrl+6; omitted from the 5-tab phone bar.
   (icon: AppIcons.palette, label: '디자인', short: '디자인', onPhone: false),
 ];
 
@@ -115,7 +115,7 @@ class _AppShellState extends State<AppShell>
     super.dispose();
   }
 
-  /// 보낸 RAF 를 화면을 오가도 기억하도록 셸이 들고 있는다.
+  /// Retains the loaded RAF across tab switches.
   late final _developer = RawDeveloper(widget.session.camera);
 
   /// Phones: whether the log line was asked for by tapping the camera state.
@@ -299,7 +299,8 @@ class _AppShellState extends State<AppShell>
         ),
       ),
     );
-    // 배치가 바뀌어도 트리 모양이 같아야 화면 상태가 남으므로 감싸개는 늘 두고 단축키만 뺀다.
+    // Keep the wrapper across layout changes to preserve widget state, only
+    // enabling keyboard bindings on wide layouts.
     return CallbackShortcuts(
       bindings: {
         if (!compact)
@@ -307,7 +308,7 @@ class _AppShellState extends State<AppShell>
             SingleActivator(_digitKeys[i], meta: mac, control: !mac): () =>
                 _select(i),
       },
-      // 단축키를 받기 위한 것이라 Tab 이동에서는 건너뛴다.
+      // Exclude the shortcut listener node from Tab traversal.
       child: Focus(autofocus: true, skipTraversal: true, child: scaffold),
     );
   }

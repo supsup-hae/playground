@@ -297,7 +297,7 @@ void main() {
       await camera.writeSlots(current, current: current);
 
       final messages = camera.log.entries.map((e) => e.$2);
-      expect(messages, contains(startsWith('C1–C7 저장')));
+      expect(messages, contains(startsWith('사용자 설정 저장')));
     });
   });
 

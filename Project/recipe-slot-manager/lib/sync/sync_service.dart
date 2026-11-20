@@ -11,14 +11,15 @@ import 'package:recipe_slot_manager/sync/photo_sync.dart';
 import 'package:recipe_slot_manager/sync/remote_library.dart';
 import 'package:recipe_slot_manager/util/atomic_json.dart';
 
-/// 기기 보관함과 원격 보관함을 맞춘다.
+/// Synchronizes the local library with the remote library.
 ///
-/// 원격 행을 모두 받아 id 별로 updatedAt 이 늦은 쪽을 남기고([LibraryStore.mergeRemote]),
-/// 그다음 원격에 없거나 원격보다 늦게 고친 기기 행만 올린다. 형식을 읽지 못한 원격 행은
-/// 건너뛰고, 그 id 의 기기 행으로 덮어쓰지 않는다.
-/// 보관함을 맞춘 다음 [photos] 가 있으면 사진 색인과 세트 저장 기록도 맞춘다. 사진 쪽이 실패해도
-/// 보관함 동기화 결과는 그대로다.
-/// 마지막 동기화 시각은 [stateFile] 에 `{ "lastSyncAt": ISO 8601 UTC }` 로 둔다 (표시용).
+/// Fetches all remote rows, merges by keeping the row with the later
+/// `updatedAt` per ID ([LibraryStore.mergeRemote]), and uploads local rows
+/// that are missing or newer than their remote counterparts. Malformed remote
+/// rows are skipped without being overwritten by local rows with the same ID.
+/// When [photos] is provided, photo index entries and loadout logs are synced
+/// afterward without affecting the library sync result.
+/// Persists the last sync timestamp in [stateFile] as `{ "lastSyncAt": ISO 8601 UTC }`.
 class SyncService extends ChangeNotifier {
   SyncService({
     required this.library,

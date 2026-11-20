@@ -612,7 +612,7 @@ class _VersionList extends StatelessWidget {
         'v${i + 1}',
         at,
         if (first != null) '${first.$1} ${first.$2} → ${first.$3}',
-        if (current) '지금 버전',
+        if (current) '현재 버전',
       ].join(', '),
       excludeSemantics: true,
       child: InkWell(

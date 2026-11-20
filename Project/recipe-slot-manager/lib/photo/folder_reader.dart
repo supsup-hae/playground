@@ -43,10 +43,11 @@ class FolderReader implements PhotoSourceReader {
   /// 북마크가 오래되어 새로 만들었을 때 출처를 저장하게 한다.
   final Future<void> Function(PhotoSource renewed)? onSourceRenewed;
 
-  /// 출처 id → 북마크를 풀어 얻은 경로. 접근은 [close] 까지 열어 둔다.
+  /// Source ID to resolved bookmark path. Security-scoped access is kept active
+  /// until [close] is called.
   final _opened = <String, String>{};
 
-  /// 여는 중인 출처. 동시에 읽는 사진들이 같은 열기를 기다린다.
+  /// Sources currently being opened so concurrent reads share the same future.
   final _opening = <String, Future<String>>{};
 
   @override
@@ -89,11 +90,13 @@ class FolderReader implements PhotoSourceReader {
     PhotoFile file, {
     int length = jpegHeadBytes,
   }) async {
-    // 색인 뒤 닫은 출처는 다시 연다. 접근은 다음 [close] 까지 열어 둔다.
+    // Reopen the source if it was closed after indexing, keeping access until
+    // the next [close].
     final base =
         _opened[source.id] ??
         await (_opening[source.id] ??= _open(source).whenComplete(() {
-          // remove 가 돌려주는 Future(이 열기 자신)를 기다리지 않도록 값을 돌려주지 않는다.
+          // Do not return the Future removed from [_opening], or whenComplete
+          // would await the opening future itself.
           _opening.remove(source.id);
         }));
     final path = p.normalize(p.join(base, file.id));
@@ -144,6 +147,6 @@ Future<T> _call<T>(String method, Object? arguments) async {
   } on PlatformException catch (e) {
     throw PhotoSourceException('폴더에 접근하지 못했습니다: ${e.message ?? e.code}');
   } on MissingPluginException {
-    throw const PhotoSourceException('이 기기에서는 폴더 접근을 유지할 수 없습니다');
+    throw const PhotoSourceException('현재 기기에서는 폴더 접근을 유지할 수 없습니다');
   }
 }

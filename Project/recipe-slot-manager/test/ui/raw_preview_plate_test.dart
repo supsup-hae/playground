@@ -44,7 +44,7 @@ void main() {
     await pump(tester);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '이 값으로 현상'))
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '현재 설정으로 현상'))
           .onPressed,
       isNull,
       reason: 'RAF 가 없다',
@@ -52,7 +52,7 @@ void main() {
 
     await TestApp.tapAndWait(tester, find.byTooltip('RAF 고르기'));
     expect(find.text('DSCF0042'), findsOneWidget);
-    await TestApp.tapAndWait(tester, find.text('이 값으로 현상'));
+    await TestApp.tapAndWait(tester, find.text('현재 설정으로 현상'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(RawPreviewPlate.resultKey), findsOneWidget);
@@ -63,14 +63,14 @@ void main() {
     await tester.runAsync(app.session.connect);
     await pump(tester);
     await TestApp.tapAndWait(tester, find.byTooltip('RAF 고르기'));
-    await TestApp.tapAndWait(tester, find.text('이 값으로 현상'));
+    await TestApp.tapAndWait(tester, find.text('현재 설정으로 현상'));
     await tester.pumpAndSettle();
-    expect(find.text('값이 바뀌었습니다'), findsNothing);
+    expect(find.text('설정이 바뀌었습니다. 다시 현상해 확인하세요'), findsNothing);
 
     values = {'highlight': -1};
     await pump(tester);
 
-    expect(find.text('값이 바뀌었습니다'), findsOneWidget);
+    expect(find.text('설정이 바뀌었습니다. 다시 현상해 확인하세요'), findsOneWidget);
   });
 
   testWidgets('카메라가 없으면 RAF 고르기 대신 연결 단추가 있고, 누르면 연결한다', (tester) async {

@@ -171,7 +171,7 @@ void main() {
       await tester.runAsync(() async => app.session.markDisconnected());
       await tester.pump();
       app.transport.pause = gate.future;
-      await tester.tap(find.text('연결하고 C1–C7 읽기'));
+      await tester.tap(find.text('카메라 연결 후 사용자 설정 불러오기'));
       await tester.pump();
 
       final loader = find.byType(DialSpinLoader);
@@ -191,8 +191,8 @@ void main() {
       expect(find.text('Night'), findsWidgets);
       expect(find.text('HIGHLIGHT'), findsOneWidget);
       expect(find.text('+1.5'), findsOneWidget);
-      expect(find.text('비움'), findsNWidgets(6));
-      expect(find.text('바뀜 2'), findsOneWidget, reason: '이름과 하이라이트');
+      expect(find.text('비워 둠'), findsNWidgets(6));
+      expect(find.text('변경 2개'), findsOneWidget, reason: '이름과 하이라이트');
     });
 
     testWidgets('고른 슬롯의 바뀌는 값을 NAME·TONE 묶음으로 보이고, 빈 슬롯은 묶음이 없다', (
@@ -235,11 +235,14 @@ void main() {
         ),
       );
 
-      await TestApp.tapAndWait(tester, find.text('연결하고 C1–C7 읽기'));
+      await TestApp.tapAndWait(tester, find.text('카메라 연결 후 사용자 설정 불러오기'));
 
       expect(app.session.connected, isTrue);
       expect(
-        find.descendant(of: find.byType(SlotColumn), matching: find.text('비움')),
+        find.descendant(
+          of: find.byType(SlotColumn),
+          matching: find.text('비워 둠'),
+        ),
         findsNWidgets(7),
       );
     });
@@ -283,13 +286,13 @@ void main() {
       await prepare(tester);
       app.transport.rejectSet[0xD18C] = 0x201D;
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
 
-      expect(find.text('저장 못 함'), findsOneWidget);
+      expect(find.text('저장 실패'), findsOneWidget);
       expect(find.text('다시 읽기'), findsOneWidget);
       expect(
         app.session.log.entries.map((e) => e.$2),
-        contains(startsWith('C1–C7에 저장 실패')),
+        contains(startsWith('카메라에 저장 실패')),
       );
     });
 
@@ -297,7 +300,7 @@ void main() {
       await prepare(tester);
       app.transport.sent.clear();
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
 
       expect(app.transport.slots[2]![0xD19D], u16(15));
       expect(app.transport.slots[1]![0xD19D], u16(1));
@@ -333,7 +336,7 @@ void main() {
       );
       await prepare(tester);
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
       await TestApp.settle(tester);
 
       expect(app.locator.accessRequests, 1);
@@ -350,7 +353,7 @@ void main() {
         ..failure = const LocateException('denied', '위치 권한이 없습니다');
       await prepare(tester);
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
       await TestApp.settle(tester);
 
       expect(app.transport.slots[2]![0xD19D], u16(15));
@@ -361,10 +364,10 @@ void main() {
       await prepare(tester);
       app.transport.rejectSet[0xD19D] = 0x201D;
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
       await TestApp.settle(tester);
 
-      expect(find.text('저장 못 함'), findsOneWidget);
+      expect(find.text('저장 실패'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(SavePopup),
@@ -401,7 +404,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       app.transport.sent.clear();
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
 
       expect(find.text('세트에 레시피가 없습니다'), findsOneWidget);
       expect(app.transport.propWrites, isEmpty);
@@ -414,7 +417,7 @@ void main() {
       await prepare(tester);
       app.transport.rejectSet[0xD18C] = 0x201D;
 
-      await TestApp.tapAndWait(tester, find.text('C1–C7 전체에 저장'));
+      await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
       await TestApp.settle(tester);
 
       expect(app.placeLogStore.logs, isEmpty);

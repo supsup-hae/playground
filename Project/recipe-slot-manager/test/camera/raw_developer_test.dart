@@ -76,7 +76,7 @@ void main() {
 
       expect(
         developer.camera.log.entries.map((e) => e.$2),
-        contains('다이내믹 레인지: RAF 를 DR200 으로 찍어 DR400 대신 DR200 으로 현상'),
+        contains('다이내믹 레인지: RAF를 DR200으로 찍어 DR400 대신 DR200으로 현상'),
       );
     });
 

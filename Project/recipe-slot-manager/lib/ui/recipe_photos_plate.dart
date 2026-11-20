@@ -159,8 +159,7 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
               child: GestureDetector(
                 key: RecipePhotosPlate.viewerKey,
                 onTap: _openDetail,
-                // shortcut: shows the indexed thumbnail, not the full image;
-                // load the file like PhotoDetailPage if it looks too soft.
+                // Displays the indexed EXIF thumbnail; tap opens PhotoDetailPage.
                 child: PhotoThumbnail(
                   photo: photo,
                   thumbnails: widget.setup.thumbnails,

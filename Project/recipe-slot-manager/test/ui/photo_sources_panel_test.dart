@@ -64,12 +64,12 @@ void main() {
       ..put('d.jpg', bytes: Uint8List.fromList([1, 2]));
     await pumpPhotos(tester);
 
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
     expect(find.text('X-T5'), findsOneWidget);
 
     await TestApp.tapAndWait(tester, find.byTooltip('새 사진 읽기'));
 
-    expect(find.text('전체 4장 · 위치 있음 0장 · 읽지 못함 1장'), findsOneWidget);
+    expect(find.text('사진 4장 · 위치 있음 0장 · 읽지 못함 1장'), findsOneWidget);
     expect(find.text('ETERNA/CINEMA 2'), findsOneWidget);
     expect(find.text('CLASSIC Neg. 1'), findsOneWidget);
     expect(find.textContaining('4장'), findsWidgets);
@@ -81,12 +81,12 @@ void main() {
 
   testWidgets('같은 출처를 두 번 추가하지 않는다', (tester) async {
     await pumpPhotos(tester);
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
 
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
 
     expect(app.photoStore.sources, hasLength(1));
-    expect(find.text('이미 추가한 출처입니다'), findsOneWidget);
+    expect(find.text('이미 추가한 폴더입니다'), findsOneWidget);
   });
 
   testWidgets('이미 추가한 폴더의 상위·하위 폴더는 추가하지 않는다', (tester) async {
@@ -118,7 +118,7 @@ void main() {
         ),
       );
 
-      await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+      await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
 
       expect(app.photoStore.sources.map((s) => s.id), ['old'], reason: picked);
       expect(find.text('이미 추가한 폴더와 겹칩니다'), findsOneWidget);
@@ -149,7 +149,7 @@ void main() {
       ),
     );
 
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
 
     expect(app.photoStore.sources, hasLength(2));
   });
@@ -157,11 +157,11 @@ void main() {
   testWidgets('출처를 빼면 확인한 뒤 그 출처의 색인을 지운다', (tester) async {
     app.photoReader.put('a.jpg');
     await pumpPhotos(tester);
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
     await TestApp.tapAndWait(tester, find.byTooltip('새 사진 읽기'));
 
-    await TestApp.tapAndWait(tester, find.byTooltip('목록에서 빼기'));
-    await TestApp.tapAndWait(tester, find.text('빼기'));
+    await TestApp.tapAndWait(tester, find.byTooltip('목록에서 제외'));
+    await TestApp.tapAndWait(tester, find.text('제외'));
 
     expect(app.photoStore.sources, isEmpty);
     expect(app.photoStore.photos, isEmpty);
@@ -172,7 +172,7 @@ void main() {
       '폴더를 찾을 수 없습니다: X-T5',
     );
     await pumpPhotos(tester);
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
 
     await TestApp.tapAndWait(tester, find.byTooltip('새 사진 읽기'));
 
@@ -184,7 +184,7 @@ void main() {
     var asked = 0;
     app.photoReader.put('a.jpg', redacted: true);
     await pumpPhotos(tester, allowLocation: () async => asked++);
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
     await TestApp.tapAndWait(tester, find.byTooltip('새 사진 읽기'));
 
     expect(find.textContaining('사진 위치 접근이 허용되지 않아'), findsOneWidget);
@@ -196,7 +196,7 @@ void main() {
   testWidgets('휴대폰 폭에서도 넘치지 않는다', (tester) async {
     app.photoReader.put('a.jpg');
     await pumpPhotos(tester, size: const Size(360, 800));
-    await TestApp.tapAndWait(tester, find.byTooltip('출처 추가'));
+    await TestApp.tapAndWait(tester, find.byTooltip('폴더 추가'));
     await TestApp.tapAndWait(tester, find.byTooltip('새 사진 읽기'));
 
     expect(tester.takeException(), isNull);

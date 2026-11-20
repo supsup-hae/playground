@@ -31,9 +31,10 @@ Map<int, List<int>> readFujiTags(Uint8List makerNote) {
   };
 }
 
-// 아래 표는 ExifTool FujiFilm 태그 표 기준이며 X-T5 표본 JPEG 로 확인하기 전이다.
+// Tag mappings below follow the ExifTool FujiFilm tag table and await
+// verification against sample X-T5 JPEGs.
 
-/// FilmMode(0x1401) → 필름 시뮬레이션 코드 (컬러).
+/// FilmMode (0x1401) to color film simulation code.
 const _filmModes = {
   0x000: 0x01,
   0x200: 0x02,
@@ -99,7 +100,8 @@ const _noiseReduction = {
   0x2E0: -4,
 };
 
-/// WhiteBalance(0x1002) → 레시피 WB 코드. 흰색 우선 오토(0x001)는 필드 표에 없다.
+/// WhiteBalance (0x1002) to recipe WB code. White Priority Auto (0x001) is
+/// omitted from [recipeFields].
 const _whiteBalances = {
   0x000: 0x0002,
   0x002: 0x8021,
@@ -113,13 +115,14 @@ const _whiteBalances = {
   0xFF0: 0x8007,
 };
 
-/// 효과 세기(0 끔, 32 약, 64 강) → 레시피 선택지 코드.
+/// Effect strength (0 Off, 32 Weak, 64 Strong) to recipe choice code.
 const _effects = {0: 1, 32: 2, 64: 3};
 
-/// WhiteBalanceFineTune 한 칸의 원시 값. 표본으로 확인할 것.
+/// Raw value per WhiteBalanceFineTune step (to be verified with sample files).
 const _wbShiftUnit = 20;
 
-/// 후지 MakerNote 태그에서 레시피 값을 만든다. 표에 없는 값과 없는 태그는 빠진다.
+/// Decodes recipe values from Fuji MakerNote tags, omitting unmapped values
+/// and missing tags.
 Map<String, double> decodeFujiRecipe(Map<int, List<int>> tags) {
   int? tag(int code, [int index = 0]) {
     final values = tags[code];

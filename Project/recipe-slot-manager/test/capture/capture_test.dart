@@ -135,7 +135,7 @@ void main() {
         final next = switch (index) {
           0 => find.byTooltip('가져오기'),
           1 => find.text('편집'),
-          2 => find.text('C1–C7 읽기'),
+          2 => find.text('사용자 설정 불러오기'),
           _ => null,
         };
         if (next == null || next.evaluate().isEmpty) return;

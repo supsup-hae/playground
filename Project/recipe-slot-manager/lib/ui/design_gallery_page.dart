@@ -29,7 +29,7 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.xl),
       children: [
-        // 기기마다 실제 논리 크기를 확인하려고 둔다 (좁은 화면 기준 크기를 정할 때 쓴다).
+        // Displays the current logical window size and device pixel ratio.
         Text(
           '화면 ${size.width.toStringAsFixed(0)} × '
           '${size.height.toStringAsFixed(0)} dp, 배율 ${ratio.toStringAsFixed(1)}',
@@ -141,7 +141,7 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
           Wrap(
             spacing: AppSpacing.sm,
             children: [
-              FilledButton(onPressed: () {}, child: const Text('C1–C7에 저장')),
+              FilledButton(onPressed: () {}, child: const Text('카메라에 저장')),
               OutlinedButton(onPressed: () {}, child: const Text('비교')),
               const OutlinedButton(onPressed: null, child: Text('비활성')),
             ],

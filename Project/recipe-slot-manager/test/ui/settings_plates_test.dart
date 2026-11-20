@@ -213,10 +213,10 @@ void main() {
       ),
     );
 
-    expect(find.text('앱이 모르는 값 0x8020'), findsOneWidget);
+    expect(find.text('인식할 수 없는 설정값 (0x8020)'), findsOneWidget);
     await tester.tap(find.text('DAYLIGHT'));
     await tester.pump();
-    expect(find.text('앱이 모르는 값 0x8020'), findsNothing);
+    expect(find.text('인식할 수 없는 설정값 (0x8020)'), findsNothing);
   });
 
   testWidgets('빈 값의 줄을 고르면 설정 단추 없이 바로 선택지가 보이고, 누르면 값이 정해진다', (tester) async {

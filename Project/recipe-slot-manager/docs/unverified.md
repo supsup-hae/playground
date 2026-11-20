@@ -190,14 +190,14 @@
 
 - [ ] WB **CUSTOM 1–3** 을 슬롯에 쓰고 읽기: 코드 0x8008·0x8009·0x800A 는 libgphoto2 의 후지 WB 표(카메라 WB 속성) 값이다. 슬롯 속성(D199)도 같은 값인지는 실기기로 확인해야 한다
 - [ ] WB **WHITE PRIORITY** 의 슬롯 코드(D199). FilmKit·libgphoto2 표에 없다
-- [ ] DR **AUTO** 를 슬롯에 쓰고 읽기: 앱은 800 으로 쓴다(2026-11-11). 근거는 X-T5 에서 DR 자동으로 찍은 RAF 의 현상 프로필(D185) 칸 6 이 800 이었던 것(`611bbfc`)과, FilmKit 이 D185 와 슬롯이 같은 인코딩이라고 적은 것이다. 슬롯(D190)에서 800 을 직접 읽은 적은 없다. 다르면 "앱이 모르는 값 0x…" 로 보인다
+- [ ] DR **AUTO** 를 슬롯에 쓰고 읽기: 앱은 800 으로 쓴다(2026-11-11). 근거는 X-T5 에서 DR 자동으로 찍은 RAF 의 현상 프로필(D185) 칸 6 이 800 이었던 것(`611bbfc`)과, FilmKit 이 D185 와 슬롯이 같은 인코딩이라고 적은 것이다. 슬롯(D190)에서 800 을 직접 읽은 적은 없다. 다르면 "인식할 수 없는 설정값 (0x…)" 로 보인다
 - [ ] **D RANGE PRIORITY** 가 슬롯 속성 중 어디인지. libgphoto2 는 카메라 속성 0xD02E 를 X-T5 에서 확인했다고 적지만, 슬롯(D18E–D1A5) 안의 자리는 모른다. 매뉴얼은 OFF 가 아니면 TONE CURVE·DYNAMIC RANGE 가 자동이 된다고 한다
 - [x] WB 시프트 R·B −9–+9: Fuji X Weekly 의 끝값 예시(https://fujixweekly.com/2018/10/11/the-power-of-white-balance-shift/)와 같다(공식 문서는 아님)
 - [x] 모노크롬 색상 WC·MG −18–+18: 사용자가 X-T5 에서 확인했다(2026-11-11). FilmKit 주석의 −9–+9 는 이전 기종 값으로 보인다. 후지필름 코리아 사양표(https://fujifilm-korea.co.kr/products/id/1235)는 "모노크롬 컬러 Yes" 만 적는다
 
 코드 알아내는 법(화면에 없는 속성, 예: D RANGE PRIORITY): 앱으로 C1–C7 을 읽은 뒤 카메라를 빼고, 카메라에서 그 메뉴 하나만 바꿔 슬롯에 저장하고 다시 꽂는다. 기록 줄에 "C3 0x… 값 바뀜: … → …" 로 속성 자리와 코드가 남는다.
 
-코드 알아내는 법: 카메라에서 그 값(예: WHITE PRIORITY)으로 사용자 설정 슬롯을 저장한 뒤 앱에서 C1–C7 을 읽으면, 사용자 설정 화면의 그 칸에 "앱이 모르는 값 0x…" 로 코드가 보인다. 그 코드를 `lib/recipe/recipe_fields.dart` 의 선택지에 더하고 `test/recipe/manual_values_test.dart` 를 고친다.
+코드 알아내는 법: 카메라에서 그 값(예: WHITE PRIORITY)으로 슬롯을 저장한 뒤 앱에서 C1–C7 을 읽으면, 사용자 설정 화면의 그 칸에 "인식할 수 없는 설정값 (0x…)" 로 코드가 보인다. 그 코드를 `lib/recipe/recipe_fields.dart` 의 선택지에 더하고 `test/recipe/manual_values_test.dart` 를 고친다.
 
 ## 편의 기능 (2026-11-13)
 

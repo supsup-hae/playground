@@ -112,7 +112,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   offer: _current == null
                       ? null
                       : SaveOffer(
-                          label: 'C1–C7 전체에 저장',
+                          label: '카메라에 저장',
                           onSave: _session.busy ? null : _write,
                           busy: _session.busy,
                           saved: 'C1–C7',
@@ -173,7 +173,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
             action: FilledButton.icon(
               onPressed: _session.busy ? null : _connectAndRead,
               icon: const MotionIcon(AppIcons.plugs),
-              label: const Text('연결하고 C1–C7 읽기'),
+              label: const Text('카메라 연결 후 사용자 설정 불러오기'),
             ),
           ),
         ),
@@ -194,7 +194,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                 child: Align(
                   alignment: Alignment.topLeft,
                   child: EmptyState(
-                    'C1–C7 을 읽지 못했습니다',
+                    '사용자 설정을 불러오지 못했습니다',
                     action: OutlinedButton.icon(
                       onPressed: _read,
                       icon: const MotionIcon(AppIcons.arrowsClockwise),
@@ -320,7 +320,7 @@ class _CompareBadge extends StatelessWidget {
         border: same ? Border.all(color: AppColors.line) : null,
       ),
       child: Text(
-        same ? '같음' : '바뀜 $count',
+        same ? '같음' : '변경 $count개',
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
@@ -354,7 +354,7 @@ class _SlotDetail extends StatelessWidget {
             SlotNumber(diff.current.slot),
             Expanded(
               child: Text(
-                recipe?.name ?? '비움',
+                recipe?.name ?? '비워 둠',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

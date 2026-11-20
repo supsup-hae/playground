@@ -51,7 +51,7 @@ class AndroidPtpTransport implements PtpTransport {
         );
       }
     } on PtpTransportException {
-      // 열어 둔 장치를 남기면 다음 연결이 USB 인터페이스를 잡지 못한다.
+      // Close the device so the next connection can claim the USB interface.
       await guardPtpChannel(() => ptpChannel.invokeMethod<void>('close'));
       rethrow;
     }

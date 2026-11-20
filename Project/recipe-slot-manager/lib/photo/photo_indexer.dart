@@ -47,8 +47,9 @@ class PhotoIndexer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 모든 출처를 차례로 읽고, [places] 가 있으면 장소 이름을 묻는다. 읽지 못한 출처는 로그에
-  /// 남기고 다음 출처로 넘어가며, 그 이유 목록을 돌려준다. 이미 읽는 중이면 아무것도 하지 않는다.
+  /// Indexes all sources in order and resolves missing place names when
+  /// [places] is provided. Logs failed sources, continues with the rest, and
+  /// returns the failure messages. Does nothing if indexing is already running.
   Future<List<String>> indexAll() async {
     if (_progress != null) return const [];
     final failures = <String>[];
@@ -104,7 +105,7 @@ class PhotoIndexer extends ChangeNotifier {
     final watch = Stopwatch()..start();
     final reader =
         readers[source.kind] ??
-        (throw const PhotoSourceException('이 기기에서는 이 출처를 읽을 수 없습니다'));
+        (throw PhotoSourceException('현재 기기에서는 ${source.name} 출처를 읽을 수 없습니다'));
     try {
       return await _indexWith(reader, source, onProgress, watch);
     } finally {

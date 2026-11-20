@@ -102,7 +102,7 @@ PhotoInfo readPhotoInfo(Uint8List jpegHead) {
     utcOffset: _parseOffset(text(sub, 0x9011)),
     location: _location(exif),
     model: model == null || model.isEmpty ? null : model,
-    // ponytail: ExifTool 은 아래 15비트만 촬영 번호로 본다. X-T5 표본 값(1422)은 영향 없음.
+    // Uses the lower 15 bits as the frame number (matching ExifTool).
     imageCount: switch (fujiTags[0x1438]) {
       [final count, ...] => count & 0x7FFF,
       _ => null,

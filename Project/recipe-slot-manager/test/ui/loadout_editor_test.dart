@@ -198,13 +198,13 @@ void main() {
 
     await tester.tap(find.byKey(LoadoutEditorPage.menuKey));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('비움').last);
+    await tester.tap(find.text('비워 둠').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(LoadoutEditorPage.slotKey(1)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(LoadoutEditorPage.menuKey));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('비움').last);
+    await tester.tap(find.text('비워 둠').last);
     await tester.pumpAndSettle();
 
     await TestApp.tapAndWait(tester, find.text('세트 저장'));

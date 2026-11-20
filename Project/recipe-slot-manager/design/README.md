@@ -1,9 +1,9 @@
 # 디자인 시안
 
-Recipe Slot Manager 화면 시안과, 시안을 브라우저로 띄워 스크린숏·검사하고 Figma 로 옮기는 도구.
+Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크린숏·검사하고 Figma 로 옮기는 도구.
 
 - **원본: Figma 디자인 파일** [Recipe Slot Manager — Screens](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto) 의 "화면 시안" 페이지. 정지 화면과 디자인 값은 이 파일을 따른다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
-- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v75)은 움직임·누르기 동작을 띄워 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
+- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v75)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
 
 ## 폴더
 
@@ -12,9 +12,9 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저로 띄워 스크린
 | `canvas/canvas.json` | 캔버스 배치(보드 위치·크기·제목) |
 | `canvas/*.dc.html` | 화면 하나가 보드 하나. `x-dc` 템플릿 + `DCLogic` 클래스 |
 | `tools/shim.js` | 캔버스 런타임(`support.js`) 대신 쓰는 최소 구현. `sc-for`·`sc-if`·`{{}}`·`setState` |
-| `tools/click.js` | 화면 하나를 띄워 차례로 누른 뒤 스크린숏 |
+| `tools/click.js` | 화면 하나를 브라우저에서 열어 차례로 누른 뒤 스크린숏 |
 | `tools/shoot.js` | 여러 폭으로 스크린숏, 상태 지정 가능 |
-| `tools/probe.js` | 띄운 화면에서 JS 식 하나를 계산해 출력 |
+| `tools/probe.js` | 열린 화면에서 JS 식 하나를 계산해 출력 |
 | `tools/audit.js` | 1280·390 폭에서 글자 대비, 누르는 영역, 이름 없는 버튼, 애니메이션 목록을 JSON 으로 |
 | `tools/export_static.js` | 보드를 움직임이 끝난 모습의 정적 HTML 로 저장(Figma 로 옮길 때) |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
@@ -39,13 +39,13 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저로 띄워 스크린
 | `ButtonsScreen` | 단추와 뒤로 가기: 뒤로 가기 A안(2026-11-17 정함), 단추 일곱 가지와 상태, 누를 때의 움직임, 촬영 단추의 저장 중 (`docs/plans/buttons.plan.md`). 게시본에는 2026-11-17 에 더했다 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=139-2349) · [Back Tile](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=141-2536) |
 | (Figma 디자인 시스템) | 아이콘 부품 `Icon/*` 23개와 `Icon Button` | [아이콘](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=144-2529) · [Icon Button](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=144-2619) |
 | `InteractionScreen` | 인터랙션 개편: Emil Kowalski·impeccable·taste-skill 기준 검토, 상태 아이콘 컨트롤(카메라 연결·동기화·다시 읽기), 아이콘 단추, 움직임 정리, 앱 휴대폰 화면 (`docs/plans/interaction-redesign.plan.md`). 게시본에는 2026-11-18 에 더했다 | 보드는 옮기지 않음. 화면 단추는 아이콘 부품으로 교체함 |
-| `CameraScreen` | 카메라 탭(전 C1–C7) 화면: 지금 · A안 다이얼 · B안 슬롯 카드 · B안 슬롯 열기(저장 전). B안 채택(2026-11-19), 앱의 휴대폰 화면에 반영. 바뀐 값 칩은 없애고 "카메라에는 아직 (원래 이름)" 한 줄로 | [모바일 목록](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=98-55366) · [모바일 편집](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=98-55530) · [모바일 ⋯ 메뉴](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=151-4035) · [모바일 레시피 넣음](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=151-3928) · [데스크톱](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [Slot Card](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=146-2749) · [Value Chip](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=146-2638) |
-| `WaitScreen` | 카메라 연결 대기 화면: 지금 화면에서 찾은 것 일곱 가지, A안 확인 순서 · B안 빈 사용자 설정 슬롯 · B안 "연결이 안 될 때" 펼침. B안 채택, 안내는 회색 흐린 글(2026-11-19), 앱에 반영(`lib/ui/waiting_slots.dart`) | [모바일 펼침](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=147-3911) · [모바일 접힘](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=151-4084) · [데스크톱](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=55-2) · [Blank Slot Card](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=146-2862) |
+| `CameraScreen` | 카메라 탭(전 C1–C7) 화면: 지금 · A안 다이얼 · B안 슬롯 카드 · B안 슬롯 열기(저장 전). B안 채택(2026-11-19), 앱의 휴대폰 화면에 반영. 바뀐 값 칩은 없애고 "현재 카메라 설정: (원래 이름)" 한 줄로 | [모바일 목록](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=98-55366) · [모바일 편집](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=98-55530) · [모바일 ⋯ 메뉴](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=151-4035) · [모바일 레시피 넣음](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=151-3928) · [데스크톱](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [Slot Card](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=146-2749) · [Value Chip](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=146-2638) |
+| `WaitScreen` | 카메라 연결 대기 화면: 기존 대기 화면의 문제점과 개선안(A안 확인 순서 · B안 빈 슬롯 · B안 "연결이 안 될 때" 펼침). B안 채택, 안내는 회색 흐린 글(2026-11-19), 앱에 반영(`lib/ui/waiting_slots.dart`) | [모바일 펼침](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=147-3911) · [모바일 접힘](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=151-4084) · [데스크톱](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=55-2) · [Blank Slot Card](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=146-2862) |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |
 
-## 띄워 보기
+## 미리 보기
 
 Node 와 Playwright(Chromium) 가 필요하다.
 
@@ -74,8 +74,8 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
    curl -sS -X POST "<submitUrl>" -H "Content-Type: text/html" --data-binary @/tmp/figma/SlotsScreen-1280.html
    ```
 3. 변환기는 가운데 정렬 세로 칸의 높이를 접어 버리는 일이 있다(내용이 칸 밖으로 넘친다). `use_figma` 로 자식이 넘치는 자동 배치 프레임의 `primaryAxisSizingMode` 를 `'AUTO'` 로 바꾼다. 같은 축으로 늘어나는 자식(`layoutGrow = 1`)이나 `layoutAlign = 'STRETCH'` 자식이 있는 프레임은 바꾸지 않고 `'FIXED'` 로 둔다.
-4. 색 변수 연결: 단색 칠·선이 아래 변수 값과 정확히 같으면 `setBoundVariableForPaint` 로 그 변수에 잇는다. 글자는 `TEXT_FILL`, 선은 `STROKE_COLOR` 범위 변수를 먼저 고른다.
-5. 예전 프레임을 지우고 새 프레임을 같은 자리·이름으로 둔 뒤, 위 표와 이슈·계획에 붙인 프레임 링크(`node-id`)를 고친다. 링크를 그대로 두려면 예전 프레임을 지우지 말고 그 안의 내용만 새 프레임 내용으로 바꾼다.
+4. 색 변수 연결: 단색 칠·선이 아래 변수 값과 정확히 같으면 `setBoundVariableForPaint` 로 해당 변수에 잇는다. 글자는 `TEXT_FILL`, 선은 `STROKE_COLOR` 범위 변수를 먼저 고른다.
+5. 예전 프레임을 지우고 새 프레임을 같은 자리·이름으로 둔 뒤, 위 표와 이슈·계획에 붙인 프레임 링크(`node-id`)를 고친다. 링크를 그대로 두려면 예전 프레임을 지우지 말고 기존 프레임 안의 내용만 새 프레임 내용으로 바꾼다.
 
 클라우드 세션에서는 환경의 허용 도메인에 `mcp.figma.com` 이 있어야 2단계가 된다.
 
@@ -139,5 +139,5 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 - 저장 팝업: 위 실버 판(슬롯 번호·세트 이름·버전), 가운데 C1–C7 홈의 점 7개 중 해당 슬롯만 켜짐, 아래 이름과 완료 문구. 실패는 빈 빨간 고리와 흔들림.
 - 슬롯 홈은 양 끝이 둥글다.
 - 화면을 설명하는 문장은 쓰지 않는다.
-- C1–C7 은 화면에서 "사용자 설정 슬롯"이라 부른다(2026-11-19). 후지필름 한국어 설명서의 메뉴 이름은 "사용자 설정 편집/저장"·"사용자 설정 선택"이고 C1–C7 자체는 "사용자 설정 뱅크"(영문 custom settings bank)라 쓰지만, 이 앱에서는 "슬롯"으로 통일했다. 코드 이름은 `slot` 그대로다.
+- 카메라의 C1–C7 전체는 "사용자 설정", C1–C7 각 칸은 "슬롯", 앱에서 7칸을 묶어 저장해 두는 프리셋은 "세트"라 부른다(2026-11-20). 후지필름 한국어 설명서의 메뉴 이름은 "사용자 설정 편집/저장"·"사용자 설정 선택"이고, 코드 이름은 `slot` 그대로다.
 - 안내 글(연결 방법 등)은 상자·카드로 감싸지 않고 회색 흐린 글로 쓴다. 제목·아이콘은 `textMuted`, 설명은 `textDim`.

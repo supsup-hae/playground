@@ -80,7 +80,7 @@ class RawDeveloper {
       ),
     );
     if (profile.data.isEmpty) {
-      throw const RawDevelopException('카메라가 RAF 를 받지 않음 (현상 설정 비어 있음)');
+      throw const RawDevelopException('카메라에서 RAF 파일을 처리하지 못했습니다 (현상 설정 비어 있음)');
     }
     _baseProfile = profile.data;
     _rafSession = camera.sessionNumber;
@@ -95,11 +95,11 @@ class RawDeveloper {
     );
   }
 
-  /// [values] 를 적용해 현상한 JPEG 바이트.
+  /// Develops the loaded RAF with [values] and returns the JPEG bytes.
   Future<Uint8List> develop(Map<String, double> values) async {
     final base = _baseProfile;
     if (base == null || !rafLoaded) {
-      throw const RawDevelopException('RAF 를 먼저 보내세요');
+      throw const RawDevelopException('RAF를 먼저 보내세요');
     }
     final watch = Stopwatch()..start();
     final wantedDr = values['dynamicRange'];
@@ -108,8 +108,8 @@ class RawDeveloper {
       final dr?,
     )) {
       camera.log.add(
-        '다이내믹 레인지: RAF 를 DR$dr 으로 찍어 '
-        '${fieldById['dynamicRange']!.display(wanted)} 대신 DR$dr 으로 현상',
+        '다이내믹 레인지: RAF를 DR$dr으로 찍어 '
+        '${fieldById['dynamicRange']!.display(wanted)} 대신 DR$dr으로 현상',
       );
     }
     await _expectOk(
@@ -147,7 +147,7 @@ class RawDeveloper {
     }
     final jpeg = result.data;
     if (jpeg.length < 2 || jpeg[0] != 0xFF || jpeg[1] != 0xD8) {
-      throw const RawDevelopException('현상 결과가 JPEG 아님');
+      throw const RawDevelopException('현상 결과가 JPEG 형식이 아닙니다');
     }
     camera.log.add('현상: ${watch.elapsedMilliseconds}ms');
     return jpeg;

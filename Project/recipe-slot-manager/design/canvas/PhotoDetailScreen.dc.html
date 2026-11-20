@@ -159,7 +159,7 @@ class Component extends DCLogic {
   renderVals() {
     const k = this.state.tick % 2 ? 'A' : 'B';
     // 저장 완료 팝업. 실버 판에 크게(슬롯 번호, 세트 이름, 레시피 버전), 그 아래 홈의 점 7개(C1–C7) 중 해당하는 점에 불을 켜고,
-    // 이름과 함께 완료 문구를 보인다. 점이 여럿이면 C1 쪽부터 차례로 켜진다(sweep 이면 C1–C7 전부).
+    // 이름과 함께 완료 문구를 보인다. 점이 여럿이면 C1 쪽부터 차례로 켜진다(sweep 이면 C1–C7 일곱 점).
     // 2초쯤 뒤 저절로 닫히고, 누르면 바로 닫힌다.
     const showToast = (slots, names, opts = {}) => {
       clearTimeout(this.toastTimer);
@@ -219,7 +219,7 @@ class Component extends DCLogic {
         check: 'transform-box: fill-box; transform-origin: center; animation: checkPop' + k + ' 320ms cubic-bezier(0.22, 1, 0.36, 1) ' + settled + 'ms both',
       };
     })();
-    // 사진 둘: 하나는 보관함 레시피와 같고, 하나는 같은 레시피가 없다.
+    // 표본 사진 두 장: DSCF4021.JPG 는 보관함 레시피와 일치하고, DSCF3870.JPG 는 일치하는 레시피가 없다.
     const photos = [
       {
         file: 'DSCF4021.JPG', no: 4021, pos: '3 / 184', time: '2026. 10. 26  21:40', camera: 'X-T5',
@@ -253,7 +253,7 @@ class Component extends DCLogic {
       ],
       recipe: {
         name: has ? p.recipe.name : '이름 없음',
-        // 같은 레시피가 있으면 버전과 가는 화살표, 없으면 이 사진의 값으로 새 레시피를 만든다.
+        // 같은 레시피가 있으면 버전과 이동 화살표, 없으면 선택한 사진의 값으로 새 레시피를 만든다.
         tail: has ? p.recipe.version + '  →' : '레시피로 가져오기',
         act: has ? () => {} : () => showToast([], [p.file.replace('.JPG', '')], { big: 'v1', sweep: true, done: '가져옴' }),
         row: 'width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: none; background: transparent; color: #EDEDEB; font: inherit; cursor: pointer; text-align: left',

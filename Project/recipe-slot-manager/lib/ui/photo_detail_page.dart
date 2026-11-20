@@ -123,7 +123,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
       _importing = false;
       _importedId = saved.id;
     });
-    showSavePopup(context, big: 'v1', sweep: true, done: '가져옴');
+    showSavePopup(context, big: 'v1', sweep: true, done: '가져오기 완료');
   }
 
   void _editRecipe(Recipe recipe) => Navigator.of(context).push(
@@ -384,10 +384,10 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
         ),
       ),
       null => _recipeRow(
-        name: '이름 없음',
+        name: '이름 없는 설정',
         muted: true,
         sub: switch (filmOf(info.recipe)) {
-          '' => '필름 모름',
+          '' => '필름 알 수 없음',
           final film => film,
         },
         tail: FilledButton.icon(
@@ -466,7 +466,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     final location = info.location;
     final name = switch (entry.place?.parts) {
       final parts? when parts.isNotEmpty => parts.join(' '),
-      _ => location == null ? '위치 없음' : '장소 이름을 아직 받지 않음',
+      _ => location == null ? '위치 없음' : '장소 정보 확인 중',
     };
     return PlateCard(
       key: PhotoDetailPage.placeKey,
@@ -586,7 +586,7 @@ class _NoImage extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: AppColors.surfaceRaised,
     child: Center(
-      child: Text(photo.fromOtherDevice ? '이 기기에 없는 사진' : '사진을 열 수 없습니다'),
+      child: Text(photo.fromOtherDevice ? '현재 기기에 없는 사진' : '사진을 열 수 없습니다'),
     ),
   );
 }
