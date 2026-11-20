@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/before_after.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
-import 'package:recipe_slot_manager/design/tone_curve.dart';
 
 void main() {
   testWidgets('저장할 것이 생기면 촬영 단추가 나오고, 누르면 저장하고, 없어지면 들어간다', (tester) async {
@@ -158,16 +157,6 @@ void main() {
 
     expect(find.text('C3에 저장'), findsOneWidget);
     expect(find.text('C3 · N'), findsNothing);
-  });
-
-  test('톤 곡선: 하이라이트는 밝은 쪽을 올리고 섀도우는 어두운 쪽을 내린다', () {
-    expect(ToneCurve.at(0.8, 0, 0), closeTo(0.8, 1e-9));
-    expect(ToneCurve.at(0.8, 2, 0), greaterThan(0.8));
-    expect(ToneCurve.at(0.8, -2, 0), lessThan(0.8));
-    expect(ToneCurve.at(0.2, 0, 2), lessThan(0.2));
-    expect(ToneCurve.at(0.2, 2, 0), closeTo(0.2, 1e-9));
-    expect(ToneCurve.at(0, 4, 4), 0);
-    expect(ToneCurve.at(1, 4, 4), 1);
   });
 
   testWidgets('비교선을 끌면 선이 따라 움직인다', (tester) async {

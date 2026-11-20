@@ -449,11 +449,7 @@ class SlotSection extends StatelessWidget {
     this.unsetText = '카메라 값을 읽지 못했습니다',
     this.onClear,
     this.unknown = const {},
-    this.footer,
   });
-
-  /// Shown under the rows and editor (the tone curve).
-  final Widget? footer;
 
   /// Raw codes the camera holds that the app cannot name, by field id.
   final Map<String, int> unknown;
@@ -561,13 +557,6 @@ class SlotSection extends StatelessWidget {
               );
             },
           ),
-          if (footer case final footer?) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: footer,
-            ),
-          ],
         ],
       ),
     );

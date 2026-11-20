@@ -4,7 +4,6 @@ import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
-import 'package:recipe_slot_manager/design/tone_curve.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -58,7 +57,7 @@ class SettingsPlates extends StatelessWidget {
             field,
   ];
 
-  Widget _section(String title, {double rowsWidth = 280, Widget? footer}) {
+  Widget _section(String title, {double rowsWidth = 280}) {
     final fields = _fields(title);
     final id = picked[title];
     return SlotSection(
@@ -69,7 +68,6 @@ class SettingsPlates extends StatelessWidget {
       camera: camera,
       picked: fields.any((f) => f.id == id) ? id! : fields.first.id,
       rowsWidth: rowsWidth,
-      footer: footer,
       rowKey: rowKey,
       onPick: (fieldId) => onPick(title, fieldId),
       onChanged: onChanged,
@@ -88,20 +86,7 @@ class SettingsPlates extends StatelessWidget {
       onClear: onClear,
       unknownMode: unknown['whiteBalance'],
     );
-    final highlight = values['highlight'];
-    final shadow = values['shadow'];
-    final tone = _section(
-      'TONE',
-      rowsWidth: 260,
-      footer: highlight == null && shadow == null
-          ? null
-          : ToneCurve(
-              highlight: highlight ?? 0,
-              shadow: shadow ?? 0,
-              baseHighlight: camera['highlight'],
-              baseShadow: camera['shadow'],
-            ),
-    );
+    final tone = _section('TONE', rowsWidth: 260);
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
