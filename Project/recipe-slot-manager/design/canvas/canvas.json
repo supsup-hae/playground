@@ -177,8 +177,17 @@
       "x": 1360,
       "y": 13420,
       "w": 1280,
-      "h": 1200,
-      "title": "카메라 탭 화면 시안 (지금 · A안 다이얼 · B안 슬롯 카드)",
+      "h": 2140,
+      "title": "카메라 탭 화면 (B안 슬롯 카드 채택, 바뀐 값 칩 없앰)",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "WaitScreen.dc.html": {
+      "x": 1360,
+      "y": 15700,
+      "w": 1280,
+      "h": 1360,
+      "title": "카메라 연결 대기 화면 시안 (지금 · A안 확인 순서 · B안 빈 슬롯 카드)",
       "is_interactive": true,
       "expand": "fill"
     }
@@ -243,7 +252,8 @@
     "SystemScreens.dc.html",
     "ButtonsScreen.dc.html",
     "InteractionScreen.dc.html",
-    "CameraScreen.dc.html"
+    "CameraScreen.dc.html",
+    "WaitScreen.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"

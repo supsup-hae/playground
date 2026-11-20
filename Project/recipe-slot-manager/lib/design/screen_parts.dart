@@ -11,10 +11,14 @@ class TitledScreen extends StatelessWidget {
     required this.title,
     required this.child,
     this.trailing = const [],
+    this.subtitle,
   });
 
   final String title;
   final Widget child;
+
+  /// A quiet line under the title (the camera model on the camera tab).
+  final String? subtitle;
 
   /// Screen-wide actions at the right of the title.
   final List<Widget> trailing;
@@ -34,6 +38,18 @@ class TitledScreen extends StatelessWidget {
               ...trailing,
             ],
           ),
+          if (subtitle case final subtitle?)
+            Transform.translate(
+              // Tucked under the title rather than a full gap below it.
+              offset: const Offset(0, -AppSpacing.sm),
+              child: Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ),
           Expanded(child: child),
         ],
       ),

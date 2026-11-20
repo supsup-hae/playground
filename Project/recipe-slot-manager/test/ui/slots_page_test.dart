@@ -68,6 +68,14 @@ void main() {
 
   /// Picks [slot]; on phones that also opens its editor.
   Future<void> selectSlot(WidgetTester tester, int slot) async {
+    // Phone cards are tall enough that a lower slot starts off screen.
+    await tester.scrollUntilVisible(
+      find.byKey(SlotsPage.slotKey(slot)),
+      100,
+      scrollable: paneScroll,
+    );
+    await tester.ensureVisible(find.byKey(SlotsPage.slotKey(slot)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(SlotsPage.slotKey(slot)));
     await tester.pumpAndSettle();
   }
@@ -147,18 +155,17 @@ void main() {
     );
   });
 
-  testWidgets('값을 바꾸면 바뀐 값 칩이 생기고 저장 단추가 켜지며, 되돌리면 사라진다', (tester) async {
+  testWidgets('값을 바꾸면 저장 단추가 켜지고, 되돌리면 꺼진다', (tester) async {
     await connectAndRead(tester);
     await selectSlot(tester, 5);
     expect(await shutter(tester, 'C5에 저장'), isNull);
 
     await choose(tester, 'grain', 'OFF');
 
-    expect(find.text('GRAIN EFFECT  STRONG, LARGE → OFF'), findsOneWidget);
     expect(await shutter(tester, 'C5에 저장'), isTrue);
+    expect(find.textContaining('→'), findsNothing, reason: '바뀐 값을 늘어놓지 않는다');
 
     await choose(tester, 'grain', 'STRONG, LARGE');
-    expect(find.textContaining('→'), findsNothing);
     expect(await shutter(tester, 'C5에 저장'), isNull);
   });
 
@@ -203,7 +210,6 @@ void main() {
     await closePopup(tester);
     await selectSlot(tester, 4);
 
-    expect(find.text('GRAIN EFFECT  WEAK, LARGE → OFF'), findsOneWidget);
     expect(await shutter(tester, 'C4에 저장'), isTrue);
   });
 
@@ -226,7 +232,8 @@ void main() {
     await tester.tap(find.text('Night').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Recipe 5 → Night'), findsOneWidget);
+    expect(find.text('카메라에는 아직 Recipe 5'), findsOneWidget);
+    expect(find.textContaining('→'), findsNothing, reason: '값 차이는 보이지 않는다');
     await tapAndWait(tester, find.text('C5에 저장'));
 
     expect(transport.slots[5]![FujiProp.presetName], encodePtpString('Night'));
@@ -277,7 +284,7 @@ void main() {
     expect(find.textContaining('저장하지 않은 변경'), findsOneWidget);
     await tapAndWait(tester, find.text('취소'));
 
-    expect(find.text('GRAIN EFFECT  STRONG, LARGE → OFF'), findsOneWidget);
+    expect(await shutter(tester, 'C5에 저장'), isTrue);
   });
 
   for (final scale in [1.6, 2.0]) {
@@ -313,7 +320,7 @@ void main() {
     expect(await shutter(tester, 'C5에 저장'), isTrue, reason: '바꾼 값이 그대로다');
   });
 
-  testWidgets('위 세트 줄에서 세트를 누르면 C1–C7 에 바로 쓰고, 카메라에 있는 세트는 누를 수 없다', (
+  testWidgets('⋯ 메뉴에서 세트를 고르면 C1–C7 에 바로 쓰고, 카메라에 있는 세트는 고를 수 없다', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -337,14 +344,18 @@ void main() {
     await connectAndRead(tester);
     final set = find.byKey(SlotsPage.loadoutKey('l1'));
 
+    await tester.tap(find.byKey(SlotsPage.moreKey));
+    await tester.pumpAndSettle();
     await tapAndWait(tester, set);
     expect(transport.slots[2]![FujiProp.presetName], encodePtpString('Night'));
     await closePopup(tester);
 
     expect(find.text('Night'), findsWidgets, reason: '새로 읽은 C2');
+    await tester.tap(find.byKey(SlotsPage.moreKey));
+    await tester.pumpAndSettle();
     expect(
-      tester.widget<ButtonStyleButton>(set).onPressed,
-      isNull,
+      tester.widget<PopupMenuItem<VoidCallback>>(set).enabled,
+      isFalse,
       reason: '이미 카메라에 있다',
     );
   });
@@ -387,10 +398,11 @@ void main() {
     );
   });
 
-  testWidgets('넓은 화면은 화면 제목에 기종을 붙인다', (tester) async {
+  testWidgets('넓은 화면은 제목이 "카메라"이고 그 아래 줄에 기종을 적는다', (tester) async {
     await connectAndRead(tester);
 
-    expect(find.text('사용자 설정 X-T5'), findsOneWidget);
+    expect(find.text('카메라'), findsWidgets);
+    expect(find.text('X-T5 · C1–C7 사용자 설정'), findsOneWidget);
   });
 
   testWidgets('휴대폰 폭에서는 C1–C7 목록에서 고르고, 설정 편집으로 들어갔다 돌아온다', (tester) async {
@@ -400,13 +412,13 @@ void main() {
     await tester.tap(find.byKey(SlotsPage.slotKey(3)));
     await tester.pumpAndSettle();
     expect(
-      find.byTooltip('사용자 설정 목록으로'),
+      find.byTooltip('C1–C7 목록으로'),
       findsOneWidget,
       reason: '한 번 눌러 바로 편집',
     );
     expect(find.byType(SettingsPlates), findsOneWidget);
 
-    await tester.tap(find.byTooltip('사용자 설정 목록으로'));
+    await tester.tap(find.byTooltip('C1–C7 목록으로'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPlates), findsNothing);
     expect(find.text('C3 설정 편집 →'), findsNothing, reason: '줄을 누르면 편집이라 단추가 없다');
@@ -578,10 +590,14 @@ void main() {
     expect(cameraValues(5)['filmSimulation'], 0x10, reason: '받아들인 값은 썼다');
     await closeFailure(tester);
     expect(
-      find.textContaining(RegExp(r'HIGHLIGHT .*→ \+1\.5')),
+      find.descendant(
+        of: find.byKey(SlotsPage.rowKey('highlight')),
+        matching: find.text('+1.5'),
+      ),
       findsOneWidget,
+      reason: '거부한 값은 저장할 것으로 남는다',
     );
-    expect(find.text('Recipe 5 → Night'), findsNothing, reason: '이름은 썼다');
+    expect(find.textContaining('카메라에는 아직'), findsNothing, reason: '이름은 썼다');
     expect(await shutter(tester, 'C5에 저장'), isTrue);
     expect(
       app.session.log.entries.map((e) => e.$2),

@@ -141,5 +141,13 @@ void main() {
         await _shot(tester, 'app-1-${size.width.toInt()}-d');
       });
     }
+    testWidgets('camera waiting ${size.width}', skip: _skip != null, (
+      tester,
+    ) async {
+      // No camera: the waiting dial turns for ever, so pump a fixed time.
+      await app.pumpShell(tester, index: 2, size: size);
+      await tester.pump(const Duration(seconds: 2));
+      await _shot(tester, 'app-2-${size.width.toInt()}-wait');
+    });
   }
 }

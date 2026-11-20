@@ -820,7 +820,7 @@ class RecipePeek extends StatelessWidget {
               for (final field in recipeFields)
                 if (values[field.id] case final value?
                     when isApplicable(field, values))
-                  _ValueChip(
+                  ValueChip(
                     label: field.englishLabel.toUpperCase(),
                     value: field.display(value),
                   ),
@@ -849,50 +849,6 @@ class RecipePeek extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// One set value: its engraved name, then the value.
-class _ValueChip extends StatelessWidget {
-  const _ValueChip({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: '$label  ',
-              style: const TextStyle(
-                fontSize: 12,
-                letterSpacing: 0.4,
-                color: AppColors.textMuted,
-              ),
-            ),
-            TextSpan(text: value),
-          ],
-        ),
-        style: const TextStyle(
-          fontFamily: AppType.dialFamily,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.text,
-        ),
       ),
     );
   }
