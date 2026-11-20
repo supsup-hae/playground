@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
-import 'package:recipe_slot_manager/design/change_row.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/slot_badge.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -235,54 +234,6 @@ void main() {
         tester.getSemantics(find.text('강')),
         isSemantics(isButton: true, isSelected: false),
       );
-    });
-  });
-
-  group('ChangeRow', () {
-    testWidgets('값이 바뀌면 이전 값과 이후 값을 함께 보이고 이후 값을 강조한다', (tester) async {
-      await tester.pumpWidget(
-        _app(const ChangeRow(label: '하이라이트', before: '-1', after: '+0.5')),
-      );
-
-      expect(find.text('-1'), findsOneWidget);
-      final after = tester.widget<Text>(find.text('+0.5'));
-      expect(after.style?.color, AppColors.plate);
-    });
-
-    testWidgets('값이 같으면 하나만 보이고 강조하지 않는다', (tester) async {
-      await tester.pumpWidget(
-        _app(const ChangeRow(label: '컬러', before: '+2', after: '+2')),
-      );
-
-      expect(find.text('+2'), findsOneWidget);
-      final value = tester.widget<Text>(find.text('+2'));
-      expect(value.style?.color, isNot(AppColors.accent));
-    });
-
-    testWidgets('넓은 폭에서는 값이 줄 오른쪽 끝에 붙는다', (tester) async {
-      await tester.pumpWidget(
-        _app(const ChangeRow(label: '하이라이트', before: '-1', after: '+0.5')),
-      );
-
-      final rowRight = tester.getTopRight(find.byType(ChangeRow)).dx;
-      expect(tester.getTopRight(find.text('+0.5')).dx, closeTo(rowRight, 1));
-    });
-
-    testWidgets('좁은 폭에서 긴 값은 넘치지 않고 말줄임으로 줄인다', (tester) async {
-      await tester.pumpWidget(
-        _app(
-          const SizedBox(
-            width: 240,
-            child: ChangeRow(
-              label: '필름 시뮬레이션',
-              before: 'Classic Negative',
-              after: 'Nostalgic Negative',
-            ),
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isNull);
     });
   });
 

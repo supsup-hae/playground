@@ -24,7 +24,7 @@ void main() {
   testWidgets('셸은 모든 목적지 화면을 오류 없이 오간다', (tester) async {
     await app.pumpShell(tester);
 
-    for (final cell in [1, 2, 3, 4, 5, 0]) {
+    for (final cell in [1, 2, 3, 4, 0]) {
       await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
       // 슬롯 화면의 대기 다이얼은 계속 돌아서 끝까지 기다리지 않고 전환 시간만큼 진행한다.
       await tester.pump();

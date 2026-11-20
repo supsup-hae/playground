@@ -17,7 +17,6 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
-import 'package:recipe_slot_manager/ui/design_gallery_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
 import 'package:recipe_slot_manager/ui/log_panel.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
@@ -39,8 +38,6 @@ const _destinations = [
   ),
   (icon: AppIcons.aperture, label: 'RAW 미리보기', short: 'RAW', onPhone: true),
   (icon: AppIcons.images, label: '사진', short: '사진', onPhone: true),
-  // 개발용 화면이라 휴대폰 막대(5칸)에서는 뺀다.
-  (icon: AppIcons.palette, label: '디자인', short: '디자인', onPhone: false),
 ];
 
 /// 넓은 창에서 목적지로 가는 단축키(맥은 ⌘, 그 밖은 Ctrl + 숫자).
@@ -50,7 +47,6 @@ const _digitKeys = [
   LogicalKeyboardKey.digit3,
   LogicalKeyboardKey.digit4,
   LogicalKeyboardKey.digit5,
-  LogicalKeyboardKey.digit6,
 ];
 
 /// 사진 탭의 [_destinations] 번호.
@@ -183,12 +179,11 @@ class _AppShellState extends State<AppShell>
         library: widget.library,
         developer: _developer,
       ),
-      _photosIndex => PhotosPage(
+      _ => PhotosPage(
         setup: widget.photos,
         library: widget.library,
         session: widget.session,
       ),
-      _ => const DesignGalleryPage(),
     };
     final content = Column(
       children: [

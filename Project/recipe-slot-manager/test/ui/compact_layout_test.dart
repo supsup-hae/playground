@@ -11,7 +11,6 @@ import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
-import 'package:recipe_slot_manager/ui/design_gallery_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/ui/sync_bar.dart';
 
@@ -51,11 +50,6 @@ void main() {
           findsOneWidget,
           reason: '마크는 위쪽 막대에',
         );
-        expect(
-          find.descendant(of: bar, matching: find.text('디자인')),
-          findsNothing,
-          reason: '디자인은 넓은 창 독에만 있다',
-        );
         for (final cell in [1, 2, 3, 4, 0]) {
           await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
           await tester.pumpAndSettle();
@@ -65,19 +59,6 @@ void main() {
         await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '7슬롯 표');
-      });
-
-      testWidgets('디자인 화면을 끝까지 내려도 넘치지 않는다', (tester) async {
-        await app.pumpPage(
-          tester,
-          const Scaffold(body: DesignGalleryPage()),
-          size: size,
-        );
-        // 목록은 보이는 줄만 그리므로 끝까지 내려 모든 컴포넌트를 그린다.
-        await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
       });
 
       testWidgets('로그 줄은 숨어 있다가 상태 점을 누르면 보이고, 누르면 펼쳐진다', (tester) async {
@@ -210,26 +191,12 @@ void main() {
     expect(row.properties.selected, isTrue, reason: '고른 슬롯이 남는다');
   });
 
-  testWidgets('디자인 화면을 보다가 창이 좁아지면 첫 탭을, 넓어지면 디자인을 다시 보인다', (tester) async {
-    await app.pumpShell(tester, index: 5);
-    expect(find.byType(DesignGalleryPage), findsOneWidget);
-
-    TestApp.useWindow(tester, phoneSizes['S26 울트라 세로']!);
-    await tester.pumpAndSettle();
-    expect(find.byType(DesignGalleryPage), findsNothing);
-    expect(find.byTooltip('새 레시피'), findsOneWidget);
-
-    TestApp.useWindow(tester);
-    await tester.pumpAndSettle();
-    expect(find.byType(DesignGalleryPage), findsOneWidget);
-  });
-
-  testWidgets('넓은 창에서는 가운데 독 막대에 디자인 칸까지 여섯 칸을 둔다', (tester) async {
+  testWidgets('넓은 창에서는 가운데 독 막대에 다섯 칸을 둔다', (tester) async {
     await app.pumpShell(tester);
 
     final bar = find.byType(NotchNavBar);
     expect(tester.widget<NotchNavBar>(bar).dock, isTrue);
-    expect(tester.widget<NotchNavBar>(bar).items, hasLength(6));
+    expect(tester.widget<NotchNavBar>(bar).items, hasLength(5));
     expect(find.byType(NavigationRail), findsNothing);
     expect(
       find.descendant(
