@@ -53,5 +53,6 @@ supabase.json
 # 사용자 표본 사진 (EXIF 확인용, 개인정보 포함)
 samples/
 
-# 로컬 전용 문서 (기기 설치 명령 등)
+# 로컬 전용 문서·스크립트 (기기 설치 명령 등)
 *.local.md
+*.local.sh
