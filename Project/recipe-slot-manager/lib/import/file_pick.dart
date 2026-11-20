@@ -112,7 +112,7 @@ Future<PickedFile?> pasteImage() async {
   try {
     bytes = await Pasteboard.image;
   } on MissingPluginException {
-    throw const ImportException('이 기기에서는 이미지 붙여 넣기를 지원하지 않습니다');
+    throw const ImportException('현재 기기에서는 이미지 붙여 넣기를 지원하지 않습니다');
   } on PlatformException catch (e) {
     throw ImportException('클립보드를 읽지 못했습니다: ${e.message ?? e.code}');
   }

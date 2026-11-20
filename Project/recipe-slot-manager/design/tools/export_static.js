@@ -1,7 +1,7 @@
 // Usage: node export_static.js <canvasDir> <outDir> <width> <File.dc.html>...
 //   상태 하나를 뽑을 때: CLICKS='["button[aria-haspopup=listbox]"]' WAIT=1500 SUFFIX=menu node export_static.js canvas out 1280 SlotsScreen.dc.html
 //   CLICKS 는 차례로 누를 Playwright 선택자(JSON 배열), WAIT 은 누른 뒤 기다릴 ms, SUFFIX 는 파일 이름 끝.
-// 보드를 띄워 움직임이 끝난 모습으로 고정한 뒤, 스크립트 없는 정적 HTML(와 확인용 PNG)로 저장한다.
+// 보드를 브라우저에서 열어 움직임이 끝난 모습으로 고정한 뒤, 스크립트 없는 정적 HTML(와 확인용 PNG)로 저장한다.
 // Figma MCP 의 html_to_figma 에 그대로 보낼 수 있다(README "Figma 로 옮기기").
 // - 아이콘 SVG 는 SVG 이미지(data:)로 바꾼다. 변환기가 인라인 SVG 의 viewBox 를 크기에 맞추지 못한다.
 // - 원뿔 그라데이션 다이얼과 그라데이션·잘라내기 SVG 는 2배 그림으로 바꾼다. 변환기가 그리지 못한다.

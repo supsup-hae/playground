@@ -225,7 +225,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
     final shake = widget.failed ? shakeOffset(_seg(520, 420)) : 0.0;
     final slide = 1 - _seg(0, 420, AppMotion.ease);
     final label = widget.failed
-        ? [widget.big, ...widget.names, '저장 못 함', widget.reason].join(' ')
+        ? [widget.big, ...widget.names, '저장 실패', widget.reason].join(' ')
         : [widget.big, ...widget.names, widget.done].join(' ');
     return Transform.translate(
       offset: Offset(shake, 0),
@@ -445,7 +445,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
           Icon(AppIcons.warningCircle, size: 16, color: AppColors.accent),
           SizedBox(width: AppSpacing.sm),
           Text(
-            '저장 못 함',
+            '저장 실패',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,

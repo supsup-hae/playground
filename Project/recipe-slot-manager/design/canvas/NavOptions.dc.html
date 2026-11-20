@@ -213,7 +213,7 @@ class Component extends DCLogic {
       { label: 'RAW', en: 'RAW', icon: 'M4 6h16v12H4zM8 6v12M16 6v12' },
       { label: '사진', en: 'PHOTO', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
     ];
-    // 화면을 바꿀 때마다 본문이 살짝 올라오며 바뀐다(두 키프레임을 번갈아 써서 매번 다시 재생).
+    // 화면을 바꿀 때마다 본문이 살짝 올라오며 바뀐다(pageIn과 fadeIn 키프레임을 번갈아 써서 매번 다시 재생).
     const pageStyle = (key) => 'flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; animation: ' + (this.state[key] % 2 ? 'pageIn' : 'fadeIn') + ' 240ms ease-out both';
     const phonePage = (key) => 'position: absolute; left: 0; right: 0; top: 0; bottom: 70px; display: flex; flex-direction: column; gap: 8px; padding: 18px 12px 12px; animation: ' + (this.state[key] % 2 ? 'pageIn' : 'fadeIn') + ' 240ms ease-out both';
     const pick = (key, i) => () => this.setState({ [key]: i, qOpen: false });

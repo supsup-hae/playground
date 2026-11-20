@@ -95,7 +95,7 @@ void main() {
   test('위치를 받을 수 없는 기기(locator 없음)도 기록한다', () async {
     await logger(null).record(loadout: loadout, slots: slots);
 
-    expect(store.logs.single.missingReason, '이 기기에서는 위치를 기록하지 않습니다');
+    expect(store.logs.single.missingReason, '현재 기기에서는 위치를 기록하지 않습니다');
   });
 
   test('기록 파일을 쓰지 못하면 로그만 남기고 던지지 않는다', () async {

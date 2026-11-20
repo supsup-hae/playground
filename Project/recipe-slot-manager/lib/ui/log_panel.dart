@@ -108,12 +108,11 @@ class LogLine extends StatelessWidget {
   /// Opened log lines wrap; the folded last line stays one line.
   final bool wrap;
 
-  /// shortcut: log entries carry no level, so failures are told by wording;
-  /// add a level to CameraLog when other wording needs a red dot.
+  /// Determines the status dot color from failure keywords in [message].
   Color get dotColor =>
       _failWords.any(message.contains) ? AppColors.accent : AppColors.success;
 
-  static const _failWords = ['실패', '끊겼', '거부', '불일치'];
+  static const _failWords = ['실패', '끊겼', '끊김', '거부', '불일치'];
 
   bool get failed => dotColor == AppColors.accent;
 

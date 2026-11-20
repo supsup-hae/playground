@@ -465,7 +465,7 @@ class Component extends DCLogic {
     const chosenFill = '#B8331F';
     const silver = '#E6E3DD';
 
-    // 레시피마다 태그와, 지금 카메라에 들어 있으면 그 슬롯.
+    // 레시피마다 태그와, 지금 카메라에 들어 있으면 할당된 슬롯 번호(C1–C7).
     const meta = {
       'Night (Vintage Memory)': { tags: ['밤'], slot: 'C1' },
       'NIGHT (DREAMSCAPE 400)': { tags: ['밤', '도시'], slot: 'C2' },
@@ -485,7 +485,7 @@ class Component extends DCLogic {
       'Bleach Bypass Street': { tags: ['거리'] },
       'Reala Daylight': { tags: ['인물', '낮'] },
     };
-    // 사진 자리를 채울 색조(실제 앱에서는 그 레시피로 찍은 최근 사진의 EXIF 썸네일).
+    // 사진 자리를 채울 색조(실제 앱에서는 해당 레시피로 찍은 최근 사진의 EXIF 썸네일).
     const toneOf = (film) => ({
       'Classic Neg.': ['#2A3340', '#4A3324'], 'Classic Chrome': ['#3E3C34', '#5B5446'], Eterna: ['#2B2B26', '#4A4234'],
       Velvia: ['#1F3A3A', '#6A4A26'], Astia: ['#34495A', '#7A8C96'], 'PRO Neg. Hi': ['#4A3A34', '#7A6656'],
@@ -824,7 +824,7 @@ class Component extends DCLogic {
       })),
     };
 
-    // 저장할 때 바뀌는 값. 누르면 그 값 줄로 간다.
+    // 저장할 때 바뀌는 값. 누르면 해당 항목 줄로 이동한다.
     const CHIP_LIMIT = 3;
     const changes = labels
       .filter((label) => isEdited(label))
@@ -844,7 +844,7 @@ class Component extends DCLogic {
       slot: 'v' + selVersions.length,
       saveLabel: 'v' + (selVersions.length + 1) + ' 저장',
       name: value('NAME'),
-      // 바뀐 값이 많으면(이전 버전을 고르면 여러 개가 된다) 세 개만 보이고 나머지는 접는다.
+      // 바뀐 값이 많으면(이전 버전을 고르면 여러 개가 된다) 세 개만 보이고 외의 항목은 +N 단추로 접는다.
       shownChanges: this.state.allChanges ? changes : changes.slice(0, CHIP_LIMIT),
       more: changes.length <= CHIP_LIMIT ? '' : this.state.allChanges ? '접기' : '+' + (changes.length - CHIP_LIMIT),
       expanded: !!this.state.allChanges,

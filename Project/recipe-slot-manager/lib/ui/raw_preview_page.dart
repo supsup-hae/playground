@@ -285,7 +285,7 @@ class _RecipeSide extends StatelessWidget {
             AspectRatio(
               aspectRatio: 3 / 2,
               child: result == null
-                  ? const _Placeholder('결과 없음')
+                  ? const _Placeholder('현상 전')
                   : Semantics(
                       container: true,
                       button: true,

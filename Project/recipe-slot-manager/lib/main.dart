@@ -169,8 +169,9 @@ Future<(PhotosSetup, PlaceLogger)> _openPhotos(
   return (setup, logger);
 }
 
-/// Supabase 설정이 있으면 연결하고, 로그인돼 있으면 동기화를 시작한다. 보관함과 함께 [photos] 의
-/// 사진 색인·세트 저장 기록도 맞춘다. 설정이 없으면 둘 다 null.
+/// Initializes Supabase if configured and starts synchronization when signed
+/// in, syncing the library along with [photos] index and loadout logs.
+/// Returns `(null, null)` when Supabase is not configured.
 Future<(SyncService?, GoTrueClient?)> _startSync(
   Directory support,
   LibraryStore library,

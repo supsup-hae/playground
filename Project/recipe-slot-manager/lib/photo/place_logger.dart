@@ -50,7 +50,7 @@ class PlaceLogger {
         missingReason = e.message;
       }
     } else {
-      missingReason = '이 기기에서는 위치를 기록하지 않습니다';
+      missingReason = '현재 기기에서는 위치를 기록하지 않습니다';
     }
     final now = _clock();
     final entry = PlaceLog(

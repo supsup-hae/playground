@@ -70,7 +70,7 @@ List<SlotChange> fieldChanges(
 
 /// What the screen shows for a camera code the app cannot name, so the code
 /// can be looked up (docs/unverified.md).
-String unknownCodeText(int raw) => '앱이 모르는 값 0x${propLabel(raw)}';
+String unknownCodeText(int raw) => '인식할 수 없는 설정값 (0x${propLabel(raw)})';
 
 /// 값의 필름 이름. 없으면 빈 글.
 String filmOf(Map<String, double> values) {
@@ -180,7 +180,7 @@ class RecipeNameFilm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          name ?? '비움',
+          name ?? '비워 둠',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -288,7 +288,7 @@ class SlotHeader extends StatelessWidget {
         if (before != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '카메라에는 아직 ${before.isEmpty ? '이름 없는 설정' : before}',
+            '현재 카메라 설정: ${before.isEmpty ? '이름 없는 설정' : before}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, color: AppColors.textMuted),

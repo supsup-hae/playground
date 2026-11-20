@@ -111,7 +111,7 @@ final class ScaleField extends RecipeField {
       unit.isEmpty ? formatSigned(value) : '${value.toInt()}$unit';
 }
 
-/// 카메라 값이 비선형 표로 정해진 눈금 값 (고감도 NR).
+/// Step field whose camera values map non-linearly (such as High ISO NR).
 final class TableField extends RecipeField {
   const TableField({
     required super.id,
@@ -163,8 +163,8 @@ const monochromeSimulations = {
 /// codes come from FilmKit and are checked on a real X-T5 where noted.
 const _effects = [(1, 'OFF'), (2, 'WEAK'), (3, 'STRONG')];
 
-/// 레시피 필드 표. 편집 화면과 비교 목록은 이 순서를 따른다.
-/// 값과 인코딩은 FilmKit(MIT) 자료 기준이며 X-T5 에서 확인되지 않았다.
+/// Ordered recipe field definitions used by editor and comparison screens.
+/// Values and encodings follow FilmKit (MIT) and await full X-T5 verification.
 const recipeFields = <RecipeField>[
   ChoiceField(
     id: 'filmSimulation',
@@ -236,7 +236,7 @@ const recipeFields = <RecipeField>[
   ),
   ChoiceField(
     id: 'colorChromeFxBlue',
-    label: '컬러크롬 FX 블루',
+    label: '컬러 크롬 FX 블루',
     englishLabel: 'Color Chrome FX Blue',
     prop: 0xD197,
     choices: _effects,
@@ -250,7 +250,7 @@ const recipeFields = <RecipeField>[
   ),
   ChoiceField(
     id: 'whiteBalance',
-    label: '화이트밸런스',
+    label: '화이트 밸런스',
     englishLabel: 'White Balance',
     prop: 0xD199,
     choices: [

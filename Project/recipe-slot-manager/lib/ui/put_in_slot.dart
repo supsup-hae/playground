@@ -214,7 +214,7 @@ class _SlotPickerState extends State<_SlotPicker>
               ),
             ),
             Text(
-              changed == 0 ? '같음' : '바뀜 $changed',
+              changed == 0 ? '같음' : '변경 $changed개',
               style: AppType.numeric.copyWith(
                 fontSize: 12,
                 color: changed == 0 ? AppColors.textDim : AppColors.accent,

@@ -7,7 +7,7 @@ import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 const _items = [
   NotchNavItem(icon: AppIcons.filmStrip, label: '레시피'),
   NotchNavItem(icon: AppIcons.stack, label: '세트'),
-  NotchNavItem(icon: AppIcons.camera, label: '카메라', tooltip: '사용자 설정 슬롯 C1–C7'),
+  NotchNavItem(icon: AppIcons.camera, label: '카메라', tooltip: '사용자 설정 C1–C7'),
   NotchNavItem(icon: AppIcons.aperture, label: 'RAW', tooltip: 'RAW 미리보기'),
   NotchNavItem(icon: AppIcons.images, label: '사진'),
 ];
@@ -79,7 +79,7 @@ void main() {
     expect(
       tester.getSemantics(find.byKey(NotchNavBar.cellKey(2))),
       matchesSemantics(
-        label: '카메라 사용자 설정 슬롯 C1–C7',
+        label: '카메라 사용자 설정 C1–C7',
         isButton: true,
         isSelected: true,
         hasSelectedState: true,

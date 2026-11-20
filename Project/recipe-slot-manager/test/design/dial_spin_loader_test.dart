@@ -47,7 +47,7 @@ void main() {
     await _pump(tester, const DialSpinLoader(model: 'X-T5'));
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('카메라 설정을 읽는 중'), findsOneWidget);
-    expect(find.text('C1–C7 읽는 중'), findsOneWidget);
+    expect(find.text('사용자 설정 읽는 중'), findsOneWidget);
 
     await _pump(tester, const DialSpinLoader.waiting());
     expect(find.text('카메라 설정을 읽는 중'), findsNothing);
@@ -57,8 +57,8 @@ void main() {
     final handle = tester.ensureSemantics();
     await _pump(tester, const DialSpinLoader(model: 'X-T5'));
     expect(
-      tester.getSemantics(find.bySemanticsLabel('X-T5 에서 C1–C7 읽는 중')),
-      matchesSemantics(label: 'X-T5 에서 C1–C7 읽는 중', isLiveRegion: true),
+      tester.getSemantics(find.bySemanticsLabel('X-T5에서 사용자 설정 읽는 중')),
+      matchesSemantics(label: 'X-T5에서 사용자 설정 읽는 중', isLiveRegion: true),
     );
 
     await _pump(tester, const DialSpinLoader.waiting());

@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/util/step_value.dart';
 
-/// 카메라 다이얼처럼 가운데 바늘 아래로 눈금이 움직이는 숫자 입력.
+/// Numeric input with a horizontal scale moving beneath a fixed center needle.
 ///
-/// 눈금을 끌거나, 눈금을 누르거나, 스크롤하거나, ←→ 키로 [step] 단위로 움직인다.
-/// 값은 부모가 들고 있고, 바뀐 값은 [onChanged] 로 알린다.
+/// Drag, tap, scroll, or use the left and right arrow keys to move by [step].
+/// The parent widget owns [value] and receives updates via [onChanged].
 class DialScale extends StatefulWidget {
   const DialScale({
     super.key,
