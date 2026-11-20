@@ -78,7 +78,7 @@ void main() {
       inCard(find.text(filmOf(const {'filmSimulation': 0x11}))),
       findsOneWidget,
     );
-    expect(inCard(find.text('비움')), findsNWidgets(6));
+    expect(inCard(find.text('비워 둠')), findsNWidgets(6));
     for (var slot = 1; slot <= 7; slot++) {
       expect(inCard(find.text('C$slot')), findsOneWidget);
     }
@@ -286,7 +286,7 @@ void main() {
 
     await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
 
-    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
     expect(
       find.textContaining('바뀌었을 수 있는 슬롯: C2, C3\n저장 전 백업에서 되돌릴 수 있습니다'),
       findsOneWidget,
@@ -300,7 +300,7 @@ void main() {
     await tester.tap(find.text('다시 시도'));
     await TestApp.settle(tester);
 
-    expect(find.text('저장 못 함'), findsNothing);
+    expect(find.text('저장 실패'), findsNothing);
     expect(
       app.transport.slots[3]![FujiProp.presetName],
       encodePtpString('Day'),

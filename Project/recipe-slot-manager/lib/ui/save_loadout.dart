@@ -54,7 +54,7 @@ Future<LoadoutSaved?> saveLoadout(
   LoadoutSaved? saved;
   String? problem;
   final touched = <int>[];
-  final failure = await session.run('C1–C7에 저장', () async {
+  final failure = await session.run('카메라에 저장', () async {
     final fresh = await session.backupFromCamera(
       reason: '세트 "${loadout.name}" 저장 전',
     );

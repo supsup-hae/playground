@@ -21,12 +21,13 @@ final class LocateException implements Exception {
   String toString() => 'LocateException($code): $message';
 }
 
-/// 현재 위치를 한 번 받는다.
+/// Obtains a single current location fix.
 abstract interface class Locator {
-  /// 위치 권한이 있으면 true. 없으면 요청 창을 띄우고 결과를 돌려준다.
+  /// Returns true if location permission is granted, requesting it from the
+  /// system when needed.
   Future<bool> requestAccess();
 
-  /// 받지 못하면 [LocateException].
+  /// Throws [LocateException] when a location fix cannot be obtained.
   Future<LocationFix> current();
 }
 
@@ -78,7 +79,7 @@ class PlatformLocator implements Locator {
     } on TimeoutException {
       throw const LocateException('timeout', '위치 응답이 없습니다');
     } on MissingPluginException {
-      throw const LocateException('unavailable', '이 기기에서는 위치를 받을 수 없습니다');
+      throw const LocateException('unavailable', '현재 기기에서는 위치를 받을 수 없습니다');
     }
   }
 }

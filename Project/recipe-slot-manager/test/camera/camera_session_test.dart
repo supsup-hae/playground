@@ -26,7 +26,7 @@ void main() {
 
     expect(app.session.connected, isFalse);
     expect(app.session.model, isNull);
-    expect(app.session.log.entries.last.$2, '카메라 연결이 끊겼습니다');
+    expect(app.session.log.entries.last.$2, '카메라 연결 끊김');
 
     await app.session.connect();
     expect(app.session.connected, isTrue);
@@ -174,7 +174,7 @@ void main() {
 
     expect(
       app.session.checkWrite(results, after),
-      '일부 값 저장 못 함: C2 그레인 효과, 하이라이트 · C3 이름',
+      '일부 설정값을 저장하지 못했습니다: C2 그레인 효과, 하이라이트 · C3 이름',
     );
   });
 
@@ -238,7 +238,7 @@ void main() {
         isA<SlotWriteException>().having(
           (e) => e.message,
           'message',
-          startsWith('백업할 값을 읽지 못함: C1 이름, 고감도 노이즈 감소 · C2'),
+          startsWith('백업할 설정값을 읽지 못했습니다: C1 이름, 고감도 노이즈 감소 · C2'),
         ),
       ),
     );

@@ -21,7 +21,7 @@
 | `Project/recipe-slot-manager` | Flutter 앱 (Dart SDK ^3.13.5, macOS·Android) |
 | `…/lib` | `camera`·`ptp`(카메라 연결), `recipe`·`library`·`import`, `photo`, `sync`(Supabase), `ui`, `design`(디자인 토큰·공용 부품), `util` |
 | `…/docs` | `prd.md`, `photo-log.prd.md`, `plans/`, `unverified.md`, `analysis.md`, `bluetooth-research.md` |
-| `…/design` | 동작 시안(`canvas/`), 띄워 보고 Figma 로 옮기는 도구(`tools/`), 디자인 값·Figma 프레임 링크(`README.md`) |
+| `…/design` | 동작 시안(`canvas/`), 브라우저에서 미리 보고 Figma 로 옮기는 도구(`tools/`), 디자인 값·Figma 프레임 링크(`README.md`) |
 
 ## 작업 흐름
 

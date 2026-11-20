@@ -233,7 +233,7 @@ void main() {
     await tester.tap(find.text('Night').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('카메라에는 아직 Recipe 5'), findsOneWidget);
+    expect(find.text('현재 카메라 설정: Recipe 5'), findsOneWidget);
     expect(find.textContaining('→'), findsNothing, reason: '값 차이는 보이지 않는다');
     await tapAndWait(tester, find.text('C5에 저장'));
 
@@ -389,12 +389,12 @@ void main() {
     );
     expect(
       [for (final (_, line) in app.session.log.entries) line],
-      contains('C5 이 카메라에서 바뀌어 고친 값을 지웠습니다'),
+      contains('C5 카메라 값 변경으로 미저장 편집 값 초기화'),
       reason: '버린 수정은 기록에 알린다',
     );
     expect(
       [for (final (_, line) in app.session.log.entries) line]
-          .where((l) => l.startsWith('C4 이 카메라에서')),
+          .where((l) => l.startsWith('C4 카메라 값 변경으로')),
       isEmpty,
     );
   });
@@ -403,7 +403,7 @@ void main() {
     await connectAndRead(tester);
 
     expect(find.text('카메라'), findsWidgets);
-    expect(find.text('X-T5 · 사용자 설정 슬롯 C1–C7'), findsOneWidget);
+    expect(find.text('X-T5 · 사용자 설정 C1–C7'), findsOneWidget);
   });
 
   testWidgets('휴대폰 폭에서는 C1–C7 목록에서 고르고, 설정 편집으로 들어갔다 돌아온다', (tester) async {
@@ -413,13 +413,13 @@ void main() {
     await tester.tap(find.byKey(SlotsPage.slotKey(3)));
     await tester.pumpAndSettle();
     expect(
-      find.byTooltip('C1–C7 목록으로'),
+      find.byTooltip('사용자 설정 목록으로'),
       findsOneWidget,
       reason: '한 번 눌러 바로 편집',
     );
     expect(find.byType(SettingsPlates), findsOneWidget);
 
-    await tester.tap(find.byTooltip('C1–C7 목록으로'));
+    await tester.tap(find.byTooltip('사용자 설정 목록으로'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPlates), findsNothing);
     expect(find.text('C3 설정 편집 →'), findsNothing, reason: '줄을 누르면 편집이라 단추가 없다');
@@ -442,7 +442,7 @@ void main() {
     );
     await openRestore(tester);
     // The newest backup (this file) is picked first.
-    await tapAndWait(tester, find.text('C1–C7 복원'));
+    await tapAndWait(tester, find.text('사용자 설정 복원'));
   }
 
   testWidgets('카메라 값이 앱이 모르는 코드면 그 코드를 보인다', (tester) async {
@@ -450,12 +450,10 @@ void main() {
     // not a mode the app knows.
     await connectAndRead(tester);
 
-    expect(find.textContaining('앱이 모르는 값 0x0001'), findsWidgets);
+    expect(find.textContaining('인식할 수 없는 설정값 (0x0001)'), findsWidgets);
   });
 
-  testWidgets('카메라가 없으면 제목과 빈 사용자 설정 슬롯 C1–C7 을 보이고, 확인할 것은 눌러야 펼친다', (
-    tester,
-  ) async {
+  testWidgets('카메라가 없으면 제목과 빈 슬롯 C1–C7을 보이고, 확인할 것은 눌러야 펼친다', (tester) async {
     await pumpPage(tester);
 
     expect(find.byType(WaitingSlots), findsOneWidget);
@@ -463,7 +461,7 @@ void main() {
     for (var slot = 1; slot <= 7; slot++) {
       expect(find.text('C$slot'), findsOneWidget);
     }
-    expect(find.text('C1–C7 읽기'), findsNothing, reason: '카메라가 없으면 읽을 수 없다');
+    expect(find.text('사용자 설정 불러오기'), findsNothing, reason: '카메라가 없으면 읽을 수 없다');
     expect(find.textContaining('PC 연결 모드'), findsNothing, reason: '접혀 있다');
 
     await tester.tap(find.byKey(WaitingSlots.helpKey));
@@ -535,7 +533,7 @@ void main() {
 
     await tapAndWait(tester, find.text('C7에 저장'));
 
-    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(SavePopup),
@@ -549,7 +547,7 @@ void main() {
     await tester.tap(find.text('다시 시도'));
     await TestApp.settle(tester);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('저장 못 함'), findsNothing);
+    expect(find.text('저장 실패'), findsNothing);
     expect(find.byType(SavePopup), findsOneWidget, reason: '다시 연결해 쓰고 저장 팝업');
     expect(transport.slots[7]![film], u16(0x06));
     await tester.pump(const Duration(seconds: 7));
@@ -589,8 +587,8 @@ void main() {
 
     await tapAndWait(tester, find.text('C5에 저장'));
 
-    expect(find.text('저장 못 함'), findsOneWidget);
-    expect(inPopup('일부 값 저장 못 함: C5 하이라이트'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
+    expect(inPopup('일부 설정값을 저장하지 못했습니다: C5 하이라이트'), findsOneWidget);
     expect(cameraValues(5)['filmSimulation'], 0x10, reason: '받아들인 값은 썼다');
     await closeFailure(tester);
     expect(
@@ -601,7 +599,7 @@ void main() {
       findsOneWidget,
       reason: '거부한 값은 저장할 것으로 남는다',
     );
-    expect(find.textContaining('카메라에는 아직'), findsNothing, reason: '이름은 썼다');
+    expect(find.textContaining('현재 카메라 설정:'), findsNothing, reason: '이름은 썼다');
     expect(await shutter(tester, 'C5에 저장'), isTrue);
     expect(
       app.session.log.entries.map((e) => e.$2),
@@ -618,7 +616,7 @@ void main() {
 
     await restoreFrom(tester, json);
 
-    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
     expect(inPopup('C1 그레인 효과'), findsOneWidget);
     await closeFailure(tester);
   });
@@ -674,7 +672,7 @@ void main() {
     expect(find.text('백업 없음'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'C1–C7 복원'))
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '사용자 설정 복원'))
           .onPressed,
       isNull,
     );
@@ -711,7 +709,7 @@ void main() {
     );
     expect(find.bySemanticsLabel(RegExp('슬롯 7개')), findsNWidgets(2));
     await tapAndWait(tester, find.text('닫기'));
-    expect(find.text('C1–C7 복원'), findsNothing);
+    expect(find.text('사용자 설정 복원'), findsNothing);
     expect(transport.propWrites, isEmpty);
   });
 
@@ -745,7 +743,7 @@ void main() {
 
     await tapAndWait(tester, find.text('C5에 저장'));
 
-    expect(inPopup('백업할 값을 읽지 못함: C1 고감도 노이즈 감소'), findsOneWidget);
+    expect(inPopup('백업할 설정값을 읽지 못했습니다: C1 고감도 노이즈 감소'), findsOneWidget);
     expect(transport.propWrites, isEmpty);
     expect(await tester.runAsync(store.list), isEmpty);
   });
@@ -761,7 +759,7 @@ void main() {
 
     await tapAndWait(tester, find.text('C5에 저장'));
 
-    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
     expect(transport.propWrites, isEmpty);
     expect(transport.slots[5]![grain], u16(5));
   });

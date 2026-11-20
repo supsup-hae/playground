@@ -93,9 +93,9 @@ class _SlotsPageState extends State<SlotsPage> {
 
   CameraSession get _session => widget.session;
 
-  /// 쓰기 도중 실패하면 카메라 값이 화면과 달라졌을 수 있으므로,
-  /// 실패했을 때 [clearSlotsIf] 가 참이면 슬롯을 비워 다시 읽게 한다.
-  /// 실패하면 그 이유를, 성공하면 null 을 돌려준다.
+  /// Runs [action] through [_session]. When a write fails midway, camera values
+  /// may diverge from the UI, so [clearSlotsIf] clears [_slots] to force a
+  /// fresh read. Returns the failure message, or null on success.
   Future<String?> _run(
     String label,
     Future<void> Function() action, {
@@ -156,7 +156,7 @@ class _SlotsPageState extends State<SlotsPage> {
                 (_pending.remove(now.slot)?.isNotEmpty ?? false) |
                 (_names.remove(now.slot) != null);
             if (hadEdits) {
-              _session.log.add('C${now.slot} 이 카메라에서 바뀌어 고친 값을 지웠습니다');
+              _session.log.add('C${now.slot} 카메라 값 변경으로 미저장 편집 값 초기화');
             }
           }
         }
@@ -195,7 +195,7 @@ class _SlotsPageState extends State<SlotsPage> {
         context,
         big: 'C$slot',
         slot: slot,
-        reason: '다른 카메라가 연결되었습니다. C1–C7을 다시 읽으세요',
+        reason: '다른 카메라가 연결되었습니다. 사용자 설정을 다시 불러오세요',
       );
       return;
     }
@@ -408,7 +408,7 @@ class _SlotsPageState extends State<SlotsPage> {
         placeLogger: widget.placeLogger,
       ),
       child: Semantics(
-        label: onCamera ? '${set.name}, 카메라에 있음' : '${set.name} 세트를 C1–C7에 저장',
+        label: onCamera ? '${set.name}, 카메라에 있음' : '${set.name} 세트를 카메라에 저장',
         child: ExcludeSemantics(
           child: Row(
             spacing: AppSpacing.sm,
@@ -467,7 +467,7 @@ class _SlotsPageState extends State<SlotsPage> {
       _ => SizedBox(
         width: double.infinity,
         child: EmptyState(
-          'C1–C7 을 아직 읽지 않았습니다',
+          '사용자 설정을 아직 불러오지 않았습니다',
           action: Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
@@ -475,7 +475,7 @@ class _SlotsPageState extends State<SlotsPage> {
               FilledButton.icon(
                 onPressed: _idle ? _readAll : null,
                 icon: const MotionIcon(AppIcons.arrowsClockwise),
-                label: const Text('C1–C7 읽기'),
+                label: const Text('사용자 설정 불러오기'),
               ),
               TextButton(
                 onPressed: _idle ? _restore : null,
@@ -502,7 +502,7 @@ class _SlotsPageState extends State<SlotsPage> {
 
   static const _title = '카메라';
 
-  String get _subtitle => [?_session.model, '사용자 설정 슬롯 C1–C7'].join(' · ');
+  String get _subtitle => [?_session.model, '사용자 설정 C1–C7'].join(' · ');
 
   /// 넓은 화면(Figma 23:2): 화면 제목 아래 한 틀 안에 왼쪽 C1–C7 줄과 단추, 오른쪽 고른 슬롯.
   Widget _wide() {
@@ -581,7 +581,7 @@ class _SlotsPageState extends State<SlotsPage> {
         },
         child: _pane(
           back: BackTile(
-            label: 'C1–C7 목록으로',
+            label: '사용자 설정 목록으로',
             onPressed: () => setState(() => _editing = false),
           ),
         ),

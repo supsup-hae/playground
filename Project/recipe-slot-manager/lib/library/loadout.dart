@@ -12,7 +12,7 @@ final class Loadout {
     this.deletedAt,
   }) : slots = List.unmodifiable(slots) {
     if (slots.length != FujiProp.slotCount) {
-      throw ArgumentError.value(slots, 'slots', 'C1–C7 7칸이 아님');
+      throw ArgumentError.value(slots, 'slots', '슬롯 7칸이 아님');
     }
   }
 

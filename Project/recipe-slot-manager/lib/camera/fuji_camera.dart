@@ -55,20 +55,22 @@ class FujiCamera {
       for (var slot = 1; slot <= FujiProp.slotCount; slot++)
         await _readSlot(slot),
     ];
-    _logTiming('C1–C7 읽기', timing);
+    _logTiming('사용자 설정 읽기', timing);
     return slots;
   });
 
-  /// [target] 슬롯에 이름과 속성을 쓴다. 다시 읽지 않으므로, 저장을 확인하려면
-  /// 쓴 뒤 슬롯을 읽어 [SlotWriteResult.mismatchesIn] 에 넘긴다.
-  /// [current] 가 있으면 그와 바이트가 다른 값만 쓴다.
+  /// Writes the name and properties to [target] without reading them back;
+  /// read the slot afterward and pass it to [SlotWriteResult.mismatchesIn] to
+  /// verify. When [current] is given, writes only properties whose bytes
+  /// differ from [current].
   Future<SlotWriteResult> writeSlot(
     SlotSnapshot target, {
     SlotSnapshot? current,
   }) => _keepingSelectedSlot(() => _writeSlot(target, current));
 
-  /// 여러 슬롯을 한 번에 쓴다. 슬롯마다 [current] 에서 같은 번호의 스냅숏과 비교해
-  /// 바뀐 값만 쓰고, 바뀐 값이 없는 슬롯은 선택하지 않는다. 중간에 실패하면 그대로 던진다.
+  /// Writes multiple slots in one pass. Compares each slot against the
+  /// matching slot in [current], writes only changed properties, and skips
+  /// selecting unchanged slots. Rethrows on failure.
   /// [onSlot] hears each slot just before its first value goes out, so a
   /// failure can tell which slots it may have left changed.
   Future<List<SlotWriteResult>> writeSlots(
@@ -82,7 +84,7 @@ class FujiCamera {
       for (final target in targets)
         await _writeSlot(target, bySlot[target.slot], onSlot),
     ];
-    _logTiming('C1–C7 저장', timing);
+    _logTiming('사용자 설정 저장', timing);
     return results;
   });
 
@@ -181,7 +183,7 @@ class FujiCamera {
       if (original != null && _slotChanged) {
         final code = await _setProp(FujiProp.presetSlot, original);
         if (code != PtpResponse.ok) {
-          log.add('원래 C 번호 복귀 실패 (0x${code.toRadixString(16)})');
+          log.add('원래 슬롯 복귀 실패 (0x${code.toRadixString(16)})');
         }
       }
     }

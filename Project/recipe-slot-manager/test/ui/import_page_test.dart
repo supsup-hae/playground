@@ -104,7 +104,7 @@ void main() {
 
     expect(find.byType(ImportPage), findsOneWidget);
     expect(find.text('레시피 가져오기'), findsOneWidget);
-    for (final title in ['카메라', '사진 정보', '이미지 글자']) {
+    for (final title in ['카메라', '사진 정보', '이미지 텍스트']) {
       expect(find.text(title), findsOneWidget);
     }
   });
@@ -192,7 +192,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('DSCF0001'), findsWidgets);
-      expect(find.text('3개 값'), findsOneWidget);
+      expect(find.text('설정값 3개 불러옴'), findsOneWidget);
       await importIt(tester);
       final saved = app.library.recipes.single;
       expect(saved.name, 'DSCF0001');
@@ -242,7 +242,7 @@ void main() {
         reason: '처음 고른 곳',
       );
       await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
-      expect(find.bySemanticsLabel('읽는 중인 이미지'), findsOneWidget);
+      expect(find.bySemanticsLabel('이미지 읽는 중'), findsOneWidget);
       expect(canImport(tester), isFalse);
 
       reading.complete(['Film Simulation: Eterna', 'Shadow: -1', '고양이']);
@@ -250,7 +250,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Shadow: -1'), findsOneWidget);
-      expect(find.text('3줄 중 2줄에서 2개 값'), findsOneWidget);
+      expect(find.text('3줄 중 2줄에서 설정값 2개 인식됨'), findsOneWidget);
       await importIt(tester);
       expect(app.library.recipes.single.values, {
         'filmSimulation': 0x10,

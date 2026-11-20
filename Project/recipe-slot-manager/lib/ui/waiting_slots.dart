@@ -16,8 +16,8 @@ class WaitingSlots extends StatefulWidget {
   static const step = Duration(milliseconds: 350);
 
   static const steps = [
-    (AppIcons.plugs, 'USB 케이블로 잇기', '휴대폰은 USB-C, 맥은 USB 포트에 꽂습니다'),
-    (AppIcons.power, '카메라 켜기', '꽂은 뒤에 켜도 됩니다'),
+    (AppIcons.plugs, 'USB 케이블 연결', '휴대폰은 USB-C, Mac은 USB 포트에 연결합니다'),
+    (AppIcons.power, '카메라 전원 켜기', '케이블을 연결한 뒤에 켜도 됩니다'),
     (
       AppIcons.camera,
       'PC 연결 모드',
@@ -82,7 +82,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
               children: [
                 Icon(AppIcons.plugs, size: 16, color: AppColors.textMuted),
                 Expanded(
-                  child: Text('카메라를 USB로 꽂으면 C1–C7 을 바로 읽습니다', style: dim),
+                  child: Text('카메라를 USB로 연결하면 사용자 설정을 바로 불러옵니다', style: dim),
                 ),
               ],
             ),

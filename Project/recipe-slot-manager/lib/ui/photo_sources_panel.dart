@@ -57,7 +57,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
     if (source == null || !mounted) return;
     final same = _store.sources.where((s) => s.kind == source!.kind);
     if (same.any((s) => s.location == source!.location)) {
-      return _tell('이미 추가한 출처입니다');
+      return _tell('이미 추가한 폴더입니다');
     }
     if (same.any((s) => _overlaps(s.location, source!.location))) {
       return _tell('이미 추가한 폴더와 겹칩니다');
@@ -69,8 +69,8 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${source.name} 빼기'),
-        content: const Text('목록과 색인에서만 빼고 사진 파일은 지우지 않습니다.'),
+        title: Text('${source.name} 폴더 제외'),
+        content: const Text('목록과 색인에서만 제외하며 실제 사진 파일은 지우지 않습니다.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -78,7 +78,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('빼기'),
+            child: const Text('제외'),
           ),
         ],
       ),
@@ -131,7 +131,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                         if (progress == null) ...[
                           AppIconButton(
                             look: IconButtonLook.outline,
-                            label: '출처 추가',
+                            label: '폴더 추가',
                             onPressed: _add,
                             icon: const MotionIcon(AppIcons.plus),
                           ),
@@ -181,7 +181,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
             ],
             const SizedBox(height: AppSpacing.lg),
             Text(
-              '전체 ${summary.total}장 · 위치 있음 ${summary.withLocation}장 · '
+              '사진 ${summary.total}장 · 위치 있음 ${summary.withLocation}장 · '
               '읽지 못함 ${summary.failed}장',
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -226,7 +226,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
         overflow: TextOverflow.ellipsis,
       ),
       trailing: AppIconButton(
-        label: '목록에서 빼기',
+        label: '목록에서 제외',
         onPressed: enabled ? () => _remove(source) : null,
         icon: const MotionIcon(AppIcons.x),
       ),

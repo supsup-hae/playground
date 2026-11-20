@@ -211,7 +211,7 @@ class _ImportPageState extends State<ImportPage>
     }
     setState(() => _readingCamera = true);
     var slots = const <SlotSnapshot>[];
-    final failure = await session.run('C1–C7 읽기', () async {
+    final failure = await session.run('사용자 설정 읽기', () async {
       slots = await session.readSlots();
     });
     if (!mounted) return;
@@ -376,7 +376,7 @@ class _ImportPageState extends State<ImportPage>
       navigator.overlay!.context,
       big: 'v1',
       sweep: true,
-      done: '가져옴',
+      done: '가져오기 완료',
     );
   }
 
@@ -565,8 +565,8 @@ class _ImportPageState extends State<ImportPage>
         ? ''
         : ocr
         ? '${_read?.lines.length ?? 0}줄 중 ${lineOf.values.toSet().length}줄에서 '
-              '${_values.length}개 값'
-        : '${_values.length}개 값';
+              '설정값 ${_values.length}개 인식됨'
+        : '설정값 ${_values.length}개 불러옴';
     return ExcludeFocus(
       excluding: _waiting,
       child: ExcludeSemantics(

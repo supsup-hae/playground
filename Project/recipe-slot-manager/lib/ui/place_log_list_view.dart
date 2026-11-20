@@ -136,7 +136,7 @@ class PlaceLogTile extends StatelessWidget {
     final location = log.location;
     final accuracy = log.accuracy;
     final where = location == null
-        ? '위치 없음 (${log.missingReason ?? '이유 모름'})'
+        ? '위치 없음 (${log.missingReason ?? '원인 알 수 없음'})'
         : [
             switch (place) {
               final place? when !place.isEmpty => place.parts.join(' '),

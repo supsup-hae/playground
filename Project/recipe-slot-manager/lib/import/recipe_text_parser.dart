@@ -460,12 +460,13 @@ double? _after(String text, RegExp pattern) {
 /// B&W 에 쓰여 남긴다.
 String _squeeze(String text) => text.toLowerCase().replaceAll(_nonNameChar, '');
 
-/// 별칭 표의 이름을 [_squeeze] 해 둔다.
+/// Normalizes alias keys with [_squeeze].
 Map<String, int> _squeezed(Map<String, int> aliases) => {
   for (final MapEntry(:key, :value) in aliases.entries) _squeeze(key): value,
 };
 
-/// [choices]([_squeezed] 한 표) 의 별칭 중 [text] 에 들어 있는 가장 긴 것의 코드.
+/// Returns the code for the longest normalized alias in [choices] contained
+/// within [text].
 double? _pick(String text, Map<String, int> choices) {
   final value = _squeeze(text);
   String? best;

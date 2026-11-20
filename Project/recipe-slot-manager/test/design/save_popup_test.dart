@@ -215,7 +215,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('저장 못 함'), findsOneWidget);
+    expect(find.text('저장 실패'), findsOneWidget);
     expect(find.text('USB 연결이 끊겼습니다'), findsOneWidget);
     expect(_dots(tester), everyElement(isFalse));
     expect(

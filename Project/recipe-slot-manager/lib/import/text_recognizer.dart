@@ -13,6 +13,6 @@ Future<List<String>> recognizeText(Uint8List image) async {
   } on PlatformException catch (e) {
     throw ImportException('텍스트를 인식하지 못했습니다: ${e.message ?? e.code}');
   } on MissingPluginException {
-    throw const ImportException('이 기기에서는 텍스트 인식을 지원하지 않습니다');
+    throw const ImportException('현재 기기에서는 텍스트 인식을 지원하지 않습니다');
   }
 }

@@ -47,7 +47,7 @@ const connectCameraText = '카메라 연결';
 
 /// What stands where the RAF's name goes while none is sent.
 String rafStateText(bool connected) =>
-    connected ? 'RAF 없음' : '카메라를 연결하면 현상할 수 있습니다';
+    connected ? '현상할 RAF 파일을 선택하세요' : '카메라를 연결하면 현상할 수 있습니다';
 
 /// Width the result is decoded at; see the RAW screen.
 const _previewWidth = 2048;
@@ -140,8 +140,8 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                       child: switch (_before) {
                         null => _image(result, RawPreviewPlate.resultKey),
                         final before => BeforeAfter(
-                          beforeLabel: '저장된 값',
-                          afterLabel: '지금',
+                          beforeLabel: '저장된 설정',
+                          afterLabel: '현재 설정',
                           before: _image(before, null),
                           after: _image(result, RawPreviewPlate.resultKey),
                         ),
@@ -155,7 +155,9 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                   runSpacing: AppSpacing.sm,
                   children: [
                     Text(
-                      stale ? '값이 바뀌었습니다' : raf ?? rafStateText(connected),
+                      stale
+                          ? '설정이 바뀌었습니다. 다시 현상해 확인하세요'
+                          : raf ?? rafStateText(connected),
                       style: TextStyle(
                         color: stale ? AppColors.accent : AppColors.textMuted,
                       ),
@@ -183,7 +185,7 @@ class _RawPreviewPlateState extends State<RawPreviewPlate> {
                               ? null
                               : _develop,
                           icon: const MotionIcon(AppIcons.aperture, size: 18),
-                          label: const Text('이 값으로 현상'),
+                          label: const Text('현재 설정으로 현상'),
                         ),
                       ],
                     ),

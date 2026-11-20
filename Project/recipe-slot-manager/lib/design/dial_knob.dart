@@ -10,11 +10,13 @@ import 'package:recipe_slot_manager/design/dial_knob_painter.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/util/step_value.dart';
 
-/// X-T5 셔터 다이얼 같은 실버 노브. 왼쪽(9시) 인덱스에 온 값이 설정값이다.
+/// Silver dial knob modeled after the X-T5 shutter dial, where the value at
+/// the 9 o'clock index is the active setting.
 ///
-/// Slide on the knob to turn it (up or right raises the value). Wheel, trackpad, arrow keys,
-/// 아래 값을 눌러 직접 입력, 가운데 단추로 [resetValue] 도 된다. 값은 부모가 들고 있고 바뀐 값은
-/// [onChanged] 로 알린다.
+/// Slide on the knob to turn it (up or right raises the value). Supports mouse
+/// wheel, trackpad, arrow keys, tapping the readout for direct input, and
+/// pressing the center cap to restore [resetValue]. The parent widget owns
+/// [value] and receives updates via [onChanged].
 class DialKnob extends StatefulWidget {
   const DialKnob({
     super.key,

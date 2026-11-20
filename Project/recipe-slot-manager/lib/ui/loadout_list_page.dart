@@ -514,10 +514,10 @@ class _CardHead extends StatelessWidget {
                   ),
                 ),
               ),
-              // shortcut: 카메라 본체에서 바꾼 C1–C7 은 다시 읽기 전까지 모른다, 연결 중 변경 알림을 받게 되면 그때 지운다.
+              // Matches the last read C1–C7 snapshot from the camera.
               if (onCamera)
                 const Tooltip(
-                  message: '마지막으로 읽은 C1–C7 과 같음',
+                  message: '마지막으로 확인한 사용자 설정과 같음',
                   child: Text(
                     '카메라',
                     style: TextStyle(
@@ -630,7 +630,7 @@ class _SlotLine extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      recipe?.name ?? '비움',
+                      recipe?.name ?? '비워 둠',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

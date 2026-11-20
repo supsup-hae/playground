@@ -1,6 +1,6 @@
 # Recipe Slot Manager
 
-후지필름 X-T5의 사용자 설정 슬롯 C1–C7을 USB(PTP)로 읽고 쓰는 본인용 앱이다. 레시피 보관함과 사진 기록도 함께 다룬다. macOS와 Android에서 돈다.
+후지필름 X-T5의 사용자 설정 C1–C7을 USB(PTP)로 읽고 쓰는 본인용 앱이다. 레시피 보관함과 사진 기록도 함께 다룬다. macOS와 Android에서 돈다.
 
 ## 화면
 
@@ -53,4 +53,4 @@ flutter test
 | `docs/unverified.md` | 실제 카메라·기기로 아직 확인하지 못한 항목 |
 | `docs/analysis.md` | 참고한 앱(Community for Fuji) 분석, X-T5 슬롯 프로토콜 |
 | `docs/bluetooth-research.md` | 블루투스로 슬롯을 쓸 수 있는지 조사, 실기기 관찰 절차 |
-| `design/` | 화면 시안 원본, 디자인 값, 시안을 띄워 보는 도구 |
+| `design/` | 화면 시안 원본, 디자인 값, 시안을 브라우저에서 미리 보는 도구 |

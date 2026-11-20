@@ -141,7 +141,7 @@ void main() {
         await TestApp.settle(tester);
 
         expect(tester.takeException(), isNull);
-        expect(find.text('C1–C7 전체에 저장'), findsOneWidget);
+        expect(find.text('카메라에 저장'), findsOneWidget);
       });
     });
   }

@@ -153,7 +153,7 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
     final label = switch (widget) {
       DialSpinLoader(intro: true) => '여는 중',
       DialSpinLoader(waiting: true) => '카메라 연결 대기',
-      _ => '${widget.model} 에서 C1–C7 읽는 중',
+      _ => '${widget.model}에서 사용자 설정 읽는 중',
     };
     return Semantics(
       container: true,
@@ -247,7 +247,7 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  'C1–C7 읽는 중',
+                  '사용자 설정 읽는 중',
                   style: TextStyle(fontSize: 14, color: AppColors.textMuted),
                 ),
               ],

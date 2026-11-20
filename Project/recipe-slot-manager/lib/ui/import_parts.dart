@@ -29,9 +29,9 @@ class SourceCards extends StatelessWidget {
   final ValueChanged<ImportSource> onPick;
 
   static const _cards = [
-    (ImportSource.cameraSlot, AppIcons.camera, '카메라', 'C1–C7'),
+    (ImportSource.cameraSlot, AppIcons.camera, '카메라', '사용자 설정'),
     (ImportSource.exif, AppIcons.image, '사진 정보', 'EXIF'),
-    (ImportSource.text, AppIcons.textAa, '이미지 글자', 'OCR'),
+    (ImportSource.text, AppIcons.textAa, '이미지 텍스트', 'OCR'),
   ];
 
   /// Narrower than this, the cards stack.
@@ -424,7 +424,7 @@ class _OcrReadingState extends State<OcrReading>
         children: [
           Semantics(
             container: true,
-            label: '읽는 중인 이미지',
+            label: '이미지 읽는 중',
             image: true,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.md),

@@ -197,7 +197,7 @@ void main() {
     expect(find.text('다른 기기'), findsOneWidget);
   });
 
-  testWidgets('다른 기기 사진은 썸네일 자리에 "다른 기기", 상세에 "이 기기에 없는 사진"', (tester) async {
+  testWidgets('다른 기기 사진은 썸네일 자리에 "다른 기기", 상세에 "현재 기기에 없는 사진"', (tester) async {
     await seed(tester);
     await tester.runAsync(
       () => app.photoStore.replaceOtherDevice([
@@ -220,7 +220,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('photo-k')));
     await tester.pumpAndSettle();
 
-    expect(find.text('이 기기에 없는 사진'), findsOneWidget);
+    expect(find.text('현재 기기에 없는 사진'), findsOneWidget);
   });
 
   group('기록 보기', () {
@@ -526,7 +526,7 @@ void main() {
       expect(find.text('2025-10-12 15:26 (+09:00)'), findsOneWidget);
       expect(find.text('X-T5'), findsOneWidget);
       expect(find.text('일본 도쿄도 시부야구 진난'), findsOneWidget);
-      expect(find.text('이름 없음'), findsOneWidget);
+      expect(find.text('이름 없는 설정'), findsOneWidget);
       expect(find.text('ETERNA/CINEMA'), findsOneWidget);
     });
 
@@ -631,13 +631,13 @@ void main() {
     await tester.tap(find.byKey(PhotosPage.sourcesKey));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('출처 추가'));
+    await tester.tap(find.byTooltip('폴더 추가'));
     await tester.pumpAndSettle();
 
     expect(
       find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.text('이미 추가한 출처입니다'),
+        matching: find.text('이미 추가한 폴더입니다'),
       ),
       findsOneWidget,
     );

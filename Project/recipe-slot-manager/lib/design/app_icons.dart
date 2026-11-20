@@ -1,10 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-/// 앱 아이콘. Phosphor Regular 글꼴(MIT, `assets/fonts/Phosphor-LICENSE.txt`)의
-/// 글리프를 그대로 쓴다. 디자인 시안의 아이콘과 같은 모양이다.
-///
-/// phosphor_flutter 패키지는 [IconData] 를 상속하는데, 지금 Flutter 에서는
-/// [IconData] 가 final 이라 컴파일되지 않는다. 그래서 글꼴만 가져와 필요한 것만 둔다.
+/// App icons backed by the bundled Phosphor Regular font
+/// (MIT, `assets/fonts/Phosphor-LICENSE.txt`), matching the design mockups.
 abstract final class AppIcons {
   static const _family = 'PhosphorRegular';
 

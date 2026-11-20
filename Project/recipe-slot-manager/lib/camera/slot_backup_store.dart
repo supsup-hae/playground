@@ -60,7 +60,7 @@ class SlotBackupStore {
     }) {
       final snapshots = [for (final slot in slots) SlotSnapshot.fromJson(slot)];
       if (snapshots.map((s) => s.slot).toSet().length != snapshots.length) {
-        throw FormatException('같은 C 번호 중복', file.path);
+        throw FormatException('같은 슬롯 번호 중복', file.path);
       }
       return SlotBackup(
         model: model,
