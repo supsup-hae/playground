@@ -213,7 +213,7 @@ class FujiCamera {
   Future<PtpReply> _send(int op, int prop, {Uint8List? data}) =>
       command(op, params: [prop], data: data);
 
-  /// 명령 하나를 보낸다. 슬롯 작업과 RAW 현상이 이 세션의 transaction ID 를 함께 쓴다.
+  /// Sends one command with the next transaction ID of this session.
   Future<PtpReply> command(
     int op, {
     List<int> params = const [],

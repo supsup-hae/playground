@@ -122,7 +122,7 @@ final class PtpChannel: NSObject {
       return
     }
     let outData = (args["data"] as? FlutterStandardTypedData)?.data
-    // 큰 파일(RAF 보내기, 현상 결과 받기)은 Dart 가 시간 제한을 늘려 보낸다.
+    // Dart may send a longer timeout for large data.
     let timeoutSeconds = (args["timeout"] as? Double) ?? Self.sendTimeout
     sendInFlight = true
 

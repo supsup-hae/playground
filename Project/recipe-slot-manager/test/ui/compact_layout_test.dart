@@ -31,7 +31,7 @@ void main() {
 
   for (final MapEntry(key: name, value: size) in phoneSizes.entries) {
     group(name, () {
-      testWidgets('하단 막대로 다섯 화면을 넘침 없이 오간다', (tester) async {
+      testWidgets('하단 막대로 네 화면을 넘침 없이 오간다', (tester) async {
         await tester.runAsync(app.session.connect);
         await app.pumpShell(
           tester,
@@ -50,7 +50,7 @@ void main() {
           findsOneWidget,
           reason: '마크는 위쪽 막대에',
         );
-        for (final cell in [1, 2, 3, 4, 0]) {
+        for (final cell in [1, 2, 3, 0]) {
           await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: '$cell 번 칸');
@@ -191,12 +191,12 @@ void main() {
     expect(row.properties.selected, isTrue, reason: '고른 슬롯이 남는다');
   });
 
-  testWidgets('넓은 창에서는 가운데 독 막대에 다섯 칸을 둔다', (tester) async {
+  testWidgets('넓은 창에서는 가운데 독 막대에 네 칸을 둔다', (tester) async {
     await app.pumpShell(tester);
 
     final bar = find.byType(NotchNavBar);
     expect(tester.widget<NotchNavBar>(bar).dock, isTrue);
-    expect(tester.widget<NotchNavBar>(bar).items, hasLength(5));
+    expect(tester.widget<NotchNavBar>(bar).items, hasLength(4));
     expect(find.byType(NavigationRail), findsNothing);
     expect(
       find.descendant(

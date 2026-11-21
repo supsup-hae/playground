@@ -2,7 +2,6 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
-import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -41,11 +40,7 @@ class RecipeListPage extends StatefulWidget {
     required this.photos,
     required this.onShowPhotos,
     this.importTools = const ImportTools(),
-    this.developer,
   });
-
-  /// For the editor's PREVIEW plate.
-  final RawDeveloper? developer;
 
   final LibraryStore library;
   final CameraSession session;
@@ -130,7 +125,6 @@ class _RecipeListPageState extends State<RecipeListPage> {
           shot: shot,
           onShowPhotos: widget.onShowPhotos,
           session: widget.session,
-          developer: widget.developer,
         ),
       ),
     );
@@ -257,7 +251,6 @@ class _RecipeListPageState extends State<RecipeListPage> {
       recipe: recipe,
       isNew: isNew,
       session: widget.session,
-      developer: widget.developer,
       note: draft?.note,
       photos: photos,
       shot: [

@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
-import 'package:recipe_slot_manager/camera/raw_developer.dart';
-import 'package:recipe_slot_manager/ui/raw_preview_plate.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -44,14 +42,12 @@ class RecipeEditorPage extends StatefulWidget {
     this.shot,
     this.onShowPhotos,
     this.session,
-    this.developer,
   });
 
   final LibraryStore library;
   final Recipe recipe;
   final bool isNew;
   final CameraSession? session;
-  final RawDeveloper? developer;
   final String? note;
   final PhotosSetup? photos;
   final List<IndexedPhoto>? shot;
@@ -87,7 +83,6 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             shot: widget.shot,
             onShowPhotos: widget.onShowPhotos,
             session: widget.session,
-            developer: widget.developer,
             dirty: _dirty,
             onBack: () => unawaited(Navigator.of(context).maybePop()),
             onSaved: (_) => Navigator.of(context).pop(),
@@ -116,11 +111,7 @@ class RecipeEditor extends StatefulWidget {
     this.onShowPhotos,
     this.onBack,
     this.session,
-    this.developer,
   });
-
-  /// With [session] it adds the PREVIEW plate.
-  final RawDeveloper? developer;
 
   /// With it the header offers to put these values straight into a slot.
   final CameraSession? session;
@@ -358,18 +349,6 @@ class _RecipeEditorState extends State<RecipeEditor> {
               onClear: (field) => _set(field, null),
             ),
           ),
-        if ((widget.session, widget.developer) case (
-          final session?,
-          final developer?,
-        )) ...[
-          const SizedBox(height: AppSpacing.sm),
-          RawPreviewPlate(
-            session: session,
-            developer: developer,
-            values: () => _values,
-            before: widget.isNew ? null : () => widget.recipe.values,
-          ),
-        ],
         if (_versions.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
           _VersionList(versions: _versions, viewing: _viewing, onPick: _load),

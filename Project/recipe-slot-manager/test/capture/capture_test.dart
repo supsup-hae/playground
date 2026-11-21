@@ -130,7 +130,7 @@ void main() {
     const Size(960, 1280),
     const Size(412, 900),
   ]) {
-    for (var index = 0; index < 5; index++) {
+    for (var index = 0; index < 4; index++) {
       testWidgets('shell $index ${size.width}', skip: _skip != null, (
         tester,
       ) async {

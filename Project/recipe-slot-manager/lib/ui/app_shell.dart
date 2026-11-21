@@ -6,7 +6,6 @@ import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
-import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/brand_spinner.dart';
@@ -21,7 +20,6 @@ import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
 import 'package:recipe_slot_manager/ui/log_panel.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
-import 'package:recipe_slot_manager/ui/raw_preview_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 
@@ -36,7 +34,6 @@ const _destinations = [
     short: '카메라',
     onPhone: true,
   ),
-  (icon: AppIcons.aperture, label: 'RAW 미리보기', short: 'RAW', onPhone: true),
   (icon: AppIcons.images, label: '사진', short: '사진', onPhone: true),
 ];
 
@@ -46,11 +43,10 @@ const _digitKeys = [
   LogicalKeyboardKey.digit2,
   LogicalKeyboardKey.digit3,
   LogicalKeyboardKey.digit4,
-  LogicalKeyboardKey.digit5,
 ];
 
 /// 사진 탭의 [_destinations] 번호.
-const _photosIndex = 4;
+const _photosIndex = 3;
 
 /// 휴대폰 막대에 보이는 목적지의 [_destinations] 번호.
 final _phoneIndexes = [
@@ -111,9 +107,6 @@ class _AppShellState extends State<AppShell>
     super.dispose();
   }
 
-  /// Retains the loaded RAF across tab switches.
-  late final _developer = RawDeveloper(widget.session.camera);
-
   /// Phones: whether the log line was asked for by tapping the camera state.
   var _logShown = false;
 
@@ -160,7 +153,6 @@ class _AppShellState extends State<AppShell>
         session: widget.session,
         photos: widget.photos,
         onShowPhotos: _showRecipePhotos,
-        developer: _developer,
       ),
       1 => LoadoutListPage(
         library: widget.library,
@@ -173,11 +165,6 @@ class _AppShellState extends State<AppShell>
         session: widget.session,
         library: widget.library,
         placeLogger: widget.placeLogger,
-      ),
-      3 => RawPreviewPage(
-        session: widget.session,
-        library: widget.library,
-        developer: _developer,
       ),
       _ => PhotosPage(
         setup: widget.photos,
