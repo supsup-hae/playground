@@ -190,6 +190,15 @@
       "title": "카메라 연결 대기 화면 (B안 빈 슬롯 채택, 안내는 회색 흐린 글)",
       "is_interactive": true,
       "expand": "fill"
+    },
+    "WideLayout.dc.html": {
+      "x": 1360,
+      "y": 17220,
+      "w": 1940,
+      "h": 7111,
+      "title": "넓은 창(1440×900) 배치 제안: 공통 규칙과 화면 일곱 개의 구조도",
+      "is_interactive": true,
+      "expand": "fill"
     }
   },
   "createdOnFiles": {
@@ -253,7 +262,8 @@
     "ButtonsScreen.dc.html",
     "InteractionScreen.dc.html",
     "CameraScreen.dc.html",
-    "WaitScreen.dc.html"
+    "WaitScreen.dc.html",
+    "WideLayout.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"

@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
@@ -143,7 +144,7 @@ void main() {
         );
         final next = switch (index) {
           0 => find.byTooltip('가져오기'),
-          1 => find.text('편집'),
+          1 => find.byTooltip('편집'),
           2 => find.text('사용자 설정 불러오기'),
           _ => null,
         };
@@ -155,10 +156,11 @@ void main() {
           tester,
           'app-$index-${size.width.toInt()}x${size.height.toInt()}-b',
         );
-        if (index != 1) return;
-        await tester.tap(find.byTooltip('세트 목록으로'));
+        final back = find.byType(BackTile);
+        if (index != 1 || back.evaluate().isEmpty) return;
+        await tester.tap(back.first);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('비교').first);
+        await tester.tap(find.byTooltip('비교').first);
         await TestApp.settle(tester);
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
         await _shot(
