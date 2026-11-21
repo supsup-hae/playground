@@ -199,6 +199,15 @@
       "title": "넓은 창(1440×900) 배치 제안: 공통 규칙과 화면 여섯 개의 구조도",
       "is_interactive": true,
       "expand": "fill"
+    },
+    "MotionSystem.dc.html": {
+      "x": 0,
+      "y": 14560,
+      "w": 1280,
+      "h": 3840,
+      "title": "움직임 체계 (역할별 전환: 탭은 다이얼, 이웃은 필름 감기, 상세는 초점 당기기, 덮개, 상태)",
+      "is_interactive": true,
+      "expand": "fill"
     }
   },
   "createdOnFiles": {
@@ -263,7 +272,8 @@
     "InteractionScreen.dc.html",
     "CameraScreen.dc.html",
     "WaitScreen.dc.html",
-    "WideLayout.dc.html"
+    "WideLayout.dc.html",
+    "MotionSystem.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"
