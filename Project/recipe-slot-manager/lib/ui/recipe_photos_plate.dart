@@ -11,6 +11,7 @@ import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// PHOTOS plate of a recipe (Figma 27:2): how many photos were shot with it,
 /// one large with place, date and file name, and a strip to pick another.
@@ -65,7 +66,7 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
   void _openDetail() {
     final entries = [for (final photo in widget.photos) _entry(photo)];
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AppPageRoute<void>(
         builder: (_) => PhotoDetailPage(
           entry: entries[_at],
           setup: widget.setup,
@@ -156,13 +157,15 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
             Semantics(
               button: true,
               label: '${photo.file.name} 크게 보기',
-              child: GestureDetector(
-                key: RecipePhotosPlate.viewerKey,
-                onTap: _openDetail,
-                // Displays the indexed EXIF thumbnail; tap opens PhotoDetailPage.
-                child: PhotoThumbnail(
-                  photo: photo,
-                  thumbnails: widget.setup.thumbnails,
+              child: OpenFrom(
+                child: GestureDetector(
+                  key: RecipePhotosPlate.viewerKey,
+                  onTap: _openDetail,
+                  // Displays the indexed EXIF thumbnail; tap opens PhotoDetailPage.
+                  child: PhotoThumbnail(
+                    photo: photo,
+                    thumbnails: widget.setup.thumbnails,
+                  ),
                 ),
               ),
             ),

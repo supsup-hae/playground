@@ -5,6 +5,7 @@ import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// Changes the photo filter.
 typedef FilterChange = void Function(PhotoFilter Function(PhotoFilter f));
@@ -243,6 +244,7 @@ class _FilterMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<int>(
+      popUpAnimationStyle: coverAnimation(context),
       tooltip: '$label 고르기',
       onSelected: (i) => options[i].$2(),
       itemBuilder: (_) => [

@@ -17,6 +17,7 @@ import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
 import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
+import 'package:recipe_slot_manager/camera/camera_log.dart';
 import 'package:recipe_slot_manager/ui/log_panel.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
@@ -91,7 +92,7 @@ class _AppShellState extends State<AppShell>
   late var _index = widget.initialIndex;
 
   /// The tab change in progress: the screen being left swings out while
-  /// the picked one swings in ([dialTurn]).
+  /// the picked one swings in ([ScreenTurn]).
   late final _turn = AnimationController(vsync: this, value: 1)
     ..addStatusListener((status) {
       if (status.isCompleted && _leaving != null) {
@@ -123,16 +124,15 @@ class _AppShellState extends State<AppShell>
     if (index == _index) return;
     // A tick in the hand on phones; desktops ignore it.
     unawaited(HapticFeedback.selectionClick());
-    final duration = AppMotion.of(context, AppMotion.slide);
     setState(() {
-      _leaving = duration == Duration.zero ? null : _index;
+      _leaving = _index;
       _toward = index > _index ? 1 : -1;
       _index = index;
       _opened.add(index);
     });
-    if (duration == Duration.zero) return;
+    // With reduce motion the turn is a short dissolve (ScreenTurn).
     _turn
-      ..duration = duration
+      ..duration = AppMotion.change(context, AppMotion.open)
       ..forward(from: 0);
   }
 
@@ -200,7 +200,7 @@ class _AppShellState extends State<AppShell>
                       enabled: index == shown,
                       child: IgnorePointer(
                         ignoring: index != shown,
-                        child: dialTurn(
+                        child: ScreenTurn(
                           // At rest (1) for every screen but the two turning.
                           turn: index == shown || index == _leaving
                               ? _turn
@@ -373,6 +373,7 @@ class CameraBar extends StatelessWidget {
                           label: state,
                           color: color,
                           pulse: connecting,
+                          log: session.log,
                         ),
                       ),
                     ),
@@ -464,18 +465,21 @@ class CameraBar extends StatelessWidget {
   }
 }
 
-/// The camera state as a dot; it pulses while connecting.
+/// The camera state as a dot; it pulses while connecting and blinks once
+/// when a job fails (the failure line then comes up in the log).
 class _StateDot extends StatefulWidget {
   const _StateDot({
     super.key,
     required this.label,
     required this.color,
     required this.pulse,
+    required this.log,
   });
 
   final String label;
   final Color color;
   final bool pulse;
+  final CameraLog log;
 
   @override
   State<_StateDot> createState() => _StateDotState();
@@ -489,6 +493,15 @@ class _StateDotState extends State<_StateDot>
     value: 1,
   );
 
+  /// The latest log entry already seen, so only a new failure blinks.
+  late (DateTime, String)? _seen = widget.log.entries.lastOrNull;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.log.addListener(_onLog);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -498,7 +511,25 @@ class _StateDotState extends State<_StateDot>
   @override
   void didUpdateWidget(_StateDot old) {
     super.didUpdateWidget(old);
+    if (old.log != widget.log) {
+      old.log.removeListener(_onLog);
+      widget.log.addListener(_onLog);
+    }
     _follow();
+  }
+
+  void _onLog() {
+    final latest = widget.log.entries.lastOrNull;
+    if (latest == null || latest == _seen) return;
+    _seen = latest;
+    final failed = LogLine(time: latest.$1, message: latest.$2).failed;
+    if (!failed || widget.pulse || AppMotion.reduced(context)) return;
+    // One blink, not a shake: down and back over a slide.
+    _blink
+      ..value = 1
+      ..animateTo(0, duration: AppMotion.fade, curve: AppMotion.ease).then(
+        (_) => mounted ? _blink.animateTo(1, duration: AppMotion.fade) : null,
+      );
   }
 
   void _follow() {
@@ -514,6 +545,7 @@ class _StateDotState extends State<_StateDot>
 
   @override
   void dispose() {
+    widget.log.removeListener(_onLog);
     _blink.dispose();
     super.dispose();
   }

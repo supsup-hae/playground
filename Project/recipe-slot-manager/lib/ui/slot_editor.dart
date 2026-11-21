@@ -10,6 +10,7 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// 슬롯 화면의 값 묶음. 시안(`design/canvas/SlotsScreen.dc.html`)의 FILM·WHITE BALANCE·TONE.
 const slotSections = <(String, List<String>)>[
@@ -302,6 +303,7 @@ class SlotHeader extends StatelessWidget {
     final loaded = onCamera != null;
     final edge = loaded ? Colors.transparent : AppColors.line;
     return PopupMenuButton<Recipe>(
+      popUpAnimationStyle: coverAnimation(context),
       key: menuKey,
       tooltip: '레시피로 바꾸기',
       position: PopupMenuPosition.under,

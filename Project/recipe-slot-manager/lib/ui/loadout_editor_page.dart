@@ -20,6 +20,7 @@ import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 import 'package:recipe_slot_manager/ui/value_groups.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// 세트 하나를 편집한다: 이름과, 슬롯 C1–C7 마다 넣을 레시피(비우면 카메라 그대로).
 /// 왼쪽 C1–C7 줄에서 슬롯을 고르고, 오른쪽에서 레시피를 바꾸며 FILM·WB·TONE 값을 본다.
@@ -282,6 +283,7 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
         if (_slots[i] == id && i != _selected - 1) 'C${i + 1}',
     ].join(', ');
     return PopupMenuButton<String>(
+      popUpAnimationStyle: coverAnimation(context),
       key: LoadoutEditorPage.menuKey,
       tooltip: '레시피 고르기',
       position: PopupMenuPosition.under,

@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/photo/map_clusters.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/place_log_list_view.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// 찾은 사진 중 위치가 있는 것을 OpenStreetMap 위에 묶은 점으로 보인다. 점을 누르면 그 사진들.
 /// 세트 저장 기록([logs])은 묶지 않고 다른 모양의 점으로 겹친다.
@@ -52,7 +53,7 @@ class _PhotoMapViewState extends State<PhotoMapView> {
 
   void _openCluster(List<PhotoEntry> items) {
     if (items.length == 1) return widget.onOpen(items.single);
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       builder: (context) => GridView.count(
         padding: const EdgeInsets.all(AppSpacing.lg),

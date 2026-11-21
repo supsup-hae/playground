@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// The camera tab with no camera (board `WaitScreen`, plan B): the tab's own
 /// title and seven blank custom setting slot cards whose numbers light in
@@ -68,36 +69,76 @@ class _WaitingSlotsState extends State<WaitingSlots>
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _maxWidth),
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+        // The head stands above the list, like the other tabs, so it stays
+        // still while the tab turns.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('카메라', style: AppType.screenTitle),
-            const Text(
-              '연결 안 됨',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const Row(
-              spacing: AppSpacing.sm,
-              children: [
-                Icon(AppIcons.plugs, size: 16, color: AppColors.textMuted),
-                Expanded(
-                  child: Text('카메라를 USB로 연결하면 사용자 설정을 바로 불러옵니다', style: dim),
+            const StillChrome(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.md,
                 ),
-              ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('카메라', style: AppType.screenTitle),
+                    Text(
+                      '연결 안 됨',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            _helpToggle(),
-            AnimatedSize(
-              duration: AppMotion.of(context, AppMotion.fade),
-              curve: AppMotion.ease,
-              alignment: Alignment.topLeft,
-              child: _help ? _steps() : const SizedBox(width: double.infinity),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                children: [
+                  const Row(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Icon(
+                        AppIcons.plugs,
+                        size: 16,
+                        color: AppColors.textMuted,
+                      ),
+                      Expanded(
+                        child: Text(
+                          '카메라를 USB로 연결하면 사용자 설정을 바로 불러옵니다',
+                          style: dim,
+                        ),
+                      ),
+                    ],
+                  ),
+                  _helpToggle(),
+                  AnimatedSize(
+                    duration: AppMotion.of(context, AppMotion.fade),
+                    curve: AppMotion.ease,
+                    alignment: Alignment.topLeft,
+                    child: _help
+                        ? _steps()
+                        : const SizedBox(width: double.infinity),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  for (var slot = 0; slot < _slots; slot++) ...[
+                    _blankCard(slot),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            for (var slot = 0; slot < _slots; slot++) ...[
-              _blankCard(slot),
-              const SizedBox(height: AppSpacing.sm),
-            ],
           ],
         ),
       ),

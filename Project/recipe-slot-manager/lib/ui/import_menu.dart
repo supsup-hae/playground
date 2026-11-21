@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/import/file_pick.dart' as pick;
 import 'package:recipe_slot_manager/import/text_recognizer.dart' as ocr;
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// Outside services import uses (file pick, clipboard, text recognition).
 /// Tests replace them with fakes.
@@ -45,7 +46,7 @@ class ImportMenu extends StatelessWidget {
     return AppIconButton(
       label: '가져오기',
       onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        AppPageRoute<void>(
           builder: (_) =>
               ImportPage(library: library, session: session, tools: tools),
         ),

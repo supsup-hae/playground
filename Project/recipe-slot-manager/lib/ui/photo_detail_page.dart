@@ -34,14 +34,10 @@ import 'package:recipe_slot_manager/ui/slot_editor.dart';
 /// 사진을 원본 전체로 읽을 때의 상한.
 const _wholeFile = 64 * 1024 * 1024;
 
-/// Which way the last step between photos went: +1 to the next, −1 back.
-/// The photo being left swings out by it.
-var _stepToward = 1;
-
-/// One photo: the photo, and beside it SHOT (time, model, frame number),
-/// RECIPE (the library recipe it matches, or import its values) and PLACE (a
-/// map filling the height left). On wide screens the info column is as tall
-/// as the photo (`design/canvas/PhotoDetailScreen.dc.html`).
+/// One photo, and with [siblings] the photos around it on a film strip:
+/// the head stays still while the strip winds to the next or previous photo
+/// under a finger or the arrows, and only the file name and the position
+/// roll over (`design/canvas/MotionSystem.dc.html` ②).
 class PhotoDetailPage extends StatefulWidget {
   const PhotoDetailPage({
     super.key,
@@ -72,6 +68,148 @@ class PhotoDetailPage extends StatefulWidget {
 }
 
 class _PhotoDetailPageState extends State<PhotoDetailPage> {
+  /// The photos on the strip: the list it was opened from, or just this one.
+  late final List<PhotoEntry> _all = _start < 0
+      ? [widget.entry]
+      : widget.siblings;
+  late final int _start = widget.siblings.indexWhere(
+    (e) => e.photo == widget.entry.photo,
+  );
+  late var _at = math.max(_start, 0);
+  late final _film = FilmController(initialPage: _at);
+
+  bool get _inList => _start >= 0 && _all.length > 1;
+
+  @override
+  void dispose() {
+    _film.dispose();
+    super.dispose();
+  }
+
+  void _step(int by) => _film.advance(context, by, _all.length);
+
+  /// Wide windows: the map beside the photo pans, so the strip does not
+  /// follow the finger; a sideways flick over the photo steps instead.
+  void _flick(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    if (speed.abs() < _flickSpeed) return;
+    _step(speed < 0 ? 1 : -1);
+  }
+
+  static const _flickSpeed = 200.0;
+
+  /// `3 / 184` with the photo before and after; null outside a list.
+  Widget? _stepper() {
+    if (!_inList) return null;
+    Widget step(String tooltip, int by, IconData icon) {
+      final to = _at + by;
+      return AppIconButton(
+        label: tooltip,
+        onPressed: to < 0 || to >= _all.length ? null : () => _step(by),
+        icon: Icon(icon),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            label: '${_all.length}장 중 ${_at + 1}번째',
+            excludeSemantics: true,
+            child: RollSwitcher(
+              child: Text(
+                '${_at + 1} / ${_all.length}',
+                key: ValueKey(_at),
+                style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
+              ),
+            ),
+          ),
+          step('이전 사진', -1, AppIcons.caretLeft),
+          step('다음 사진', 1, AppIcons.caretRight),
+        ],
+      ),
+    );
+  }
+
+  Widget _view(int index, {required bool wide}) => _PhotoView(
+    key: ValueKey(_all[index].photo),
+    entry: _all[index],
+    setup: widget.setup,
+    library: widget.library,
+    session: widget.session,
+    onFlick: wide && _inList ? _flick : null,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _all[_at].photo.file.name;
+    return Scaffold(
+      appBar: AppBar(
+        leading: const Center(child: BackTile(label: '사진 목록으로')),
+        title: RollSwitcher(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            name,
+            key: ValueKey(name),
+            style: const TextStyle(
+              fontFamily: AppType.dialFamily,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ),
+        actions: [?_stepper()],
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= _PhotoView.wide;
+          if (!_inList) return _view(_at, wide: wide);
+          return FilmStrip(
+            controller: _film,
+            count: _all.length,
+            followFinger: !wide,
+            onChanged: (i) => setState(() => _at = i),
+            itemBuilder: (context, i) => _view(i, wide: wide),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One photo on the strip: the photo, and beside it SHOT (time, model, frame
+/// number), RECIPE (the library recipe it matches, or import its values) and
+/// PLACE (a map filling the height left). On wide screens the info column is
+/// as tall as the photo (`design/canvas/PhotoDetailScreen.dc.html`).
+class _PhotoView extends StatefulWidget {
+  const _PhotoView({
+    super.key,
+    required this.entry,
+    required this.setup,
+    required this.library,
+    this.session,
+    this.onFlick,
+  });
+
+  final PhotoEntry entry;
+  final PhotosSetup setup;
+  final LibraryStore library;
+  final CameraSession? session;
+
+  /// A sideways flick over the photo (wide windows).
+  final GestureDragEndCallback? onFlick;
+
+  /// Side by side from this width.
+  static const wide = 840.0;
+
+  @override
+  State<_PhotoView> createState() => _PhotoViewState();
+}
+
+class _PhotoViewState extends State<_PhotoView> {
   /// The full photo is read once, when the page is built.
   late final _image = _loadImage();
 
@@ -85,7 +223,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
   LibraryStore get library => widget.library;
 
   /// Side by side from this width.
-  static const _wide = 840.0;
+  static const _wide = _PhotoView.wide;
   static const _asideWidth = 320.0;
 
   /// The info column is never shorter than this, so the map keeps room.
@@ -127,7 +265,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
   }
 
   void _editRecipe(Recipe recipe) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    AppPageRoute<void>(
       builder: (_) => RecipeEditorPage(
         library: library,
         recipe: recipe,
@@ -137,183 +275,80 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     ),
   );
 
-  /// This photo's place among [PhotoDetailPage.siblings]; −1 outside a list.
-  int get _at => widget.siblings.indexWhere((e) => e.photo == entry.photo);
-
-  /// Steps to the photo [by] places on: it swings in from that side while
-  /// this one swings out the other way ([dialTurn]). Past either end, or
-  /// outside a list, nothing happens.
-  void _step(int by) {
-    final all = widget.siblings;
-    final to = _at + by;
-    if (_at < 0 || to < 0 || to >= all.length) return;
-    _stepToward = by.sign;
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: AppMotion.of(context, AppMotion.slide),
-        pageBuilder: (_, _, _) => PhotoDetailPage(
-          entry: all[to],
-          setup: setup,
-          library: library,
-          session: widget.session,
-          siblings: all,
-        ),
-        transitionsBuilder: (_, animation, covered, child) => dialTurn(
-          turn: animation,
-          toward: by.sign,
-          entering: true,
-          // Read when it is stepped away from: the way of that later step.
-          child: AnimatedBuilder(
-            animation: covered,
-            child: child,
-            builder: (_, child) => covered.isDismissed
-                ? child!
-                : dialTurn(
-                    turn: covered,
-                    toward: _stepToward,
-                    entering: false,
-                    child: child!,
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// A sideways flick over the photo steps like the arrows.
-  void _flick(DragEndDetails details) {
-    final speed = details.primaryVelocity ?? 0;
-    if (speed.abs() < _flickSpeed) return;
-    _step(speed < 0 ? 1 : -1);
-  }
-
-  static const _flickSpeed = 200.0;
-
-  /// `3 / 184` with the photo before and after; null outside a list.
-  Widget? _stepper() {
-    final all = widget.siblings;
-    final at = _at;
-    if (at < 0 || all.length < 2) return null;
-    Widget step(String tooltip, int by, IconData icon) {
-      final to = at + by;
-      return AppIconButton(
-        label: tooltip,
-        onPressed: to < 0 || to >= all.length ? null : () => _step(by),
-        icon: Icon(icon),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            label: '${all.length}장 중 ${at + 1}번째',
-            excludeSemantics: true,
-            child: Text(
-              '${at + 1} / ${all.length}',
-              style: AppType.label.copyWith(fontFamily: AppType.dialFamily),
-            ),
-          ),
-          step('이전 사진', -1, AppIcons.caretLeft),
-          step('다음 사진', 1, AppIcons.caretRight),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final info = entry.photo.info ?? const PhotoInfo();
-    return Scaffold(
-      appBar: AppBar(
-        leading: const Center(child: BackTile(label: '사진 목록으로')),
-        title: Text(
-          entry.photo.file.name,
-          style: const TextStyle(
-            fontFamily: AppType.dialFamily,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.4,
-          ),
-        ),
-        actions: [?_stepper()],
-      ),
-      body: ListenableBuilder(
-        listenable: library,
-        builder: (context, _) {
-          final recipe =
-              assignRecipe(info.recipe, library.recipes) ??
-              library.recipeById(_importedId);
-          final shot = Reveal(child: _shot(info));
-          final recipePlate = Reveal(index: 1, child: _recipe(info, recipe));
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth - 2 * AppSpacing.lg;
-              if (constraints.maxWidth < _wide) {
-                // The map here does not pan, so the whole page takes flicks.
-                return GestureDetector(
-                  onHorizontalDragEnd: _flick,
-                  child: ListView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    children: [
-                      AspectRatio(aspectRatio: 3 / 2, child: _photo()),
-                      const SizedBox(height: AppSpacing.md),
-                      shot,
-                      const SizedBox(height: AppSpacing.sm),
-                      recipePlate,
-                      const SizedBox(height: AppSpacing.sm),
-                      SizedBox(
-                        height: 240,
-                        child: _place(info, interactive: false),
-                      ),
-                    ],
-                  ),
-                );
-              }
-              final photoWidth = width - _asideWidth - AppSpacing.md;
-              // Larger text makes the plates taller; keep room for the map.
-              final height = math.max(
-                photoWidth * 2 / 3,
-                MediaQuery.textScalerOf(context).scale(_minAside),
-              );
+    return ListenableBuilder(
+      listenable: library,
+      builder: (context, _) {
+        final recipe =
+            assignRecipe(info.recipe, library.recipes) ??
+            library.recipeById(_importedId);
+        final shot = Reveal(child: _shot(info));
+        final recipePlate = Reveal(index: 1, child: _recipe(info, recipe));
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth - 2 * AppSpacing.lg;
+            if (constraints.maxWidth < _wide) {
+              // The map here does not pan, so the film strip around the
+              // page follows the finger.
               return ListView(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
+                  AspectRatio(aspectRatio: 3 / 2, child: _photo()),
+                  const SizedBox(height: AppSpacing.md),
+                  shot,
+                  const SizedBox(height: AppSpacing.sm),
+                  recipePlate,
+                  const SizedBox(height: AppSpacing.sm),
                   SizedBox(
-                    height: height,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: AppSpacing.md,
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onHorizontalDragEnd: _flick,
-                            child: _photo(),
-                          ),
-                        ),
-                        SizedBox(
-                          width: _asideWidth,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: AppSpacing.sm,
-                            children: [
-                              shot,
-                              recipePlate,
-                              Expanded(child: _place(info)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    height: 240,
+                    child: _place(info, interactive: false),
                   ),
                 ],
               );
-            },
-          );
-        },
-      ),
+            }
+            final photoWidth = width - _asideWidth - AppSpacing.md;
+            // Larger text makes the plates taller; keep room for the map.
+            final height = math.max(
+              photoWidth * 2 / 3,
+              MediaQuery.textScalerOf(context).scale(_minAside),
+            );
+            return ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                SizedBox(
+                  height: height,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.md,
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onHorizontalDragEnd: widget.onFlick,
+                          child: _photo(),
+                        ),
+                      ),
+                      SizedBox(
+                        width: _asideWidth,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.sm,
+                          children: [
+                            shot,
+                            recipePlate,
+                            Expanded(child: _place(info)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

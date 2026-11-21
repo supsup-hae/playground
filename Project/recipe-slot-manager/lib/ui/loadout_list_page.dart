@@ -63,7 +63,7 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
   var _sort = _Sort.recent;
 
   void _push(Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+      Navigator.of(context).push(AppPageRoute<void>(builder: (_) => page));
 
   void _create() => _push(
     LoadoutEditorPage(
@@ -201,38 +201,41 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
 
   Widget _card(Loadout loadout, Map<String, PlaceLog> latest) {
     final recipes = widget.library.slotRecipes(loadout);
-    return _LoadoutCard(
-      key: LoadoutListPage.cardKey(loadout.id),
-      name: loadout.name,
-      recipes: recipes,
-      onCamera: loadoutOnCamera(recipes, widget.session.lastSlots),
-      last: _lastText(latest[loadout.id]),
-      onEdit: () => _push(
-        LoadoutEditorPage(
-          library: widget.library,
-          loadout: loadout,
-          isNew: false,
-          photos: widget.photos,
+    // Editing or applying the set grows out of its card.
+    return OpenFrom(
+      child: _LoadoutCard(
+        key: LoadoutListPage.cardKey(loadout.id),
+        name: loadout.name,
+        recipes: recipes,
+        onCamera: loadoutOnCamera(recipes, widget.session.lastSlots),
+        last: _lastText(latest[loadout.id]),
+        onEdit: () => _push(
+          LoadoutEditorPage(
+            library: widget.library,
+            loadout: loadout,
+            isNew: false,
+            photos: widget.photos,
+          ),
         ),
-      ),
-      onApply: () => _push(
-        ApplyLoadoutPage(
-          session: widget.session,
-          library: widget.library,
-          loadout: loadout,
-          placeLogger: widget.placeLogger,
+        onApply: () => _push(
+          ApplyLoadoutPage(
+            session: widget.session,
+            library: widget.library,
+            loadout: loadout,
+            placeLogger: widget.placeLogger,
+          ),
         ),
+        // Nothing to write for an empty set, and one job at a time.
+        onSave: recipes.every((r) => r == null) || widget.session.busy
+            ? null
+            : () => saveLoadout(
+                context,
+                session: widget.session,
+                library: widget.library,
+                loadout: loadout,
+                placeLogger: widget.placeLogger,
+              ),
       ),
-      // Nothing to write for an empty set, and one job at a time.
-      onSave: recipes.every((r) => r == null) || widget.session.busy
-          ? null
-          : () => saveLoadout(
-              context,
-              session: widget.session,
-              library: widget.library,
-              loadout: loadout,
-              placeLogger: widget.placeLogger,
-            ),
     );
   }
 }
@@ -252,46 +255,48 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        spacing: AppSpacing.md,
-        runSpacing: AppSpacing.sm,
-        children: [
-          Text.rich(
-            TextSpan(
-              text: '세트 ',
-              children: [
-                TextSpan(
-                  text: '$count',
-                  style: const TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
+    return StillChrome(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.sm,
+          children: [
+            Text.rich(
+              TextSpan(
+                text: '세트 ',
+                children: [
+                  TextSpan(
+                    text: '$count',
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
                   ),
+                ],
+              ),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _SortToggle(value: sort, onChanged: onSort),
+                AppIconButton(
+                  look: IconButtonLook.outline,
+                  label: '새 세트',
+                  onPressed: onCreate,
+                  icon: const MotionIcon(AppIcons.plus),
                 ),
               ],
             ),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-          ),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _SortToggle(value: sort, onChanged: onSort),
-              AppIconButton(
-                look: IconButtonLook.outline,
-                label: '새 세트',
-                onPressed: onCreate,
-                icon: const MotionIcon(AppIcons.plus),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

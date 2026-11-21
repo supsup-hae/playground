@@ -71,7 +71,8 @@ void main() {
         );
 
         await tester.tap(find.byKey(CameraBar.dotKey));
-        await tester.pump();
+        // The line comes up from the bottom bar.
+        await tester.pumpAndSettle();
         final log = find.byKey(LogPanel.panelKey);
         expect(
           tester.getSize(log).height,

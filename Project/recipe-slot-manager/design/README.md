@@ -91,7 +91,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
-| `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring(곡선), pressScale·rise·dialogScale(크기). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`·`motion/rise` (2026-11-13 더함) |
+| `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring(곡선), pressScale·rise·dialogScale(크기). 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`·`motion/rise` (2026-11-13 더함) |
 | `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·touchMin·inputHeight·focusWidth, `AppColors.onChip`·`focus` |
 | `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
 

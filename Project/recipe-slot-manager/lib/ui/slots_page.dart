@@ -435,6 +435,7 @@ class _SlotsPageState extends State<SlotsPage> {
       onPressed: _idle ? _readAll : null,
     ),
     PopupMenuButton<VoidCallback>(
+      popUpAnimationStyle: coverAnimation(context),
       key: SlotsPage.moreKey,
       tooltip: '더 보기',
       style: AppIconButton.styleOf(context),
@@ -587,25 +588,58 @@ class _SlotsPageState extends State<SlotsPage> {
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    // The head stands above the list, like the other tabs, so it stays
+    // still while the tab turns.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          spacing: AppSpacing.xs,
-          children: [
-            const Expanded(child: Text(_title, style: AppType.screenTitle)),
-            ..._headActions(),
-          ],
+        StillChrome(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  spacing: AppSpacing.xs,
+                  children: [
+                    const Expanded(
+                      child: Text(_title, style: AppType.screenTitle),
+                    ),
+                    ..._headActions(),
+                  ],
+                ),
+                Text(
+                  _subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        Text(
-          _subtitle,
-          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            children: [
+              for (final snapshot in _slots) ...[
+                _card(snapshot),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+            ],
+          ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        for (final snapshot in _slots) ...[
-          _card(snapshot),
-          const SizedBox(height: AppSpacing.sm),
-        ],
       ],
     );
   }
