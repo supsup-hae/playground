@@ -81,7 +81,7 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 | Should | 카메라 슬롯을 보관함으로 가져오기 | 손으로 만든 기존 레시피 관리 |
 | Should | 후지 JPEG EXIF에서 레시피 추출 | 예전 사진 설정 되살리기 |
 | Should | 스크린샷·사진 OCR로 레시피 입력 | 웹·SNS 레시피 가져오기 |
-| Should | 내 RAF로 미리보기 (카메라 내부 현상, 좌우 비교) | 값 변화의 결과를 눈으로 확인 |
+| Won't | 내 RAF로 미리보기 (카메라 내부 현상, 좌우 비교) | 2026-11-21 삭제: JPEG 로만 찍어 RAF 가 없다 |
 | Could | 블루투스 연결 | 케이블 없이 교체. 공개 자료 부족으로 조사 결과에 달림 |
 | Won't | 커뮤니티 공유, 동영상 레시피, 다른 기종 | 본인용, X-T5 사진 슬롯 한정 |
 
@@ -132,7 +132,7 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 | 2 | 보관함·묶음·비교 | 디자인 시스템, Supabase 로그인·저장·동기화, 레시피 편집, 상황별 묶음, 비교 화면, 일괄 덮어쓰기 | complete (Supabase·macOS 실기기 확인. 5슬롯 세트 12–13초, 성공 지표를 20초로 바꿈) | - | 1 | [plans/phase-2-library.plan.md](plans/phase-2-library.plan.md) |
 | 3 | Android | 같은 기능을 Android에서 USB로 | 구현됨, 실기기 검증 대기 (에뮬레이터 실행만 확인. 성공 신호 "30초 안 세트 교체"는 재지 않음) | - | 2 | [plans/phase-3-android.plan.md](plans/phase-3-android.plan.md) |
 | 4 | 가져오기 | 카메라 슬롯 가져오기, JPEG EXIF 추출, OCR | complete (macOS 실기기·실제 사진 확인. Android 글자 인식·모노 WC·MG 미확인) | with 5 | 2 | [plans/phase-4-import.plan.md](plans/phase-4-import.plan.md) |
-| 5 | RAW 미리보기 | RAF 업로드 → 카메라 내부 현상 → 좌우 비교 | complete (macOS·X-T5 실기기 확인 2026-10-26. Android 미확인) | with 4 | 2 | [plans/phase-5-raw-preview.plan.md](plans/phase-5-raw-preview.plan.md) |
+| 5 | RAW 미리보기 | RAF 업로드 → 카메라 내부 현상 → 좌우 비교 | removed (2026-11-21 코드 삭제. JPEG 로만 찍어 쓰지 않음. macOS·X-T5 실기기 확인 기록은 계획 파일에 남김) | with 4 | 2 | [plans/phase-5-raw-preview.plan.md](plans/phase-5-raw-preview.plan.md) |
 | 6 | 블루투스 조사 | 본인 카메라와 공식 앱의 BLE 통신 관찰, 슬롯 쓰기 가능 여부 판단 | in-progress (공개 자료 조사 완료, 실기기 관찰 대기): 부분 가능 | with 2–5 | 1 | [bluetooth-research.md](bluetooth-research.md) |
 | 7 | 블루투스 연결 | 6단계 결과가 가능으로 나오면 구현 | pending (계획 승인됨, 실기기 관찰 기록 대기) | - | 3, 6 | [plans/phase-7-bluetooth.plan.md](plans/phase-7-bluetooth.plan.md) |
 
@@ -162,6 +162,7 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 - **Goal**: 레시피 값의 효과를 내 사진으로 본다
 - **Scope**: RAF 업로드(`0x900C`/`0x900D`), 프로필 `0xD185` 수정, 변환 `0xD183`, JPEG 회수, 좌우 비교 화면
 - **Success signal**: RAF 1장에 두 레시피를 적용한 결과를 나란히 본다
+- **2026-11-21 삭제**: RAW 탭, 레시피 편집의 PREVIEW 판, 현상 코드를 지웠다. 하단 막대는 4칸(레시피·세트·카메라·사진)이 되었다
 
 **Phase 6: 블루투스 조사**
 - **Goal**: BLE로 슬롯을 쓸 수 있는지 판단한다

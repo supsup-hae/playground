@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/place.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/util/atomic_json.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// Loadout save records in one silver plate per month, newest first. Each
 /// row: when, loadout, city, and which of C1–C7 held a recipe. Tap a row for
@@ -114,7 +115,7 @@ class PlaceLogListView extends StatelessWidget {
 
 /// The full record in a sheet. The map and the log list use it.
 void showPlaceLog(BuildContext context, PlaceLogEntry entry) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       builder: (context) => SafeArea(
         child: Padding(

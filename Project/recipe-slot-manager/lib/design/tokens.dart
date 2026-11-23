@@ -167,9 +167,41 @@ abstract final class AppMotion {
   /// Where a dialog starts growing from.
   static const dialogScale = 0.94;
 
+  // Roles (design/canvas/MotionSystem.dc.html): three lengths only, and
+  // closing is quicker than opening.
+
+  /// Turning to another tab, and opening a page.
+  static const open = slide;
+
+  /// Going back from a page.
+  static const close = move;
+
+  /// A menu or a confirm coming up over the screen, and going away.
+  static const coverIn = move;
+  static const coverOut = fade;
+
+  /// Stepping to the neighbour in the same list (the next photo).
+  static const advance = move;
+
+  /// Whether the reduce-motion setting is on.
+  static bool reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// [reduced] for code without a [BuildContext] (a route's durations).
+  static bool get systemReduced => WidgetsBinding
+      .instance
+      .platformDispatcher
+      .accessibilityFeatures
+      .disableAnimations;
+
   /// 움직임 줄이기(접근성)가 켜져 있으면 [Duration.zero].
   static Duration of(BuildContext context, Duration d) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : d;
+      reduced(context) ? Duration.zero : d;
+
+  /// A screen change: with reduce motion it stays as a short dissolve
+  /// rather than none, so the change is still seen.
+  static Duration change(BuildContext context, Duration d) =>
+      reduced(context) ? fade : d;
 }
 
 abstract final class AppType {

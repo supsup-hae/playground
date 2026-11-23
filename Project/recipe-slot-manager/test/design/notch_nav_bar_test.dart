@@ -8,7 +8,6 @@ const _items = [
   NotchNavItem(icon: AppIcons.filmStrip, label: '레시피'),
   NotchNavItem(icon: AppIcons.stack, label: '세트'),
   NotchNavItem(icon: AppIcons.camera, label: '카메라', tooltip: '사용자 설정 C1–C7'),
-  NotchNavItem(icon: AppIcons.aperture, label: 'RAW', tooltip: 'RAW 미리보기'),
   NotchNavItem(icon: AppIcons.images, label: '사진'),
 ];
 
@@ -68,7 +67,7 @@ void main() {
       );
     }
 
-    await tester.tap(find.text('RAW'));
+    await tester.tap(find.text('사진'));
     expect(picked, 3);
   });
 
@@ -91,11 +90,11 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('360 폭에서 칸은 72px 이고 누르는 영역은 48px 이상이다', (tester) async {
+  testWidgets('360 폭에서 칸은 90px 이고 누르는 영역은 48px 이상이다', (tester) async {
     await _pump(tester, size: const Size(360, 800));
 
     final cell = tester.getSize(find.byKey(NotchNavBar.cellKey(0)));
-    expect(cell.width, 72);
+    expect(cell.width, 90);
     expect(cell.height, greaterThanOrEqualTo(48));
   });
 
@@ -103,7 +102,7 @@ void main() {
     await _pump(tester, size: const Size(1280, 800), dock: true);
 
     final first = tester.getRect(find.byKey(NotchNavBar.cellKey(0)));
-    final last = tester.getRect(find.byKey(NotchNavBar.cellKey(4)));
+    final last = tester.getRect(find.byKey(NotchNavBar.cellKey(3)));
     expect(last.right - first.left, 560);
     expect(first.left, (1280 - 560) / 2);
   });
@@ -124,7 +123,7 @@ void main() {
     );
 
     final first = tester.getRect(find.byKey(NotchNavBar.cellKey(0)));
-    final last = tester.getRect(find.byKey(NotchNavBar.cellKey(4)));
+    final last = tester.getRect(find.byKey(NotchNavBar.cellKey(3)));
     expect(first.left, greaterThanOrEqualTo(40));
     expect(last.right, lessThanOrEqualTo(800 - 24));
   });

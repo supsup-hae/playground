@@ -16,6 +16,7 @@ import 'package:recipe_slot_manager/ui/photo_map_view.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/place_log_list_view.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 enum _View { list, map, logs }
 
@@ -59,7 +60,7 @@ class _PhotosPageState extends State<PhotosPage> {
   /// Opens [entry]; [shown] lets the detail step through the same list.
   void _open(PhotoEntry entry, List<PhotoEntry> shown) =>
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        AppPageRoute<void>(
           builder: (_) => PhotoDetailPage(
             entry: entry,
             setup: _setup,
@@ -70,7 +71,7 @@ class _PhotosPageState extends State<PhotosPage> {
         ),
       );
 
-  void _openSources({bool adding = false}) => showModalBottomSheet<void>(
+  void _openSources({bool adding = false}) => showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     // 시트 안의 알림이 시트 뒤에 가리지 않도록 시트에 따로 메신저를 둔다.
@@ -261,32 +262,35 @@ class _PhotosPageState extends State<PhotosPage> {
           ),
       ],
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.sm,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth >= _oneLine
-            ? Row(
-                spacing: AppSpacing.md,
-                children: [
-                  const Text('사진', style: AppType.screenTitle),
-                  Expanded(child: search),
-                  buttons,
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.sm,
-                children: [
-                  const Text('사진', style: AppType.screenTitle),
-                  search,
-                  buttons,
-                ],
-              ),
+    // The head stays put while the screen under it turns.
+    return StillChrome(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.lg,
+          AppSpacing.sm,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth >= _oneLine
+              ? Row(
+                  spacing: AppSpacing.md,
+                  children: [
+                    const Text('사진', style: AppType.screenTitle),
+                    Expanded(child: search),
+                    buttons,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    const Text('사진', style: AppType.screenTitle),
+                    search,
+                    buttons,
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -295,7 +299,7 @@ class _PhotosPageState extends State<PhotosPage> {
   static const _oneLine = 720.0;
 
   /// Narrow screens: the filter panels in a sheet that follows the filter.
-  void _openFilters() => showModalBottomSheet<void>(
+  void _openFilters() => showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SizedBox(

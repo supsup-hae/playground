@@ -123,20 +123,6 @@ Future<PickedFile?> pasteImage() async {
   return (name: '붙여 넣은 이미지', bytes: bytes);
 }
 
-const _raf = XTypeGroup(
-  label: 'RAF',
-  extensions: ['raf'],
-  mimeTypes: ['image/x-fuji-raf', 'application/octet-stream'],
-  uniformTypeIdentifiers: ['com.fuji.raw-image'],
-);
-
-/// 후지 RAW(RAF) 하나를 골라 전부 읽는다.
-Future<PickedFile?> pickRaf() async {
-  final file = await openFile(acceptedTypeGroups: [_raf]);
-  if (file == null) return null;
-  return _readWholeFile(file);
-}
-
 Future<PickedFile> _readWholeFile(XFile file) async {
   final length = await file.length();
   if (length > maxPickedFileBytes) {

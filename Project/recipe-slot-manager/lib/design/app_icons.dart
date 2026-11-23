@@ -36,7 +36,6 @@ abstract final class AppIcons {
   static const magnifyingGlass = IconData(0xe30c, fontFamily: _family);
   static const mapPin = IconData(0xe316, fontFamily: _family);
   static const mapTrifold = IconData(0xe31a, fontFamily: _family);
-  static const palette = IconData(0xe6c8, fontFamily: _family);
   static const pencilSimple = IconData(0xe3b4, fontFamily: _family);
   static const plugs = IconData(0xeb56, fontFamily: _family);
   static const plugsConnected = IconData(0xeb5a, fontFamily: _family);

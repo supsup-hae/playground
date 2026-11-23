@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion/screen_turn.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// A screen title (Figma "Screen Title") over [child], which takes the rest
@@ -31,22 +32,27 @@ class TitledScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.md,
         children: [
-          Row(
-            spacing: AppSpacing.xs,
-            children: [
-              Expanded(child: Text(title, style: AppType.screenTitle)),
-              ...trailing,
-            ],
+          // The head stays put while the screen under it turns.
+          StillChrome(
+            child: Row(
+              spacing: AppSpacing.xs,
+              children: [
+                Expanded(child: Text(title, style: AppType.screenTitle)),
+                ...trailing,
+              ],
+            ),
           ),
           if (subtitle case final subtitle?)
-            Transform.translate(
-              // Tucked under the title rather than a full gap below it.
-              offset: const Offset(0, -AppSpacing.sm),
-              child: Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
+            StillChrome(
+              child: Transform.translate(
+                // Tucked under the title rather than a full gap below it.
+                offset: const Offset(0, -AppSpacing.sm),
+                child: Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ),
             ),

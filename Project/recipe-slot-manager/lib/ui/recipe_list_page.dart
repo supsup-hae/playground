@@ -2,7 +2,6 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
-import 'package:recipe_slot_manager/camera/raw_developer.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -41,11 +40,7 @@ class RecipeListPage extends StatefulWidget {
     required this.photos,
     required this.onShowPhotos,
     this.importTools = const ImportTools(),
-    this.developer,
   });
-
-  /// For the editor's PREVIEW plate.
-  final RawDeveloper? developer;
 
   final LibraryStore library;
   final CameraSession session;
@@ -120,7 +115,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      AppPageRoute<void>(
         builder: (_) => RecipeEditorPage(
           library: library,
           recipe: recipe,
@@ -130,7 +125,6 @@ class _RecipeListPageState extends State<RecipeListPage> {
           shot: shot,
           onShowPhotos: widget.onShowPhotos,
           session: widget.session,
-          developer: widget.developer,
         ),
       ),
     );
@@ -175,7 +169,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
     return DropTarget(
       enable: TickerMode.valuesOf(context).enabled,
       onDragDone: (details) => Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        AppPageRoute<void>(
           builder: (_) => ImportPage(
             library: library,
             session: widget.session,
@@ -257,7 +251,6 @@ class _RecipeListPageState extends State<RecipeListPage> {
       recipe: recipe,
       isNew: isNew,
       session: widget.session,
-      developer: widget.developer,
       note: draft?.note,
       photos: photos,
       shot: [
@@ -299,23 +292,16 @@ class _RecipeListPageState extends State<RecipeListPage> {
   }) {
     final recipes = library.recipes;
     final empty = recipes.isEmpty && hub.unnamed.isEmpty;
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        // Screen-wide actions sit at the right of the title, not at the end
-        // of the list (button-layout.plan.md). Wide windows put them on the
-        // screen title instead, so they never hang alone inside the list.
-        if (!wide)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Row(
-              spacing: AppSpacing.sm,
-              children: [
-                const Expanded(child: Text('레시피', style: AppType.screenTitle)),
-                ..._headActions(context, wide: false),
-              ],
+    final list = ListView(
+      padding: wide
+          ? const EdgeInsets.all(AppSpacing.lg)
+          : const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
             ),
-          ),
+      children: [
         if (recipes.isNotEmpty) _finder(recipes),
         if (empty)
           const Padding(
@@ -380,6 +366,33 @@ class _RecipeListPageState extends State<RecipeListPage> {
         const SizedBox(height: AppSpacing.lg),
       ],
     );
+    if (wide) return list;
+    // Phones: the head stands above the list, like the other tabs, so it
+    // stays still while the tab turns. Screen-wide actions sit at the right
+    // of the title, not at the end of the list (button-layout.plan.md).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StillChrome(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Row(
+              spacing: AppSpacing.sm,
+              children: [
+                const Expanded(child: Text('레시피', style: AppType.screenTitle)),
+                ..._headActions(context, wide: false),
+              ],
+            ),
+          ),
+        ),
+        Expanded(child: list),
+      ],
+    );
   }
 
   /// One recipe's row. Beside the editor a tap edits it; on a narrow screen
@@ -408,25 +421,28 @@ class _RecipeListPageState extends State<RecipeListPage> {
           : () => setState(() => _peekedId = peeked ? null : recipe.id),
     );
     if (wide) return row;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        row,
-        AnimatedSize(
-          duration: AppMotion.of(context, AppMotion.move),
-          curve: AppMotion.ease,
-          alignment: Alignment.topCenter,
-          child: peeked
-              ? RecipePeek(
-                  recipe: recipe,
-                  photos: usage.photos,
-                  thumbnails: photos.thumbnails,
-                  onEdit: edit,
-                  onShowPhotos: () => widget.onShowPhotos(recipe.id),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
+    // The editor opened from the peek grows out of this row and its peek.
+    return OpenFrom(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row,
+          AnimatedSize(
+            duration: AppMotion.of(context, AppMotion.move),
+            curve: AppMotion.ease,
+            alignment: Alignment.topCenter,
+            child: peeked
+                ? RecipePeek(
+                    recipe: recipe,
+                    photos: usage.photos,
+                    thumbnails: photos.thumbnails,
+                    onEdit: edit,
+                    onShowPhotos: () => widget.onShowPhotos(recipe.id),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
     );
   }
 

@@ -516,6 +516,23 @@ void main() {
       expect(tester.widget<Text>(counter).data, first);
     });
 
+    testWidgets('사진을 넘기는 동안 머리는 서 있고 사진만 옆으로 감긴다', (tester) async {
+      await pumpPhotos(tester);
+      await openA(tester);
+      final back = tester.getRect(find.byTooltip('사진 목록으로'));
+      final photo = tester.getRect(find.byKey(PhotoDetailPage.imageKey));
+
+      await tester.tap(find.byTooltip('다음 사진'));
+      await tester.pump();
+      await tester.pump(AppMotion.advance ~/ 2);
+
+      expect(tester.getRect(find.byTooltip('사진 목록으로')), back);
+      final moving = tester.getRect(find.byKey(PhotoDetailPage.imageKey).first);
+      expect(moving.top, photo.top, reason: '가로로만 감긴다');
+      expect(moving.left, lessThan(photo.left));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('SHOT·RECIPE·PLACE 판에 시각·기종·레시피·장소를 보인다', (tester) async {
       await pumpPhotos(tester);
       await openA(tester);

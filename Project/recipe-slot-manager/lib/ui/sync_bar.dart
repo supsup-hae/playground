@@ -6,6 +6,7 @@ import 'package:recipe_slot_manager/sync/sync_service.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 
 /// Sync on the top bar as one icon control: a struck-out cloud before
 /// sign-in (press to sign in), turning arrows while syncing, a checked cloud
@@ -43,7 +44,7 @@ class SyncBar extends StatelessWidget {
             label: '로그인',
             onPressed: () async {
               final signedIn = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(builder: (_) => SignInPage(auth: auth)),
+                AppPageRoute(builder: (_) => SignInPage(auth: auth)),
               );
               if (signedIn ?? false) await sync.sync();
             },

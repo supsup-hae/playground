@@ -28,67 +28,73 @@ class _LogPanelState extends State<LogPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.log,
-      builder: (context, _) {
-        final entries = widget.log.entries;
-        final latest = entries.lastOrNull;
-        final failed =
-            latest != null &&
-            LogLine(time: latest.$1, message: latest.$2).failed;
-        if (widget.quiet && !_open && !failed) return const SizedBox.shrink();
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_open)
-              Container(
-                constraints: const BoxConstraints(maxHeight: _openHeight),
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(top: BorderSide(color: AppColors.line)),
-                ),
-                child: Semantics(
-                  label: '작업 기록',
-                  child: ListView(
-                    // Newest next to the folded line.
-                    reverse: true,
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.xs,
-                    ),
-                    children: [
-                      for (final (time, message)
-                          in entries.reversed.skip(1).take(_shown))
-                        LogLine(time: time, message: message, wrap: true),
-                    ],
-                  ),
-                ),
-              ),
-            Semantics(
-              button: true,
-              label: _open ? '작업 기록 접기' : '작업 기록 펼치기',
-              child: InkWell(
-                key: LogPanel.panelKey,
-                onTap: () => setState(() => _open = !_open),
-                child: Container(
-                  constraints: BoxConstraints(
-                    minHeight: AppBreakpoints.tapHeight(context, 30),
-                  ),
-                  alignment: Alignment.centerLeft,
+    // A failure line comes up from the bottom bar rather than popping in.
+    return AnimatedSize(
+      duration: AppMotion.of(context, AppMotion.coverIn),
+      curve: AppMotion.ease,
+      alignment: Alignment.bottomCenter,
+      child: ListenableBuilder(
+        listenable: widget.log,
+        builder: (context, _) {
+          final entries = widget.log.entries;
+          final latest = entries.lastOrNull;
+          final failed =
+              latest != null &&
+              LogLine(time: latest.$1, message: latest.$2).failed;
+          if (widget.quiet && !_open && !failed) return const SizedBox.shrink();
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_open)
+                Container(
+                  constraints: const BoxConstraints(maxHeight: _openHeight),
                   decoration: const BoxDecoration(
                     color: AppColors.surface,
                     border: Border(top: BorderSide(color: AppColors.line)),
                   ),
-                  child: latest == null
-                      ? null
-                      : LogLine(time: latest.$1, message: latest.$2),
+                  child: Semantics(
+                    label: '작업 기록',
+                    child: ListView(
+                      // Newest next to the folded line.
+                      reverse: true,
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
+                      ),
+                      children: [
+                        for (final (time, message)
+                            in entries.reversed.skip(1).take(_shown))
+                          LogLine(time: time, message: message, wrap: true),
+                      ],
+                    ),
+                  ),
+                ),
+              Semantics(
+                button: true,
+                label: _open ? '작업 기록 접기' : '작업 기록 펼치기',
+                child: InkWell(
+                  key: LogPanel.panelKey,
+                  onTap: () => setState(() => _open = !_open),
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minHeight: AppBreakpoints.tapHeight(context, 30),
+                    ),
+                    alignment: Alignment.centerLeft,
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(top: BorderSide(color: AppColors.line)),
+                    ),
+                    child: latest == null
+                        ? null
+                        : LogLine(time: latest.$1, message: latest.$2),
+                  ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }

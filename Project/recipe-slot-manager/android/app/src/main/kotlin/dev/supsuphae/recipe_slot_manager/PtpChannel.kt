@@ -29,7 +29,7 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         private const val FUJIFILM_VENDOR_ID = 0x04CB
         private const val TRANSFER_TIMEOUT_MS = 5000
 
-        /** 큰 데이터(RAF, 현상 결과)는 이 크기씩 나눠 주고받아, 한 번의 전송이 시간 제한 안에 끝나게 한다. */
+        /** Large data moves in chunks of this size so each transfer ends within the timeout. */
         private const val CHUNK_SIZE = 1024 * 1024
         private const val ACTION_USB_PERMISSION =
             "dev.supsuphae.recipe_slot_manager.USB_PERMISSION"

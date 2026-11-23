@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:recipe_slot_manager/design/before_after.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
 
 void main() {
@@ -157,36 +156,5 @@ void main() {
 
     expect(find.text('C3에 저장'), findsOneWidget);
     expect(find.text('C3 · N'), findsNothing);
-  });
-
-  testWidgets('비교선을 끌면 선이 따라 움직인다', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Center(
-          child: SizedBox(
-            width: 400,
-            child: BeforeAfter(
-              before: SizedBox(
-                height: 200,
-                child: ColoredBox(color: Colors.red),
-              ),
-              after: SizedBox(
-                height: 200,
-                child: ColoredBox(color: Colors.blue),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    double lineCenter() =>
-        tester.getCenter(find.byKey(BeforeAfter.lineKey)).dx -
-        tester.getTopLeft(find.byType(BeforeAfter)).dx;
-    expect(lineCenter(), closeTo(200, 1));
-    await tester.tapAt(
-      tester.getTopLeft(find.byType(BeforeAfter)) + const Offset(100, 50),
-    );
-    await tester.pump();
-    expect(lineCenter(), closeTo(100, 1));
   });
 }

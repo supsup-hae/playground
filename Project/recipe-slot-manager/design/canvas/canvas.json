@@ -134,7 +134,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "RAW 미리보기",
+      "title": "RAW 미리보기 (2026-11-21 기능 삭제, 기록으로 남김)",
       "w": 1280,
       "x": 0,
       "y": 5660
@@ -188,6 +188,24 @@
       "w": 1280,
       "h": 1400,
       "title": "카메라 연결 대기 화면 (B안 빈 슬롯 채택, 안내는 회색 흐린 글)",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "WideLayout.dc.html": {
+      "x": 1360,
+      "y": 17220,
+      "w": 1940,
+      "h": 6148,
+      "title": "넓은 창(1440×900) 배치 제안: 공통 규칙과 화면 여섯 개의 구조도",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "MotionSystem.dc.html": {
+      "x": 0,
+      "y": 14560,
+      "w": 1280,
+      "h": 3840,
+      "title": "움직임 체계 (역할별 전환: 탭은 다이얼, 이웃은 필름 감기, 상세는 초점 당기기, 덮개, 상태)",
       "is_interactive": true,
       "expand": "fill"
     }
@@ -253,7 +271,9 @@
     "ButtonsScreen.dc.html",
     "InteractionScreen.dc.html",
     "CameraScreen.dc.html",
-    "WaitScreen.dc.html"
+    "WaitScreen.dc.html",
+    "WideLayout.dc.html",
+    "MotionSystem.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"
