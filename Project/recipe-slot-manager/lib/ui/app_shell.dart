@@ -111,6 +111,15 @@ class _AppShellState extends State<AppShell>
   /// Phones: whether the log line was asked for by tapping the camera state.
   var _logShown = false;
 
+  /// Each tab's page, made once ([build]).
+  final _pages = <int, Widget>{};
+
+  @override
+  void didUpdateWidget(AppShell old) {
+    super.didUpdateWidget(old);
+    _pages.clear();
+  }
+
   /// Tabs opened so far, in the order they were first opened.
   late final _opened = <int>{widget.initialIndex};
 
@@ -147,31 +156,36 @@ class _AppShellState extends State<AppShell>
     final compact = AppBreakpoints.isCompact(context);
     // 휴대폰 아래 탭에 없는 화면을 보던 중 창이 좁아지면 첫 탭을 보인다. 넓어지면 돌아간다.
     final shown = compact && !_phoneIndexes.contains(_index) ? 0 : _index;
-    Widget pageOf(int index) => switch (index) {
-      0 => RecipeListPage(
-        library: widget.library,
-        session: widget.session,
-        photos: widget.photos,
-        onShowPhotos: _showRecipePhotos,
-      ),
-      1 => LoadoutListPage(
-        library: widget.library,
-        session: widget.session,
-        placeLogger: widget.placeLogger,
-        places: widget.photos.places,
-        photos: widget.photos,
-      ),
-      2 => SlotsPage(
-        session: widget.session,
-        library: widget.library,
-        placeLogger: widget.placeLogger,
-      ),
-      _ => PhotosPage(
-        setup: widget.photos,
-        library: widget.library,
-        session: widget.session,
-      ),
-    };
+    // Built once per tab: a new page widget would rebuild that whole tab,
+    // hidden ones included, on every tab change.
+    Widget pageOf(int index) => _pages.putIfAbsent(
+      index,
+      () => switch (index) {
+        0 => RecipeListPage(
+          library: widget.library,
+          session: widget.session,
+          photos: widget.photos,
+          onShowPhotos: _showRecipePhotos,
+        ),
+        1 => LoadoutListPage(
+          library: widget.library,
+          session: widget.session,
+          placeLogger: widget.placeLogger,
+          places: widget.photos.places,
+          photos: widget.photos,
+        ),
+        2 => SlotsPage(
+          session: widget.session,
+          library: widget.library,
+          placeLogger: widget.placeLogger,
+        ),
+        _ => PhotosPage(
+          setup: widget.photos,
+          library: widget.library,
+          session: widget.session,
+        ),
+      },
+    );
     final content = Column(
       children: [
         CameraBar(
@@ -523,13 +537,18 @@ class _StateDotState extends State<_StateDot>
     if (latest == null || latest == _seen) return;
     _seen = latest;
     final failed = LogLine(time: latest.$1, message: latest.$2).failed;
-    if (!failed || widget.pulse || AppMotion.reduced(context)) return;
-    // One blink, not a shake: down and back over a slide.
-    _blink
-      ..value = 1
-      ..animateTo(0, duration: AppMotion.fade, curve: AppMotion.ease).then(
-        (_) => mounted ? _blink.animateTo(1, duration: AppMotion.fade) : null,
-      );
+    if (!failed) return;
+    // After the frame: a failed connect is logged while the dot still
+    // pulses, and stops pulsing in that frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.pulse || AppMotion.reduced(context)) return;
+      // One blink, not a shake: down and back.
+      _blink
+        ..value = 1
+        ..animateTo(0, duration: AppMotion.fade, curve: AppMotion.ease).then(
+          (_) => mounted ? _blink.animateTo(1, duration: AppMotion.fade) : null,
+        );
+    });
   }
 
   void _follow() {

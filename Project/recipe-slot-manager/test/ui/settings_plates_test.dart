@@ -124,10 +124,10 @@ void main() {
     await pump(tester);
     expect(find.text('R 0  B −2'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('B 올리기'));
+    await tester.tap(find.byTooltip('B 높이기'));
     await tester.pump();
     expect(values['wbShiftBlue'], -1);
-    await tester.tap(find.byTooltip('R 올리기'));
+    await tester.tap(find.byTooltip('R 높이기'));
     await tester.pump();
     expect(values['wbShiftRed'], 1);
 

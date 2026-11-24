@@ -223,8 +223,9 @@ void main() {
       expect(readTimeouts, [60000, null]);
     });
 
-    test('20 MB 데이터가 64 KiB 패킷 수백 개로 와도 빨리 모은다', () async {
-      final payload = Uint8List(20 * 1024 * 1024)..[12345] = 7;
+    test('상한에 가까운 데이터가 64 KiB 패킷 여러 개로 와도 빨리 모은다', () async {
+      final payload = Uint8List(AndroidPtpTransport.maxContainerLength - 64)
+        ..[12345] = 7;
       final whole = join([
         ptpDataContainer(getSlot, payload),
         response(PtpResponse.ok, 5),

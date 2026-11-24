@@ -69,8 +69,9 @@ class _CoverRoute<T> extends RawDialogRoute<T> {
   Duration get reverseTransitionDuration => AppMotion.coverOut;
 }
 
-/// Phones rise from below; wide windows grow a little in the middle. Both
-/// leave by fading. With reduce motion it is a plain dissolve.
+/// Phones rise from below and go back down; wide windows grow a little in
+/// the middle and leave by fading. With reduce motion it is a plain
+/// dissolve.
 Widget _coverTransition(
   Animation<double> animation,
   Widget child, {
@@ -78,7 +79,7 @@ Widget _coverTransition(
   required bool phone,
 }) {
   final eased = CurvedAnimation(parent: animation, curve: AppMotion.ease);
-  if (reduced || animation.status == AnimationStatus.reverse) {
+  if (reduced || (!phone && animation.status == AnimationStatus.reverse)) {
     return FadeTransition(opacity: animation, child: child);
   }
   return FadeTransition(
@@ -136,6 +137,8 @@ class _BottomSheetDialogState extends State<_BottomSheetDialog> {
       onVerticalDragUpdate: (d) =>
           setState(() => _pulled = (_pulled + d.delta.dy).clamp(0, 600)),
       onVerticalDragEnd: _end,
+      // A pull the system took over springs back like one let go.
+      onVerticalDragCancel: () => setState(() => _pulled = 0),
       child: AnimatedSlide(
         // Follows the finger at once; springs back on the ease when let go.
         duration: _pulled == 0
@@ -145,9 +148,13 @@ class _BottomSheetDialogState extends State<_BottomSheetDialog> {
         offset: Offset(0, _pulled / MediaQuery.sizeOf(context).height),
         child: Theme(
           data: theme.copyWith(
+            // Edge to edge like a sheet, whatever the title's length.
             dialogTheme: theme.dialogTheme.copyWith(
               alignment: Alignment.bottomCenter,
               insetPadding: const EdgeInsets.all(AppSpacing.sm),
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.sizeOf(context).width - 2 * AppSpacing.sm,
+              ),
             ),
           ),
           child: Builder(builder: widget.builder),

@@ -157,4 +157,22 @@ void main() {
     expect(find.text('C3에 저장'), findsOneWidget);
     expect(find.text('C3 · N'), findsNothing);
   });
+
+  testWidgets('저장이 실패해 제안이 사라지면 "저장함"으로 깜빡이지 않는다', (tester) async {
+    final slot = ShutterSlot()
+      ..offer = const SaveOffer(label: 'C3에 저장', busy: true, saved: 'C3 · N');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(bottomNavigationBar: ShutterBar(slot: slot)),
+      ),
+    );
+    await tester.pump();
+    slot.fail();
+    await tester.pump();
+
+    expect(find.text('C3 · N'), findsNothing);
+    expect(find.text('저장함'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byKey(ShutterBar.buttonKey), findsNothing);
+  });
 }

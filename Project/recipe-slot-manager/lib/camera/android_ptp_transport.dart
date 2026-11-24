@@ -15,8 +15,9 @@ class AndroidPtpTransport implements PtpTransport {
   /// 빈 패킷이 이만큼 이어지면 카메라가 응답하지 않는 것으로 본다.
   static const _maxEmptyReads = 3;
 
-  /// PTP 컨테이너 하나의 최대 허용 길이 (128 MiB). 비정상적인 길이 헤더로 인한 메모리 고갈을 막는다.
-  static const maxContainerLength = 128 * 1024 * 1024;
+  /// Largest PTP container accepted (1 MiB). Slot properties are a few
+  /// bytes, so a longer length header is refused before anything is read.
+  static const maxContainerLength = 1024 * 1024;
 
   /// All data containers of one transaction together. A reply carries its
   /// data in one container, so this is the same limit.

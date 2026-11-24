@@ -53,6 +53,44 @@ void main() {
       );
     });
 
+    testWidgets('돌아가는 중에도 머리 끝의 단추가 눌린다', (tester) async {
+      final turn = AnimationController(
+        vsync: const TestVSync(),
+        duration: AppMotion.open,
+      );
+      addTearDown(turn.dispose);
+      var pressed = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ScreenTurn(
+            turn: turn,
+            toward: 1,
+            entering: true,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: StillChrome(
+                child: Row(
+                  children: [
+                    const Expanded(child: Text('머리')),
+                    TextButton(
+                      onPressed: () => pressed++,
+                      child: const Text('끝'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final rest = tester.getCenter(find.text('끝'));
+      turn.value = 0.3;
+      await tester.pump();
+
+      await tester.tapAt(rest);
+      expect(pressed, 1);
+    });
+
     testWidgets('움직임 줄이기면 돌지 않고 겹쳐 바뀌기만 한다', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
@@ -109,6 +147,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('칸 0'), findsNothing);
       expect(find.text('칸 1'), findsOneWidget);
+    });
+
+    testWidgets('감기는 중에 다음을 또 누르면 두 칸 간다', (tester) async {
+      final film = await pumpStrip(tester);
+      await tester.tap(find.text('다음'));
+      await tester.pump(AppMotion.advance ~/ 3);
+      await tester.tap(find.text('다음'));
+      await tester.pumpAndSettle();
+      expect(film.page, 2);
     });
 
     testWidgets('끝 칸에서는 더 가지 않는다', (tester) async {
@@ -184,6 +231,21 @@ void main() {
         find.ancestor(of: find.text('상세'), matching: find.byType(ClipPath)),
         findsNothing,
       );
+    });
+
+    testWidgets('카드를 누른 채 끌면(스크롤) 그 카드에서 열지 않는다', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: OpenFrom(child: SizedBox(width: 120, height: 80)),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(const Offset(60, 40));
+      await gesture.moveBy(const Offset(0, 40));
+      await gesture.up();
+      expect(PressOrigin.take(), isNull);
     });
 
     test('누른 카드는 한 번만 쓴다', () {

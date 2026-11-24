@@ -90,10 +90,21 @@ ThemeData buildAppTheme() {
     focusColor: AppColors.focus.withValues(alpha: 0.12),
     dividerColor: AppColors.line,
     appBarTheme: const AppBarTheme(
+      // Room for AppBarBack: the page padding and an icon button.
+      leadingWidth: AppSpacing.lg + AppBreakpoints.phoneTap,
       backgroundColor: AppColors.background,
       foregroundColor: AppColors.text,
       elevation: 0,
       titleTextStyle: AppType.screenTitle,
+    ),
+    // Menus look like the other covers: a raised plate with a line.
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.surfaceRaised,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: const BorderSide(color: AppColors.line),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.surface,

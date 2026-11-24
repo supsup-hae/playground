@@ -99,7 +99,10 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   @override
   Widget build(BuildContext context) {
     return ShutterPage(
+      // The log sits under the shutter so the shutter never covers it.
+      footer: LogPanel(log: _session.log),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             CameraBar(session: _session),
@@ -127,7 +130,6 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                 ),
               ),
             ),
-            LogPanel(log: _session.log),
           ],
         ),
       ),

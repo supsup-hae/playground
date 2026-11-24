@@ -72,7 +72,7 @@ Future<void> main() async {
           (_) {},
           onError: (Object e) {
             if (e is! MissingPluginException) {
-              session.log.add('카메라 꽂힘 감시 실패: $e');
+              session.log.add('카메라 USB 연결 감지 실패: $e');
             }
           },
         ),

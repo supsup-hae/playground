@@ -1,5 +1,7 @@
 # Plan: 화면을 Figma 시안에 맞추기
 
+> 2026-11-21: RAW 미리보기(RAW 화면, PREVIEW 판)는 삭제했다. 아래의 RAW·PREVIEW 항목은 기록이다.
+
 ## Summary
 앱 화면을 Figma 파일 `e822HT1jJWk7yKyVgqPuto` 의 "화면 시안" 페이지에 맞춘다. 지금까지는 HTML 시안(`design/canvas/`)을 보고 옮겼고, `design-apply.plan.md` 에서 뺀 것(레시피 목록·편집 나란히, 편집 화면 FILM·WB·TONE 판, WB 시프트 격자)과 Figma 에서 새로 그린 휴대폰·태블릿 프레임이 앱에 없다.
 

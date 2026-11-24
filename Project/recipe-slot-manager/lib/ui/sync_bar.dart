@@ -10,8 +10,9 @@ import 'package:recipe_slot_manager/design/motion.dart';
 
 /// Sync on the top bar as one icon control: a struck-out cloud before
 /// sign-in (press to sign in), turning arrows while syncing, a checked cloud
-/// once synced (press to sync now; the time is in its label). Disabled
-/// without a Supabase setup.
+/// once synced (the time is in its label). Signed in, a press opens a small
+/// menu: sync now, and whether photo and set-record locations go up.
+/// Disabled without a Supabase setup.
 class SyncBar extends StatelessWidget {
   const SyncBar({super.key, required this.sync, required this.auth});
 
@@ -65,10 +66,43 @@ class SyncBar extends StatelessWidget {
               (_, final at?) => '동기화 ${formatTime(at.toLocal())} · 지금 동기화',
               _ => '지금 동기화',
             },
-            onPressed: sync.syncing ? null : sync.sync,
+            onPressed: sync.syncing ? null : () => _menu(context, sync),
           ),
         );
       },
     );
+  }
+
+  static const shareLocationKey = ValueKey('sync-share-location');
+
+  Future<void> _menu(BuildContext context, SyncService sync) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final at = RelativeRect.fromRect(
+      box.localToGlobal(Offset(0, box.size.height), ancestor: overlay) &
+          box.size,
+      Offset.zero & overlay.size,
+    );
+    final choice = await showMenu<String>(
+      context: context,
+      position: at,
+      popUpAnimationStyle: coverAnimation(context),
+      items: [
+        const PopupMenuItem(value: 'sync', child: Text('지금 동기화')),
+        CheckedPopupMenuItem(
+          key: shareLocationKey,
+          value: 'location',
+          checked: sync.shareLocation,
+          child: const Text('사진·세트 기록의 위치도 올리기 (약 100m)'),
+        ),
+      ],
+    );
+    switch (choice) {
+      case 'sync':
+        await sync.sync();
+      case 'location':
+        await sync.setShareLocation(!sync.shareLocation);
+    }
   }
 }

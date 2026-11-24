@@ -10,6 +10,8 @@ import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
+import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/ui/sync_bar.dart';
@@ -158,6 +160,59 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('연결'), findsOneWidget);
+  });
+
+  testWidgets('탭마다 제목이 같은 높이에 있다', (tester) async {
+    await app.pumpShell(tester, size: phoneSizes['S26 울트라 세로']!);
+    double top(String title) => tester
+        .getTopLeft(
+          find
+              .descendant(
+                of: find.byType(StillChrome),
+                matching: find.textContaining(title),
+              )
+              .first,
+        )
+        .dy;
+    final heights = <String, double>{};
+    for (final (cell, title) in [
+      (0, '레시피'),
+      (1, '세트'),
+      (2, '카메라'),
+      (3, '사진'),
+    ]) {
+      await tester.tap(find.byKey(NotchNavBar.cellKey(cell)));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      heights[title] = top(title);
+    }
+    expect(heights.values.toSet(), hasLength(1), reason: '$heights');
+  });
+
+  testWidgets('글꼴을 크게 키운 좁은 화면에서도 세트 카드의 단추가 잘리지 않는다', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.runAsync(
+      () => app.library.saveLoadout(
+        Loadout(
+          id: 'l1',
+          name: '야간',
+          slots: List.filled(7, null),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ),
+    );
+    await app.pumpShell(tester, size: phoneSizes['화면 크기 확대']!);
+    await tester.tap(find.byKey(NotchNavBar.cellKey(1)));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
+    final card = tester.getRect(find.byKey(LoadoutListPage.cardKey('l1')));
+    for (final tooltip in ['편집', '비교']) {
+      final button = tester.getRect(find.byTooltip(tooltip));
+      expect(card.contains(button.center), isTrue, reason: '$tooltip 단추');
+    }
   });
 
   testWidgets('창 크기가 배치 기준을 넘나들어도 화면 상태가 남는다', (tester) async {

@@ -90,10 +90,7 @@ class _SignInPageState extends State<SignInPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: const Center(child: BackTile()),
-        title: const Text('로그인'),
-      ),
+      appBar: AppBar(leading: const AppBarBack(), title: const Text('로그인')),
       body: Center(
         // Scrolls when the keyboard leaves too little room.
         child: SingleChildScrollView(

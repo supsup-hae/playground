@@ -23,6 +23,7 @@ import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 
 enum _Sort { recent, name }
 
@@ -255,31 +256,39 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Laid out by hand so the actions wrap under the title on narrow
+    // screens; the padding and the title band match TabHead.
     return StillChrome(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: TabHead.pagePadding,
         child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.start,
           alignment: WrapAlignment.spaceBetween,
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.sm,
           children: [
-            Text.rich(
-              TextSpan(
-                text: '세트 ',
-                children: [
-                  TextSpan(
-                    text: '$count',
-                    style: const TextStyle(
-                      fontFamily: AppType.dialFamily,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textMuted,
+            TabHead.band(
+              context,
+              Text.rich(
+                TextSpan(
+                  text: '세트 ',
+                  children: [
+                    TextSpan(
+                      text: '$count',
+                      style: const TextStyle(
+                        fontFamily: AppType.dialFamily,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMuted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
             Wrap(
               spacing: AppSpacing.md,
@@ -391,6 +400,23 @@ class _LoadoutCard extends StatelessWidget {
   final VoidCallback? onSave;
 
   static const _buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.md);
+
+  /// The width the bottom line needs on one row: room for the time, the
+  /// two icon buttons and the save button at the current text size.
+  static double _rowWidth(BuildContext context) {
+    final label = TextPainter(
+      text: const TextSpan(text: '카메라에 저장', style: _buttonText),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final save = label.width + 18 + AppSpacing.sm + 2 * AppSpacing.md;
+    final icons = 2 * AppBreakpoints.iconTap(context).width;
+    label.dispose();
+    return _minTimeWidth + icons + save + 3 * AppSpacing.sm;
+  }
+
+  static const _minTimeWidth = 64.0;
   static const _buttonText = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -435,44 +461,72 @@ class _LoadoutCard extends StatelessWidget {
                 AppSpacing.md,
                 AppSpacing.md,
               ),
-              child: Row(
-                spacing: AppSpacing.sm,
-                children: [
-                  Expanded(
-                    child: Text(
-                      last,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: AppType.dialFamily,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.3,
-                        color: AppColors.textMuted,
+              // Large text or a narrow card: the time goes on a line of its
+              // own so the buttons keep their room.
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final time = Text(
+                    last,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                      color: AppColors.textMuted,
+                    ),
+                  );
+                  final buttons = [
+                    AppIconButton(
+                      label: '편집',
+                      onPressed: onEdit,
+                      icon: const MotionIcon(AppIcons.pencilSimple),
+                    ),
+                    AppIconButton(
+                      label: '비교',
+                      onPressed: onApply,
+                      icon: const MotionIcon(AppIcons.arrowsLeftRight),
+                    ),
+                    Flexible(
+                      child: FilledButton.icon(
+                        onPressed: onSave,
+                        style: FilledButton.styleFrom(
+                          minimumSize: buttonSize,
+                          padding: _buttonPadding,
+                          textStyle: _buttonText,
+                        ),
+                        icon: const MotionIcon(AppIcons.camera, size: 18),
+                        label: const Text(
+                          '카메라에 저장',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                  ),
-                  AppIconButton(
-                    label: '편집',
-                    onPressed: onEdit,
-                    icon: const MotionIcon(AppIcons.pencilSimple),
-                  ),
-                  AppIconButton(
-                    label: '비교',
-                    onPressed: onApply,
-                    icon: const MotionIcon(AppIcons.arrowsLeftRight),
-                  ),
-                  FilledButton.icon(
-                    onPressed: onSave,
-                    style: FilledButton.styleFrom(
-                      minimumSize: buttonSize,
-                      padding: _buttonPadding,
-                      textStyle: _buttonText,
-                    ),
-                    icon: const MotionIcon(AppIcons.camera, size: 18),
-                    label: const Text('카메라에 저장'),
-                  ),
-                ],
+                  ];
+                  if (constraints.maxWidth >= _rowWidth(context)) {
+                    return Row(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        Expanded(child: time),
+                        ...buttons,
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.xs,
+                    children: [
+                      time,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        spacing: AppSpacing.sm,
+                        children: buttons,
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -616,7 +670,8 @@ class _SlotLine extends StatelessWidget {
           spacing: AppSpacing.md,
           children: [
             SizedBox(
-              width: 22,
+              // Grows with the text size so "C2" never breaks in two.
+              width: MediaQuery.textScalerOf(context).scale(22),
               child: Text(
                 'C$slot',
                 style: const TextStyle(

@@ -537,10 +537,15 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(SavePopup),
-        matching: find.text('USB 연결이 끊겼습니다'),
+        matching: find.textContaining('USB 연결이 끊겼습니다'),
       ),
       findsOneWidget,
       reason: '위쪽 막대에도 같은 이유가 보인다',
+    );
+    expect(
+      find.textContaining('고친 값은 그대로 있습니다'),
+      findsOneWidget,
+      reason: '쓰지 못한 편집이 남아 있다고 알린다',
     );
 
     transport.failure = null;
