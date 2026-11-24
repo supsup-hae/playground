@@ -44,9 +44,23 @@ class FilmController extends PageController {
   /// motion it is there at once. Past either end nothing happens.
   Future<void> advance(BuildContext context, int by, int count) async {
     if (!hasClients) return;
-    final to = (page ?? initialPage.toDouble()).round() + by;
+    // A second press while winding counts from where the first is going.
+    final from = _target ?? (page ?? initialPage.toDouble()).round();
+    final to = from + by;
     if (to < 0 || to >= count) return;
     if (AppMotion.reduced(context)) return jumpToPage(to);
-    await animateToPage(to, duration: AppMotion.advance, curve: AppMotion.ease);
+    _target = to;
+    try {
+      await animateToPage(
+        to,
+        duration: AppMotion.advance,
+        curve: AppMotion.ease,
+      );
+    } finally {
+      if (_target == to) _target = null;
+    }
   }
+
+  /// The frame a running [advance] is winding to.
+  int? _target;
 }

@@ -128,6 +128,22 @@ void main() {
     expect(reloaded.lastSyncAt, now);
   });
 
+  test('위치 올리기는 처음엔 꺼져 있고, 켜면 기억하고 바로 동기화한다', () async {
+    final library = newLibrary('a');
+    await library.load();
+    final service = newService(library);
+    await service.loadState();
+    expect(service.shareLocation, isFalse);
+
+    await service.setShareLocation(true);
+
+    expect(service.shareLocation, isTrue);
+    expect(service.lastSyncAt, now, reason: '켜자마자 동기화했다');
+    final reloaded = newService(library);
+    await reloaded.loadState();
+    expect(reloaded.shareLocation, isTrue);
+  });
+
   group('레시피 버전', () {
     test('기기의 버전을 올리고, 다른 기기의 버전을 받는다', () async {
       final deviceA = newLibrary('a');

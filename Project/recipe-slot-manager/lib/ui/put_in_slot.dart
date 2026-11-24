@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
 
 /// Row of the slot picker. Tests find it by slot number.
 ValueKey<String> putInSlotKey(int slot) => ValueKey('put-in-slot-$slot');
@@ -34,6 +35,7 @@ Future<void> putInSlot(
   if (!context.mounted) return;
   final slots = session.lastSlots;
   if (slots == null) {
+    if (connectFailureShown(context, session)) return;
     showSaveFailure(
       context,
       big: 'USB',
@@ -58,12 +60,14 @@ Future<void> _write(
   Map<String, double> values,
 ) async {
   var written = name;
+  var started = false;
   String? problem;
   final failure = await session.run('C$slot에 저장', () async {
     final fresh = await session.backupFromCamera(reason: 'C$slot 저장 전');
     final current = fresh.firstWhere((s) => s.slot == slot);
     final target = encodeValues(name, values, base: current);
     written = target.name;
+    started = true;
     final results = [await session.camera.writeSlot(target, current: current)];
     session.logWriteWarnings(results);
     problem = session.checkWrite(results, await session.readSlots());
@@ -79,7 +83,10 @@ Future<void> _write(
     big: 'C$slot',
     slot: slot,
     name: written,
-    reason: reason,
+    reason: stoppedWriteReason(
+      reason,
+      failure != null && started ? [slot] : [],
+    ),
     onRetry: () async {
       // A failed write drops the link, so a retry connects again first.
       if (!session.connected) await session.connect();
@@ -163,6 +170,16 @@ class _SlotPickerState extends State<_SlotPicker>
               children: [
                 for (final (index, slot) in slots.indexed)
                   _row(context, slot, _pop(index)),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('닫기'),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

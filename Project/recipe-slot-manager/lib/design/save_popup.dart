@@ -424,12 +424,14 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Text(
-              widget.done ?? '',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textMuted,
+            Flexible(
+              child: Text(
+                widget.done ?? '',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
           ],

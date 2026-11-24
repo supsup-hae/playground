@@ -209,17 +209,27 @@ class _RenderStillChrome extends RenderProxyBox {
     if (_counterTurn() case final counter?) transform.multiply(counter);
   }
 
+  // The size check must see the point turned back too, or a press near the
+  // edge of a still head misses during a turn.
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
     final counter = _counterTurn();
-    if (counter == null) {
-      return super.hitTestChildren(result, position: position);
-    }
+    if (counter == null) return super.hitTest(result, position: position);
     return result.addWithPaintTransform(
       transform: counter,
       position: position,
-      hitTest: (result, position) =>
-          super.hitTestChildren(result, position: position),
+      hitTest: (result, position) {
+        if (!size.contains(position)) return false;
+        if (!hitTestChildren(result, position: position)) return false;
+        result.add(BoxHitTestEntry(this, position));
+        return true;
+      },
     );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    // [hitTest] has already turned [position] back.
+    return super.hitTestChildren(result, position: position);
   }
 }

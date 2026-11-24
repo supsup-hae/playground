@@ -31,6 +31,16 @@ final class PhotoInfo {
   /// 후지 MakerNote 의 레시피 값. 후지 사진이 아니면 비어 있다.
   final Map<String, double> recipe;
 
+  /// The same photo with [location] in place of its own (null drops it).
+  PhotoInfo withLocation(GeoPoint? location) => PhotoInfo(
+    shotAt: shotAt,
+    utcOffset: utcOffset,
+    location: location,
+    model: model,
+    imageCount: imageCount,
+    recipe: recipe,
+  );
+
   static const _errorMessage = '사진 정보 형식 오류';
 
   /// 색인 파일에서 읽는다. 형식이 맞지 않으면 [FormatException].

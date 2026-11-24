@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
-import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 
 /// The camera tab with no camera (board `WaitScreen`, plan B): the tab's own
 /// title and seven blank custom setting slot cards whose numbers light in
@@ -74,28 +74,9 @@ class _WaitingSlotsState extends State<WaitingSlots>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const StillChrome(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('카메라', style: AppType.screenTitle),
-                    Text(
-                      '연결 안 됨',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            const TabHead(
+              title: Text('카메라', style: AppType.screenTitle),
+              subtitle: '연결 안 됨',
             ),
             Expanded(
               child: ListView(
@@ -219,7 +200,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
         spacing: AppSpacing.md,
         children: [
           SizedBox(
-            width: _numberWidth,
+            width: MediaQuery.textScalerOf(context).scale(_numberWidth),
             child: AnimatedBuilder(
               animation: _run,
               builder: (context, _) {

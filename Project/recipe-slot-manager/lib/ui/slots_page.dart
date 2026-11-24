@@ -102,9 +102,9 @@ class _SlotsPageState extends State<SlotsPage> {
     bool Function()? clearSlotsIf,
   }) async {
     final failure = await _session.run(label, action);
-    if (mounted && failure != null && (clearSlotsIf?.call() ?? false)) {
-      setState(() => _slots = const []);
-    }
+    if (!mounted || failure == null) return failure;
+    ShutterScope.maybeOf(context)?.fail();
+    if (clearSlotsIf?.call() ?? false) setState(() => _slots = const []);
     return failure;
   }
 
@@ -144,6 +144,7 @@ class _SlotsPageState extends State<SlotsPage> {
   /// contents, so they are dropped instead of being written over the new.
   void _show(List<SlotSnapshot> slots, {bool fromElsewhere = false}) {
     _adopted = _session.lastSlots;
+    final dropped = <int>[];
     setState(() {
       if (fromElsewhere) {
         final before = {for (final s in _slots) s.slot: s};
@@ -157,6 +158,7 @@ class _SlotsPageState extends State<SlotsPage> {
                 (_names.remove(now.slot) != null);
             if (hadEdits) {
               _session.log.add('C${now.slot} 카메라 값 변경으로 미저장 편집 값 초기화');
+              dropped.add(now.slot);
             }
           }
         }
@@ -173,6 +175,16 @@ class _SlotsPageState extends State<SlotsPage> {
         _selected = slots.first.slot;
       }
     });
+    // The log line alone is easy to miss: the edits are gone.
+    if (dropped.isNotEmpty) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${dropped.map((s) => 'C$s').join(', ')}이 카메라에서 바뀌어 고친 값을 지웠습니다',
+          ),
+        ),
+      );
+    }
   }
 
   /// 쓰기가 실패하면 세션이 연결을 끊으므로, 다시 시도는 먼저 다시 연결한다.
@@ -230,7 +242,11 @@ class _SlotsPageState extends State<SlotsPage> {
         big: 'C$slot',
         slot: slot,
         name: name,
-        reason: reason,
+        reason: [
+          stoppedWriteReason(reason, failure != null && started ? [slot] : []),
+          // The edits stay; the screen may be empty until read again.
+          if (_hasPending) '고친 값은 그대로 있습니다',
+        ].join('\n'),
         onRetry: () => _retry(() => _writeSlot(slot)),
       );
     }
@@ -316,7 +332,16 @@ class _SlotsPageState extends State<SlotsPage> {
     if (!mounted) return;
     final name = file.uri.pathSegments.last;
     if (failure ?? problem case final reason?) {
-      showSaveFailure(context, big: 'C1–C7', name: name, reason: reason);
+      showSaveFailure(
+        context,
+        big: 'C1–C7',
+        name: name,
+        reason: stoppedWriteReason(
+          reason,
+          failure != null && writing ? [for (var s = 1; s <= 7; s++) s] : [],
+        ),
+        onRetry: () => _retry(_restore),
+      );
     } else if (restored) {
       showSavePopup(
         context,
@@ -576,7 +601,8 @@ class _SlotsPageState extends State<SlotsPage> {
   Widget _compact() {
     if (_editing) {
       return PopScope(
-        canPop: false,
+        // Only while this tab is the one shown; a hidden tab stays alive.
+        canPop: !TickerMode.valuesOf(context).enabled,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) setState(() => _editing = false);
         },
@@ -593,36 +619,10 @@ class _SlotsPageState extends State<SlotsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StillChrome(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  spacing: AppSpacing.xs,
-                  children: [
-                    const Expanded(
-                      child: Text(_title, style: AppType.screenTitle),
-                    ),
-                    ..._headActions(),
-                  ],
-                ),
-                Text(
-                  _subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        TabHead(
+          title: const Text(_title, style: AppType.screenTitle),
+          subtitle: _subtitle,
+          trailing: _headActions(),
         ),
         Expanded(
           child: ListView(
@@ -678,7 +678,8 @@ class _SlotsPageState extends State<SlotsPage> {
               spacing: AppSpacing.md,
               children: [
                 SizedBox(
-                  width: _cardNumberWidth,
+                  width: MediaQuery.textScalerOf(context)
+                      .scale(_cardNumberWidth),
                   child: Text(
                     'C${snapshot.slot}',
                     style: TextStyle(

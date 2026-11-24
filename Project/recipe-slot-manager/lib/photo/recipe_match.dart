@@ -8,12 +8,16 @@ const _ignored = {'dynamicRange', 'smoothSkin'};
 
 /// [recipe] 가 정한 값 중 비교할 것: [_ignored] 가 아니고, 그 레시피의 필름 시뮬레이션·WB 에서
 /// 의미 있는 값.
-Map<String, double> _comparedValues(Recipe recipe) => {
+Map<String, double> _comparedValues(Recipe recipe) => _compared[recipe] ??= {
   for (final MapEntry(:key, :value) in recipe.values.entries)
     if (fieldById[key] case final field?
         when !_ignored.contains(key) && isApplicable(field, recipe.values))
       key: value,
 };
+
+/// [_comparedValues] per recipe: a recipe is matched against every photo,
+/// and [Recipe] never changes once made.
+final _compared = Expando<Map<String, double>>('compared values');
 
 /// 사진 값 [photo] 가 [recipe] 로 찍은 값인가. 레시피가 정한 값([_ignored] 제외)이 모두 같아야 하고,
 /// 비교할 값이 없는 레시피는 어떤 사진과도 맞지 않는다.

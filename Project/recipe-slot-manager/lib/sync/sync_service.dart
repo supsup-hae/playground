@@ -41,18 +41,39 @@ class SyncService extends ChangeNotifier {
   var _syncing = false;
 
   DateTime? get lastSyncAt => _lastSyncAt;
+
+  /// Whether photo and set-record locations go up (rounded to about
+  /// 100 m). Off unless turned on on this device.
+  bool get shareLocation => _shareLocation;
+  var _shareLocation = false;
+
+  /// Turns location sharing on or off and syncs, so rows already up follow
+  /// the new choice (a location shared before is taken off when turned off).
+  Future<void> setShareLocation(bool on) async {
+    if (on == _shareLocation) return;
+    _shareLocation = on;
+    notifyListeners();
+    await _writeState();
+    await sync();
+  }
+
+  Future<void> _writeState() => writeJsonAtomically(stateFile, {
+    'lastSyncAt': ?_lastSyncAt?.toIso8601String(),
+    'shareLocation': _shareLocation,
+  });
   bool get syncing => _syncing;
 
   /// 파일이 없거나 형식이 맞지 않으면 동기화한 적 없는 것으로 본다.
   Future<void> loadState() async {
     _lastSyncAt = null;
+    _shareLocation = false;
     if (await stateFile.exists()) {
       try {
-        if (jsonDecode(await stateFile.readAsString()) case {
-          'lastSyncAt': final String text,
-        }) {
+        final json = jsonDecode(await stateFile.readAsString());
+        if (json case {'lastSyncAt': final String text}) {
           _lastSyncAt = parseUtc(text);
         }
+        if (json case {'shareLocation': final bool on}) _shareLocation = on;
       } on FormatException {
         _lastSyncAt = null;
       }
@@ -86,9 +107,7 @@ class SyncService extends ChangeNotifier {
       await remote.upsert(recipes: upRecipes, loadouts: upLoadouts);
 
       _lastSyncAt = startedAt;
-      await writeJsonAtomically(stateFile, {
-        'lastSyncAt': startedAt.toIso8601String(),
-      });
+      await _writeState();
       log.add(
         '동기화: 다운로드 ${changes.recipes.length + changes.loadouts.length}, '
         '병합 $merged, 업로드 ${upRecipes.length + upLoadouts.length}, '
@@ -138,7 +157,7 @@ class SyncService extends ChangeNotifier {
 
   Future<void> _syncPhotos() async {
     try {
-      await photos?.sync();
+      await photos?.sync(shareLocation: _shareLocation);
     } on Exception catch (e) {
       log.add('사진 동기화 실패: $e');
     }

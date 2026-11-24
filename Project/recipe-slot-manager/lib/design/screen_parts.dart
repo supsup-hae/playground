@@ -4,6 +4,70 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/motion/screen_turn.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
+/// A tab's head: the title in a band as tall as an icon button, actions at
+/// its right, an optional quiet line under it. Every tab uses it, so the
+/// title sits at the same height on each; it stays put while the tab turns.
+class TabHead extends StatelessWidget {
+  const TabHead({
+    super.key,
+    required this.title,
+    this.trailing = const [],
+    this.subtitle,
+    this.padding = TabHead.pagePadding,
+  });
+
+  /// Usually `Text(…, style: AppType.screenTitle)`.
+  final Widget title;
+  final List<Widget> trailing;
+  final String? subtitle;
+  final EdgeInsets padding;
+
+  /// Around a head that starts a page.
+  static const pagePadding = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    AppSpacing.lg,
+    AppSpacing.lg,
+    AppSpacing.md,
+  );
+
+  /// [title] centred in a band as tall as the actions beside it, for heads
+  /// laid out by hand (a wrapping row, a search field beside the title).
+  static Widget band(BuildContext context, Widget title) => SizedBox(
+    height: AppBreakpoints.iconTap(context).height,
+    child: Align(alignment: Alignment.centerLeft, child: title),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return StillChrome(
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.xs,
+              children: [
+                Expanded(child: band(context, title)),
+                ...trailing,
+              ],
+            ),
+            if (subtitle case final subtitle?)
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A screen title (Figma "Screen Title") over [child], which takes the rest
 /// of the height.
 class TitledScreen extends StatelessWidget {
@@ -26,39 +90,26 @@ class TitledScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.md,
-        children: [
-          // The head stays put while the screen under it turns.
-          StillChrome(
-            child: Row(
-              spacing: AppSpacing.xs,
-              children: [
-                Expanded(child: Text(title, style: AppType.screenTitle)),
-                ...trailing,
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TabHead(
+          title: Text(title, style: AppType.screenTitle),
+          subtitle: subtitle,
+          trailing: trailing,
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
             ),
+            child: child,
           ),
-          if (subtitle case final subtitle?)
-            StillChrome(
-              child: Transform.translate(
-                // Tucked under the title rather than a full gap below it.
-                offset: const Offset(0, -AppSpacing.sm),
-                child: Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            ),
-          Expanded(child: child),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

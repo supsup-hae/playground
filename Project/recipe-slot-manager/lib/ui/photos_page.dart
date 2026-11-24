@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/ui/import_parts.dart';
@@ -17,6 +19,7 @@ import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/place_log_list_view.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 
 enum _View { list, map, logs }
 
@@ -25,6 +28,9 @@ enum _View { list, map, logs }
 /// The log view (loadout save records) uses only date, place and search. The
 /// map can show save places too. Sources are managed in a sheet.
 class PhotosPage extends StatefulWidget {
+  /// How long the search waits after the last letter.
+  static const typingPause = Duration(milliseconds: 250);
+
   static const sourcesKey = ValueKey('photos-sources');
   static const filterKey = ValueKey('photos-filter');
 
@@ -50,6 +56,7 @@ class _PhotosPageState extends State<PhotosPage> {
   /// follows it.
   final _logsOnMap = ValueNotifier(false);
   late final _search = TextEditingController(text: _filter.value.text);
+  Timer? _typing;
 
   PhotosSetup get _setup => widget.setup;
   ValueNotifier<PhotoFilter> get _filter => _setup.filter;
@@ -88,6 +95,7 @@ class _PhotosPageState extends State<PhotosPage> {
 
   @override
   void dispose() {
+    _typing?.cancel();
     _search.dispose();
     _logsOnMap.dispose();
     super.dispose();
@@ -224,7 +232,15 @@ class _PhotosPageState extends State<PhotosPage> {
         hintText: showLogs ? '장소, 세트, 레시피 이름' : '장소, 레시피, 필름 이름',
         isDense: true,
       ),
-      onChanged: (text) => _update((f) => f.copyWith(text: text)),
+      // Every filter change matches all photos again, so typing waits for a
+      // pause instead of matching on each letter.
+      onChanged: (text) {
+        _typing?.cancel();
+        _typing = Timer(
+          PhotosPage.typingPause,
+          () => _update((f) => f.copyWith(text: text)),
+        );
+      },
     );
     final buttons = Wrap(
       spacing: AppSpacing.sm,
@@ -265,18 +281,16 @@ class _PhotosPageState extends State<PhotosPage> {
     // The head stays put while the screen under it turns.
     return StillChrome(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.sm,
-        ),
+        padding: TabHead.pagePadding,
         child: LayoutBuilder(
           builder: (context, constraints) => constraints.maxWidth >= _oneLine
               ? Row(
                   spacing: AppSpacing.md,
                   children: [
-                    const Text('사진', style: AppType.screenTitle),
+                    TabHead.band(
+                      context,
+                      const Text('사진', style: AppType.screenTitle),
+                    ),
                     Expanded(child: search),
                     buttons,
                   ],
@@ -285,7 +299,10 @@ class _PhotosPageState extends State<PhotosPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.sm,
                   children: [
-                    const Text('사진', style: AppType.screenTitle),
+                    TabHead.band(
+                      context,
+                      const Text('사진', style: AppType.screenTitle),
+                    ),
                     search,
                     buttons,
                   ],
@@ -381,7 +398,7 @@ class _PhotosPageState extends State<PhotosPage> {
           pickLabel: '사진 폴더 고르기',
           phoneLabel: '사진 폴더 고르기',
           droppable: false,
-          formats: 'JPG   RAF',
+          formats: 'JPG',
           onPick: () => _openSources(adding: true),
         ),
       );

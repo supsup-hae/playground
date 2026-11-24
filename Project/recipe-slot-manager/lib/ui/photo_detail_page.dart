@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -62,6 +63,7 @@ class PhotoDetailPage extends StatefulWidget {
   static const putInSlotKey = ValueKey('photo-put-in-slot');
   static const imageKey = ValueKey('photo-detail-image');
   static const placeKey = ValueKey('photo-detail-place');
+  static const showMapKey = ValueKey('photo-detail-show-map');
 
   @override
   State<PhotoDetailPage> createState() => _PhotoDetailPageState();
@@ -213,10 +215,28 @@ class _PhotoViewState extends State<_PhotoView> {
   /// The full photo is read once, when the page is built.
   late final _image = _loadImage();
 
+  /// Width the photo is decoded at.
+  static const _decodeWidth = 2048;
+
+  @override
+  void dispose() {
+    // The image cache would keep the decoded photo and its file bytes after
+    // the page is gone; swiping through photos would pile them up.
+    // A photo that could not be read has nothing cached: ignore its error.
+    _image.then((bytes) async {
+      if (bytes == null) return;
+      await ResizeImage(MemoryImage(bytes), width: _decodeWidth).evict();
+    }).ignore();
+    super.dispose();
+  }
+
   /// The recipe imported from this page, kept in case it does not match the
   /// photo exactly (values the camera menu does not take are dropped).
   String? _importedId;
   var _importing = false;
+
+  /// The map is drawn once asked for ([PhotoDetailPage.showMapKey]).
+  var _mapShown = false;
 
   PhotoEntry get entry => widget.entry;
   PhotosSetup get setup => widget.setup;
@@ -234,7 +254,13 @@ class _PhotoViewState extends State<_PhotoView> {
     final source = setup.store.sourceById(photo.sourceId);
     final reader = source == null ? null : setup.indexer.readers[source.kind];
     if (source == null || reader == null) return null;
-    final head = await reader.readHead(source, photo.file, length: _wholeFile);
+    // Only as much as the file holds, not the whole cap.
+    final size = photo.file.size;
+    final head = await reader.readHead(
+      source,
+      photo.file,
+      length: size > 0 && size < _wholeFile ? size : _wholeFile,
+    );
     return head.bytes;
   }
 
@@ -284,8 +310,9 @@ class _PhotoViewState extends State<_PhotoView> {
         final recipe =
             assignRecipe(info.recipe, library.recipes) ??
             library.recipeById(_importedId);
-        final shot = Reveal(child: _shot(info));
-        final recipePlate = Reveal(index: 1, child: _recipe(info, recipe));
+        // No Reveal: a frame winding in on the film strip is already moving.
+        final shot = _shot(info);
+        final recipePlate = _recipe(info, recipe);
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth - 2 * AppSpacing.lg;
@@ -366,7 +393,7 @@ class _PhotoViewState extends State<_PhotoView> {
         final bytes? => Image.memory(
           bytes,
           fit: BoxFit.contain,
-          cacheWidth: 2048,
+          cacheWidth: _decodeWidth,
           errorBuilder: (_, _, _) => _NoImage(entry.photo),
         ),
         null =>
@@ -517,33 +544,49 @@ class _PhotoViewState extends State<_PhotoView> {
           : Stack(
               fit: StackFit.expand,
               children: [
-                FlutterMap(
-                  options: MapOptions(
-                    initialCenter: LatLng(
-                      location.latitude,
-                      location.longitude,
+                // Map tiles tell the tile server roughly where the photo
+                // was taken, so they load only when asked for.
+                if (setup.mapTiles && !_mapShown)
+                  Align(
+                    alignment: const Alignment(0, -0.4),
+                    child: TextButton.icon(
+                      key: PhotoDetailPage.showMapKey,
+                      onPressed: () => setState(() => _mapShown = true),
+                      icon: const Icon(AppIcons.mapTrifold, size: 18),
+                      label: const Text('지도 보기'),
                     ),
-                    initialZoom: 14,
-                    interactionOptions: InteractionOptions(
-                      flags: interactive
-                          ? InteractiveFlag.drag | InteractiveFlag.pinchZoom
-                          : InteractiveFlag.none,
+                  )
+                else
+                  FlutterMap(
+                    options: MapOptions(
+                      initialCenter: LatLng(
+                        location.latitude,
+                        location.longitude,
+                      ),
+                      initialZoom: 14,
+                      interactionOptions: InteractionOptions(
+                        flags: interactive
+                            ? InteractiveFlag.drag | InteractiveFlag.pinchZoom
+                            : InteractiveFlag.none,
+                      ),
                     ),
+                    children: [
+                      if (setup.mapTiles) osmTileLayer(),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: LatLng(
+                              location.latitude,
+                              location.longitude,
+                            ),
+                            width: 20,
+                            height: 20,
+                            child: const _Pin(),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  children: [
-                    if (setup.mapTiles) osmTileLayer(),
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: LatLng(location.latitude, location.longitude),
-                          width: 20,
-                          height: 20,
-                          child: const _Pin(),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
                 Positioned(
                   left: AppSpacing.sm,
                   right: AppSpacing.sm,

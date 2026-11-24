@@ -49,6 +49,15 @@ class ShutterSlot extends ChangeNotifier {
     _offer = value;
     if (!same) notifyListeners();
   }
+
+  /// The save running now failed: its offer goes without showing as saved.
+  void fail() {
+    _failed = true;
+    offer = null;
+    _failed = false;
+  }
+
+  var _failed = false;
 }
 
 /// Gives the screens below it a [ShutterSlot] to offer saves on.
@@ -179,8 +188,9 @@ class _ShutterBarState extends State<ShutterBar> {
 
   void _changed() {
     final offer = widget.slot.offer;
-    // A busy offer that is withdrawn was saved; one that stays was refused.
-    if (offer == null && (_last?.busy ?? false)) {
+    // A busy offer that is withdrawn was saved, unless the save failed; one
+    // that stays was refused.
+    if (offer == null && (_last?.busy ?? false) && !widget.slot._failed) {
       _saved = _last;
       _holdTimer?.cancel();
       _holdTimer = Timer(ShutterBar.savedHold, () {
@@ -451,9 +461,12 @@ class _ShutterState extends State<_Shutter>
 /// A pushed page with its own shutter: [body] offers saves through a
 /// [SaveOfferer], and the strip stays at the bottom while the page scrolls.
 class ShutterPage extends StatefulWidget {
-  const ShutterPage({super.key, required this.body});
+  const ShutterPage({super.key, required this.body, this.footer});
 
   final Widget body;
+
+  /// Under the shutter, never covered by it (the work log).
+  final Widget? footer;
 
   @override
   State<ShutterPage> createState() => _ShutterPageState();
@@ -466,18 +479,30 @@ class _ShutterPageState extends State<ShutterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final footer = widget.footer;
     return Scaffold(
-      body: Stack(
+      body: Column(
         children: [
-          Positioned.fill(
-            child: ShutterScope(slot: _slot, child: widget.body),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ShutterScope(slot: _slot, child: widget.body),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: SafeArea(
+                    top: false,
+                    bottom: footer == null,
+                    child: ShutterBar(slot: _slot),
+                  ),
+                ),
+              ],
+            ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: SafeArea(top: false, child: ShutterBar(slot: _slot)),
-          ),
+          if (footer != null) SafeArea(top: false, child: footer),
         ],
       ),
     );

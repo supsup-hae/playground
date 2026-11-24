@@ -84,6 +84,20 @@ final class PlaceLog {
 
   final String? missingReason;
 
+  /// The same record with [location] and [accuracy] in place of its own.
+  PlaceLog withLocation(GeoPoint? location, double? accuracy) => PlaceLog(
+    id: id,
+    loggedAt: loggedAt,
+    utcOffset: utcOffset,
+    location: location,
+    accuracy: accuracy,
+    loadoutId: loadoutId,
+    loadoutName: loadoutName,
+    slots: slots,
+    model: model,
+    missingReason: missingReason,
+  );
+
   /// 그때 기기의 벽시계 시각. 연도 조건과 화면 표시에 쓴다.
   DateTime get localTime => loggedAt.add(utcOffset);
 

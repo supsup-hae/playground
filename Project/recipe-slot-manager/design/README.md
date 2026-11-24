@@ -44,7 +44,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `WideLayout` | 넓은 창(1440×900) 배치 제안: 공통 규칙 여섯 가지(머리 한 줄, 기록 줄 접기, 폭 단계, 칸 폭, 판은 내용 높이, 빈 상태는 자리를 채움)와 레시피·세트·카메라·연결 안 됨·사진·세트 편집 구조도(RAW 는 2026-11-21 기능 삭제로 뺌). 화면마다 지금 캡처(`shots/wide-*.png`)와 칸 밖 바탕 비율. 2026-11-21 제안 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=155-2135) |
 | `MotionSystem` | 움직임 체계: 몸체(카메라 막대·화면 머리·하단 막대)는 서 있고 글자만 굴러 바뀜. 탭은 다이얼 회전(유지), 같은 목록의 이웃(사진 이전·다음)은 필름 감기, 상세는 누른 카드가 커지는 초점 당기기, 메뉴·확인은 덮개, 상태 움직임. 시간 200·300·440, 곡선 ease 하나 (`docs/plans/motion-system.plan.md`). 2026-11-21 제안, 같은 날 앱에 적용 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=154-2135) |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
-| (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
+| (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |
 
 ## 미리 보기
@@ -106,7 +106,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | 컴포넌트 원본 | 기본 부품 9개: Button, Option, Change Chip, Compare Badge, Search Field, Recipe Select, Section Header, Value Row, Slot Tab |
 | 화면 부품 | 화면별 부품 35개(아래) |
 
-화면 부품: Slot Row, Loadout Line, Loadout Card Title·Footer, Compare Row·Header, Recipe Row, Folder Row, Recipe Menu Item, Import Source, Import Field, OCR Line, Raw Recipe Card, Raw Value, Photo Tile, Photo Filter Row, Filter Select, Photo Meta, Photo Source Card, Version Row, History Row, Status Row, Text Field, Group Label, Sub Option, WB Shift Stepper, Nav Item, Screen Title, Tag, Link Pill, Connect Pill, Login Pill, Info Pill, Value Badge, Board Caption.
+화면 부품: Slot Row, Loadout Line, Loadout Card Title·Footer, Compare Row·Header, Recipe Row, Folder Row, Recipe Menu Item, Import Source, Import Field, OCR Line, Raw Recipe Card·Raw Value(RAW 삭제로 2026-11-24 지움), Photo Tile, Photo Filter Row, Filter Select, Photo Meta, Photo Source Card, Version Row, History Row, Status Row, Text Field, Group Label, Sub Option, WB Shift Stepper, Nav Item, Screen Title, Tag, Link Pill, Connect Pill, Login Pill, Info Pill, Value Badge, Board Caption.
 
 - 이름은 영어, 상태는 변형(`State=…`), 바뀌는 글자는 글자 속성(`Recipe`, `Film` …)이다. 컴포넌트마다 한국어 설명이 있다.
 - 한 번만 나오는 글자(화면 안내문 등)와 판 배치는 화면 프레임에 그대로 둔다.

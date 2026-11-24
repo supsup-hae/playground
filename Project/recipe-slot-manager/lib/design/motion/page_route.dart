@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -36,6 +37,12 @@ abstract final class PressOrigin {
     _at = DateTime.now();
   }
 
+  /// Forgets the press (it became a drag, so it opens nothing).
+  static void clear() {
+    _rect = null;
+    _at = null;
+  }
+
   /// The recorded press if it is fresh, once.
   static Rect? take() {
     final at = _at;
@@ -56,12 +63,21 @@ class OpenFrom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Offset? down;
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) {
+      onPointerDown: (event) {
         final box = context.findRenderObject();
         if (box is! RenderBox || !box.hasSize) return;
+        down = event.position;
         PressOrigin.record(box.localToGlobal(Offset.zero) & box.size);
+      },
+      onPointerMove: (event) {
+        final from = down;
+        if (from != null && (event.position - from).distance > kTouchSlop) {
+          down = null;
+          PressOrigin.clear();
+        }
       },
       child: child,
     );

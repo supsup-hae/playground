@@ -50,6 +50,8 @@ void main() {
   late PhotoSync sync;
   final shot = DateTime.utc(2026, 10, 11, 15, 26, 10);
   const tokyo = (latitude: 35.6587, longitude: 139.7005);
+  // [tokyo] as shared: rounded to about 100 m.
+  const tokyoShared = (latitude: 35.659, longitude: 139.701);
 
   IndexedPhoto local(String name, {GeoPoint? location, DateTime? shotAt}) =>
       IndexedPhoto(
@@ -103,10 +105,10 @@ void main() {
     remote.photoRows[keyOf('DSCF0002.JPG')] = RemotePhoto(
       key: keyOf('DSCF0002.JPG'),
       name: 'DSCF0002.JPG',
-      info: PhotoInfo(shotAt: shot, location: tokyo),
+      info: PhotoInfo(shotAt: shot, location: tokyoShared),
     ).toJson();
 
-    await sync.sync();
+    await sync.sync(shareLocation: true);
 
     expect(remote.uploadedPhotos, [keyOf('DSCF0001.JPG')]);
     final read = RemotePhoto.fromJson(remote.photoRows[keyOf('DSCF0001.JPG')]);
@@ -116,7 +118,7 @@ void main() {
       'DSCF0001.JPG',
       'DSCF0002.JPG',
     });
-    expect(photos.otherDevicePhotos.single.info?.location, tokyo);
+    expect(photos.otherDevicePhotos.single.info?.location, tokyoShared);
   });
 
   test('올리는 사진 행에는 파일 경로·바이트 없이 키·파일 이름·촬영 정보만 있다', () async {
@@ -145,8 +147,44 @@ void main() {
     expect(remote.uploadedPhotos, isEmpty);
 
     await photos.replacePhotos('s1', [local('DSCF0001.JPG', location: tokyo)]);
-    await sync.sync();
+    await sync.sync(shareLocation: true);
     expect(remote.uploadedPhotos, [keyOf('DSCF0001.JPG')]);
+    final read = RemotePhoto.fromJson(remote.photoRows[keyOf('DSCF0001.JPG')]);
+    expect(read.info.location, tokyoShared, reason: '약 100m 로 반올림해 올린다');
+  });
+
+  test('위치 올리기가 꺼져 있으면 위치 없이 올리고, 이미 올라간 위치도 지운다', () async {
+    await putLocal([local('DSCF0001.JPG', location: tokyo)]);
+    remote.photoRows[keyOf('DSCF0002.JPG')] = RemotePhoto(
+      key: keyOf('DSCF0002.JPG'),
+      name: 'DSCF0002.JPG',
+      info: PhotoInfo(shotAt: shot, location: tokyo),
+    ).toJson();
+    final logged = PlaceLog(
+      id: 'd' * 32,
+      loggedAt: DateTime.utc(2026, 10, 20),
+      utcOffset: Duration.zero,
+      location: tokyo,
+      accuracy: 12,
+      loadoutId: 'l1',
+      loadoutName: '세트',
+      slots: List.filled(7, null),
+    );
+    remote.logRows[logged.id] = logged.toJson();
+
+    await sync.sync();
+
+    for (final row in remote.photoRows.values) {
+      expect(RemotePhoto.fromJson(row).info.location, isNull);
+    }
+    final up = PlaceLog.fromJson(remote.logRows[logged.id]);
+    expect(up.location, isNull);
+    expect(up.accuracy, isNull);
+    expect(
+      photos.localPhotos.single.info?.location,
+      tokyo,
+      reason: '이 기기의 색인은 그대로',
+    );
   });
 
   test('이 기기 사본에 위치가 없으면 원격의 위치를 지우지 않는다', () async {
@@ -157,10 +195,11 @@ void main() {
     ).toJson();
     await putLocal([local('DSCF0001.JPG')]);
 
-    await sync.sync();
+    await sync.sync(shareLocation: true);
 
-    expect(remote.uploadedPhotos, isEmpty);
-    expect(photos.photos.single.info?.location, tokyo);
+    expect(remote.uploadedPhotos, [keyOf('DSCF0001.JPG')]);
+    final read = RemotePhoto.fromJson(remote.photoRows[keyOf('DSCF0001.JPG')]);
+    expect(read.info.location, tokyoShared, reason: '다른 기기가 찾은 위치는 남는다');
   });
 
   test('촬영 시각이 없거나 읽지 못한 사진은 올리지 않는다', () async {
@@ -201,6 +240,9 @@ void main() {
 
     expect(remote.uploadedLogs, ['a' * 32]);
     expect(logs.logs.map((l) => l.id).toSet(), {'a' * 32, 'b' * 32, 'c' * 32});
-    expect(log.entries.last.$2, '사진 동기화: 사진 받음 0, 올림 0, 기록 받음 1, 올림 1, 건너뜀 0');
+    expect(
+      log.entries.last.$2,
+      '사진 동기화: 사진 받음 0, 올림 0, 기록 받음 1, 올림 1, 건너뜀 0, 위치 안 올림',
+    );
   });
 }

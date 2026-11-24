@@ -95,6 +95,15 @@ ThemeData buildAppTheme() {
       elevation: 0,
       titleTextStyle: AppType.screenTitle,
     ),
+    // Menus look like the other covers: a raised plate with a line.
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.surfaceRaised,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: const BorderSide(color: AppColors.line),
+      ),
+    ),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(

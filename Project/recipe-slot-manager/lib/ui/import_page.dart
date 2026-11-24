@@ -27,6 +27,7 @@ import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/import_menu.dart';
 import 'package:recipe_slot_manager/ui/import_parts.dart';
 import 'package:recipe_slot_manager/ui/value_groups.dart';
+import 'package:recipe_slot_manager/ui/discard_guard.dart';
 
 enum _Ocr { empty, reading, done }
 
@@ -382,17 +383,20 @@ class _ImportPageState extends State<ImportPage>
 
   @override
   Widget build(BuildContext context) {
-    return ShutterPage(
-      body: SaveOfferer(
-        offer: _values.isEmpty
-            ? null
-            : SaveOffer(
-                label: '레시피로 가져오기',
-                onSave: _waiting || _saving ? null : _save,
-                busy: _saving,
-                saved: _name.text.trim().isEmpty ? null : _name.text.trim(),
-              ),
-        child: _page(),
+    return DiscardGuard(
+      dirty: _values.isNotEmpty || _name.text.trim().isNotEmpty,
+      child: ShutterPage(
+        body: SaveOfferer(
+          offer: _values.isEmpty
+              ? null
+              : SaveOffer(
+                  label: '레시피로 가져오기',
+                  onSave: _waiting || _saving ? null : _save,
+                  busy: _saving,
+                  saved: _name.text.trim().isEmpty ? null : _name.text.trim(),
+                ),
+          child: _page(),
+        ),
       ),
     );
   }

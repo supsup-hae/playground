@@ -42,6 +42,7 @@ Future<LoadoutSaved?> saveLoadout(
   if (!session.connected) await session.connect();
   if (!context.mounted) return null;
   if (!session.connected) {
+    if (connectFailureShown(context, session)) return null;
     showSaveFailure(
       context,
       big: 'USB',
@@ -87,14 +88,7 @@ Future<LoadoutSaved?> saveLoadout(
         context,
         big: 'C1–C7',
         name: loadout.name,
-        reason: [
-          reason,
-          // Stopped partway: say what may have changed and how to undo it.
-          if (failure != null && touched.isNotEmpty) ...[
-            '바뀌었을 수 있는 슬롯: ${touched.map((s) => 'C$s').join(', ')}',
-            '저장 전 백업에서 되돌릴 수 있습니다',
-          ],
-        ].join('\n'),
+        reason: stoppedWriteReason(reason, failure == null ? [] : touched),
         onRetry: () {
           // saveLoadout connects again when the failure dropped the link.
           if (!context.mounted) return;
@@ -125,6 +119,7 @@ Future<LoadoutSaved?> saveLoadout(
           : 'C1–C7',
       slots: [for (final w in written) w.slot],
       names: [for (final w in written) w.name],
+      done: '저장 · 저장 전 백업은 카메라 탭 ⋯ 백업에서 복원',
     );
   }
   // The record may wait for a location fix, so it is not awaited.
@@ -137,3 +132,20 @@ Future<LoadoutSaved?> saveLoadout(
   );
   return saved;
 }
+
+/// [reason] for a write that stopped partway: which slots may have changed
+/// on the camera ([touched]) and how to undo it. Every write path uses it.
+String stoppedWriteReason(String reason, Iterable<int> touched) => [
+  reason,
+  if (touched.isNotEmpty) ...[
+    '바뀌었을 수 있는 슬롯: ${touched.map((s) => 'C$s').join(', ')}',
+    '저장 전 백업에서 되돌릴 수 있습니다',
+  ],
+].join('\n');
+
+/// Whether the shell already shows why the camera could not be reached
+/// (`ConnectingVeil`), so a save failure popup would say it twice. Pages
+/// pushed over the shell cover that notice and still get the popup.
+bool connectFailureShown(BuildContext context, CameraSession session) =>
+    session.connectFailure != null &&
+    (ModalRoute.of(context)?.isFirst ?? false);

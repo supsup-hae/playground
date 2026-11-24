@@ -373,22 +373,9 @@ class _RecipeListPageState extends State<RecipeListPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StillChrome(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.md,
-            ),
-            child: Row(
-              spacing: AppSpacing.sm,
-              children: [
-                const Expanded(child: Text('레시피', style: AppType.screenTitle)),
-                ..._headActions(context, wide: false),
-              ],
-            ),
-          ),
+        TabHead(
+          title: const Text('레시피', style: AppType.screenTitle),
+          trailing: _headActions(context, wide: false),
         ),
         Expanded(child: list),
       ],

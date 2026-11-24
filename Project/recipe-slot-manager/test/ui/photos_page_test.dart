@@ -283,6 +283,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), '산책');
+      await tester.pump(PhotosPage.typingPause);
       await tester.pumpAndSettle();
       expect(countText('기록 1개'), findsOneWidget);
 
@@ -347,6 +348,7 @@ void main() {
     await pumpPhotos(tester);
 
     await tester.enterText(find.byType(TextField), '시부야 eterna');
+    await tester.pump(PhotosPage.typingPause);
     await tester.pumpAndSettle();
 
     expect(countText('2장'), findsOneWidget);
@@ -610,6 +612,7 @@ void main() {
     await pumpPhotos(tester);
 
     await tester.enterText(find.byType(TextField), '없는 장소');
+    await tester.pump(PhotosPage.typingPause);
     await tester.pumpAndSettle();
 
     expect(find.text('조건에 맞는 사진이 없습니다'), findsOneWidget);
