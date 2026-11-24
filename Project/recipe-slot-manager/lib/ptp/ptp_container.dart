@@ -48,7 +48,7 @@ Uint8List ptpDataContainer(Uint8List command, Uint8List payload) {
   Uint8List bytes,
 ) {
   if (bytes.length < ptpHeaderLength) {
-    throw FormatException('PTP 컨테이너 ${bytes.length}바이트: 머리말보다 짧음');
+    throw FormatException('PTP 컨테이너 ${bytes.length}바이트: 헤더보다 짧음');
   }
   final view = ByteData.sublistView(bytes);
   return (

@@ -288,7 +288,9 @@ void main() {
 
     expect(find.text('저장 실패'), findsOneWidget);
     expect(
-      find.textContaining('바뀌었을 수 있는 슬롯: C2, C3\n저장 전 백업에서 되돌릴 수 있습니다'),
+      find.textContaining(
+        '바뀌었을 수 있는 슬롯: C2, C3\n카메라 탭 ⋯ › 백업에서 복원으로 저장 전 상태로 되돌릴 수 있습니다',
+      ),
       findsOneWidget,
     );
     expect(

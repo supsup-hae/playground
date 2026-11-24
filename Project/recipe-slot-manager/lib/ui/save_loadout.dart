@@ -119,7 +119,7 @@ Future<LoadoutSaved?> saveLoadout(
           : 'C1–C7',
       slots: [for (final w in written) w.slot],
       names: [for (final w in written) w.name],
-      done: '저장 · 저장 전 백업은 카메라 탭 ⋯ 백업에서 복원',
+      done: '저장 · 되돌리려면 카메라 탭 ⋯ › 백업에서 복원',
     );
   }
   // The record may wait for a location fix, so it is not awaited.
@@ -139,7 +139,7 @@ String stoppedWriteReason(String reason, Iterable<int> touched) => [
   reason,
   if (touched.isNotEmpty) ...[
     '바뀌었을 수 있는 슬롯: ${touched.map((s) => 'C$s').join(', ')}',
-    '저장 전 백업에서 되돌릴 수 있습니다',
+    '카메라 탭 ⋯ › 백업에서 복원으로 저장 전 상태로 되돌릴 수 있습니다',
   ],
 ].join('\n');
 

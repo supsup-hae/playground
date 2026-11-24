@@ -180,7 +180,7 @@ class _SlotsPageState extends State<SlotsPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            '${dropped.map((s) => 'C$s').join(', ')}이 카메라에서 바뀌어 고친 값을 지웠습니다',
+            '카메라에서 ${dropped.map((s) => 'C$s').join(', ')} 값이 바뀌어 고친 값을 지웠습니다',
           ),
         ),
       );

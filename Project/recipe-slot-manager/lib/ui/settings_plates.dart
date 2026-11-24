@@ -373,13 +373,13 @@ class _WbShift extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   children: [
                     _Arrow(
-                      tooltip: 'B 올리기',
+                      tooltip: 'B 높이기',
                       quarterTurns: 2,
                       onTap: () => _step('wbShiftBlue', blue, 1),
                     ),
                     const _AxisName('B'),
                     _Arrow(
-                      tooltip: 'B 내리기',
+                      tooltip: 'B 낮추기',
                       quarterTurns: 0,
                       onTap: () => _step('wbShiftBlue', blue, -1),
                     ),
@@ -406,13 +406,13 @@ class _WbShift extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 children: [
                   _Arrow(
-                    tooltip: 'R 내리기',
+                    tooltip: 'R 낮추기',
                     quarterTurns: 1,
                     onTap: () => _step('wbShiftRed', red, -1),
                   ),
                   const SizedBox(width: 24, child: _AxisName('R')),
                   _Arrow(
-                    tooltip: 'R 올리기',
+                    tooltip: 'R 높이기',
                     quarterTurns: 3,
                     onTap: () => _step('wbShiftRed', red, 1),
                   ),

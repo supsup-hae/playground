@@ -94,7 +94,7 @@ class SyncBar extends StatelessWidget {
           key: shareLocationKey,
           value: 'location',
           checked: sync.shareLocation,
-          child: const Text('사진·기록 위치도 올리기 (약 100m)'),
+          child: const Text('사진·세트 기록의 위치도 올리기 (약 100m)'),
         ),
       ],
     );
