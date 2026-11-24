@@ -494,6 +494,7 @@ class _SlotsPageState extends State<SlotsPage> {
         width: double.infinity,
         child: EmptyState(
           '사용자 설정을 아직 불러오지 않았습니다',
+          icon: AppIcons.camera,
           action: Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,

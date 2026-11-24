@@ -39,26 +39,44 @@ class SlotDots extends StatelessWidget {
   }
 }
 
-/// An empty list: an unlit C1–C7 groove and a short name for what is missing
-/// (`design/canvas/SystemScreens.dc.html` EMPTY).
+/// An empty list: what is missing under a sunken icon tile, and the one
+/// thing to do about it. On the content's left edge from the top, not
+/// floated in the middle (button-layout.plan.md).
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.label, {super.key, this.action});
+  const EmptyState(this.label, {super.key, required this.icon, this.action});
 
   final String label;
+  final IconData icon;
 
   /// The one thing to do about it, under the label.
   final Widget? action;
 
-  // On the content's left edge from the top, not floated in the middle
-  // (button-layout.plan.md).
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: AppSpacing.md,
     children: [
-      ExcludeSemantics(child: SlotDots(List.filled(7, false))),
-      Text(label, style: AppType.label),
+      ExcludeSemantics(
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: AppColors.recess,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Icon(icon, size: 24, color: AppColors.textMuted),
+        ),
+      ),
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
+      ),
       ?action,
     ],
   );

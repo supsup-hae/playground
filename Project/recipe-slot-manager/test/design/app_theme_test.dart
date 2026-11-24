@@ -146,7 +146,9 @@ void main() {
     });
   });
 
-  testWidgets('알림 막대는 어두운 면에 본문 글자, 대화상자 반경은 AppRadius.lg 이하', (tester) async {
+  testWidgets('알림 막대는 어두운 면에 본문 글자, 대화상자는 저장 팝업과 같은 AppRadius.xl', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
@@ -205,6 +207,6 @@ void main() {
         ((dialog.shape! as RoundedRectangleBorder).borderRadius as BorderRadius)
             .topLeft
             .x;
-    expect(radius, lessThanOrEqualTo(AppRadius.lg));
+    expect(radius, AppRadius.xl);
   });
 }

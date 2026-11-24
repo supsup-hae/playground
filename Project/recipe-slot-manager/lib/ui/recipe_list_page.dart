@@ -304,9 +304,17 @@ class _RecipeListPageState extends State<RecipeListPage> {
       children: [
         if (recipes.isNotEmpty) _finder(recipes),
         if (empty)
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.md),
-            child: EmptyState('레시피 없음'),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            child: EmptyState(
+              '레시피 없음',
+              icon: AppIcons.filmStrip,
+              action: FilledButton.icon(
+                onPressed: () => _newRecipe(context, wide: wide),
+                icon: const MotionIcon(AppIcons.plus),
+                label: const Text('새 레시피'),
+              ),
+            ),
           ),
         if (groups.isEmpty && recipes.isNotEmpty)
           const Padding(

@@ -28,12 +28,12 @@ const slotSections = <(String, List<String>)>[
     ],
   ),
   (
-    'WHITE BALANCE',
-    ['whiteBalance', 'colorTemperature', 'wbShiftRed', 'wbShiftBlue'],
-  ),
-  (
     'TONE',
     ['highlight', 'shadow', 'color', 'sharpness', 'noiseReduction', 'clarity'],
+  ),
+  (
+    'WHITE BALANCE',
+    ['whiteBalance', 'colorTemperature', 'wbShiftRed', 'wbShiftBlue'],
   ),
 ];
 
@@ -515,6 +515,9 @@ class SlotSection extends StatelessWidget {
                     for (final field in fields)
                       _Unfolding(
                         row: _row(context, field, narrow: true),
+                        closeSlowly:
+                            fields.indexWhere((f) => f.id == picked) <
+                            fields.indexOf(field),
                         editor: field.id != picked
                             ? null
                             : DecoratedBox(
@@ -724,12 +727,20 @@ class SlotSection extends StatelessWidget {
 /// A value row with its editor under it. The editor folds open; the one it
 /// replaces is gone at once, so only what is below the picked row moves.
 class _Unfolding extends StatefulWidget {
-  const _Unfolding({required this.row, required this.editor});
+  const _Unfolding({
+    required this.row,
+    required this.editor,
+    this.closeSlowly = false,
+  });
 
   final Widget row;
 
   /// Null while another row is picked.
   final Widget? editor;
+
+  /// The row picked next is above this one: fold the editor away instead of
+  /// dropping it, so the end of a scrolled list does not jump.
+  final bool closeSlowly;
 
   @override
   State<_Unfolding> createState() => _UnfoldingState();
@@ -740,17 +751,51 @@ class _UnfoldingState extends State<_Unfolding>
   late final _open = AnimationController(
     vsync: this,
     value: widget.editor == null ? 0 : 1,
-  );
+  )..addListener(_reveal);
   late final _eased = CurvedAnimation(parent: _open, curve: AppMotion.ease);
+
+  /// The editor on show, kept while it folds away.
+  late Widget? _shown = widget.editor;
 
   @override
   void didUpdateWidget(_Unfolding old) {
     super.didUpdateWidget(old);
-    if (widget.editor != null && old.editor == null) {
-      _open
-        ..duration = AppMotion.of(context, AppMotion.move)
-        ..forward(from: 0);
+    final move = AppMotion.of(context, AppMotion.move);
+    if (widget.editor case final editor?) {
+      _shown = editor;
+      if (old.editor == null) {
+        _open
+          ..duration = move
+          ..forward(from: 0);
+      }
+    } else if (old.editor != null) {
+      if (widget.closeSlowly && move > Duration.zero) {
+        _open
+          ..duration = move
+          ..reverse().whenComplete(() {
+            if (mounted && widget.editor == null) setState(() => _shown = null);
+          });
+      } else {
+        _open.value = 0;
+        _shown = null;
+      }
     }
+  }
+
+  /// While the editor unfolds, scrolls only as far as needed to keep the row
+  /// and its editor on screen above the shutter band.
+  void _reveal() {
+    if (_open.status != AnimationStatus.forward) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = context.findRenderObject();
+      final view = Scrollable.maybeOf(context)?.position.viewportDimension;
+      if (box is! RenderBox || !box.hasSize || view == null) return;
+      final height = box.size.height + ShutterBar.insetOf(context);
+      box.showOnScreen(
+        rect: Offset.zero & Size(box.size.width, math.min(height, view)),
+      );
+    });
   }
 
   @override
@@ -766,11 +811,17 @@ class _UnfoldingState extends State<_Unfolding>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         widget.row,
-        if (widget.editor case final editor?)
+        if (_shown case final editor?)
           SizeTransition(
             sizeFactor: _eased,
             alignment: Alignment.topCenter,
-            child: FadeTransition(opacity: _eased, child: editor),
+            child: FadeTransition(
+              opacity: _eased,
+              child: IgnorePointer(
+                ignoring: widget.editor == null,
+                child: editor,
+              ),
+            ),
           ),
       ],
     );

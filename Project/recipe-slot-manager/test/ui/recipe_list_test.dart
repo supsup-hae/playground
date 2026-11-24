@@ -82,11 +82,12 @@ void main() {
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
 
-  testWidgets('레시피가 없으면 빈 C1–C7 홈과 "레시피 없음"', (tester) async {
+  testWidgets('레시피가 없으면 "레시피 없음"과 새 레시피 단추', (tester) async {
     await pump(tester);
 
     expect(find.text('레시피 없음'), findsOneWidget);
-    expect(find.byType(SlotDots), findsOneWidget);
+    expect(find.byType(SlotDots), findsNothing);
+    expect(find.widgetWithText(FilledButton, '새 레시피'), findsOneWidget);
   });
 
   testWidgets('필름 묶음은 카메라 메뉴 순서로 접혀 있고, 머리를 누르면 편다', (tester) async {

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/slot_badge.dart';
@@ -241,5 +244,37 @@ void main() {
     await tester.pumpWidget(_app(const SlotBadge(slot: 3, active: true)));
 
     expect(find.text('C3'), findsOneWidget);
+  });
+
+  testWidgets('판 머리의 아이콘 단추는 머리(32)보다 크지 않고 오른쪽 여백선에 붙는다', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlateCard(
+            title: 'RECIPE',
+            trailing: AppIconButton(
+              look: IconButtonLook.plate,
+              label: '지우기',
+              onPressed: () {},
+              icon: const Icon(AppIcons.x, size: 14),
+            ),
+            child: const SizedBox(height: 40),
+          ),
+        ),
+      ),
+    );
+    final button = tester.getRect(find.byType(IconButton));
+    expect(button.height, PlateCard.headHeight);
+    final glyph = tester.getRect(find.byIcon(AppIcons.x));
+    // The card's 1px frame sits inside the edge.
+    expect(glyph.right, closeTo(400 - AppSpacing.md, 1.5));
+    expect(
+      tester.getRect(find.text('RECIPE')).top -
+          tester.getTopLeft(find.byType(PlateCard)).dy,
+      lessThan(PlateCard.headHeight / 2),
+    );
   });
 }

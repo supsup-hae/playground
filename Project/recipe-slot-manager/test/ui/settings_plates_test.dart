@@ -179,7 +179,7 @@ void main() {
     expect(top('FILM'), lessThan(top('TONE')));
 
     await pump(tester, width: 500);
-    expect(top('WHITE BALANCE'), lessThan(top('TONE')));
+    expect(top('TONE'), lessThan(top('WHITE BALANCE')));
     expect(tester.takeException(), isNull);
   });
 

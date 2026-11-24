@@ -41,7 +41,8 @@ class _WaitingSlotsState extends State<WaitingSlots>
 
   late final _run = AnimationController(
     vsync: this,
-    duration: WaitingSlots.step * _slots,
+    // One step all dark, then C1–C7 light one by one and stay lit.
+    duration: WaitingSlots.step * (_slots + 1),
   );
   var _help = false;
 
@@ -205,7 +206,8 @@ class _WaitingSlotsState extends State<WaitingSlots>
               animation: _run,
               builder: (context, _) {
                 final lit =
-                    _run.isAnimating && (_run.value * _slots).floor() == slot;
+                    _run.isAnimating &&
+                    slot < (_run.value * (_slots + 1)).floor();
                 return Text(
                   'C${slot + 1}',
                   style: TextStyle(

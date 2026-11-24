@@ -172,6 +172,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
           alignment: Alignment.topLeft,
           child: EmptyState(
             '카메라 없음',
+            icon: AppIcons.plugs,
             action: FilledButton.icon(
               onPressed: _session.busy ? null : _connectAndRead,
               icon: const MotionIcon(AppIcons.plugs),
@@ -197,6 +198,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   alignment: Alignment.topLeft,
                   child: EmptyState(
                     '사용자 설정을 불러오지 못했습니다',
+                    icon: AppIcons.camera,
                     action: OutlinedButton.icon(
                       onPressed: _read,
                       icon: const MotionIcon(AppIcons.arrowsClockwise),

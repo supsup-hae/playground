@@ -91,6 +91,9 @@ class _DialKnobState extends State<DialKnob>
   var _dragging = false;
   var _scrolled = 0.0;
 
+  /// How many degrees the finger turns for one degree of the disc.
+  static const _fingerPerDisc = 1.5;
+
   /// Degrees the finger has turned the disc that are not a whole step yet.
   var _turned = 0.0;
 
@@ -147,8 +150,10 @@ class _DialKnobState extends State<DialKnob>
   }
 
   /// A finger or mouse grabs the disc and turns it like a real dial: the
-  /// disc follows the finger round the centre, so a slide down on the left
-  /// lowers the value and on the right raises it (clockwise raises).
+  /// disc turns the way the finger goes round the centre, so a slide down on
+  /// the left lowers the value and on the right raises it (clockwise raises).
+  /// The finger turns [_fingerPerDisc] times as far as the disc, so a small
+  /// slip does not change a step.
   void _updateTurn(DragUpdateDetails details) {
     if (_trackpad) return _scroll(_dominant(details.delta));
     final now = details.localPosition - DialKnobMetrics.center;
@@ -160,7 +165,7 @@ class _DialKnobState extends State<DialKnob>
     if (turned > math.pi) turned -= 2 * math.pi;
     if (turned < -math.pi) turned += 2 * math.pi;
     _turned += turned * 180 / math.pi;
-    final perStep = widget.step * _geometry.degreesPerUnit;
+    final perStep = widget.step * _geometry.degreesPerUnit * _fingerPerDisc;
     final steps = (_turned / perStep).truncate();
     if (steps == 0) return;
     _turned -= steps * perStep;

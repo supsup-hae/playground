@@ -102,21 +102,29 @@ void main() {
   testWidgets('판을 잡고 돌린다: 왼쪽을 내리면 값이 내리고 오른쪽을 내리면 오른다', (tester) async {
     await pumpKnob(tester);
     await slide(tester, const Offset(-40, -36), const Offset(-40, 36));
-    expect(changes, [-1, -2], reason: '왼쪽을 내리면 판이 반시계로 돈다');
+    expect(changes, [-1], reason: '왼쪽을 내리면 판이 반시계로 돈다');
 
     changes.clear();
     await slide(tester, const Offset(40, -36), const Offset(40, 36));
-    expect(changes, [-1, 0], reason: '오른쪽을 내리면 판이 시계로 돈다');
+    expect(changes, [0], reason: '오른쪽을 내리면 판이 시계로 돈다');
   });
 
   testWidgets('위쪽을 오른쪽으로 밀면 오르고 아래쪽을 오른쪽으로 밀면 내린다', (tester) async {
     await pumpKnob(tester);
     await slide(tester, const Offset(-36, -40), const Offset(36, -40));
-    expect(changes, [1, 2]);
+    expect(changes, [1]);
 
     changes.clear();
     await slide(tester, const Offset(-36, 40), const Offset(36, 40));
-    expect(changes, [1, 0]);
+    expect(changes, [0]);
+  });
+
+  testWidgets('손가락은 판보다 1.5배 돌아야 한 칸 간다(덜 민감하게)', (tester) async {
+    await pumpKnob(tester);
+    // About 41° round the centre: more than one disc step (30°) but less
+    // than 1.5 of it.
+    await slide(tester, const Offset(-40, -15), const Offset(-40, 15));
+    expect(changes, isEmpty);
   });
 
   testWidgets('가운데 단추 위를 지나가도 값이 튀지 않는다', (tester) async {

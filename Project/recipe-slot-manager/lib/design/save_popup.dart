@@ -73,7 +73,7 @@ void _show(BuildContext context, SavePopup popup) {
   unawaited(
     showGeneralDialog<void>(
       context: context,
-      barrierColor: const Color(0x80000000),
+      barrierColor: AppColors.scrim,
       transitionDuration: AppMotion.of(context, AppMotion.fade),
       pageBuilder: (context, _, _) => popup,
       transitionBuilder: (context, animation, _, child) =>

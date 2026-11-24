@@ -265,4 +265,51 @@ void main() {
     expect(find.text('v4 저장'), findsNothing, reason: '고르기 전과 같아졌다');
     expect(find.text('비우기'), findsNothing);
   });
+
+  testWidgets('휴대폰: 아래쪽 줄을 누르면 편집 창이 화면 안으로 올라오고, 위 줄로 바꿔도 누른 줄이 튀지 않는다', (
+    tester,
+  ) async {
+    await app.pumpPage(
+      tester,
+      size: const Size(412, 900),
+      RecipeEditorPage(
+        library: app.library,
+        recipe: Recipe(
+          id: 'r',
+          name: 'N',
+          values: const {},
+          updatedAt: DateTime.utc(2026),
+        ),
+        isNew: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final position = tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .firstWhere((s) => s.position.axis == Axis.vertical)
+        .position;
+    Finder row(String id) => find.byKey(ValueKey('row-$id'));
+
+    // The clarity row low on the screen.
+    position.jumpTo(
+      position.pixels + tester.getTopLeft(row('clarity')).dy - 690,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(row('clarity'));
+    await tester.pump();
+    expect(tester.getTopLeft(row('clarity')).dy, 690, reason: '누른 줄은 제자리');
+    await tester.pumpAndSettle();
+    final editor = find.byKey(const ValueKey('editor-clarity'));
+    expect(tester.getBottomLeft(editor).dy, lessThanOrEqualTo(900));
+
+    final highlight = tester.getTopLeft(row('highlight')).dy;
+    await tester.tap(row('highlight'));
+    await tester.pump();
+    expect(
+      tester.getTopLeft(row('highlight')).dy,
+      highlight,
+      reason: '아래 창이 한꺼번에 닫혀 목록 끝이 당겨지지 않는다',
+    );
+    await tester.pumpAndSettle();
+  });
 }
