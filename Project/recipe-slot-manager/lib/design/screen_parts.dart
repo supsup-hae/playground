@@ -203,6 +203,23 @@ class FramedSplit extends StatelessWidget {
 /// ("레시피 목록으로") for screen readers and the mouse; it is not drawn.
 /// While pressed the arrow steps 3px left, then springs back. Without
 /// [onPressed] it pops the route.
+/// [BackTile] as an [AppBar]'s leading, 16 from the edge like the one in
+/// [ScreenHeader] (the theme's `leadingWidth` leaves room for it).
+class AppBarBack extends StatelessWidget {
+  const AppBarBack({super.key, this.label = '이전 화면으로'});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: AppSpacing.lg),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: BackTile(label: label),
+    ),
+  );
+}
+
 class BackTile extends StatefulWidget {
   const BackTile({super.key, this.label = '이전 화면으로', this.onPressed});
 

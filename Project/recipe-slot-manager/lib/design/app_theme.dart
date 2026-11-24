@@ -90,6 +90,8 @@ ThemeData buildAppTheme() {
     focusColor: AppColors.focus.withValues(alpha: 0.12),
     dividerColor: AppColors.line,
     appBarTheme: const AppBarTheme(
+      // Room for AppBarBack: the page padding and an icon button.
+      leadingWidth: AppSpacing.lg + AppBreakpoints.phoneTap,
       backgroundColor: AppColors.background,
       foregroundColor: AppColors.text,
       elevation: 0,

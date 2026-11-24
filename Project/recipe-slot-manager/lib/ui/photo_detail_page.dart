@@ -149,7 +149,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
     final name = _all[_at].photo.file.name;
     return Scaffold(
       appBar: AppBar(
-        leading: const Center(child: BackTile(label: '사진 목록으로')),
+        leading: const AppBarBack(label: '사진 목록으로'),
         title: RollSwitcher(
           alignment: Alignment.centerLeft,
           child: Text(

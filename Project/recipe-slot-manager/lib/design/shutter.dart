@@ -268,12 +268,14 @@ class _StripState extends State<_Strip> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
+                    // Solid from just above the label, so nothing under it
+                    // shows through.
                     colors: [
                       Color(0x00131210),
                       Color(0xCC131210),
                       AppColors.background,
                     ],
-                    stops: [0, 0.45, 1],
+                    stops: [0, 0.2, 0.35],
                   ),
                 ),
               ),
