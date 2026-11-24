@@ -66,7 +66,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
   var _open = {_camera};
 
   /// List and editor side by side from this width (Figma 28:2).
-  static const _sideBySide = 840.0;
+  static const _sideBySide = AppBreakpoints.split;
 
   /// Narrow: the recipe opened in place to look at (values, photos, 수정).
   String? _peekedId;

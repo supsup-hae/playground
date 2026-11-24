@@ -219,7 +219,7 @@ class _PhotosPageState extends State<PhotosPage> {
   }
 
   /// From this width the filter panels sit beside the results.
-  static const _asideWidth = 840.0;
+  static const _asideWidth = AppBreakpoints.split;
   static const _panelWidth = 300.0;
 
   /// Search, view, sources and (narrow) the filter button that opens the

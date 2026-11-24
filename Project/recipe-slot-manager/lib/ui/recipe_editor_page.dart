@@ -53,6 +53,9 @@ class RecipeEditorPage extends StatefulWidget {
   final List<IndexedPhoto>? shot;
   final ValueChanged<String>? onShowPhotos;
 
+  /// The side column for VERSIONS and PHOTOS on very wide windows.
+  static const asideWidth = 360.0;
+
   @override
   State<RecipeEditorPage> createState() => _RecipeEditorPageState();
 }
@@ -319,6 +322,23 @@ class _RecipeEditorState extends State<RecipeEditor> {
     );
     // Under the shell the shutter above the bottom bar saves instead.
     final ownSave = ShutterScope.maybeOf(context) == null;
+    final extras = [
+      if (_versions.isNotEmpty)
+        _VersionList(versions: _versions, viewing: _viewing, onPick: _load),
+      if ((widget.photos, widget.shot) case (final photos?, final shot?)
+          when !widget.isNew)
+        RecipePhotosPlate(
+          photos: shot,
+          setup: photos,
+          library: widget.library,
+          onShowAll: switch (widget.onShowPhotos) {
+            final show? => () => show(widget.recipe.id),
+            null => null,
+          },
+        ),
+    ];
+    final beside =
+        !compact && extras.isNotEmpty && AppBreakpoints.hasSideColumn(context);
     final list = ListView(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -349,25 +369,37 @@ class _RecipeEditorState extends State<RecipeEditor> {
               onClear: (field) => _set(field, null),
             ),
           ),
-        if (_versions.isNotEmpty) ...[
+        if (extras.isNotEmpty && !beside) ...[
           const SizedBox(height: AppSpacing.sm),
-          _VersionList(versions: _versions, viewing: _viewing, onPick: _load),
-        ],
-        if ((widget.photos, widget.shot) case (final photos?, final shot?)
-            when !widget.isNew) ...[
-          const SizedBox(height: AppSpacing.sm),
-          RecipePhotosPlate(
-            photos: shot,
-            setup: photos,
-            library: widget.library,
-            onShowAll: switch (widget.onShowPhotos) {
-              final show? => () => show(widget.recipe.id),
-              null => null,
-            },
-          ),
+          _Extras(children: extras),
         ],
       ],
     );
+    final body = beside
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: list),
+              SizedBox(
+                width: RecipeEditorPage.asideWidth,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md + ShutterBar.insetOf(context),
+                  ),
+                  children: [
+                    for (final (i, extra) in extras.indexed) ...[
+                      if (i > 0) const SizedBox(height: AppSpacing.sm),
+                      extra,
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          )
+        : list;
     // Something new to save puts the shutter above the bottom bar.
     final offered = SaveOfferer(
       offer: widget.isNew || _dirty
@@ -378,7 +410,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
               saved: _savedName,
             )
           : null,
-      child: list,
+      child: body,
     );
     if (!compact || !ownSave) return offered;
     return Column(
@@ -661,4 +693,33 @@ class _VersionList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// VERSIONS and PHOTOS under the plates: side by side when the editor is
+/// wide enough for both, else one under the other.
+class _Extras extends StatelessWidget {
+  const _Extras({required this.children});
+
+  final List<Widget> children;
+
+  /// Room for two plates side by side.
+  static const _pairWidth = 720.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (children.length < 2 || constraints.maxWidth < _pairWidth) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.sm,
+          children: children,
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.sm,
+        children: [for (final child in children) Expanded(child: child)],
+      );
+    },
+  );
 }

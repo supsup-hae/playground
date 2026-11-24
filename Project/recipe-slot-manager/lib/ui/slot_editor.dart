@@ -103,13 +103,24 @@ class SlotNumber extends StatelessWidget {
 /// 왼쪽 C1–C7 줄과 오른쪽 고른 슬롯. [sideBySideWidth] 보다 좁으면 위아래로 한 번에 넘긴다.
 /// 세트 편집·세트 비교 화면이 함께 쓴다.
 class SlotSplit extends StatelessWidget {
-  const SlotSplit({super.key, required this.slots, required this.detail});
+  const SlotSplit({
+    super.key,
+    required this.slots,
+    required this.detail,
+    this.aside,
+  });
 
   final Widget slots;
   final Widget detail;
 
+  /// Goes under [detail], or in a column of its own on the right when the
+  /// window has room for one ([AppBreakpoints.sideColumn]).
+  final Widget? aside;
+
+  static const asideWidth = 420.0;
+
   /// 슬롯 줄과 고른 슬롯을 나란히 두는 폭.
-  static const sideBySideWidth = 840.0;
+  static const sideBySideWidth = AppBreakpoints.split;
   static const _edge = EdgeInsets.fromLTRB(
     AppSpacing.lg,
     0,
@@ -123,6 +134,7 @@ class SlotSplit extends StatelessWidget {
     final under = ShutterBar.insetOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final aside = this.aside;
         if (constraints.maxWidth < sideBySideWidth) {
           return ListView(
             padding: _edge.copyWith(bottom: _edge.bottom + under),
@@ -130,9 +142,20 @@ class SlotSplit extends StatelessWidget {
               slots,
               const SizedBox(height: AppSpacing.lg),
               detail,
+              if (aside != null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                aside,
+              ],
             ],
           );
         }
+        final scrollPadding = EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md + under,
+        );
+        final beside = aside != null && AppBreakpoints.hasSideColumn(context);
         // One frame around the slots and the picked slot (Figma 25:2, 27:2).
         return Padding(
           padding: _edge,
@@ -141,15 +164,34 @@ class SlotSplit extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               child: slots,
             ),
-            main: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md + under,
-              ),
-              child: detail,
-            ),
+            main: beside
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: scrollPadding,
+                          child: detail,
+                        ),
+                      ),
+                      const VerticalDivider(width: 1),
+                      SizedBox(
+                        width: asideWidth,
+                        child: SingleChildScrollView(
+                          padding: scrollPadding,
+                          child: aside,
+                        ),
+                      ),
+                    ],
+                  )
+                : SingleChildScrollView(
+                    padding: scrollPadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.lg,
+                      children: [detail, ?aside],
+                    ),
+                  ),
           ),
         );
       },

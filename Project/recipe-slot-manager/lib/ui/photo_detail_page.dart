@@ -205,7 +205,7 @@ class _PhotoView extends StatefulWidget {
   final GestureDragEndCallback? onFlick;
 
   /// Side by side from this width.
-  static const wide = 840.0;
+  static const wide = AppBreakpoints.split;
 
   @override
   State<_PhotoView> createState() => _PhotoViewState();

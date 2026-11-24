@@ -63,7 +63,7 @@ class SlotsPage extends StatefulWidget {
   static const moreKey = ValueKey('slots-more');
 
   /// 왼쪽 슬롯 줄을 두는 폭. 좁으면 위쪽 탭으로 바꾼다.
-  static const _columnWidth = 840.0;
+  static const _columnWidth = AppBreakpoints.split;
 
   @override
   State<SlotsPage> createState() => _SlotsPageState();

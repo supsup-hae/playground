@@ -225,8 +225,14 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
             Expanded(
               child: ListenableBuilder(
                 listenable: widget.library,
-                builder: (context, _) =>
-                    SlotSplit(slots: _slotColumn(), detail: _detail()),
+                builder: (context, _) => SlotSplit(
+                  slots: _slotColumn(),
+                  detail: _detail(),
+                  aside: switch ((widget.photos, _recipeAt(_selected))) {
+                    (final setup?, final recipe?) => _photos(setup, recipe),
+                    _ => null,
+                  },
+                ),
               ),
             ),
           ],
@@ -270,8 +276,6 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
           ],
         ),
         if (recipe != null) ValueGroups(values: recipe.values),
-        if ((widget.photos, recipe) case (final setup?, final recipe?))
-          _photos(setup, recipe),
       ],
     );
   }
