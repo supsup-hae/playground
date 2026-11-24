@@ -226,6 +226,24 @@
       "title": "넓은 창 정할 것 (1 연결 안 됨, 2 값 판, 3 화면 구조: 안 A–D 비교)",
       "is_interactive": true,
       "expand": "fill"
+    },
+    "WideRest.dc.html": {
+      "x": 1360,
+      "y": 25800,
+      "w": 1920,
+      "h": 2900,
+      "title": "나머지 화면 넓은 배치 (세트 카세트 요청안, 세트 비교, 사진, 가져오기, 사진 상세: 안 A–D)",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "RecipeEditOptions.dc.html": {
+      "x": 1360,
+      "y": 28900,
+      "w": 1920,
+      "h": 2500,
+      "title": "레시피 편집 시트 정리안 다섯 가지 (바꾼 값 실버 유지, 정렬만 다르게)",
+      "is_interactive": true,
+      "expand": "fill"
     }
   },
   "createdOnFiles": {
@@ -293,7 +311,9 @@
     "WideLayout.dc.html",
     "MotionSystem.dc.html",
     "SharedParts.dc.html",
-    "WideOptions.dc.html"
+    "WideOptions.dc.html",
+    "WideRest.dc.html",
+    "RecipeEditOptions.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"
