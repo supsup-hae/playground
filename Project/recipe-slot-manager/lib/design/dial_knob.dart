@@ -91,6 +91,9 @@ class _DialKnobState extends State<DialKnob>
   var _dragging = false;
   var _scrolled = 0.0;
 
+  /// Degrees the finger has turned the disc that are not a whole step yet.
+  var _turned = 0.0;
+
   /// Two-finger trackpad pans read like the wheel, not like a finger slide.
   var _trackpad = false;
 
@@ -139,15 +142,32 @@ class _DialKnobState extends State<DialKnob>
   void _startTurn(DragStartDetails details) {
     _trackpad = details.kind == PointerDeviceKind.trackpad;
     _scrolled = 0;
+    _turned = 0;
     setState(() => _dragging = true);
   }
 
-  /// A finger or mouse slides the value anywhere on the knob: up or right
-  /// raises it. Following the finger's angle instead made a straight swipe
-  /// turn opposite ways on the two halves and jump when it crossed the centre.
+  /// A finger or mouse grabs the disc and turns it like a real dial: the
+  /// disc follows the finger round the centre, so a slide down on the left
+  /// lowers the value and on the right raises it (clockwise raises).
   void _updateTurn(DragUpdateDetails details) {
-    final d = details.delta;
-    _scroll(_dominant(_trackpad ? d : Offset(d.dx, -d.dy)));
+    if (_trackpad) return _scroll(_dominant(details.delta));
+    final now = details.localPosition - DialKnobMetrics.center;
+    final before = now - details.delta;
+    // Over the centre cap a small slide is a huge angle; let it pass.
+    final cap = _ResetButton.hitSizeOf(context) / 2;
+    if (before.distance < cap || now.distance < cap) return;
+    var turned = now.direction - before.direction;
+    if (turned > math.pi) turned -= 2 * math.pi;
+    if (turned < -math.pi) turned += 2 * math.pi;
+    _turned += turned * 180 / math.pi;
+    final perStep = widget.step * _geometry.degreesPerUnit;
+    final steps = (_turned / perStep).truncate();
+    if (steps == 0) return;
+    _turned -= steps * perStep;
+    // Turning on past an end piles up nothing, so turning back moves at once.
+    final to = widget.value + steps * widget.step;
+    if (to <= widget.min || to >= widget.max) _turned = 0;
+    _nudge(steps);
   }
 
   void _endTurn([Object? _]) => setState(() => _dragging = false);

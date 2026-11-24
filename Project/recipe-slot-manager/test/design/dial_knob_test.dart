@@ -85,33 +85,45 @@ void main() {
     expect(find.text('−3'), findsOneWidget);
   });
 
-  for (final x in [-44.0, 0.0, 44.0]) {
-    testWidgets('노브 어디서든(가로 $x) 위로 밀면 값이 오르고 아래로 밀면 내린다', (tester) async {
-      await pumpKnob(tester);
-      final c = center(tester);
-
-      // Starts below the centre and crosses it: the value must not jump.
-      final up = await tester.startGesture(c + Offset(x, 20));
-      for (var i = 0; i < 5; i++) {
-        await up.moveBy(const Offset(0, -8));
-        await tester.pump();
-      }
-      await up.up();
-      await tester.pumpAndSettle();
-      expect(changes, [1, 2, 3, 4, 5], reason: '8px 마다 한 칸, 가운데를 지나도 튀지 않는다');
-
-      changes.clear();
-      final down = await tester.startGesture(c + Offset(x, -20));
-      for (var i = 0; i < 5; i++) {
-        await down.moveBy(const Offset(0, 8));
-        await tester.pump();
-      }
-      await down.up();
-      await tester.pumpAndSettle();
-      expect(changes.last, 0);
-      expect(changes, [...changes]..sort((a, b) => b.compareTo(a)));
-    });
+  /// Slides a finger from [from] to [to] (relative to the disc centre) in
+  /// 8 px moves.
+  Future<void> slide(WidgetTester tester, Offset from, Offset to) async {
+    final c = center(tester);
+    final gesture = await tester.startGesture(c + from);
+    final moves = ((to - from).distance / 8).ceil();
+    for (var i = 0; i < moves; i++) {
+      await gesture.moveBy((to - from) / moves.toDouble());
+      await tester.pump();
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
   }
+
+  testWidgets('판을 잡고 돌린다: 왼쪽을 내리면 값이 내리고 오른쪽을 내리면 오른다', (tester) async {
+    await pumpKnob(tester);
+    await slide(tester, const Offset(-40, -36), const Offset(-40, 36));
+    expect(changes, [-1, -2], reason: '왼쪽을 내리면 판이 반시계로 돈다');
+
+    changes.clear();
+    await slide(tester, const Offset(40, -36), const Offset(40, 36));
+    expect(changes, [-1, 0], reason: '오른쪽을 내리면 판이 시계로 돈다');
+  });
+
+  testWidgets('위쪽을 오른쪽으로 밀면 오르고 아래쪽을 오른쪽으로 밀면 내린다', (tester) async {
+    await pumpKnob(tester);
+    await slide(tester, const Offset(-36, -40), const Offset(36, -40));
+    expect(changes, [1, 2]);
+
+    changes.clear();
+    await slide(tester, const Offset(-36, 40), const Offset(36, 40));
+    expect(changes, [1, 0]);
+  });
+
+  testWidgets('가운데 단추 위를 지나가도 값이 튀지 않는다', (tester) async {
+    await pumpKnob(tester);
+    await slide(tester, const Offset(0, -48), const Offset(0, 48));
+    expect(changes, isEmpty);
+  });
 
   testWidgets('스크롤 목록 안에서도 노브를 아래로 밀면 값이 내리고 목록은 스크롤되지 않는다', (tester) async {
     await pumpKnob(tester);
@@ -265,25 +277,25 @@ void main() {
     expect(find.text('+1'), findsOneWidget);
   });
 
-  testWidgets('끝 값을 넘겨 밀었다가 되돌리면 멈춤 없이 바로 끝 값에서 벗어난다', (tester) async {
-    await pumpKnob(tester);
+  testWidgets('끝 값을 넘겨 돌렸다가 되돌리면 멈춤 없이 바로 끝 값에서 벗어난다', (tester) async {
+    await pumpKnob(tester, start: -5);
+    // Turns about 84° on past -5, then back the same way.
     final c = center(tester);
-
-    // The centre is the reset button, so start on the disc.
-    final gesture = await tester.startGesture(c + const Offset(0, -30));
-    // 10 steps of 8 px down; -5 is reached after 5.
-    for (var i = 0; i < 10; i++) {
+    final gesture = await tester.startGesture(c + const Offset(-40, -36));
+    for (var i = 0; i < 9; i++) {
       await gesture.moveBy(const Offset(0, 8));
       await tester.pump();
     }
-    expect(changes.last, -5);
-
-    await gesture.moveBy(const Offset(0, -8));
-    await tester.pump();
+    expect(changes, isEmpty);
+    for (var i = 0; i < 9; i++) {
+      await gesture.moveBy(const Offset(0, -8));
+      await tester.pump();
+    }
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(changes.last, -4);
+    expect(changes, isNotEmpty);
+    expect(changes.first, -4);
   });
 
   testWidgets('Tab 으로 키보드 포커스가 오면 판 둘레에 포커스 링이 보인다', (tester) async {
