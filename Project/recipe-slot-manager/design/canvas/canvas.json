@@ -208,6 +208,15 @@
       "title": "움직임 체계 (역할별 전환: 탭은 다이얼, 이웃은 필름 감기, 상세는 초점 당기기, 덮개, 상태)",
       "is_interactive": true,
       "expand": "fill"
+    },
+    "SharedParts.dc.html": {
+      "x": 0,
+      "y": 18600,
+      "w": 1280,
+      "h": 2600,
+      "title": "공통 요소 제안 (확인 팝업, 빈 화면, 알림, 아래 판, 판 머리 단추: 줄마다 A 적용됨 + B·C 안)",
+      "is_interactive": true,
+      "expand": "fill"
     }
   },
   "createdOnFiles": {
@@ -273,7 +282,8 @@
     "CameraScreen.dc.html",
     "WaitScreen.dc.html",
     "WideLayout.dc.html",
-    "MotionSystem.dc.html"
+    "MotionSystem.dc.html",
+    "SharedParts.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"
