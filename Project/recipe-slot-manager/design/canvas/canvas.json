@@ -49,7 +49,7 @@
       "expand": "fill",
       "h": 2720,
       "is_interactive": true,
-      "title": "인터랙션 개편 (Emil Kowalski·impeccable·taste-skill 기준 검토, 아이콘 컨트롤, 한국어 단추 전수조사, 움직임 정리, 앱 화면)",
+      "title": "인터랙션 개편 (세 출처 기준 검토, 아이콘 컨트롤, 한국어 단추 전수조사, 움직임 정리, 앱 화면)",
       "w": 1280,
       "x": 80,
       "y": 11700
@@ -187,7 +187,7 @@
       "y": 15700,
       "w": 1280,
       "h": 1400,
-      "title": "카메라 연결 대기 화면 (B안 빈 슬롯 채택, 안내는 회색 흐린 글)",
+      "title": "카메라 연결 대기 화면 (B안 빈 사용자 설정 슬롯 채택, 안내는 회색 흐린 글)",
       "is_interactive": true,
       "expand": "fill"
     },
@@ -217,6 +217,15 @@
       "title": "공통 요소 제안 (확인 팝업, 빈 화면, 알림, 아래 판, 판 머리 단추: 줄마다 A 적용됨 + B·C 안)",
       "is_interactive": true,
       "expand": "fill"
+    },
+    "WideOptions.dc.html": {
+      "x": 1360,
+      "y": 23500,
+      "w": 1920,
+      "h": 2100,
+      "title": "넓은 창 정할 것 (1 연결 안 됨, 2 값 판, 3 화면 구조: 안 A–D 비교)",
+      "is_interactive": true,
+      "expand": "fill"
     }
   },
   "createdOnFiles": {
@@ -244,7 +253,7 @@
     "directions": {
       "kind": "title1",
       "maxW": 2640,
-      "text": "실버 상판·인덱스 링 비교: 슬롯 표시 · 세트 카드 · 다이얼 카드",
+      "text": "두 방향 비교: 슬롯 표시 · 세트 카드 · 다이얼 카드",
       "w": 240,
       "x": 0,
       "y": 850
@@ -283,7 +292,8 @@
     "WaitScreen.dc.html",
     "WideLayout.dc.html",
     "MotionSystem.dc.html",
-    "SharedParts.dc.html"
+    "SharedParts.dc.html",
+    "WideOptions.dc.html"
   ],
   "pages": [],
   "title": "Recipe Slot Manager 디자인 시안"
