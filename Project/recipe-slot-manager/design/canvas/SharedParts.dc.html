@@ -12,22 +12,22 @@
 <style>
 body{margin:0;background:#131210}
 body{word-break:keep-all;overflow-wrap:break-word}
-.page{width:1280px;padding:32px 40px 48px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.page{max-width:1280px;margin:0 auto;padding:32px 40px 48px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
 .h1{display:flex;align-items:baseline;gap:16px;margin-bottom:6px}
 .h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
 .h1 span{font-size:15px;color:#9C9A96}
 .lead{font-size:16px;color:#C9C7C2;margin:8px 0 24px;line-height:24px}
-.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:32px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:32px}
 .rules div{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:12px 14px;font-size:13px;line-height:19px;color:#C9C7C2}
 .rules b{display:block;color:#EDEDEB;font-size:14px;margin-bottom:4px}
 section{margin-bottom:40px}
 .sh{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;border-bottom:1px solid #262523;padding-bottom:8px}
 .sh b{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;letter-spacing:1.5px}
 .sh span{font-size:14px;color:#9C9A96}
-.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px}
 .opt{display:flex;flex-direction:column;gap:10px}
 .tag{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
-.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;width:26px;height:26px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
+.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;min-width:26px;padding:0 7px;box-sizing:border-box;height:26px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
 .tag.on i{background:#E85A47;color:#fff}
 .tag em{font-style:normal;font-size:12px;font-weight:600;color:#E85A47;border:1px solid #E85A47;border-radius:999px;padding:1px 8px}
 .note{font-size:12px;line-height:18px;color:#9C9A96}
@@ -83,13 +83,13 @@ section{margin-bottom:40px}
 .chiprow{display:flex;gap:6px;padding:10px 12px;flex-wrap:wrap}
 .chip{height:28px;border-radius:999px;background:#B8331F;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;padding:0 10px}
 .chip.clear{background:transparent;border:1px solid #3B3936;color:#EDEDEB}
-.foot{margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.foot{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .foot div{border:1px solid #2F2D2B;border-radius:12px;padding:12px 14px;font-size:13px;line-height:19px;color:#C9C7C2;background:#1A1917}
 .foot b{display:block;color:#EDEDEB;margin-bottom:4px}
 </style>
 </helmet>
 <div class="page">
-  <div class="h1"><b>SHARED PARTS</b><span>공통 요소 제안 · 2026-11-24</span></div>
+  <div class="h1"><b>SHARED PARTS</b><span style="color:#E85A47;font-weight:700">검토 중 · 고를 것</span><span>공통 요소 제안 · 2026-11-24</span></div>
   <div class="lead">팝업·빈 화면·알림·아래 판·판 머리 단추를 같은 재료로 맞춘다. 재료는 저장 팝업에서 가져온다: 올린 면(#201F1D), 반경 16, 짙은 그림자, 실버 판 머리, 빨강은 할 일 하나에만. 각 줄의 A 는 지금 앱에 들어간 안이다.</div>
   <div class="rules">
     <div><b>자리</b>떠 있는 것은 화면 가운데(팝업) 또는 아래 끝(판·알림). 휴대폰과 맥이 같다</div>
@@ -99,10 +99,10 @@ section{margin-bottom:40px}
   </div>
 
   <section>
-    <div class="sh"><b>CONFIRM</b><span>확인 팝업 · "저장하지 않은 변경을 버릴까요?"</span></div>
+    <div class="sh"><b>S1 · CONFIRM</b><span>확인 팝업 · "저장하지 않은 변경을 버릴까요?"</span></div>
     <div class="opts">
       <div class="opt">
-        <div class="tag on"><i>A</i>올린 면 카드<em>적용됨</em></div>
+        <div class="tag on"><i>S1-A</i>올린 면 카드<em>적용됨</em></div>
         <div class="phone">
           <div class="ghost" style="top:24px;width:120px"></div><div class="ghost" style="top:56px"></div><div class="ghost" style="top:80px"></div><div class="ghost" style="top:104px;right:80px"></div>
           <div class="dim"></div>
@@ -111,7 +111,7 @@ section{margin-bottom:40px}
         <div class="note"><b>좋은 점</b> 글이 길어도 무리 없고 맥에서도 어색하지 않다. <b>아쉬운 점</b> 저장 팝업의 실버 판이 없어 한 식구로 덜 보인다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>B</i>실버 판 머리</div>
+        <div class="tag"><i>S1-B</i>실버 판 머리</div>
         <div class="phone">
           <div class="ghost" style="top:24px;width:120px"></div><div class="ghost" style="top:56px"></div><div class="ghost" style="top:80px"></div>
           <div class="dim"></div>
@@ -120,7 +120,7 @@ section{margin-bottom:40px}
         <div class="note"><b>좋은 점</b> 저장 팝업과 한눈에 같은 물건. <b>아쉬운 점</b> 판 글자(영문)와 한국어 제목이 같은 말을 두 번 한다. 삭제·로그아웃처럼 무게 있는 확인에만 쓰면 맞다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>C</i>아이콘 칸 + 세로 단추</div>
+        <div class="tag"><i>S1-C</i>아이콘 칸 + 세로 단추</div>
         <div class="phone tall">
           <div class="ghost" style="top:24px;width:120px"></div><div class="ghost" style="top:56px"></div>
           <div class="dim"></div>
@@ -132,22 +132,22 @@ section{margin-bottom:40px}
   </section>
 
   <section>
-    <div class="sh"><b>EMPTY</b><span>빈 화면 · 레시피 없음</span></div>
+    <div class="sh"><b>S2 · EMPTY</b><span>빈 화면 · 레시피 없음</span></div>
     <div class="opts">
       <div class="opt">
-        <div class="tag on"><i>A</i>아이콘 칸 + 할 일<em>적용됨</em></div>
+        <div class="tag on"><i>S2-A</i>아이콘 칸 + 할 일<em>적용됨</em></div>
         <div class="phone"><div class="head">레시피<div style="display:flex;gap:8px"><div class="ib">↓</div><div class="ib">+</div></div></div>
           <div class="empty"><div class="icontile">▦</div><div class="l">레시피 없음</div><div class="btn fill">+ 새 레시피</div></div></div>
         <div class="note"><b>좋은 점</b> 왼쪽 위에서 바로 읽히고 할 일이 하나. 세트·카메라 빈 화면도 같은 틀. <b>아쉬운 점</b> 머리의 + 단추와 같은 일이 두 번 보인다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>B</i>점선 자리</div>
+        <div class="tag"><i>S2-B</i>점선 자리</div>
         <div class="phone"><div class="head">레시피<div style="display:flex;gap:8px"><div class="ib">↓</div><div class="ib">+</div></div></div>
           <div class="dash"><div class="icontile">▦</div><div style="font-size:16px;font-weight:600">레시피 없음</div><div style="display:flex;gap:8px"><div class="btn fill">새 레시피</div><div class="btn out">가져오기</div></div></div></div>
         <div class="note"><b>좋은 점</b> 목록이 들어설 자리가 보이고, 가져오기도 함께 보인다. <b>아쉬운 점</b> 점선은 사진 폴더 고르기 칸 말고는 앱에 없는 재료.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>C</i>빈 판</div>
+        <div class="tag"><i>S2-C</i>빈 판</div>
         <div class="phone"><div class="head">레시피<div style="display:flex;gap:8px"><div class="ib">↓</div><div class="ib">+</div></div></div>
           <div class="pcard"><div class="phead">RECIPES<span style="color:#5C5954">0</span></div>
             <div class="prow"><span class="n">1</span><div class="bar"></div></div><div class="prow"><span class="n">2</span><div class="bar" style="flex:.6"></div></div>
@@ -158,21 +158,21 @@ section{margin-bottom:40px}
   </section>
 
   <section>
-    <div class="sh"><b>NOTICE</b><span>알림 · "레시피를 지웠습니다 · 되돌리기"</span></div>
+    <div class="sh"><b>S3 · NOTICE</b><span>알림 · "레시피를 지웠습니다 · 되돌리기"</span></div>
     <div class="opts">
       <div class="opt">
-        <div class="tag on"><i>A</i>떠 있는 막대<em>적용됨</em></div>
+        <div class="tag on"><i>S3-A</i>떠 있는 막대<em>적용됨</em></div>
         <div class="phone"><div class="camerabar"><div class="dot"></div>X-T5</div><div class="ghost" style="top:64px"></div><div class="ghost" style="top:88px"></div>
           <div class="snack">레시피를 지웠습니다<span class="a">되돌리기</span></div><div class="bar-bottom"></div></div>
         <div class="note"><b>좋은 점</b> 익숙하고 되돌리기를 누르기 쉽다. <b>아쉬운 점</b> 촬영 단추 띠가 있는 화면에서는 띠와 겹친다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>B</i>카메라 막대 아래 한 줄</div>
+        <div class="tag"><i>S3-B</i>카메라 막대 아래 한 줄</div>
         <div class="phone"><div class="camerabar"><div class="dot"></div>X-T5</div><div class="statusline">레시피를 지웠습니다<span class="a">되돌리기</span></div><div class="ghost" style="top:96px"></div><div class="ghost" style="top:120px"></div><div class="bar-bottom"></div></div>
         <div class="note"><b>좋은 점</b> 연결 상태·로그와 같은 자리라 앱이 하는 말이 한곳에 모인다. 아래 단추와 겹치지 않는다. <b>아쉬운 점</b> 엄지에서 멀다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>C</i>셔터 위 실버 알약</div>
+        <div class="tag"><i>S3-C</i>셔터 위 실버 알약</div>
         <div class="phone"><div class="camerabar"><div class="dot"></div>X-T5</div><div class="ghost" style="top:64px"></div><div class="ghost" style="top:88px"></div>
           <div class="pill">C3 저장함 · <span style="color:#B8331F">되돌리기</span></div><div class="shutter"><div class="core"></div></div></div>
         <div class="note"><b>좋은 점</b> 저장 결과가 누른 단추 바로 위에 뜬다. <b>아쉬운 점</b> 촬영 단추가 없는 화면에는 쓸 수 없어 A 와 함께 써야 한다.</div>
@@ -181,20 +181,20 @@ section{margin-bottom:40px}
   </section>
 
   <section>
-    <div class="sh"><b>SHEET</b><span>아래 판 · 사진 거르기</span></div>
+    <div class="sh"><b>S4 · SHEET</b><span>아래 판 · 사진 거르기</span></div>
     <div class="opts">
       <div class="opt">
-        <div class="tag on"><i>A</i>손잡이 판<em>적용됨</em></div>
+        <div class="tag on"><i>S4-A</i>손잡이 판<em>적용됨</em></div>
         <div class="phone"><div class="dim"></div><div class="sheet"><div class="grab"></div><div style="padding:6px 16px 10px;font-weight:700">거르기</div><div class="srow sel">Recipe 1</div><div class="srow">Recipe 2</div><div class="srow">Recipe 3</div></div></div>
         <div class="note"><b>좋은 점</b> 시스템 판과 같아 끌어 닫기가 익숙하다. <b>아쉬운 점</b> 앱의 다른 판(FILM·TONE)과 머리 모양이 다르다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>B</i>실버 판 머리 + 닫기</div>
+        <div class="tag"><i>S4-B</i>실버 판 머리 + 닫기</div>
         <div class="phone"><div class="dim"></div><div class="sheet"><div class="phead">RECIPE<span class="x">✕</span></div><div class="srow sel">Recipe 1</div><div class="srow">Recipe 2</div><div class="srow">Recipe 3</div><div class="srow">Recipe 4</div></div></div>
         <div class="note"><b>좋은 점</b> 판 머리·닫기 자리가 편집 화면의 판과 같다. 닫기 아이콘은 머리(32) 안, 오른쪽 여백선에. <b>아쉬운 점</b> 손잡이가 안 보여 끌어 닫을 수 있는지 덜 드러난다(동작은 유지).</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>C</i>가운데 카드 목록</div>
+        <div class="tag"><i>S4-C</i>가운데 카드 목록</div>
         <div class="phone"><div class="dim"></div><div class="card" style="width:260px"><div class="phead">RECIPE<span class="x">✕</span></div><div class="srow sel">Recipe 1</div><div class="srow">Recipe 2</div><div class="srow">Recipe 3</div></div></div>
         <div class="note"><b>좋은 점</b> 확인 팝업과 자리가 같아 "떠 있는 것은 가운데" 한 규칙. <b>아쉬운 점</b> 항목이 많으면 카드 안에서 또 스크롤된다.</div>
       </div>
@@ -202,7 +202,7 @@ section{margin-bottom:40px}
   </section>
 
   <section>
-    <div class="sh"><b>PLATE HEAD</b><span>판 머리 끝 단추 · 사진 거르기의 RECIPE 지우기</span></div>
+    <div class="sh"><b>S5 · PLATE HEAD</b><span>판 머리 끝 단추 · 사진 거르기의 RECIPE 지우기</span></div>
     <div class="opts">
       <div class="opt">
         <div class="tag"><i>×</i>예전: 단추가 머리보다 큼</div>
@@ -210,12 +210,12 @@ section{margin-bottom:40px}
         <div class="note">44 단추가 32 머리를 44 로 늘리고, 아이콘이 오른쪽 여백선보다 안쪽에 선다. 다른 판과 머리 높이가 어긋난다.</div>
       </div>
       <div class="opt">
-        <div class="tag on"><i>A</i>머리 높이에 맞춤<em>적용됨</em></div>
+        <div class="tag on"><i>S5-A</i>머리 높이에 맞춤<em>적용됨</em></div>
         <div class="demo"><div class="phead">RECIPE<span class="hitbox" style="width:44px;height:32px;display:flex;align-items:center;justify-content:flex-end"><span class="x">✕</span></span></div><div class="frow sel">Recipe 1<span>12</span></div><div class="frow">Recipe 2<span>4</span></div></div>
         <div class="note">누르는 곳은 44×32(점선). 아이콘은 오른쪽 여백선(12)에 붙는다. 사진 필터 지우기·사진 모두 보기·가져오기 다시에 같이 적용.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>B</i>칩으로 내림</div>
+        <div class="tag"><i>S5-B</i>칩으로 내림</div>
         <div class="demo"><div class="phead">RECIPE<span style="color:#5C5954">1</span></div><div class="chiprow"><div class="chip">Recipe 1 ✕</div><div class="chip clear">모두 풀기</div></div><div class="frow sel">Recipe 1<span>12</span></div><div class="frow">Recipe 2<span>4</span></div></div>
         <div class="note">머리에는 이름과 수만. 고른 것과 풀기를 머리 아래 칩 줄에 둔다. 누르는 곳을 44 로 키우기 쉽지만 판이 한 줄 길어진다.</div>
       </div>
@@ -223,7 +223,7 @@ section{margin-bottom:40px}
   </section>
 
   <div class="foot">
-    <div><b>고를 것</b>확인 팝업·알림·아래 판·판 머리에서 B 나 C 로 바꿀 것. 고르지 않은 줄은 A 로 둔다</div>
+    <div><b>고르는 법</b>S1–S5 에서 바꿀 것만 번호로. 예: S1-B, S3-C. 말하지 않은 줄은 A(지금 앱) 그대로</div>
     <div><b>바꾸는 곳</b>팝업·판은 <code>covers.dart</code>, 빈 화면은 <code>EmptyState</code>, 판 머리 단추는 <code>IconButtonLook.plate</code> 한 곳씩</div>
     <div><b>값</b>새 색·크기·시간 없음. surfaceRaised·line·plate·accent, 반경 12·16, 32·36·40·44, 200·300ms 만 쓴다</div>
   </div>

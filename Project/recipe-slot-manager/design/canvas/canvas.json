@@ -9,7 +9,8 @@
       "title": "세트 비교·저장",
       "w": 1280,
       "x": 5760,
-      "y": 2620
+      "y": 260,
+      "page": "screens"
     },
     "ButtonsScreen.dc.html": {
       "expand": "fill",
@@ -17,8 +18,9 @@
       "is_interactive": true,
       "title": "단추와 뒤로 가기 (뒤로 가기 A안, 단추 일곱 가지, 누를 때의 움직임, 단추 자리)",
       "w": 1280,
-      "x": 2880,
-      "y": 7160
+      "x": 5620,
+      "y": 260,
+      "page": "decided"
     },
     "Combined.dc.html": {
       "expand": "fill",
@@ -27,7 +29,8 @@
       "title": "조합 · 세로 슬롯 + 셔터 다이얼형 노브 (창 폭에 맞춤)",
       "w": 1280,
       "x": 4320,
-      "y": 220
+      "y": 260,
+      "page": "origins"
     },
     "ImportScreen.dc.html": {
       "expand": "fill",
@@ -36,14 +39,16 @@
       "title": "레시피 가져오기 (카메라 · EXIF · OCR)",
       "w": 1280,
       "x": 1440,
-      "y": 5460
+      "y": 3140,
+      "page": "screens"
     },
     "IndexRing.dc.html": {
       "h": 980,
       "title": "방향 2 · 인덱스 링",
       "w": 1280,
       "x": 2880,
-      "y": 220
+      "y": 260,
+      "page": "origins"
     },
     "InteractionScreen.dc.html": {
       "expand": "fill",
@@ -51,8 +56,9 @@
       "is_interactive": true,
       "title": "인터랙션 개편 (세 출처 기준 검토, 아이콘 컨트롤, 한국어 단추 전수조사, 움직임 정리, 앱 화면)",
       "w": 1280,
-      "x": 4320,
-      "y": 7160
+      "x": 7060,
+      "y": 260,
+      "page": "decided"
     },
     "LoadingScreen.dc.html": {
       "expand": "fill",
@@ -61,7 +67,8 @@
       "title": "초기 로딩 (C1–C7 읽기)",
       "w": 1280,
       "x": 4320,
-      "y": 2620
+      "y": 260,
+      "page": "screens"
     },
     "LoadoutListScreen.dc.html": {
       "expand": "fill",
@@ -70,7 +77,8 @@
       "title": "세트 목록",
       "w": 1280,
       "x": 8640,
-      "y": 2620
+      "y": 260,
+      "page": "screens"
     },
     "LoadoutScreen.dc.html": {
       "expand": "fill",
@@ -79,14 +87,16 @@
       "title": "세트 편집 (슬롯마다 레시피 고르기)",
       "w": 1280,
       "x": 7200,
-      "y": 2620
+      "y": 260,
+      "page": "screens"
     },
     "Main.dc.html": {
       "h": 760,
       "title": "로고: 아이콘 크기와 앱 안 자리",
       "w": 1280,
       "x": 0,
-      "y": 220
+      "y": 260,
+      "page": "origins"
     },
     "NavFinal.dc.html": {
       "h": 800,
@@ -94,7 +104,8 @@
       "title": "내비게이션: 실버·블랙 경계 슬롯 하단 막대 (맥·안드로이드 공통)",
       "w": 1280,
       "x": 1440,
-      "y": 7160
+      "y": 7148,
+      "page": "decided"
     },
     "NavOptions.dc.html": {
       "h": 1160,
@@ -102,7 +113,8 @@
       "title": "전역 내비게이션 시안 4가지",
       "w": 1280,
       "x": 0,
-      "y": 7160
+      "y": 7148,
+      "page": "decided"
     },
     "Phone.dc.html": {
       "h": 1700,
@@ -110,7 +122,8 @@
       "title": "휴대폰 390",
       "w": 390,
       "x": 5760,
-      "y": 220
+      "y": 260,
+      "page": "origins"
     },
     "PhotoDetailScreen.dc.html": {
       "expand": "fill",
@@ -119,7 +132,8 @@
       "title": "사진 상세",
       "w": 1280,
       "x": 4320,
-      "y": 5460
+      "y": 3140,
+      "page": "screens"
     },
     "PhotosScreen.dc.html": {
       "expand": "fill",
@@ -128,7 +142,8 @@
       "title": "사진",
       "w": 1280,
       "x": 2880,
-      "y": 5460
+      "y": 3140,
+      "page": "screens"
     },
     "RawScreen.dc.html": {
       "expand": "fill",
@@ -137,7 +152,8 @@
       "title": "RAW 미리보기 (2026-11-21 기능 삭제, 기록으로 남김)",
       "w": 1280,
       "x": 7200,
-      "y": 5460
+      "y": 3140,
+      "page": "screens"
     },
     "RecipeScreen.dc.html": {
       "expand": "fill",
@@ -146,14 +162,16 @@
       "title": "레시피 편집 (버전 기록)",
       "w": 1280,
       "x": 0,
-      "y": 5460
+      "y": 3140,
+      "page": "screens"
     },
     "SilverPlate.dc.html": {
       "h": 980,
       "title": "방향 1 · 실버 상판",
       "w": 1280,
       "x": 1440,
-      "y": 220
+      "y": 260,
+      "page": "origins"
     },
     "SlotsScreen.dc.html": {
       "expand": "fill",
@@ -162,7 +180,8 @@
       "title": "사용자 설정 (C1–C7 읽기·쓰기)",
       "w": 1280,
       "x": 0,
-      "y": 2620
+      "y": 260,
+      "page": "screens"
     },
     "SystemScreens.dc.html": {
       "expand": "fill",
@@ -171,79 +190,88 @@
       "title": "공통 화면과 상태 (출처, 로그인, 상태 막대, 로그, 복원, 빈 목록과 실패)",
       "w": 1280,
       "x": 5760,
-      "y": 5460
+      "y": 3140,
+      "page": "screens"
     },
     "CameraScreen.dc.html": {
       "x": 1440,
-      "y": 2620,
+      "y": 260,
       "w": 1280,
       "h": 2140,
       "title": "카메라 탭 화면 (B안 슬롯 카드 채택, 바뀐 값 칩 없앰)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "screens"
     },
     "WaitScreen.dc.html": {
       "x": 2880,
-      "y": 2620,
+      "y": 260,
       "w": 1280,
       "h": 1400,
       "title": "카메라 연결 대기 화면 (B안 빈 사용자 설정 슬롯 채택, 안내는 회색 흐린 글)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "screens"
     },
     "WideLayout.dc.html": {
-      "x": 0,
-      "y": 11700,
+      "x": 2080,
+      "y": 260,
       "w": 1940,
       "h": 6148,
       "title": "넓은 창(1440×900) 배치 제안: 공통 규칙과 화면 여섯 개의 구조도",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "decided"
     },
     "MotionSystem.dc.html": {
-      "x": 5760,
-      "y": 7160,
+      "x": 4180,
+      "y": 260,
       "w": 1280,
       "h": 3840,
       "title": "움직임 체계 (역할별 전환: 탭은 다이얼, 이웃은 필름 감기, 상세는 초점 당기기, 덮개, 상태)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "decided"
     },
     "SharedParts.dc.html": {
-      "x": 7200,
-      "y": 7160,
+      "x": 4160,
+      "y": 260,
       "w": 1280,
       "h": 2600,
       "title": "공통 요소 제안 (확인 팝업, 빈 화면, 알림, 아래 판, 판 머리 단추: 줄마다 A 적용됨 + B·C 안)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "review"
     },
     "WideOptions.dc.html": {
-      "x": 2100,
-      "y": 11700,
+      "x": 0,
+      "y": 260,
       "w": 1920,
       "h": 2100,
       "title": "넓은 창 정할 것 (1 연결 안 됨, 2 값 판, 3 화면 구조: 안 A–D 비교)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "decided"
     },
     "WideRest.dc.html": {
-      "x": 4180,
-      "y": 11700,
+      "x": 0,
+      "y": 260,
       "w": 1920,
       "h": 2900,
       "title": "나머지 화면 넓은 배치 (세트 카세트 요청안, 세트 비교, 사진, 가져오기, 사진 상세: 안 A–D)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "review"
     },
     "RecipeEditOptions.dc.html": {
-      "x": 6260,
-      "y": 11700,
+      "x": 2080,
+      "y": 260,
       "w": 1920,
       "h": 2500,
       "title": "레시피 편집 시트 정리안 다섯 가지 (바꾼 값 실버 유지, 정렬만 다르게)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "review"
     }
   },
   "createdOnFiles": {
@@ -252,63 +280,85 @@
   },
   "designSystems": [],
   "launch": {
-    "view": "canvas"
+    "view": "canvas",
+    "page": "review"
   },
   "noteOrder": [
-    "row1",
-    "row2",
-    "row3",
-    "row4",
-    "row5"
+    "review-1",
+    "decided-1",
+    "decided-2",
+    "screens-1",
+    "screens-2",
+    "origins-1"
   ],
   "notes": {
-    "row1": {
+    "review-1": {
       "kind": "title1",
-      "maxW": 6310,
-      "text": "1 · 방향과 로고",
+      "maxW": 5440,
+      "text": "고를 것: R1–R5 · E1–E5 · S1–S5",
       "w": 240,
       "x": 0,
-      "y": 40
+      "y": 20,
+      "page": "review"
     },
-    "row2": {
-      "kind": "title1",
-      "maxW": 10080,
-      "text": "2 · 화면 시안 ① 카메라·세트",
-      "w": 240,
-      "x": 0,
-      "y": 2440
-    },
-    "row3": {
-      "kind": "title1",
-      "maxW": 8640,
-      "text": "3 · 화면 시안 ② 레시피·사진·공통",
-      "w": 240,
-      "x": 0,
-      "y": 5280
-    },
-    "row4": {
-      "kind": "title1",
-      "maxW": 8640,
-      "text": "4 · 체계: 내비·단추·움직임·공통 요소",
-      "w": 240,
-      "x": 0,
-      "y": 6980
-    },
-    "row5": {
+    "decided-1": {
       "kind": "title1",
       "maxW": 8340,
-      "text": "5 · 넓은 창 배치와 편집 시트 제안 (2026-11)",
+      "text": "넓은 창 · 움직임 · 단추 (앱에 반영됨)",
       "w": 240,
       "x": 0,
-      "y": 11520
+      "y": 20,
+      "page": "decided"
+    },
+    "decided-2": {
+      "kind": "title1",
+      "maxW": 2720,
+      "text": "내비게이션",
+      "w": 240,
+      "x": 0,
+      "y": 6908,
+      "page": "decided"
+    },
+    "screens-1": {
+      "kind": "title1",
+      "maxW": 9920,
+      "text": "카메라 · 세트",
+      "w": 240,
+      "x": 0,
+      "y": 20,
+      "page": "screens"
+    },
+    "screens-2": {
+      "kind": "title1",
+      "maxW": 8480,
+      "text": "레시피 · 사진 · 공통",
+      "w": 240,
+      "x": 0,
+      "y": 2900,
+      "page": "screens"
+    },
+    "origins-1": {
+      "kind": "title1",
+      "maxW": 6150,
+      "text": "로고 · 실버 상판 · 인덱스 링 · 조합",
+      "w": 240,
+      "x": 0,
+      "y": 20,
+      "page": "origins"
     }
   },
   "order": [
     "Main.dc.html",
-    "SilverPlate.dc.html",
-    "IndexRing.dc.html",
-    "Combined.dc.html",
-    "Phone.dc.html",
+    "WideRest.dc.html",
+    "RecipeEditOptions.dc.html",
+    "SharedParts.dc.html",
+    "WideOptions.dc.html",
+    "WideLayout.dc.html",
+    "MotionSystem.dc.html",
+    "ButtonsScreen.dc.html",
+    "InteractionScreen.dc.html",
+    "NavOptions.dc.html",
+    "NavFinal.dc.html",
     "SlotsScreen.dc.html",
     "CameraScreen.dc.html",
     "WaitScreen.dc.html",
@@ -322,17 +372,28 @@
     "PhotoDetailScreen.dc.html",
     "SystemScreens.dc.html",
     "RawScreen.dc.html",
-    "NavOptions.dc.html",
-    "NavFinal.dc.html",
-    "ButtonsScreen.dc.html",
-    "InteractionScreen.dc.html",
-    "MotionSystem.dc.html",
-    "SharedParts.dc.html",
-    "WideLayout.dc.html",
-    "WideOptions.dc.html",
-    "WideRest.dc.html",
-    "RecipeEditOptions.dc.html"
+    "SilverPlate.dc.html",
+    "IndexRing.dc.html",
+    "Combined.dc.html",
+    "Phone.dc.html"
   ],
-  "pages": [],
+  "pages": [
+    {
+      "id": "review",
+      "name": "① 검토할 시안 · 고를 것"
+    },
+    {
+      "id": "decided",
+      "name": "② 반영된 결정 · 기록"
+    },
+    {
+      "id": "screens",
+      "name": "③ 화면 시안"
+    },
+    {
+      "id": "origins",
+      "name": "④ 초기 방향 · 로고와 소재"
+    }
+  ],
   "title": "Recipe Slot Manager 디자인 시안"
 }

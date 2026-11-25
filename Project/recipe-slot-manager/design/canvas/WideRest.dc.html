@@ -12,7 +12,7 @@
 <style>
 body{margin:0;background:#131210}
 body{word-break:keep-all;overflow-wrap:break-word}
-.page{width:1920px;padding:32px 40px 48px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.page{max-width:1920px;margin:0 auto;padding:32px 40px 48px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
 .h1{display:flex;align-items:baseline;gap:16px;margin-bottom:6px}
 .h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
 .h1 span{font-size:15px;color:#9C9A96}
@@ -22,10 +22,10 @@ section{margin-bottom:44px}
 .sh b{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700;letter-spacing:1.5px}
 .sh span{font-size:15px;color:#9C9A96}
 .q{font-size:14px;color:#C9C7C2;margin:10px 0 16px}
-.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(432px,1fr));gap:20px}
 .opt{display:flex;flex-direction:column;gap:10px}
 .tag{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
-.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;width:26px;height:26px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
+.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;min-width:26px;padding:0 7px;box-sizing:border-box;height:26px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
 .tag.rec i{background:#E85A47;color:#fff}
 .tag em{font-style:normal;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}
 .tag em.rec{color:#E85A47;border:1px solid #E85A47}
@@ -48,27 +48,27 @@ section{margin-bottom:44px}
 .b.map{background:repeating-linear-gradient(0deg,#1d2422 0 9px,#222a27 9px 10px),#1d2422;border-color:#2f3a36;color:#7FA79A}
 .b.emp{background:repeating-linear-gradient(45deg,#131210 0 6px,#171614 6px 12px);border:1px dashed #E85A47;color:#E85A47}
 .b.hl{border-color:#E85A47;color:#E85A47}
-.sum{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sum{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .sum div{border:1px solid #2F2D2B;border-radius:12px;padding:12px 14px;font-size:13px;line-height:19px;color:#C9C7C2;background:#1A1917}
 .sum b{display:block;color:#EDEDEB;margin-bottom:4px}
 </style>
 </helmet>
 <div class="page">
-  <div class="h1"><b>WIDE REST</b><span>나머지 화면의 넓은 창 배치 · 1440×900 · 2026-11-24</span></div>
+  <div class="h1"><b>WIDE REST</b><span style="color:#E85A47;font-weight:700">검토 중 · 고를 것</span><span>나머지 화면의 넓은 창 배치 · 1440×900 · 2026-11-24</span></div>
   <div class="lead">1-B·2-B·3-B 를 반영한 뒤에도 바탕만 보이는 곳이 남은 화면 다섯 개(세트 목록, 세트 비교·저장, 사진, 가져오기, 사진 상세)를 안 여러 개로 견준다. A 는 지금 모습(세 화면은 오늘 캡처), 빗금은 바탕만 보이는 곳. 규칙은 같다: 폭 단계 840(두 칸)·1200(넓음)·1600(곁 칸), 값은 FILM 위 · TONE | WB 아래.</div>
 
   <section>
-    <div class="sh"><b>SETS</b><span>세트 목록 · A·B 는 지금 데이터(세트 두 개), C·D 는 다섯 개 예시</span></div>
+    <div class="sh"><b>R1 · SETS</b><span>세트 목록 · A·B 는 지금 데이터(세트 두 개), C·D 는 다섯 개 예시</span></div>
     <div class="q">카드가 위에 한 줄로 서고 화면 아래 절반이 빈다. 세트가 적을수록 더 빈다.</div>
     <div class="opts">
       <div class="opt">
-        <div class="tag"><i>A</i>카드 격자<em class="now">지금</em></div>
+        <div class="tag"><i>R1-A</i>카드 격자<em class="now">지금</em></div>
         <img class="shot" src="./shots/wide-sets-1124.png" alt="세트 목록 지금">
         <div class="meta"><span>빈 바탕 ~45%</span></div>
         <div class="note">카드 폭 480 이상으로 줄을 채운다. 세트가 2–4개일 때 아래가 비어 있다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>B</i>목록 · 고른 세트</div>
+        <div class="tag"><i>R1-B</i>목록 · 고른 세트</div>
         <div class="scr"><div class="top"></div>
           <div class="b sel" style="left:6px;top:22px;width:96px;height:30px">도쿄 밤 산책<br>●●●●○○○</div>
           <div class="b" style="left:6px;top:56px;width:96px;height:30px">카페 투어<br>●●○○○○○</div>
@@ -85,7 +85,7 @@ section{margin-bottom:44px}
         <div class="note">왼쪽 320 에 세트 이름과 C1–C7 점, 오른쪽에 고른 세트의 슬롯 카드 2열 · 카메라와 비교 · 저장 기록. 세트 수와 상관없이 화면이 찬다. (WideLayout 의 세트 안)</div>
       </div>
       <div class="opt">
-        <div class="tag rec"><i>C</i>카세트 · 닫힘<em class="rec">요청안</em></div>
+        <div class="tag rec"><i>R1-C</i>카세트 · 닫힘<em class="rec">요청안</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b sel" style="left:6px;top:24px;width:100px;height:62px;flex-direction:column;gap:4px"><span style="color:#EDEDEB;font-weight:700">도쿄 밤 산책</span><span style="color:#E85A47;letter-spacing:0;white-space:nowrap">● ● ● ● ○ ○ ○</span><span>저장 기록 없음</span></div>
           <div class="b" style="left:112px;top:24px;width:100px;height:62px;flex-direction:column;gap:4px"><span style="color:#EDEDEB;font-weight:700">카페 투어</span><span style="color:#E85A47;letter-spacing:0;white-space:nowrap">● ● ○ ○ ○ ○ ○</span><span>저장 기록 없음</span></div>
@@ -98,7 +98,7 @@ section{margin-bottom:44px}
         <div class="note">카세트 테이프처럼 작은 상자(라벨 = 세트 이름)에 C1–C7 빨간 점(레시피가 든 슬롯만 켜짐)과 마지막으로 카메라에 저장한 날. 값은 펼치기 전에는 보이지 않는다.</div>
       </div>
       <div class="opt">
-        <div class="tag rec"><i>D</i>카세트 · 누르면 그 자리에서 펼침<em class="rec">요청안</em></div>
+        <div class="tag rec"><i>R1-D</i>카세트 · 누르면 그 자리에서 펼침<em class="rec">요청안</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b dim" style="left:6px;top:24px;width:100px;height:62px"></div><div class="b dim" style="left:112px;top:24px;width:100px;height:62px"></div><div class="b dim" style="left:218px;top:24px;width:100px;height:62px"></div><div class="b dim" style="left:324px;top:24px;width:100px;height:62px"></div>
           <div class="b acc" style="left:40px;top:40px;width:352px;height:200px;background:#1A1917;flex-direction:column;gap:3px;box-shadow:0 12px 32px rgba(0,0,0,.6)"><span style="color:#EDEDEB;font-weight:700">도쿄 밤 산책 · <span style="color:#E85A47">● ● ● ● ○ ○ ○</span></span>
@@ -112,17 +112,17 @@ section{margin-bottom:44px}
   </section>
 
   <section>
-    <div class="sh"><b>APPLY</b><span>세트 비교·저장 · 카메라에 쓰기 전</span></div>
+    <div class="sh"><b>R2 · APPLY</b><span>세트 비교·저장 · 카메라에 쓰기 전</span></div>
     <div class="q">바뀌는 값 줄만 보여 같은 슬롯을 고르면 오른쪽이 거의 비고, 바뀐 슬롯도 두세 줄뿐이다.</div>
     <div class="opts">
       <div class="opt">
-        <div class="tag"><i>A</i>바뀐 줄만<em class="now">지금</em></div>
+        <div class="tag"><i>R2-A</i>바뀐 줄만<em class="now">지금</em></div>
         <img class="shot" src="./shots/wide-apply-1124.png" alt="세트 비교 지금">
         <div class="meta"><span>빈 바탕 ~70%</span></div>
         <div class="note">같은 슬롯은 이름만, 바뀐 슬롯은 "카메라 · 저장 전 → 저장 후" 줄 몇 개.</div>
       </div>
       <div class="opt">
-        <div class="tag rec"><i>B</i>값 판 전체 + 바뀐 줄 강조<em class="rec">권장</em></div>
+        <div class="tag rec"><i>R2-B</i>값 판 전체 + 바뀐 줄 강조<em class="rec">권장</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b" style="left:6px;top:22px;width:96px;height:222px">C1 같음<br>C2 같음<br>C3 같음<br>C4 변경 3개<br>C5 비워 둠<br>C6 비워 둠<br>C7 비워 둠</div>
           <div class="b acc" style="left:106px;top:22px;width:320px;height:16px">C4 NAME Recipe 4 → CAFE-ETERNA</div>
@@ -136,7 +136,7 @@ section{margin-bottom:44px}
         <div class="note">고른 슬롯의 값을 2-B 판으로 모두 보이고, 바뀌는 줄만 빨강 "전 → 후". 같은 슬롯도 무엇이 들었는지 보인다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>C</i>일곱 슬롯 한 표</div>
+        <div class="tag"><i>R2-C</i>일곱 슬롯 한 표</div>
         <div class="scr"><div class="top"></div>
           <div class="b" style="left:6px;top:22px;width:420px;height:14px">슬롯 · 카메라 지금 · 저장 후 · 바뀌는 값</div>
           <div class="b" style="left:6px;top:40px;width:420px;height:22px">C1 Recipe 1 → Recipe 1 · 같음</div>
@@ -150,7 +150,7 @@ section{margin-bottom:44px}
         <div class="note">슬롯을 고르지 않고 일곱 줄 표 하나로. <b>아쉬운 점</b> 값 하나하나는 줄을 펼쳐야 보인다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>D</i>B + 사진 곁 칸(1600 이상)</div>
+        <div class="tag"><i>R2-D</i>B + 사진 곁 칸(1600 이상)</div>
         <div class="scr"><div class="top"></div>
           <div class="b" style="left:6px;top:22px;width:80px;height:222px">C1–C7</div>
           <div class="b acc" style="left:90px;top:22px;width:220px;height:222px">값 판 + 바뀐 줄 강조(B)</div>
@@ -164,17 +164,17 @@ section{margin-bottom:44px}
   </section>
 
   <section>
-    <div class="sh"><b>PHOTOS</b><span>사진 탭 · 폴더를 아직 고르지 않았을 때와 사진이 있을 때</span></div>
+    <div class="sh"><b>R3 · PHOTOS</b><span>사진 탭 · 폴더를 아직 고르지 않았을 때와 사진이 있을 때</span></div>
     <div class="q">빈 상태에서는 왼쪽 거르기 판과 위쪽 작은 고르기 상자만 있고 화면의 90% 가 빈다.</div>
     <div class="opts">
       <div class="opt">
-        <div class="tag"><i>A</i>거르기 판 + 작은 상자<em class="now">지금</em></div>
+        <div class="tag"><i>R3-A</i>거르기 판 + 작은 상자<em class="now">지금</em></div>
         <img class="shot" src="./shots/wide-photos-1124.png" alt="사진 지금">
         <div class="meta"><span>빈 바탕 ~90%</span></div>
         <div class="note">사진이 없는데도 거르기 판(연도·지역)이 서 있고, 폴더 고르기는 위쪽 상자 하나.</div>
       </div>
       <div class="opt">
-        <div class="tag rec"><i>B</i>빈 상태는 가운데 시작 판<em class="rec">권장 · 빈 상태</em></div>
+        <div class="tag rec"><i>R3-B</i>빈 상태는 가운데 시작 판<em class="rec">권장 · 빈 상태</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b" style="left:6px;top:22px;width:420px;height:16px">사진 · 장소, 레시피, 필름 이름</div>
           <div class="b ph" style="left:96px;top:60px;width:240px;height:16px;justify-content:center">PHOTO FOLDER</div>
@@ -184,7 +184,7 @@ section{margin-bottom:44px}
         <div class="note">사진이 없으면 거르기 판을 숨기고 저장 팝업과 같은 실버 머리 판을 가운데에. 할 일 하나(폴더 고르기)만 크게.</div>
       </div>
       <div class="opt">
-        <div class="tag rec"><i>C</i>거르기 · 격자 · 고른 사진<em class="rec">권장 · 사진 있음</em></div>
+        <div class="tag rec"><i>R3-C</i>거르기 · 격자 · 고른 사진<em class="rec">권장 · 사진 있음</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b" style="left:6px;top:22px;width:78px;height:222px">거르기<br>연도<br>지역<br>레시피<br>필름</div>
           <div class="b img" style="left:88px;top:22px;width:52px;height:36px"></div><div class="b img" style="left:144px;top:22px;width:52px;height:36px"></div><div class="b img sel" style="left:200px;top:22px;width:52px;height:36px"></div><div class="b img" style="left:256px;top:22px;width:52px;height:36px"></div>
@@ -197,7 +197,7 @@ section{margin-bottom:44px}
         <div class="note">1600 이상이면 사진을 눌러도 상세로 넘어가지 않고 오른쪽 360 칸에 SHOT·RECIPE·PLACE. 1600 아래는 지금처럼 상세 화면. (WideLayout 의 사진 안)</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>D</i>지도 · 격자 나란히</div>
+        <div class="tag"><i>R3-D</i>지도 · 격자 나란히</div>
         <div class="scr"><div class="top"></div>
           <div class="b map" style="left:6px;top:22px;width:200px;height:222px">지도 (보이는 곳의 사진만)</div>
           <div class="b img" style="left:210px;top:22px;width:68px;height:46px"></div><div class="b img" style="left:282px;top:22px;width:68px;height:46px"></div><div class="b img" style="left:354px;top:22px;width:72px;height:46px"></div>
@@ -210,11 +210,11 @@ section{margin-bottom:44px}
   </section>
 
   <section>
-    <div class="sh"><b>IMPORT</b><span>레시피 가져오기 · 그림을 아직 고르지 않았을 때</span></div>
+    <div class="sh"><b>R4 · IMPORT</b><span>레시피 가져오기 · 그림을 아직 고르지 않았을 때</span></div>
     <div class="q">왼쪽 출처 칸과 오른쪽 값 칸 두 칸이다. 그림을 고르기 전에는 오른쪽 값이 모두 "—" 인 긴 판이다.</div>
     <div class="opts">
       <div class="opt">
-        <div class="tag"><i>A</i>두 칸<em class="now">지금</em></div>
+        <div class="tag"><i>R4-A</i>두 칸<em class="now">지금</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b" style="left:6px;top:22px;width:200px;height:40px">카메라 · 사진 정보 · 이미지 텍스트</div>
           <div class="b" style="left:6px;top:66px;width:200px;height:90px">갤러리에서 고르기</div>
@@ -225,7 +225,7 @@ section{margin-bottom:44px}
         <div class="note">값 판이 세로로 길게 서서 빈 "—" 줄이 많다.</div>
       </div>
       <div class="opt">
-        <div class="tag rec"><i>B</i>큰 미리보기 · 값 판 2-B<em class="rec">권장</em></div>
+        <div class="tag rec"><i>R4-B</i>큰 미리보기 · 값 판 2-B<em class="rec">권장</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b" style="left:6px;top:22px;width:200px;height:20px">카메라 · EXIF · OCR</div>
           <div class="b img" style="left:6px;top:46px;width:200px;height:150px">고른 그림을 크게<br>(OCR 은 읽은 글자 줄 표시)</div>
@@ -238,7 +238,7 @@ section{margin-bottom:44px}
         <div class="note">왼쪽은 그림을 크게(읽은 글자와 값이 맞는지 보기 쉽게), 오른쪽 값은 2-B 판. 읽은 값이 판에 차례로 채워진다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>C</i>단계 두 개</div>
+        <div class="tag"><i>R4-C</i>단계 두 개</div>
         <div class="scr"><div class="top"></div>
           <div class="b acc" style="left:96px;top:30px;width:240px;height:20px">① 출처 고르기  ›  ② 값 확인</div>
           <div class="b" style="left:96px;top:56px;width:76px;height:80px">카메라</div><div class="b" style="left:178px;top:56px;width:76px;height:80px">사진 정보</div><div class="b" style="left:260px;top:56px;width:76px;height:80px">이미지 텍스트</div>
@@ -248,7 +248,7 @@ section{margin-bottom:44px}
         <div class="note">가운데 한 칸에서 출처를 고르면 다음 단계로 값 확인. <b>아쉬운 점</b> 넓은 창에서도 양옆이 빈다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>D</i>B + 비슷한 레시피 곁 칸</div>
+        <div class="tag"><i>R4-D</i>B + 비슷한 레시피 곁 칸</div>
         <div class="scr"><div class="top"></div>
           <div class="b img" style="left:6px;top:22px;width:150px;height:150px">그림</div>
           <div class="b" style="left:160px;top:22px;width:160px;height:222px">값 판(2-B)</div>
@@ -261,11 +261,11 @@ section{margin-bottom:44px}
   </section>
 
   <section>
-    <div class="sh"><b>PHOTO DETAIL</b><span>사진 상세 · 세로로 찍은 사진</span></div>
+    <div class="sh"><b>R5 · PHOTO DETAIL</b><span>사진 상세 · 세로로 찍은 사진</span></div>
     <div class="q">가로 사진은 칸을 거의 채운다. 세로 사진은 사진 칸의 양옆이 비고 오른쪽 320 칸은 좁다.</div>
     <div class="opts">
       <div class="opt">
-        <div class="tag"><i>A</i>사진 · 곁 칸 320<em class="now">지금</em></div>
+        <div class="tag"><i>R5-A</i>사진 · 곁 칸 320<em class="now">지금</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b emp" style="left:6px;top:22px;width:110px;height:222px"></div>
           <div class="b img" style="left:120px;top:22px;width:150px;height:222px">세로 사진</div>
@@ -276,7 +276,7 @@ section{margin-bottom:44px}
         <div class="note">가로 사진에는 맞다. 세로 사진은 양옆이 빈다.</div>
       </div>
       <div class="opt">
-        <div class="tag rec"><i>B</i>세로 사진이면 곁 칸을 넓게<em class="rec">권장</em></div>
+        <div class="tag rec"><i>R5-B</i>세로 사진이면 곁 칸을 넓게<em class="rec">권장</em></div>
         <div class="scr"><div class="top"></div>
           <div class="b img" style="left:6px;top:22px;width:150px;height:222px">세로 사진</div>
           <div class="b" style="left:160px;top:22px;width:266px;height:40px">SHOT · 11-23 14:02 · X-T5</div>
@@ -289,7 +289,7 @@ section{margin-bottom:44px}
         <div class="note">사진 높이에 맞춘 폭만 사진 칸, 나머지는 정보 칸. 레시피 값은 2-B 판. 가로 사진은 A 그대로.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>C</i>아래 필름 띠</div>
+        <div class="tag"><i>R5-C</i>아래 필름 띠</div>
         <div class="scr"><div class="top"></div>
           <div class="b img" style="left:120px;top:22px;width:110px;height:168px">세로 사진</div>
           <div class="b emp" style="left:6px;top:22px;width:110px;height:168px"></div><div class="b emp" style="left:234px;top:22px;width:90px;height:168px"></div>
@@ -300,7 +300,7 @@ section{margin-bottom:44px}
         <div class="note">아래에 목록의 이웃 사진 띠. 다음 사진 감기(필름)와 어울린다. <b>아쉬운 점</b> 사진 양옆은 그대로 빈다.</div>
       </div>
       <div class="opt">
-        <div class="tag"><i>D</i>같은 레시피 사진 곁 칸</div>
+        <div class="tag"><i>R5-D</i>같은 레시피 사진 곁 칸</div>
         <div class="scr"><div class="top"></div>
           <div class="b img" style="left:6px;top:22px;width:150px;height:222px">세로 사진</div>
           <div class="b" style="left:160px;top:22px;width:130px;height:222px">SHOT<br>RECIPE<br>PLACE</div>
@@ -316,7 +316,7 @@ section{margin-bottom:44px}
     <div><b>권장 조합</b>세트 C+D(카세트, 요청안) · 비교 B · 사진 B(빈 상태)+C(1600 이상) · 가져오기 B · 상세 B</div>
     <div><b>같은 규칙</b>목록은 왼쪽 300–320 칸, 값은 2-B 판, 곁 칸은 1600 이상. 빈 상태는 가운데 판 하나에 할 일 하나</div>
     <div><b>새 기능이 드는 안</b>가져오기 D(비슷한 레시피). 나머지는 지금 있는 화면 조각을 옮겨 놓는 일</div>
-    <div><b>정할 것</b>다섯 화면 각각 A–D 중 하나</div>
+    <div><b>고르는 법</b>R1–R5 에서 하나씩 번호로 알려 주세요. 예: R1-C+D, R2-B, R3-B+C, R4-B, R5-B</div>
   </div>
 </div>
 </x-dc>

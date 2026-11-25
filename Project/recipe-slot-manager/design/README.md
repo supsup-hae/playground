@@ -3,7 +3,7 @@
 Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크린숏·검사하고 Figma 로 옮기는 도구.
 
 - **원본: Figma 디자인 파일** [Recipe Slot Manager — Screens](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto) 의 "화면 시안" 페이지. 정지 화면과 디자인 값은 이 파일을 따른다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
-- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v108)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
+- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v110)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
 
 ## 폴더
 
@@ -64,6 +64,11 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 ```
 
 `shim.js` 는 실제 캔버스 런타임이 아니다. 배치와 상태 변화는 맞지만, 캔버스 편집 기능(속성 패널 등)은 없다.
+
+## 게시본·Figma 페이지 (2026-11-25)
+
+- 게시본 캔버스 페이지: ① 검토할 시안 · 고를 것(WideRest R1–R5, RecipeEditOptions E1–E5, SharedParts S1–S5) ② 반영된 결정 · 기록(WideOptions W1–W3 등) ③ 화면 시안 ④ 초기 방향. 안마다 번호(예: R1-C)가 붙어 있어 그 번호로 고른다
+- Figma: "데스크톱 · 태블릿 화면" 에는 화면 시안만. 기획 보드는 "기획 · 확정 (앱 반영됨)"(단추와 뒤로 가기, 움직임 체계, WideOptions)과 "검토 중 · 확정 전"(WideLayout, SharedParts, WideRest, RecipeEditOptions) 페이지로 옮겼다. 검토 중 보드는 고른 뒤 확정된 것만 남긴다
 
 ## Figma 로 옮기기
 
