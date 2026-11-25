@@ -274,11 +274,21 @@
       "page": "review"
     },
     "ReviewRound2.dc.html": {
-      "x": 0,
+      "x": 2080,
       "y": 260,
       "w": 1920,
       "h": 3700,
-      "title": "2차 검토 · 지금 고를 것 (R1 카세트, R2 세트 비교, R3 빈 상태, R5 사진 상세, E 레시피 편집)",
+      "title": "2차 · 답함 (R2-E·R3·R5-E 확정, R1·E6 은 3차로)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound3.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 2800,
+      "title": "3차 검토 · 지금 고를 것 (R1 세트를 무엇에 빗댈까 H–K, E6 다이얼 좌우 빈 곳 a–c, R3 확정 미리보기)",
       "is_interactive": true,
       "expand": "fill",
       "page": "review"
@@ -305,8 +315,8 @@
   "notes": {
     "review-1": {
       "kind": "title1",
-      "maxW": 1920,
-      "text": "2차 · 지금 고를 것: R1 · R2 · R3 · R5 · E",
+      "maxW": 4000,
+      "text": "3차 · 지금 고를 것: R1-H·I·J·K · E6-a·b·c  |  2차 (답함)",
       "w": 240,
       "x": 0,
       "y": 20,
@@ -369,6 +379,7 @@
   },
   "order": [
     "Main.dc.html",
+    "ReviewRound3.dc.html",
     "ReviewRound2.dc.html",
     "WideRest.dc.html",
     "RecipeEditOptions.dc.html",
