@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>6차 검토</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+body{word-break:keep-all;overflow-wrap:break-word}
+.page{max-width:1920px;margin:0 auto;padding:32px 40px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.h1{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
+.h1 span{font-size:15px;color:#9C9A96}
+.h1 .st{color:#E85A47;font-weight:700}
+.done{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:14px 0 30px}
+.done div{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:10px 14px;font-size:13px;line-height:19px;color:#C9C7C2}
+.done b{display:block;color:#EDEDEB}
+.done .ok{color:#3FB27F}
+section{margin-bottom:52px}
+.sh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid #262523;padding-bottom:8px}
+.sh b{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;letter-spacing:1.5px}
+.sh span{font-size:15px;color:#9C9A96}
+.why{font-size:14px;color:#C9C7C2;margin:10px 0 18px;line-height:22px;max-width:1400px}
+.why b{color:#EDEDEB}
+.note{font-size:13px;line-height:20px;color:#9C9A96}
+.note b{color:#C9C7C2;font-weight:600}
+.cap{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1.4px;color:#9C9A96;margin:0 0 10px}
+.stage{position:relative;border:1px solid #3B3936;border-radius:14px;background:radial-gradient(ellipse at 50% 120%,#1f1d1b,#131210 60%);padding:28px;box-sizing:border-box;overflow:hidden}
+.can{display:block;flex:none;overflow:visible}
+.anat{display:flex;gap:56px;align-items:center;flex-wrap:wrap}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(260px,1fr));gap:10px 28px;flex:1;min-width:560px}
+.parts div{border-top:1px solid #2F2D2B;padding-top:8px;font-size:13px;line-height:20px;color:#9C9A96}
+.parts b{display:block;color:#EDEDEB;font-size:14px}
+.parts i{font-style:normal;font-family:'Barlow Condensed',sans-serif;color:#E85A47;font-weight:700;margin-right:6px}
+.shelf{display:flex;gap:30px;align-items:flex-end;padding:8px 8px 0}
+.wide{display:flex;gap:48px;align-items:center;flex-wrap:wrap}
+.card{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;overflow:hidden;flex:1;min-width:420px;max-width:560px}
+.card .h{height:32px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.card .h span{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:1px;color:#5C5954}
+.sr{height:34px;display:flex;align-items:center;gap:10px;padding:0 12px 0 0;font-size:13px;border-top:1px solid #262523}
+.sr .c{width:4px;align-self:stretch;background:var(--c,transparent)}
+.sr .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96;width:22px}
+.sr .nm{flex:1;font-weight:600}
+.sr .f{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#9C9A96}
+.sr.e .nm{color:#5E5C59;font-weight:400}
+.foot{height:40px;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 12px;border-top:1px solid #262523}
+.btn{height:28px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210}
+.ph{width:390px;flex:none;border:1px solid #3B3936;border-radius:30px;background:#131210;padding:16px 14px 22px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px}
+.ph .bar{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;padding:2px 4px 6px}
+.ph .bar i{font-style:normal;color:#9C9A96;font-weight:400;font-size:15px}
+.row{display:flex;align-items:center;gap:14px;border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:6px 14px 4px 14px;position:relative;z-index:1}
+.row .mid{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.row .mid b{font-size:15px}
+.row .mid span{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1px;color:#6E6C68}
+.row .cnt{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:24px}
+.row .cnt small{font-size:12px;color:#9C9A96}
+.row .chev{color:#5E5C59;font-size:12px}
+.row.on{border-color:#E85A47}
+.open{border:1px solid #2F2D2B;border-top:0;border-radius:0 0 12px 12px;margin-top:-14px;padding-top:6px;background:#1A1917;overflow:hidden}
+.cmp{display:flex;gap:48px;align-items:flex-end;flex-wrap:wrap}
+.cmp figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.cmp figcaption{font-size:12px;color:#9C9A96}
+</style>
+</helmet>
+<div class="page">
+  <div class="h1"><b>ROUND 6</b><span class="st">검토 중 · 필름 통 모양만 고를 것</span><span>5차 답(2026-11-25): P1 · M1 · E6-a 확정, 필름 통은 더 세련되게</span></div>
+  <div class="done">
+    <div><b class="ok">확정 · 앱에 반영</b>대표 색 P1 색 고르기 판 · 휴대폰 M1 세로로 풀림 · 레시피 편집 E6-a 판 폭 나눔</div>
+    <div><b>이번에 바꾼 것</b>상자를 쌓은 모양 → 원통 하나에 인쇄한 모양. 라벨 상자·점 줄 상자·띠 상자를 없앰</div>
+    <div><b>고를 것</b>이 통 모양이면 M1·P1 과 함께 앱에 넣는다</div>
+  </div>
+
+  <section>
+    <div class="sh"><b>A · 통 하나 뜯어 보기</b><span>원통 위에 바로 인쇄한 것처럼</span></div>
+    <div class="why">5차는 판·띠·점 줄을 <b>각각 상자</b>로 쌓아 통이 서랍처럼 보였다. 이번에는 <b>몸체 하나</b>에 글자와 색을 바로 찍고, 위아래 뚜껑을 타원으로 그려 원통의 부피를 살렸다. 금속 음영이 글자와 색 띠 위까지 덮어 둥근 면에 인쇄된 것처럼 보인다. 재질은 그대로 앱의 검은 몸체와 실버 금속이다.</div>
+    <div class="stage"><div class="anat">
+      <svg class="can" width="260" height="485" viewBox="0 0 120 224" role="img" aria-label="도쿄 밤 산책 4/7">
+<defs>
+ <linearGradient id="mz" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="kz" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sz" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cz" x1="0" x2="1"><stop offset="0.000" stop-color="#3F6FA8"/><stop offset="0.071" stop-color="#3F6FA8"/><stop offset="0.107" stop-color="#6B6E91"/><stop offset="0.143" stop-color="#8D6A79"/><stop offset="0.179" stop-color="#AB625F"/><stop offset="0.214" stop-color="#C8553D"/><stop offset="0.250" stop-color="#C4574F"/><stop offset="0.286" stop-color="#C0595E"/><stop offset="0.321" stop-color="#BC5B6D"/><stop offset="0.357" stop-color="#B85C7A"/><stop offset="0.393" stop-color="#A26B7E"/><stop offset="0.429" stop-color="#897782"/><stop offset="0.464" stop-color="#6A8186"/><stop offset="0.500" stop-color="#3E8A8A"/><stop offset="0.536" stop-color="#396D6C"/><stop offset="0.571" stop-color="#325150"/><stop offset="0.607" stop-color="#293735"/><stop offset="0.643" stop-color="#1F1E1C"/><stop offset="0.679" stop-color="#1F1E1C"/><stop offset="0.714" stop-color="#1F1E1C"/><stop offset="0.750" stop-color="#1F1E1C"/><stop offset="0.786" stop-color="#1F1E1C"/><stop offset="0.821" stop-color="#1F1E1C"/><stop offset="0.857" stop-color="#1F1E1C"/><stop offset="0.893" stop-color="#1F1E1C"/><stop offset="0.929" stop-color="#1F1E1C"/><stop offset="1.000" stop-color="#1F1E1C"/></linearGradient>
+ <pattern id="fz" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bz" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pz"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bz)"/><ellipse cx="60" cy="214" rx="44" ry="5" fill="#E85A47" opacity=".45" filter="url(#bz)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#mz)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#mz)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#kz)"/>
+<g clip-path="url(#pz)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 01 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">도쿄 밤 산책</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">4<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">저장 기록 없음</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#cz)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mz)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mz)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#mz)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#mz)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sz)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fz)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#mz)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#mz)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+<circle cx="92" cy="15" r="2.2" fill="#E85A47"/><circle cx="92" cy="15" r="5" fill="#E85A47" opacity=".35" filter="url(#bz)"/>
+</svg>
+      <div class="parts">
+        <div><b><i>1</i>위 뚜껑과 감는 축</b>실버 금속(앱 판과 같은 색). 고른 통은 뚜껑에 빨간 점이 켜진다(지금 앱의 켜짐 표시)</div>
+        <div><b><i>2</i>세트 번호 · 7 EXP</b>필름 통의 "36 EXP" 자리. 작은 회색 글씨와 가는 선 한 줄</div>
+        <div><b><i>3</i>세트 이름</b>흰 굵은 글씨. 상자 없이 몸체에 바로</div>
+        <div><b><i>4</i>찬 슬롯 수</b>필름 감도 숫자처럼 크게. 통에서 가장 먼저 읽히는 글자</div>
+        <div><b><i>5</i>C1–C7 색 띠</b>몸체를 한 바퀴 감은 띠. 레시피 대표 색을 왼쪽 C1 부터 오른쪽 C7 까지 잇고, 빈 슬롯은 몸체 색으로 사라진다</div>
+        <div><b><i>6</i>DX 일곱 칸</b>실제 통의 은색 접점 무늬. 찬 슬롯은 은색, 빈 슬롯은 검정</div>
+        <div><b><i>7</i>빛 막이와 필름 끝</b>오른쪽 검은 벨벳 줄과 살짝 나온 필름. 주황 대신 어두운 갈색으로 눌렀다</div>
+        <div><b><i>8</i>세로 작은 글씨 · 그림자</b>가장자리의 "C1–C7 · RECIPE SLOT", 바닥의 부드러운 그림자(고른 통은 빨간 빛)</div>
+      </div>
+    </div></div>
+  </section>
+
+  <section>
+    <div class="sh"><b>B · 넓은 창</b><span>통 선반 · 누르면 지금 세트 카드</span></div>
+    <div class="stage"><div class="wide">
+      <div class="shelf"><svg class="can" width="150" height="280" viewBox="0 0 120 224" role="img" aria-label="도쿄 밤 산책 4/7">
+<defs>
+ <linearGradient id="ma" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="ka" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sa" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="ca" x1="0" x2="1"><stop offset="0.000" stop-color="#3F6FA8"/><stop offset="0.071" stop-color="#3F6FA8"/><stop offset="0.107" stop-color="#6B6E91"/><stop offset="0.143" stop-color="#8D6A79"/><stop offset="0.179" stop-color="#AB625F"/><stop offset="0.214" stop-color="#C8553D"/><stop offset="0.250" stop-color="#C4574F"/><stop offset="0.286" stop-color="#C0595E"/><stop offset="0.321" stop-color="#BC5B6D"/><stop offset="0.357" stop-color="#B85C7A"/><stop offset="0.393" stop-color="#A26B7E"/><stop offset="0.429" stop-color="#897782"/><stop offset="0.464" stop-color="#6A8186"/><stop offset="0.500" stop-color="#3E8A8A"/><stop offset="0.536" stop-color="#396D6C"/><stop offset="0.571" stop-color="#325150"/><stop offset="0.607" stop-color="#293735"/><stop offset="0.643" stop-color="#1F1E1C"/><stop offset="0.679" stop-color="#1F1E1C"/><stop offset="0.714" stop-color="#1F1E1C"/><stop offset="0.750" stop-color="#1F1E1C"/><stop offset="0.786" stop-color="#1F1E1C"/><stop offset="0.821" stop-color="#1F1E1C"/><stop offset="0.857" stop-color="#1F1E1C"/><stop offset="0.893" stop-color="#1F1E1C"/><stop offset="0.929" stop-color="#1F1E1C"/><stop offset="1.000" stop-color="#1F1E1C"/></linearGradient>
+ <pattern id="fa" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="ba" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pa"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#ba)"/><ellipse cx="60" cy="214" rx="44" ry="5" fill="#E85A47" opacity=".45" filter="url(#ba)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#ma)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#ma)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#ka)"/>
+<g clip-path="url(#pa)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 01 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">도쿄 밤 산책</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">4<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">저장 기록 없음</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#ca)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ma)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ma)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#ma)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#ma)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sa)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fa)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#ma)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#ma)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+<circle cx="92" cy="15" r="2.2" fill="#E85A47"/><circle cx="92" cy="15" r="5" fill="#E85A47" opacity=".35" filter="url(#ba)"/>
+</svg><svg class="can" width="150" height="280" viewBox="0 0 120 224" role="img" aria-label="카페 투어 2/7">
+<defs>
+ <linearGradient id="mb" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="kb" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sb" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cb" x1="0" x2="1"><stop offset="0.000" stop-color="#3E8A8A"/><stop offset="0.071" stop-color="#3E8A8A"/><stop offset="0.107" stop-color="#708179"/><stop offset="0.143" stop-color="#937667"/><stop offset="0.179" stop-color="#AF6854"/><stop offset="0.214" stop-color="#C8553D"/><stop offset="0.250" stop-color="#9B4836"/><stop offset="0.286" stop-color="#6F3B2E"/><stop offset="0.321" stop-color="#462D25"/><stop offset="0.357" stop-color="#1F1E1C"/><stop offset="0.393" stop-color="#1F1E1C"/><stop offset="0.429" stop-color="#1F1E1C"/><stop offset="0.464" stop-color="#1F1E1C"/><stop offset="0.500" stop-color="#1F1E1C"/><stop offset="0.536" stop-color="#1F1E1C"/><stop offset="0.571" stop-color="#1F1E1C"/><stop offset="0.607" stop-color="#1F1E1C"/><stop offset="0.643" stop-color="#1F1E1C"/><stop offset="0.679" stop-color="#1F1E1C"/><stop offset="0.714" stop-color="#1F1E1C"/><stop offset="0.750" stop-color="#1F1E1C"/><stop offset="0.786" stop-color="#1F1E1C"/><stop offset="0.821" stop-color="#1F1E1C"/><stop offset="0.857" stop-color="#1F1E1C"/><stop offset="0.893" stop-color="#1F1E1C"/><stop offset="0.929" stop-color="#1F1E1C"/><stop offset="1.000" stop-color="#1F1E1C"/></linearGradient>
+ <pattern id="fb" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pb"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bb)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#mb)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#mb)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#kb)"/>
+<g clip-path="url(#pb)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 02 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">카페 투어</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">2<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">저장 기록 없음</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#cb)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mb)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mb)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sb)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fb)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#mb)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#mb)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><svg class="can" width="150" height="280" viewBox="0 0 120 224" role="img" aria-label="여행 기본 7/7">
+<defs>
+ <linearGradient id="mc" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="kc" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sc" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cc" x1="0" x2="1"><stop offset="0.000" stop-color="#D9B44A"/><stop offset="0.071" stop-color="#D9B44A"/><stop offset="0.107" stop-color="#DAAA46"/><stop offset="0.143" stop-color="#DA9F42"/><stop offset="0.179" stop-color="#D9953E"/><stop offset="0.214" stop-color="#D98A3A"/><stop offset="0.250" stop-color="#D57D3B"/><stop offset="0.286" stop-color="#D1703C"/><stop offset="0.321" stop-color="#CD633D"/><stop offset="0.357" stop-color="#C8553D"/><stop offset="0.393" stop-color="#C4574F"/><stop offset="0.429" stop-color="#C0595E"/><stop offset="0.464" stop-color="#BC5B6D"/><stop offset="0.500" stop-color="#B85C7A"/><stop offset="0.536" stop-color="#A95D84"/><stop offset="0.571" stop-color="#9A5D8D"/><stop offset="0.607" stop-color="#8B5C96"/><stop offset="0.643" stop-color="#7C5A9E"/><stop offset="0.679" stop-color="#7060A0"/><stop offset="0.714" stop-color="#6365A3"/><stop offset="0.750" stop-color="#536AA5"/><stop offset="0.786" stop-color="#3F6FA8"/><stop offset="0.821" stop-color="#3E76A1"/><stop offset="0.857" stop-color="#3E7D9A"/><stop offset="0.893" stop-color="#3E8492"/><stop offset="0.929" stop-color="#3E8A8A"/><stop offset="1.000" stop-color="#3E8A8A"/></linearGradient>
+ <pattern id="fc" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bc" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pc"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bc)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#mc)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#mc)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#kc)"/>
+<g clip-path="url(#pc)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 03 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">여행 기본</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">7<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">11-20 저장</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#cc)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mc)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mc)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#mc)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#mc)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="url(#mc)" stroke="#8f8b85" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mc)" stroke="#8f8b85" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mc)" stroke="#8f8b85" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sc)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fc)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#mc)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#mc)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><svg class="can" width="150" height="280" viewBox="0 0 120 224" role="img" aria-label="흑백 거리 3/7">
+<defs>
+ <linearGradient id="md" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="kd" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sd" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cd" x1="0" x2="1"><stop offset="0.000" stop-color="#D6D6D6"/><stop offset="0.071" stop-color="#D6D6D6"/><stop offset="0.107" stop-color="#C2C2C2"/><stop offset="0.143" stop-color="#AFAFAF"/><stop offset="0.179" stop-color="#9C9C9C"/><stop offset="0.214" stop-color="#8A8A8A"/><stop offset="0.250" stop-color="#797979"/><stop offset="0.286" stop-color="#696969"/><stop offset="0.321" stop-color="#595959"/><stop offset="0.357" stop-color="#4A4A4A"/><stop offset="0.393" stop-color="#3F3E3E"/><stop offset="0.429" stop-color="#343332"/><stop offset="0.464" stop-color="#292827"/><stop offset="0.500" stop-color="#1F1E1C"/><stop offset="0.536" stop-color="#1F1E1C"/><stop offset="0.571" stop-color="#1F1E1C"/><stop offset="0.607" stop-color="#1F1E1C"/><stop offset="0.643" stop-color="#1F1E1C"/><stop offset="0.679" stop-color="#1F1E1C"/><stop offset="0.714" stop-color="#1F1E1C"/><stop offset="0.750" stop-color="#1F1E1C"/><stop offset="0.786" stop-color="#1F1E1C"/><stop offset="0.821" stop-color="#1F1E1C"/><stop offset="0.857" stop-color="#1F1E1C"/><stop offset="0.893" stop-color="#1F1E1C"/><stop offset="0.929" stop-color="#1F1E1C"/><stop offset="1.000" stop-color="#1F1E1C"/></linearGradient>
+ <pattern id="fd" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bd" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pd"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bd)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#md)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#md)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#kd)"/>
+<g clip-path="url(#pd)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 04 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">흑백 거리</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">3<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">저장 기록 없음</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#cd)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#md)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#md)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#md)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sd)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fd)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#md)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#md)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg></div>
+      <div class="card"><div class="h">도쿄 밤 산책<span>SET 01 · 4/7</span></div><div class="sr" style="--c:#3F6FA8"><span class="c"></span><span class="n">C1</span><span class="nm">Recipe 1</span><span class="f">PROVIA/STANDARD</span></div><div class="sr" style="--c:#C8553D"><span class="c"></span><span class="n">C2</span><span class="nm">Recipe 2</span><span class="f">Velvia/VIVID</span></div><div class="sr" style="--c:#B85C7A"><span class="c"></span><span class="n">C3</span><span class="nm">Recipe 3</span><span class="f">ASTIA/SOFT</span></div><div class="sr" style="--c:#3E8A8A"><span class="c"></span><span class="n">C4</span><span class="nm">CAFE-ETERNA</span><span class="f">ETERNA/CINEMA</span></div><div class="sr e"><span class="c"></span><span class="n">C5</span><span class="nm">비워 둠</span><span class="f">▾</span></div><div class="sr e"><span class="c"></span><span class="n">C6</span><span class="nm">비워 둠</span><span class="f">▾</span></div><div class="sr e"><span class="c"></span><span class="n">C7</span><span class="nm">비워 둠</span><span class="f">▾</span></div><div class="foot"><span class="btn">카메라에 저장</span></div></div>
+    </div>
+    <div class="note" style="margin-top:20px">카드는 지금 세트 카드 그대로이고, 줄 왼쪽에 레시피 색 4px 만 더했다. 통이 이미 색을 보여 주므로 카드에는 띠를 다시 넣지 않는다.</div></div>
+  </section>
+
+  <section>
+    <div class="sh"><b>C · 휴대폰 (M1 확정)</b><span>작은 통 + 이름 + 찬 수, 누르면 아래로 일곱 줄</span></div>
+    <div class="stage" style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap">
+      <div class="ph">
+        <div class="bar">세트<i>+</i></div>
+        <div class="row on"><svg class="can" width="34" height="63" viewBox="0 0 120 224" role="img" aria-label="도쿄 밤 산책 4/7">
+<defs>
+ <linearGradient id="mm1" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="km1" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sm1" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cm1" x1="0" x2="1"><stop offset="0.000" stop-color="#3F6FA8"/><stop offset="0.071" stop-color="#3F6FA8"/><stop offset="0.107" stop-color="#6B6E91"/><stop offset="0.143" stop-color="#8D6A79"/><stop offset="0.179" stop-color="#AB625F"/><stop offset="0.214" stop-color="#C8553D"/><stop offset="0.250" stop-color="#C4574F"/><stop offset="0.286" stop-color="#C0595E"/><stop offset="0.321" stop-color="#BC5B6D"/><stop offset="0.357" stop-color="#B85C7A"/><stop offset="0.393" stop-color="#A26B7E"/><stop offset="0.429" stop-color="#897782"/><stop offset="0.464" stop-color="#6A8186"/><stop offset="0.500" stop-color="#3E8A8A"/><stop offset="0.536" stop-color="#396D6C"/><stop offset="0.571" stop-color="#325150"/><stop offset="0.607" stop-color="#293735"/><stop offset="0.643" stop-color="#1F1E1C"/><stop offset="0.679" stop-color="#1F1E1C"/><stop offset="0.714" stop-color="#1F1E1C"/><stop offset="0.750" stop-color="#1F1E1C"/><stop offset="0.786" stop-color="#1F1E1C"/><stop offset="0.821" stop-color="#1F1E1C"/><stop offset="0.857" stop-color="#1F1E1C"/><stop offset="0.893" stop-color="#1F1E1C"/><stop offset="0.929" stop-color="#1F1E1C"/><stop offset="1.000" stop-color="#1F1E1C"/></linearGradient>
+ <pattern id="fm1" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bm1" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pm1"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bm1)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#mm1)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#mm1)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#km1)"/>
+<g clip-path="url(#pm1)">
+  <rect x="11" y="50" width="98" height="88" fill="url(#cm1)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mm1)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mm1)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#mm1)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#mm1)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sm1)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fm1)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#mm1)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#mm1)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><div class="mid"><b>도쿄 밤 산책</b><span>SET 01 · 저장 기록 없음</span></div><span class="cnt">4<small>/7</small></span><span class="chev">▴</span></div>
+        <div class="open"><div class="sr" style="--c:#3F6FA8"><span class="c"></span><span class="n">C1</span><span class="nm">Recipe 1</span><span class="f">PROVIA ▾</span></div><div class="sr" style="--c:#C8553D"><span class="c"></span><span class="n">C2</span><span class="nm">Recipe 2</span><span class="f">Velvia ▾</span></div><div class="sr" style="--c:#B85C7A"><span class="c"></span><span class="n">C3</span><span class="nm">Recipe 3</span><span class="f">ASTIA ▾</span></div><div class="sr" style="--c:#3E8A8A"><span class="c"></span><span class="n">C4</span><span class="nm">CAFE-ETERNA</span><span class="f">ETERNA ▾</span></div><div class="sr e"><span class="c"></span><span class="n">C5</span><span class="nm">비워 둠</span><span class="f">▾</span></div><div class="sr e"><span class="c"></span><span class="n">C6</span><span class="nm">비워 둠</span><span class="f">▾</span></div><div class="sr e"><span class="c"></span><span class="n">C7</span><span class="nm">비워 둠</span><span class="f">▾</span></div><div class="foot"><span class="btn">카메라에 저장</span></div></div>
+        <div class="row"><svg class="can" width="34" height="63" viewBox="0 0 120 224" role="img" aria-label="카페 투어 2/7">
+<defs>
+ <linearGradient id="mm2" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="km2" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sm2" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cm2" x1="0" x2="1"><stop offset="0.000" stop-color="#3E8A8A"/><stop offset="0.071" stop-color="#3E8A8A"/><stop offset="0.107" stop-color="#708179"/><stop offset="0.143" stop-color="#937667"/><stop offset="0.179" stop-color="#AF6854"/><stop offset="0.214" stop-color="#C8553D"/><stop offset="0.250" stop-color="#9B4836"/><stop offset="0.286" stop-color="#6F3B2E"/><stop offset="0.321" stop-color="#462D25"/><stop offset="0.357" stop-color="#1F1E1C"/><stop offset="0.393" stop-color="#1F1E1C"/><stop offset="0.429" stop-color="#1F1E1C"/><stop offset="0.464" stop-color="#1F1E1C"/><stop offset="0.500" stop-color="#1F1E1C"/><stop offset="0.536" stop-color="#1F1E1C"/><stop offset="0.571" stop-color="#1F1E1C"/><stop offset="0.607" stop-color="#1F1E1C"/><stop offset="0.643" stop-color="#1F1E1C"/><stop offset="0.679" stop-color="#1F1E1C"/><stop offset="0.714" stop-color="#1F1E1C"/><stop offset="0.750" stop-color="#1F1E1C"/><stop offset="0.786" stop-color="#1F1E1C"/><stop offset="0.821" stop-color="#1F1E1C"/><stop offset="0.857" stop-color="#1F1E1C"/><stop offset="0.893" stop-color="#1F1E1C"/><stop offset="0.929" stop-color="#1F1E1C"/><stop offset="1.000" stop-color="#1F1E1C"/></linearGradient>
+ <pattern id="fm2" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bm2" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pm2"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bm2)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#mm2)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#mm2)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#km2)"/>
+<g clip-path="url(#pm2)">
+  <rect x="11" y="50" width="98" height="88" fill="url(#cm2)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mm2)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mm2)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sm2)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fm2)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#mm2)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#mm2)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><div class="mid"><b>카페 투어</b><span>SET 02 · 저장 기록 없음</span></div><span class="cnt">2<small>/7</small></span><span class="chev">▾</span></div>
+        <div class="row"><svg class="can" width="34" height="63" viewBox="0 0 120 224" role="img" aria-label="여행 기본 7/7">
+<defs>
+ <linearGradient id="mm3" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="km3" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sm3" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cm3" x1="0" x2="1"><stop offset="0.000" stop-color="#D9B44A"/><stop offset="0.071" stop-color="#D9B44A"/><stop offset="0.107" stop-color="#DAAA46"/><stop offset="0.143" stop-color="#DA9F42"/><stop offset="0.179" stop-color="#D9953E"/><stop offset="0.214" stop-color="#D98A3A"/><stop offset="0.250" stop-color="#D57D3B"/><stop offset="0.286" stop-color="#D1703C"/><stop offset="0.321" stop-color="#CD633D"/><stop offset="0.357" stop-color="#C8553D"/><stop offset="0.393" stop-color="#C4574F"/><stop offset="0.429" stop-color="#C0595E"/><stop offset="0.464" stop-color="#BC5B6D"/><stop offset="0.500" stop-color="#B85C7A"/><stop offset="0.536" stop-color="#A95D84"/><stop offset="0.571" stop-color="#9A5D8D"/><stop offset="0.607" stop-color="#8B5C96"/><stop offset="0.643" stop-color="#7C5A9E"/><stop offset="0.679" stop-color="#7060A0"/><stop offset="0.714" stop-color="#6365A3"/><stop offset="0.750" stop-color="#536AA5"/><stop offset="0.786" stop-color="#3F6FA8"/><stop offset="0.821" stop-color="#3E76A1"/><stop offset="0.857" stop-color="#3E7D9A"/><stop offset="0.893" stop-color="#3E8492"/><stop offset="0.929" stop-color="#3E8A8A"/><stop offset="1.000" stop-color="#3E8A8A"/></linearGradient>
+ <pattern id="fm3" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bm3" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pm3"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bm3)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#mm3)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#mm3)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#km3)"/>
+<g clip-path="url(#pm3)">
+  <rect x="11" y="50" width="98" height="88" fill="url(#cm3)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mm3)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mm3)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#mm3)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#mm3)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="url(#mm3)" stroke="#8f8b85" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mm3)" stroke="#8f8b85" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mm3)" stroke="#8f8b85" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sm3)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fm3)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#mm3)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#mm3)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><div class="mid"><b>여행 기본</b><span>SET 03 · 11-20 저장</span></div><span class="cnt">7<small>/7</small></span><span class="chev">▾</span></div>
+        <div class="row"><svg class="can" width="34" height="63" viewBox="0 0 120 224" role="img" aria-label="흑백 거리 3/7">
+<defs>
+ <linearGradient id="mm4" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="km4" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="sm4" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cm4" x1="0" x2="1"><stop offset="0.000" stop-color="#D6D6D6"/><stop offset="0.071" stop-color="#D6D6D6"/><stop offset="0.107" stop-color="#C2C2C2"/><stop offset="0.143" stop-color="#AFAFAF"/><stop offset="0.179" stop-color="#9C9C9C"/><stop offset="0.214" stop-color="#8A8A8A"/><stop offset="0.250" stop-color="#797979"/><stop offset="0.286" stop-color="#696969"/><stop offset="0.321" stop-color="#595959"/><stop offset="0.357" stop-color="#4A4A4A"/><stop offset="0.393" stop-color="#3F3E3E"/><stop offset="0.429" stop-color="#343332"/><stop offset="0.464" stop-color="#292827"/><stop offset="0.500" stop-color="#1F1E1C"/><stop offset="0.536" stop-color="#1F1E1C"/><stop offset="0.571" stop-color="#1F1E1C"/><stop offset="0.607" stop-color="#1F1E1C"/><stop offset="0.643" stop-color="#1F1E1C"/><stop offset="0.679" stop-color="#1F1E1C"/><stop offset="0.714" stop-color="#1F1E1C"/><stop offset="0.750" stop-color="#1F1E1C"/><stop offset="0.786" stop-color="#1F1E1C"/><stop offset="0.821" stop-color="#1F1E1C"/><stop offset="0.857" stop-color="#1F1E1C"/><stop offset="0.893" stop-color="#1F1E1C"/><stop offset="0.929" stop-color="#1F1E1C"/><stop offset="1.000" stop-color="#1F1E1C"/></linearGradient>
+ <pattern id="fm4" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bm4" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="pm4"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bm4)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#mm4)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#mm4)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#km4)"/>
+<g clip-path="url(#pm4)">
+  <rect x="11" y="50" width="98" height="88" fill="url(#cm4)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#mm4)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#mm4)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#mm4)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="#0B0A09" stroke="#3B3936" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#sm4)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fm4)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#mm4)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#mm4)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><div class="mid"><b>흑백 거리</b><span>SET 04 · 저장 기록 없음</span></div><span class="cnt">3<small>/7</small></span><span class="chev">▾</span></div>
+      </div>
+      <div class="note" style="max-width:440px">줄 안의 작은 통은 글자를 빼고 <b>모양·색 띠·DX 칸</b>만 남긴다(폭 34). 5차에 있던 줄 안 가로 띠와 점 줄은 통과 겹쳐 뺐다. 통을 누르면 지금 세트 편집처럼 슬롯 일곱 줄이 아래로 펼쳐진다.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>D · 크기별</b><span>같은 그림 하나를 줄여 쓴다</span></div>
+    <div class="stage"><div class="cmp">
+      <figure><svg class="can" width="200" height="373" viewBox="0 0 120 224" role="img" aria-label="여행 기본 7/7">
+<defs>
+ <linearGradient id="ms1" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="ks1" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="ss1" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cs1" x1="0" x2="1"><stop offset="0.000" stop-color="#D9B44A"/><stop offset="0.071" stop-color="#D9B44A"/><stop offset="0.107" stop-color="#DAAA46"/><stop offset="0.143" stop-color="#DA9F42"/><stop offset="0.179" stop-color="#D9953E"/><stop offset="0.214" stop-color="#D98A3A"/><stop offset="0.250" stop-color="#D57D3B"/><stop offset="0.286" stop-color="#D1703C"/><stop offset="0.321" stop-color="#CD633D"/><stop offset="0.357" stop-color="#C8553D"/><stop offset="0.393" stop-color="#C4574F"/><stop offset="0.429" stop-color="#C0595E"/><stop offset="0.464" stop-color="#BC5B6D"/><stop offset="0.500" stop-color="#B85C7A"/><stop offset="0.536" stop-color="#A95D84"/><stop offset="0.571" stop-color="#9A5D8D"/><stop offset="0.607" stop-color="#8B5C96"/><stop offset="0.643" stop-color="#7C5A9E"/><stop offset="0.679" stop-color="#7060A0"/><stop offset="0.714" stop-color="#6365A3"/><stop offset="0.750" stop-color="#536AA5"/><stop offset="0.786" stop-color="#3F6FA8"/><stop offset="0.821" stop-color="#3E76A1"/><stop offset="0.857" stop-color="#3E7D9A"/><stop offset="0.893" stop-color="#3E8492"/><stop offset="0.929" stop-color="#3E8A8A"/><stop offset="1.000" stop-color="#3E8A8A"/></linearGradient>
+ <pattern id="fs1" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bs1" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="ps1"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bs1)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#ms1)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#ms1)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#ks1)"/>
+<g clip-path="url(#ps1)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 03 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">여행 기본</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">7<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">11-20 저장</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#cs1)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms1)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms1)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#ms1)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#ms1)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="url(#ms1)" stroke="#8f8b85" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms1)" stroke="#8f8b85" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms1)" stroke="#8f8b85" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#ss1)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fs1)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#ms1)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#ms1)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><figcaption>200 · 세트 편집 머리</figcaption></figure>
+      <figure><svg class="can" width="150" height="280" viewBox="0 0 120 224" role="img" aria-label="여행 기본 7/7">
+<defs>
+ <linearGradient id="ms2" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="ks2" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="ss2" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cs2" x1="0" x2="1"><stop offset="0.000" stop-color="#D9B44A"/><stop offset="0.071" stop-color="#D9B44A"/><stop offset="0.107" stop-color="#DAAA46"/><stop offset="0.143" stop-color="#DA9F42"/><stop offset="0.179" stop-color="#D9953E"/><stop offset="0.214" stop-color="#D98A3A"/><stop offset="0.250" stop-color="#D57D3B"/><stop offset="0.286" stop-color="#D1703C"/><stop offset="0.321" stop-color="#CD633D"/><stop offset="0.357" stop-color="#C8553D"/><stop offset="0.393" stop-color="#C4574F"/><stop offset="0.429" stop-color="#C0595E"/><stop offset="0.464" stop-color="#BC5B6D"/><stop offset="0.500" stop-color="#B85C7A"/><stop offset="0.536" stop-color="#A95D84"/><stop offset="0.571" stop-color="#9A5D8D"/><stop offset="0.607" stop-color="#8B5C96"/><stop offset="0.643" stop-color="#7C5A9E"/><stop offset="0.679" stop-color="#7060A0"/><stop offset="0.714" stop-color="#6365A3"/><stop offset="0.750" stop-color="#536AA5"/><stop offset="0.786" stop-color="#3F6FA8"/><stop offset="0.821" stop-color="#3E76A1"/><stop offset="0.857" stop-color="#3E7D9A"/><stop offset="0.893" stop-color="#3E8492"/><stop offset="0.929" stop-color="#3E8A8A"/><stop offset="1.000" stop-color="#3E8A8A"/></linearGradient>
+ <pattern id="fs2" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bs2" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="ps2"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bs2)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#ms2)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#ms2)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#ks2)"/>
+<g clip-path="url(#ps2)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 03 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">여행 기본</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">7<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">11-20 저장</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#cs2)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms2)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms2)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#ms2)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#ms2)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="url(#ms2)" stroke="#8f8b85" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms2)" stroke="#8f8b85" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms2)" stroke="#8f8b85" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#ss2)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fs2)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#ms2)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#ms2)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><figcaption>150 · 넓은 창 선반</figcaption></figure>
+      <figure><svg class="can" width="96" height="179" viewBox="0 0 120 224" role="img" aria-label="여행 기본 7/7">
+<defs>
+ <linearGradient id="ms3" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="ks3" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="ss3" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cs3" x1="0" x2="1"><stop offset="0.000" stop-color="#D9B44A"/><stop offset="0.071" stop-color="#D9B44A"/><stop offset="0.107" stop-color="#DAAA46"/><stop offset="0.143" stop-color="#DA9F42"/><stop offset="0.179" stop-color="#D9953E"/><stop offset="0.214" stop-color="#D98A3A"/><stop offset="0.250" stop-color="#D57D3B"/><stop offset="0.286" stop-color="#D1703C"/><stop offset="0.321" stop-color="#CD633D"/><stop offset="0.357" stop-color="#C8553D"/><stop offset="0.393" stop-color="#C4574F"/><stop offset="0.429" stop-color="#C0595E"/><stop offset="0.464" stop-color="#BC5B6D"/><stop offset="0.500" stop-color="#B85C7A"/><stop offset="0.536" stop-color="#A95D84"/><stop offset="0.571" stop-color="#9A5D8D"/><stop offset="0.607" stop-color="#8B5C96"/><stop offset="0.643" stop-color="#7C5A9E"/><stop offset="0.679" stop-color="#7060A0"/><stop offset="0.714" stop-color="#6365A3"/><stop offset="0.750" stop-color="#536AA5"/><stop offset="0.786" stop-color="#3F6FA8"/><stop offset="0.821" stop-color="#3E76A1"/><stop offset="0.857" stop-color="#3E7D9A"/><stop offset="0.893" stop-color="#3E8492"/><stop offset="0.929" stop-color="#3E8A8A"/><stop offset="1.000" stop-color="#3E8A8A"/></linearGradient>
+ <pattern id="fs3" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bs3" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="ps3"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bs3)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#ms3)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#ms3)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#ks3)"/>
+<g clip-path="url(#ps3)">
+  <text x="20" y="44" font-family="Barlow Condensed" font-weight="600" font-size="8" letter-spacing="1.3" fill="#9C9A96">SET 03 · 7 EXP</text>
+  <line x1="20" y1="49.5" x2="98" y2="49.5" stroke="#3B3936" stroke-width=".6"/>
+  <text x="20" y="66" font-family="-apple-system,Noto Sans KR,sans-serif" font-weight="800" font-size="12.5" fill="#EDEDEB">여행 기본</text>
+  <text x="18" y="124" font-family="Barlow Condensed" font-weight="700" font-size="54" fill="#EDEDEB">7<tspan font-size="14" fill="#9C9A96" dx="2">/7</tspan></text>
+  <text x="20" y="176" font-family="Barlow Condensed" font-weight="500" font-size="7.5" letter-spacing="1" fill="#6E6C68">11-20 저장</text>
+  <text transform="rotate(90 97 70)" x="97" y="70" font-family="Barlow Condensed" font-weight="600" font-size="6" letter-spacing="1.6" fill="#5E5C59">C1–C7 · RECIPE SLOT</text>
+  <rect x="11" y="134" width="98" height="9" fill="url(#cs3)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms3)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms3)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#ms3)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#ms3)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="url(#ms3)" stroke="#8f8b85" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms3)" stroke="#8f8b85" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms3)" stroke="#8f8b85" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#ss3)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fs3)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#ms3)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#ms3)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><figcaption>96 · 좁은 창 선반</figcaption></figure>
+      <figure><svg class="can" width="34" height="63" viewBox="0 0 120 224" role="img" aria-label="여행 기본 7/7">
+<defs>
+ <linearGradient id="ms4" x1="0" x2="1"><stop offset="0" stop-color="#5f5b56"/><stop offset=".18" stop-color="#c9c5be"/><stop offset=".32" stop-color="#f4f2ee"/><stop offset=".52" stop-color="#bdb9b2"/><stop offset=".82" stop-color="#7f7b75"/><stop offset="1" stop-color="#4d4a46"/></linearGradient>
+ <linearGradient id="ks4" x1="0" x2="1"><stop offset="0" stop-color="#080707"/><stop offset=".2" stop-color="#22201e"/><stop offset=".3" stop-color="#3a3835"/><stop offset=".38" stop-color="#22201e"/><stop offset=".72" stop-color="#141311"/><stop offset="1" stop-color="#060505"/></linearGradient>
+ <linearGradient id="ss4" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".29" stop-color="#fff" stop-opacity=".16"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset=".76" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+ <linearGradient id="cs4" x1="0" x2="1"><stop offset="0.000" stop-color="#D9B44A"/><stop offset="0.071" stop-color="#D9B44A"/><stop offset="0.107" stop-color="#DAAA46"/><stop offset="0.143" stop-color="#DA9F42"/><stop offset="0.179" stop-color="#D9953E"/><stop offset="0.214" stop-color="#D98A3A"/><stop offset="0.250" stop-color="#D57D3B"/><stop offset="0.286" stop-color="#D1703C"/><stop offset="0.321" stop-color="#CD633D"/><stop offset="0.357" stop-color="#C8553D"/><stop offset="0.393" stop-color="#C4574F"/><stop offset="0.429" stop-color="#C0595E"/><stop offset="0.464" stop-color="#BC5B6D"/><stop offset="0.500" stop-color="#B85C7A"/><stop offset="0.536" stop-color="#A95D84"/><stop offset="0.571" stop-color="#9A5D8D"/><stop offset="0.607" stop-color="#8B5C96"/><stop offset="0.643" stop-color="#7C5A9E"/><stop offset="0.679" stop-color="#7060A0"/><stop offset="0.714" stop-color="#6365A3"/><stop offset="0.750" stop-color="#536AA5"/><stop offset="0.786" stop-color="#3F6FA8"/><stop offset="0.821" stop-color="#3E76A1"/><stop offset="0.857" stop-color="#3E7D9A"/><stop offset="0.893" stop-color="#3E8492"/><stop offset="0.929" stop-color="#3E8A8A"/><stop offset="1.000" stop-color="#3E8A8A"/></linearGradient>
+ <pattern id="fs4" width="6" height="1.6" patternUnits="userSpaceOnUse"><rect width="6" height=".8" fill="#1d1b19"/></pattern>
+ <filter id="bs4" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+ <clipPath id="ps4"><rect x="11" y="28" width="98" height="160"/></clipPath>
+</defs>
+<ellipse cx="60" cy="214" rx="54" ry="5" fill="#000" opacity=".6" filter="url(#bs4)"/>
+<ellipse cx="60" cy="199" rx="52" ry="4.5" fill="url(#ms4)"/>
+<rect x="8" y="187" width="104" height="12" fill="url(#ms4)"/>
+<rect x="11" y="28" width="98" height="160" fill="url(#ks4)"/>
+<g clip-path="url(#ps4)">
+  <rect x="11" y="50" width="98" height="88" fill="url(#cs4)"/>
+  <rect x="21.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms4)" stroke="#8f8b85" stroke-width=".5"/><rect x="32.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms4)" stroke="#8f8b85" stroke-width=".5"/><rect x="44.2" y="150" width="8.4" height="6" rx=".6" fill="url(#ms4)" stroke="#8f8b85" stroke-width=".5"/><rect x="55.8" y="150" width="8.4" height="6" rx=".6" fill="url(#ms4)" stroke="#8f8b85" stroke-width=".5"/><rect x="67.4" y="150" width="8.4" height="6" rx=".6" fill="url(#ms4)" stroke="#8f8b85" stroke-width=".5"/><rect x="79.0" y="150" width="8.4" height="6" rx=".6" fill="url(#ms4)" stroke="#8f8b85" stroke-width=".5"/><rect x="90.6" y="150" width="8.4" height="6" rx=".6" fill="url(#ms4)" stroke="#8f8b85" stroke-width=".5"/>
+  <rect x="11" y="28" width="98" height="160" fill="url(#ss4)"/>
+  <rect x="11" y="28" width="98" height="3" fill="#000" opacity=".45"/>
+</g>
+<rect x="103" y="58" width="6" height="100" fill="#050404"/><rect x="103" y="58" width="6" height="100" fill="url(#fs4)"/><line x1="103" y1="58" x2="103" y2="158" stroke="#3B3936" stroke-width=".6"/>
+<path d="M109 78 H114 Q118 78 118 82 V106 H109 Z" fill="#2a2119"/><rect x="111.5" y="81" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="87" width="3" height="2.4" rx=".4" fill="#0d0a08"/><rect x="111.5" y="93" width="3" height="2.4" rx=".4" fill="#0d0a08"/>
+<rect x="8" y="16" width="104" height="13" fill="url(#ms4)"/>
+<ellipse cx="60" cy="16" rx="52" ry="5" fill="#e9e6e0" stroke="#9c9892" stroke-width=".6"/>
+<ellipse cx="60" cy="16" rx="40" ry="3.6" fill="#cfcbc4"/>
+<rect x="50" y="5" width="20" height="11" fill="url(#ms4)"/>
+<ellipse cx="60" cy="5" rx="10" ry="2.6" fill="#dcd9d2" stroke="#8f8b85" stroke-width=".5"/><ellipse cx="60" cy="5" rx="3.2" ry="1" fill="#3a3835"/>
+
+</svg><figcaption>34 · 휴대폰 줄(글자 없음)</figcaption></figure>
+    </div></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
