@@ -746,7 +746,7 @@ class SlotSection extends StatelessWidget {
         if (note != null)
           Text(note, style: const TextStyle(color: AppColors.textMuted)),
         Align(
-          alignment: narrow ? Alignment.topCenter : Alignment.topLeft,
+          alignment: Alignment.topCenter,
           child: FieldValueEditor(
             key: ValueKey('editor-${field.id}'),
             field: field,

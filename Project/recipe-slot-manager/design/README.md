@@ -67,7 +67,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 
 ## Figma 로 옮기기
 
-보드를 Figma 파일에 다시 담을 때(시안을 `canvas/` 에서 고친 경우). Figma 원격 MCP(`.mcp.json`)가 필요하다.
+보드를 Figma 파일에 다시 담을 때. 사람이 확정한 디자인만 옮긴다(여러 안을 견주는 제안 보드는 게시본에만 둔다, 2026-11-25). Figma 원격 MCP(`.mcp.json`)가 필요하다.
 
 1. 정적 HTML 로 저장한다. 아이콘은 SVG 이미지로, 다이얼처럼 변환기가 그리지 못하는 부분은 2배 그림으로 바뀐다.
    ```bash

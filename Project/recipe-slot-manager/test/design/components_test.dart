@@ -277,4 +277,42 @@ void main() {
       lessThan(PlateCard.headHeight / 2),
     );
   });
+
+  testWidgets('grid 칩은 줄이 바뀌어도 모두 같은 폭이고 열이 맞는다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 500,
+            child: KnobSelector<int>(
+              label: '필름',
+              showLabel: false,
+              grid: true,
+              options: const [
+                (1, 'PROVIA'),
+                (2, 'Velvia'),
+                (3, 'CLASSIC CHROME'),
+                (4, 'REALA ACE'),
+                (5, 'ETERNA BLEACH BYPASS'),
+              ],
+              value: 1,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final rects = [
+      for (final name in ['PROVIA', 'Velvia', 'CLASSIC CHROME', 'REALA ACE'])
+        tester.getRect(
+          find
+              .ancestor(of: find.text(name), matching: find.byType(SizedBox))
+              .first,
+        ),
+    ];
+    final widths = rects.map((r) => r.width.roundToDouble()).toSet();
+    expect(widths, hasLength(1), reason: '칩 폭이 모두 같다');
+    final lefts = rects.map((r) => r.left.round()).toSet();
+    expect(lefts.length, lessThan(rects.length), reason: '다음 줄 칩이 윗줄 열에 맞는다');
+  });
 }

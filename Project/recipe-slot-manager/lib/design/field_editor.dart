@@ -67,6 +67,7 @@ class FieldValueEditor extends StatelessWidget {
       ChoiceField(:final choices) => KnobSelector<double>(
         label: label,
         showLabel: showLabel,
+        grid: !AppBreakpoints.isCompact(context),
         options: [for (final (code, name) in choices) (code.toDouble(), name)],
         value: value,
         onChanged: onChanged,
@@ -155,6 +156,8 @@ class _FilmPickerState extends State<FilmPicker> {
         KnobSelector<double>(
           label: '필름 시뮬레이션',
           showLabel: false,
+          // Films line up in even columns on a wide window.
+          grid: !AppBreakpoints.isCompact(context),
           options: [
             for (final (code, name) in widget.choices)
               if (monochromeSimulations.contains(code) == _mono)
