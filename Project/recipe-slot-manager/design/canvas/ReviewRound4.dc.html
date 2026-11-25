@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>4차 검토</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+body{word-break:keep-all;overflow-wrap:break-word}
+.page{max-width:1920px;margin:0 auto;padding:32px 40px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.h1{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
+.h1 span{font-size:15px;color:#9C9A96}
+.h1 .st{color:#E85A47;font-weight:700}
+.done{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:14px 0 30px}
+.done div{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:10px 14px;font-size:13px;line-height:19px;color:#C9C7C2}
+.done b{display:block;color:#EDEDEB}
+.done .ok{color:#3FB27F}
+section{margin-bottom:52px}
+.sh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid #262523;padding-bottom:8px}
+.sh b{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;letter-spacing:1.5px}
+.sh span{font-size:15px;color:#9C9A96}
+.why{font-size:14px;color:#C9C7C2;margin:10px 0 18px;line-height:22px;max-width:1400px}
+.why b{color:#EDEDEB}
+.note{font-size:13px;line-height:20px;color:#9C9A96}
+.note b{color:#C9C7C2;font-weight:600}
+.cap{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1.4px;color:#9C9A96;margin:0 0 8px}
+.stage{position:relative;border:1px solid #3B3936;border-radius:14px;background:#131210;padding:24px;box-sizing:border-box;overflow:hidden}
+.tag{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;min-width:30px;padding:0 8px;box-sizing:border-box;height:28px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
+.tag.rec i{background:#E85A47;color:#fff}
+.tag em{font-style:normal;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;color:#E85A47;border:1px solid #E85A47}
+
+/* reference cards */
+.refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px}
+.ref{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:14px 16px;display:grid;grid-template-columns:28px 1fr;gap:4px 12px}
+.ref .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;color:#E85A47;grid-row:span 3}
+.ref .a{font-size:13px;color:#9C9A96;line-height:19px}
+.ref .b{font-size:14px;color:#EDEDEB;line-height:21px}
+.ref .b::before{content:'→ 앱: ';color:#E85A47;font-weight:700}
+.ref .s{font-size:11px;color:#5E5C59}
+
+/* standing canister */
+.cn{--w:120px;position:relative;width:var(--w);flex:none;padding-top:calc(var(--w)*.1)}
+.cn .nub{position:absolute;left:50%;top:0;width:22%;height:calc(var(--w)*.12);transform:translateX(-50%);border-radius:3px 3px 0 0;background:linear-gradient(90deg,#2a2826,#8f8b85 45%,#2a2826)}
+.cn .cp{position:relative;height:calc(var(--w)*.09);margin:0 4%;border-radius:5px 5px 1px 1px;background:linear-gradient(90deg,#6d6963,#f1eee8 32%,#b4b0aa 55%,#5f5b56)}
+.cn .cp.b{border-radius:1px 1px 5px 5px;height:calc(var(--w)*.07)}
+.cn .body{position:relative;height:calc(var(--w)*1.6);overflow:hidden}
+.cn .paint{position:absolute;inset:0;background:var(--g)}
+.cn .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.08) 16%,rgba(255,255,255,.28) 27%,rgba(255,255,255,0) 40%,rgba(0,0,0,.08) 68%,rgba(0,0,0,.66) 100%)}
+.cn .print{position:absolute;inset:7% 16% 7% 13%;display:flex;flex-direction:column;justify-content:space-between;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.cn .k{font-family:'Barlow Condensed',sans-serif;font-size:calc(var(--w)*.08);letter-spacing:1px;font-weight:600}
+.cn .num{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:calc(var(--w)*.44);line-height:.85}
+.cn .num small{font-size:.38em;margin-left:2px}
+.cn .nm{font-weight:800;font-size:calc(var(--w)*.125);line-height:1.15}
+.dx{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dx i{height:calc(var(--w,120px)*.075);background:#0B0A09;border-radius:1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.dx i.on{background:linear-gradient(180deg,#f4f2ee,#9c9892)}
+.cn .lip{position:absolute;right:0;top:14%;bottom:14%;width:8%;background:repeating-linear-gradient(0deg,#060505 0 2px,#1b1a18 2px 3px);border-left:1px solid rgba(0,0,0,.6)}
+.cn .tongue{position:absolute;right:calc(var(--w)*-.3);top:calc(var(--w)*.55);width:calc(var(--w)*.32);height:calc(var(--w)*.5);background:radial-gradient(circle at 50% 50%,#130c07 0 2px,transparent 2.5px) 0 2px/7px 7px repeat-x,linear-gradient(90deg,#4a2a14,#8a5228);clip-path:polygon(0 0,70% 0,100% 30%,100% 100%,0 100%)}
+.cn.on .body{box-shadow:0 0 0 2px #E85A47}
+.cn .ticks{position:absolute;left:-30px;top:calc(var(--w)*.19);height:calc(var(--w)*1.6);display:flex;flex-direction:column;justify-content:space-around;font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#9C9A96}
+.cn .ticks span{display:flex;align-items:center;gap:4px}
+.cn .ticks span::after{content:'';width:8px;height:1px;background:#5E5C59}
+
+/* lying canister (phone list) */
+.cnh{display:flex;align-items:center;position:relative;padding-right:26px}
+.cnh .ce{width:7px;height:54px;flex:none;background:linear-gradient(180deg,#6d6963,#f1eee8 32%,#b4b0aa 55%,#5f5b56);border-radius:4px 1px 1px 4px}
+.cnh .ce.r{border-radius:1px 4px 4px 1px}
+.cnh .body{flex:1;position:relative;height:62px;overflow:hidden}
+.cnh .paint{position:absolute;inset:0;background:var(--g)}
+.cnh .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(255,255,255,.24) 26%,rgba(255,255,255,0) 42%,rgba(0,0,0,.62) 100%)}
+.cnh .print{position:absolute;inset:0 12px;display:flex;align-items:center;gap:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.cnh .nm{flex:1;font-weight:800;font-size:15px}
+.cnh .nm small{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:10px;letter-spacing:1px;opacity:.9}
+.cnh .dx{width:84px;--w:110px}
+.cnh .num{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;line-height:1}
+.cnh .num small{font-size:12px}
+.cnh .tongue{position:absolute;right:0;top:20px;width:28px;height:30px;background:radial-gradient(circle,#130c07 0 1.6px,transparent 2px) 0 1px/6px 6px repeat-x,linear-gradient(90deg,#4a2a14,#8a5228);clip-path:polygon(0 0,70% 0,100% 30%,100% 100%,0 100%)}
+.cnh.on .body{box-shadow:inset 0 0 0 2px #E85A47}
+
+/* film frames */
+.edge{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1px;color:#E8A040}
+.strip{background:#0B0A09;border-radius:4px;padding:14px 10px;display:flex;gap:8px;position:relative}
+.strip::before,.strip::after{content:'';position:absolute;left:10px;right:10px;height:6px;background:repeating-linear-gradient(90deg,#2a2826 0 8px,transparent 8px 14px)}
+.strip::before{top:4px}.strip::after{bottom:4px}
+.fr{width:132px;flex:none;border-radius:3px;overflow:hidden;background:#1A1917}
+.fr .im{height:78px;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(0,0,0,.35)),var(--c);display:flex;flex-direction:column;justify-content:space-between;padding:6px 8px;box-sizing:border-box;font-family:'Barlow Condensed',sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.fr .im b{font-size:18px}
+.fr .im span{font-size:10px;letter-spacing:.8px}
+.fr .t{padding:6px 8px;font-size:13px;font-weight:600}
+.fr.e .im{background:repeating-linear-gradient(45deg,#1a1917 0 4px,#232220 4px 8px);color:#5E5C59;text-shadow:none}
+.fr.e .t{color:#5E5C59;font-weight:400}
+
+/* phones */
+.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:28px}
+.opt{display:flex;flex-direction:column;gap:12px}
+.ph{width:390px;max-width:100%;border:1px solid #3B3936;border-radius:30px;background:#131210;padding:16px 14px 22px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+.ph .bar{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;padding:2px 4px 4px}
+.ph .bar i{font-style:normal;color:#9C9A96;font-weight:400;font-size:13px}
+.vs{position:relative;background:#0B0A09;border-radius:4px;padding:6px 24px;margin:0 22px 0 8px}
+.vs::before,.vs::after{content:'';position:absolute;top:6px;bottom:6px;width:8px;background:repeating-linear-gradient(180deg,#2a2826 0 7px,transparent 7px 12px)}
+.vs::before{left:8px}.vs::after{right:8px}
+.vf{display:flex;align-items:center;gap:10px;height:46px;border-radius:3px;margin:4px 0;padding:0 10px 0 0;background:#1A1917;font-size:13px}
+.vf .c{width:10px;align-self:stretch;border-radius:3px 0 0 3px;background:var(--c)}
+.vf .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96;width:20px}
+.vf .nm{flex:1;font-weight:600}
+.vf .f{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#9C9A96}
+.vf.e .c{background:repeating-linear-gradient(45deg,#1a1917 0 3px,#2a2826 3px 6px)}
+.vf.e .nm{color:#5E5C59;font-weight:400}
+.vf.sel{background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210}
+.vf.sel .n,.vf.sel .f{color:#5C5954}
+.cs{background:#0B0A09;border-radius:4px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px}
+.cf .edge{display:block;margin-bottom:2px}
+.cf .im{height:62px;border-radius:2px;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(0,0,0,.35)),var(--c);display:flex;align-items:flex-end;padding:4px 5px;box-sizing:border-box;font-size:10.5px;font-weight:700;color:#fff;line-height:12px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.cf.e .im{background:repeating-linear-gradient(45deg,#1a1917 0 4px,#232220 4px 8px);color:#5E5C59;text-shadow:none;font-weight:400}
+.cf.sel .im{box-shadow:0 0 0 2px #E85A47}
+.row1{display:flex;align-items:center;gap:10px;height:40px;border:1px solid #2F2D2B;border-radius:10px;background:#1A1917;padding:0 12px;font-size:13px}
+.row1 .nm{flex:1;font-weight:600}
+.row1 .f{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#9C9A96}
+.hs{position:relative;overflow:hidden;margin-right:-14px}
+.hs .strip{width:max-content}
+.hs::after{content:'';position:absolute;right:0;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,#131210)}
+.scrub{display:flex;gap:4px}
+.scrub span{flex:1;height:26px;border-radius:6px;border:1px solid #2F2D2B;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;color:#9C9A96;display:flex;align-items:center;justify-content:center;gap:4px}
+.scrub span::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--c,#2a2826)}
+.scrub span.on{border-color:#E85A47;color:#EDEDEB}
+
+/* recipe colour */
+.pal{display:grid;grid-template-columns:repeat(6,34px);gap:8px}
+.pal i{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.pal i.on{box-shadow:0 0 0 2px #131210,0 0 0 4px #EDEDEB}
+.plate{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;overflow:hidden;width:380px;max-width:100%}
+.plate .h{height:32px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.plate .r{display:flex;align-items:center;gap:12px;padding:12px;border-top:1px solid #262523;font-size:14px}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #131210,0 0 0 3px #5E5C59;flex:none}
+.flow{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.slots7{display:flex;flex-direction:column;gap:4px}
+.slots7 div{display:flex;align-items:center;gap:8px;font-size:12px;height:22px}
+.slots7 b{font-family:'Barlow Condensed',sans-serif;color:#9C9A96;width:20px}
+.slots7 i{width:16px;height:16px;border-radius:50%;background:var(--c)}
+.slots7 .e i{background:repeating-linear-gradient(45deg,#1a1917 0 3px,#2f2d2b 3px 6px)}
+.slots7 .e span{color:#5E5C59}
+.arrow{font-size:28px;color:#5E5C59}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:28px}
+</style>
+</helmet>
+<div class="page">
+  <div class="h1"><b>ROUND 4</b><span class="st">검토 중 · 고를 것</span><span>R1-H 필름 통으로 결정(2026-11-25) · 실제 필름 통에서 가져온 것 · 레시피 대표 색 그라데이션 · 휴대폰에서 펼치기</span></div>
+  <div class="done">
+    <div><b class="ok">R1 세트 목록 → H 필름 통</b>통 외관을 레시피 대표 색 그라데이션으로 다시 그림</div>
+    <div><b>고를 것 1 · 휴대폰에서 펼치기</b>M1 세로로 풀림(권장) · M2 밀착 인화 · M3 가로 감기 + 컷 막대</div>
+    <div><b>고를 것 2 · 레시피 대표 색</b>넣을지, 색 12개 팔레트로 충분한지</div>
+    <div><b>그대로</b>E6-a·b·c 는 3차 보드에서 아직 고르지 않음</div>
+  </div>
+
+  <section>
+    <div class="sh"><b>A · 실제 필름 통에서 가져온 것</b><span>35mm(135) 필름 통에 새겨진 것과 그 뜻 → 앱에서 쓰는 자리</span></div>
+    <div class="why">상표나 글꼴은 따라 하지 않고 <b>구조만</b> 가져왔다. 출처가 있는 것은 카드 아래에 적었고, 출처를 찾지 못한 것은 "일반적인 모양"이라고 적었다.</div>
+    <div class="refs">
+      <div class="ref"><span class="n">1</span><span class="a">DX 체크무늬: 통 겉면의 은색·검은 네모 12칸(6칸 두 줄). 은색은 맨 금속이라 전기가 통하고, 카메라가 그 접점을 읽어 감도를 맞춘다</span><span class="b">은색 네모 7칸 = C1–C7. 레시피가 든 슬롯은 은색, 빈 슬롯은 검정. 카메라가 읽는 자리라는 뜻도 같다</span><span class="s">출처: Wikipedia "DX encoding", 35mmc</span></div>
+      <div class="ref"><span class="n">2</span><span class="a">필름 가장자리 글자: 구멍 아래에 컷 번호와 바코드, 가장자리에 회사·필름 이름이 새겨진다</span><span class="b">펼친 필름 칸 위에 주황 글씨로 "C1 ▸" 처럼 슬롯 번호를 새긴다</span><span class="s">출처: Wikipedia "DX encoding", NFSA "edge markings"</span></div>
+      <div class="ref"><span class="n">3</span><span class="a">감도마다 색만 바꾸고 디자인은 같게 둔 통(Kodacolor II), 뚜껑 색을 맞춘 통(Ilford FP4)</span><span class="b">통 모양은 모두 같게, 색만 그 세트에 든 레시피 색으로 바뀐다</span><span class="s">출처: Japan Camera Hunter "Top 10 Film Packaging Designs"</span></div>
+      <div class="ref"><span class="n">4</span><span class="a">필름이 나오는 입구의 검은 벨벳(빛 막기)과 그 사이로 나온 필름 끝(혀)</span><span class="b">통 오른쪽에 벨벳 줄, 그 사이로 주황 갈색 필름 끝이 나와 있다. 누르면 이 끝이 당겨져 풀린다</span><span class="s">출처: 필름 통 특허(US 3945584 등), Wikipedia "Film can"</span></div>
+      <div class="ref"><span class="n">5</span><span class="a">크게 찍힌 감도 숫자(200, 400)와 작게 찍힌 컷 수(24·36 EXP), 세로로 길게 쓴 필름 이름</span><span class="b">큰 숫자 = 찬 슬롯 수(4/7), 작게 "7 EXP · C1–C7", 가운데에 세트 이름</span><span class="s">출처 못 찾음 · 일반적인 모양</span></div>
+      <div class="ref"><span class="n">6</span><span class="a">은색 위아래 뚜껑과 위로 튀어나온 감는 축</span><span class="b">위아래 은색 뚜껑은 앱의 실버 판과 같은 재질</span><span class="s">출처: 필름 통 특허(US 4887113)</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>B · 새 필름 통</b><span>통 겉면 = C1(위)부터 C7(아래)까지 레시피 대표 색 그라데이션</span></div>
+    <div class="why">세트에 든 레시피의 대표 색이 위에서 아래로 이어진다. <b>빈 슬롯은 어두운 맨 금속</b>으로 남아, 통만 봐도 얼마나 찼는지와 분위기(따뜻함·차가움·흑백)가 보인다. DX 네모 7칸이 같은 정보를 은색으로 한 번 더 보여 준다.</div>
+    <div class="stage">
+      <div style="display:flex;gap:72px;align-items:flex-end;flex-wrap:wrap;padding-left:36px">
+        <div class="cn on" style="--w:200px;--g:linear-gradient(180deg,#3F6FA8 4%,#C8553D 19%,#B85C7A 35%,#3E8A8A 50%,#232220 60%,#1c1b19 100%)">
+          <div class="ticks"><span>C1</span><span>C2</span><span>C3</span><span>C4</span><span>C5</span><span>C6</span><span>C7</span></div>
+          <div class="nub"></div><div class="cp"></div>
+          <div class="body"><div class="paint"></div><div class="shade"></div><div class="lip"></div>
+            <div class="print"><span class="k">SET 01 · 7 EXP</span><b class="num">4<small>/7</small></b><span class="nm">도쿄 밤 산책</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="k">저장 기록 없음</span></div>
+          </div><div class="cp b"></div><div class="tongue"></div>
+        </div>
+        <div class="cn" style="--w:130px;--g:linear-gradient(180deg,#3E8A8A 4%,#C8553D 18%,#232220 30%,#1c1b19 100%)">
+          <div class="nub"></div><div class="cp"></div>
+          <div class="body"><div class="paint"></div><div class="shade"></div><div class="lip"></div>
+            <div class="print"><span class="k">SET 02 · 7 EXP</span><b class="num">2<small>/7</small></b><span class="nm">카페 투어</span><span class="dx"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span></div>
+          </div><div class="cp b"></div><div class="tongue"></div>
+        </div>
+        <div class="cn" style="--w:130px;--g:linear-gradient(180deg,#D9B44A 4%,#D98A3A 18%,#C8553D 34%,#B85C7A 50%,#7C5A9E 66%,#3F6FA8 82%,#3E8A8A 96%)">
+          <div class="nub"></div><div class="cp"></div>
+          <div class="body"><div class="paint"></div><div class="shade"></div><div class="lip"></div>
+            <div class="print"><span class="k">SET 03 · 7 EXP</span><b class="num">7<small>/7</small></b><span class="nm">여행 기본</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+          </div><div class="cp b"></div><div class="tongue"></div>
+        </div>
+        <div class="cn" style="--w:130px;--g:linear-gradient(180deg,#D6D6D6 4%,#8A8A8A 18%,#4A4A4A 34%,#232220 44%,#1c1b19 100%)">
+          <div class="nub"></div><div class="cp"></div>
+          <div class="body"><div class="paint"></div><div class="shade"></div><div class="lip"></div>
+            <div class="print"><span class="k">SET 04 · 7 EXP</span><b class="num">3<small>/7</small></b><span class="nm">흑백 거리</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></div>
+          </div><div class="cp b"></div><div class="tongue"></div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:20px">왼쪽 큰 통은 고른 상태(빨간 테두리)이고, 옆 눈금은 설명용이라 앱에는 넣지 않는다. 글자는 통에 바로 찍은 흰 글씨이며, 밝은 색(노랑·모래) 위에서도 읽히도록 그림자를 넣었다.</div>
+    </div>
+
+    <div class="cap" style="margin-top:28px">넓은 창 · 통을 누르면 필름이 오른쪽으로 풀려 일곱 컷이 한 줄에 다 보인다(가로로 밀 필요 없음)</div>
+    <div class="stage">
+      <div style="display:flex;align-items:center;gap:40px;flex-wrap:wrap">
+        <div class="cn on" style="--w:130px;--g:linear-gradient(180deg,#3F6FA8 4%,#C8553D 19%,#B85C7A 35%,#3E8A8A 50%,#232220 60%,#1c1b19 100%)">
+          <div class="nub"></div><div class="cp"></div>
+          <div class="body"><div class="paint"></div><div class="shade"></div><div class="lip"></div>
+            <div class="print"><span class="k">SET 01</span><b class="num">4<small>/7</small></b><span class="nm">도쿄 밤 산책</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div>
+          </div><div class="cp b"></div>
+        </div>
+        <div>
+          <div style="display:flex;gap:8px;padding:0 10px 4px"><span class="edge" style="width:132px">C1 ▸</span><span class="edge" style="width:132px">C2 ▸</span><span class="edge" style="width:132px">C3 ▸</span><span class="edge" style="width:132px">C4 ▸</span><span class="edge" style="width:132px">C5 ▸</span><span class="edge" style="width:132px">C6 ▸</span><span class="edge" style="width:132px">C7 ▸</span></div>
+          <div class="strip">
+            <div class="fr" style="--c:#3F6FA8"><div class="im"><b>C1</b><span>PROVIA/STANDARD</span></div><div class="t">Recipe 1</div></div>
+            <div class="fr" style="--c:#C8553D"><div class="im"><b>C2</b><span>Velvia/VIVID</span></div><div class="t">Recipe 2</div></div>
+            <div class="fr" style="--c:#B85C7A"><div class="im"><b>C3</b><span>ASTIA/SOFT</span></div><div class="t">Recipe 3</div></div>
+            <div class="fr" style="--c:#3E8A8A"><div class="im"><b>C4</b><span>ETERNA/CINEMA</span></div><div class="t">CAFE-ETERNA</div></div>
+            <div class="fr e"><div class="im"><b>C5</b><span>비워 둠</span></div><div class="t">+ 레시피</div></div>
+            <div class="fr e"><div class="im"><b>C6</b><span>비워 둠</span></div><div class="t">+ 레시피</div></div>
+            <div class="fr e"><div class="im"><b>C7</b><span>비워 둠</span></div><div class="t">+ 레시피</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:14px">컷의 색 = 그 레시피의 대표 색. 컷을 누르면 레시피를 바꾸는 메뉴가 나온다(지금 세트 편집과 같다). 일곱 컷 폭은 약 1,000으로, 창 폭 1,200 이상이면 다 들어간다.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>C · 휴대폰에서 펼치기</b><span>가로로 밀지 않고 일곱 슬롯을 다 보는 법</span></div>
+    <div class="why">휴대폰 목록에서는 통을 <b>눕혀서</b> 한 줄에 하나씩 둔다(통 그라데이션은 C1 왼쪽 → C7 오른쪽). 눌렀을 때 필름이 어떻게 풀리는지 세 가지를 그렸다. M1·M2 는 가로로 밀 일이 없고, M3 만 2차의 가로 감기를 다듬은 안이다.</div>
+    <div class="phones">
+      <div class="opt">
+        <div class="tag rec"><i>M1</i>세로로 풀림<em>권장</em></div>
+        <div class="ph">
+          <div class="bar">세트<i>+</i></div>
+          <div class="cnh on" style="--g:linear-gradient(90deg,#3F6FA8 4%,#C8553D 19%,#B85C7A 35%,#3E8A8A 50%,#232220 60%,#1c1b19 100%)"><div class="ce"></div><div class="body"><div class="paint"></div><div class="shade"></div><div class="print"><span class="nm"><small>SET 01 · 7 EXP</small>도쿄 밤 산책</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="num">4<small>/7</small></span></div></div><div class="ce r"></div><div class="tongue"></div></div>
+          <div class="vs">
+            <div class="vf" style="--c:#3F6FA8"><span class="c"></span><span class="n">C1</span><span class="nm">Recipe 1</span><span class="f">PROVIA ▾</span></div>
+            <div class="vf" style="--c:#C8553D"><span class="c"></span><span class="n">C2</span><span class="nm">Recipe 2</span><span class="f">Velvia ▾</span></div>
+            <div class="vf" style="--c:#B85C7A"><span class="c"></span><span class="n">C3</span><span class="nm">Recipe 3</span><span class="f">ASTIA ▾</span></div>
+            <div class="vf sel" style="--c:#3E8A8A"><span class="c"></span><span class="n">C4</span><span class="nm">CAFE-ETERNA</span><span class="f">ETERNA ▾</span></div>
+            <div class="vf e"><span class="c"></span><span class="n">C5</span><span class="nm">비워 둠</span><span class="f">▾</span></div>
+            <div class="vf e"><span class="c"></span><span class="n">C6</span><span class="nm">비워 둠</span><span class="f">▾</span></div>
+            <div class="vf e"><span class="c"></span><span class="n">C7</span><span class="nm">비워 둠</span><span class="f">▾</span></div>
+          </div>
+          <div class="cnh" style="--g:linear-gradient(90deg,#3E8A8A 4%,#C8553D 18%,#232220 30%,#1c1b19 100%)"><div class="ce"></div><div class="body"><div class="paint"></div><div class="shade"></div><div class="print"><span class="nm"><small>SET 02 · 7 EXP</small>카페 투어</span><span class="dx"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="num">2<small>/7</small></span></div></div><div class="ce r"></div><div class="tongue"></div></div>
+        </div>
+        <div class="note">누른 통 아래로 필름이 <b>세로로</b> 풀린다. 양옆에 구멍 줄, 컷 하나가 한 줄(46)이라 일곱 줄이 한 화면에 다 들어간다. <b>좋은 점</b> 밀 일이 없고 지금 세트 편집과 손에 익은 방식이 같다. <b>아쉬운 점</b> 필름 "모양"은 가로 띠보다 덜 느껴진다.</div>
+      </div>
+
+      <div class="opt">
+        <div class="tag"><i>M2</i>밀착 인화</div>
+        <div class="ph">
+          <div class="bar">세트<i>+</i></div>
+          <div class="cnh on" style="--g:linear-gradient(90deg,#3F6FA8 4%,#C8553D 19%,#B85C7A 35%,#3E8A8A 50%,#232220 60%,#1c1b19 100%)"><div class="ce"></div><div class="body"><div class="paint"></div><div class="shade"></div><div class="print"><span class="nm"><small>SET 01 · 7 EXP</small>도쿄 밤 산책</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="num">4<small>/7</small></span></div></div><div class="ce r"></div><div class="tongue"></div></div>
+          <div class="cs">
+            <div class="cf" style="--c:#3F6FA8"><span class="edge">C1 ▸</span><div class="im">Recipe 1</div></div>
+            <div class="cf" style="--c:#C8553D"><span class="edge">C2 ▸</span><div class="im">Recipe 2</div></div>
+            <div class="cf" style="--c:#B85C7A"><span class="edge">C3 ▸</span><div class="im">Recipe 3</div></div>
+            <div class="cf sel" style="--c:#3E8A8A"><span class="edge">C4 ▸</span><div class="im">CAFE-ETERNA</div></div>
+            <div class="cf e"><span class="edge">C5 ▸</span><div class="im">비워 둠</div></div>
+            <div class="cf e"><span class="edge">C6 ▸</span><div class="im">비워 둠</div></div>
+            <div class="cf e"><span class="edge">C7 ▸</span><div class="im">비워 둠</div></div>
+          </div>
+          <div class="row1"><b style="font-family:'Barlow Condensed',sans-serif;color:#9C9A96">C4</b><span class="nm">CAFE-ETERNA</span><span class="f">ETERNA/CINEMA · 바꾸기 ▾</span></div>
+          <div class="cnh" style="--g:linear-gradient(90deg,#3E8A8A 4%,#C8553D 18%,#232220 30%,#1c1b19 100%)"><div class="ce"></div><div class="body"><div class="paint"></div><div class="shade"></div><div class="print"><span class="nm"><small>SET 02 · 7 EXP</small>카페 투어</span><span class="dx"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="num">2<small>/7</small></span></div></div><div class="ce r"></div><div class="tongue"></div></div>
+        </div>
+        <div class="note">필름을 잘라 한 장에 늘어놓은 <b>밀착 인화</b>처럼 4+3 칸. 칸을 누르면 아래 한 줄에서 레시피를 바꾼다. <b>좋은 점</b> 가장 필름답고 한눈에 다 보인다. <b>아쉬운 점</b> 칸이 작아 긴 레시피 이름은 두 줄로 줄고, 바꾸려면 한 번 더 누른다.</div>
+      </div>
+
+      <div class="opt">
+        <div class="tag"><i>M3</i>가로 감기 + 컷 막대</div>
+        <div class="ph">
+          <div class="bar">세트<i>+</i></div>
+          <div class="cnh on" style="--g:linear-gradient(90deg,#3F6FA8 4%,#C8553D 19%,#B85C7A 35%,#3E8A8A 50%,#232220 60%,#1c1b19 100%)"><div class="ce"></div><div class="body"><div class="paint"></div><div class="shade"></div><div class="print"><span class="nm"><small>SET 01 · 7 EXP</small>도쿄 밤 산책</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="num">4<small>/7</small></span></div></div><div class="ce r"></div><div class="tongue"></div></div>
+          <div class="hs"><div class="strip">
+            <div class="fr" style="--c:#B85C7A;width:118px"><div class="im"><b>C3</b><span>ASTIA</span></div><div class="t">Recipe 3</div></div>
+            <div class="fr" style="--c:#3E8A8A;width:118px;box-shadow:0 0 0 2px #E85A47"><div class="im"><b>C4</b><span>ETERNA</span></div><div class="t">CAFE-ETERNA</div></div>
+            <div class="fr e" style="width:118px"><div class="im"><b>C5</b><span>비워 둠</span></div><div class="t">+ 레시피</div></div>
+            <div class="fr e" style="width:118px"><div class="im"><b>C6</b></div><div class="t">+ 레시피</div></div>
+          </div></div>
+          <div class="scrub"><span style="--c:#3F6FA8">C1</span><span style="--c:#C8553D">C2</span><span style="--c:#B85C7A">C3</span><span class="on" style="--c:#3E8A8A">C4</span><span>C5</span><span>C6</span><span>C7</span></div>
+          <div class="cnh" style="--g:linear-gradient(90deg,#3E8A8A 4%,#C8553D 18%,#232220 30%,#1c1b19 100%)"><div class="ce"></div><div class="body"><div class="paint"></div><div class="shade"></div><div class="print"><span class="nm"><small>SET 02 · 7 EXP</small>카페 투어</span><span class="dx"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="num">2<small>/7</small></span></div></div><div class="ce r"></div><div class="tongue"></div></div>
+        </div>
+        <div class="note">필름은 가로로 감기고, 아래 <b>C1–C7 막대</b>를 누르면 그 컷으로 감겨 간다. 막대에 색이 있어 밀지 않아도 무엇이 들었는지는 보인다. <b>좋은 점</b> 필름 감는 맛이 가장 크다. <b>아쉬운 점</b> 이름은 여전히 3–4컷만 보여, "매번 밀어야 하는" 문제가 줄 뿐 없어지지는 않는다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>D · 레시피 대표 색</b><span>레시피마다 색 하나 → 세트에 넣으면 통 그라데이션</span></div>
+    <div class="why">레시피 편집의 이름 옆 <b>색 점</b>을 눌러 고른다. 처음 값은 그 레시피의 필름 시뮬레이션 색이라, 고르지 않아도 통에 색이 들어간다. 색은 자유 색상 대신 <b>12개 팔레트</b>로 두어 어떤 조합이든 그라데이션이 탁해지지 않게 한다.</div>
+    <div class="grid2">
+      <div class="stage">
+        <div class="cap">레시피 편집 · 이름 줄</div>
+        <div class="plate"><div class="h">RECIPE<span>✕</span></div>
+          <div class="r"><span class="dot" style="--c:#3E8A8A"></span><b style="flex:1">CAFE-ETERNA</b><span style="font-family:'Barlow Condensed',sans-serif;font-size:12px;color:#9C9A96">ETERNA/CINEMA</span></div>
+        </div>
+        <div class="cap" style="margin-top:18px">색 점을 누르면</div>
+        <div class="plate" style="width:300px"><div class="h">대표 색<span>기본: 필름 시뮬레이션</span></div>
+          <div style="padding:14px"><div class="pal">
+            <i style="--c:#D9B44A"></i><i style="--c:#D98A3A"></i><i style="--c:#C8553D"></i><i style="--c:#B85C7A"></i><i style="--c:#7C5A9E"></i><i style="--c:#4B4F9A"></i>
+            <i style="--c:#3F6FA8"></i><i class="on" style="--c:#3E8A8A"></i><i style="--c:#4F8A5B"></i><i style="--c:#8C9A4B"></i><i style="--c:#B9A58A"></i><i style="--c:#8A8A8A"></i>
+          </div></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="cap">세트에 넣으면 · 슬롯 색이 위에서 아래로 이어진다</div>
+        <div class="flow">
+          <div class="slots7">
+            <div style="--c:#3F6FA8"><b>C1</b><i></i><span>Recipe 1</span></div>
+            <div style="--c:#C8553D"><b>C2</b><i></i><span>Recipe 2</span></div>
+            <div style="--c:#B85C7A"><b>C3</b><i></i><span>Recipe 3</span></div>
+            <div style="--c:#3E8A8A"><b>C4</b><i></i><span>CAFE-ETERNA</span></div>
+            <div class="e"><b>C5</b><i></i><span>비워 둠</span></div>
+            <div class="e"><b>C6</b><i></i><span>비워 둠</span></div>
+            <div class="e"><b>C7</b><i></i><span>비워 둠</span></div>
+          </div>
+          <span class="arrow">→</span>
+          <div class="cn" style="--w:120px;--g:linear-gradient(180deg,#3F6FA8 4%,#C8553D 19%,#B85C7A 35%,#3E8A8A 50%,#232220 60%,#1c1b19 100%)">
+            <div class="nub"></div><div class="cp"></div>
+            <div class="body"><div class="paint"></div><div class="shade"></div><div class="lip"></div>
+              <div class="print"><span class="k">SET 01</span><b class="num">4<small>/7</small></b><span class="nm">도쿄 밤 산책</span><span class="dx"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div>
+            </div><div class="cp b"></div><div class="tongue"></div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:16px">레시피 색을 바꾸면 그 레시피가 든 모든 세트 통이 함께 바뀐다. 색은 레시피와 함께 동기화 기록에 저장한다. <b>새로 정할 것</b> 팔레트 12색은 지금 design/README.md 색 단계에 없어, 고르시면 "레시피 색" 단계로 추가한다.</div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":3200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

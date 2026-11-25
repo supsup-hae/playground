@@ -274,7 +274,7 @@
       "page": "review"
     },
     "ReviewRound2.dc.html": {
-      "x": 2080,
+      "x": 4160,
       "y": 260,
       "w": 1920,
       "h": 3700,
@@ -284,11 +284,21 @@
       "page": "review"
     },
     "ReviewRound3.dc.html": {
-      "x": 0,
+      "x": 2080,
       "y": 260,
       "w": 1920,
       "h": 2800,
-      "title": "3차 검토 · 지금 고를 것 (R1 세트를 무엇에 빗댈까 H–K, E6 다이얼 좌우 빈 곳 a–c, R3 확정 미리보기)",
+      "title": "3차 · R1-H 필름 통으로 답함, E6-a·b·c 는 아직 고를 것",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound4.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 3100,
+      "title": "4차 검토 · 필름 통 다듬기 (실제 필름 통 참고, 레시피 대표 색 그라데이션, 휴대폰 펼치기 M1–M3)",
       "is_interactive": true,
       "expand": "fill",
       "page": "review"
@@ -315,8 +325,8 @@
   "notes": {
     "review-1": {
       "kind": "title1",
-      "maxW": 4000,
-      "text": "3차 · 지금 고를 것: R1-H·I·J·K · E6-a·b·c  |  2차 (답함)",
+      "maxW": 6080,
+      "text": "4차 · 지금 고를 것: 휴대폰 펼치기 M1·M2·M3, 레시피 대표 색  |  3차 E6-a·b·c  |  2차 (답함)",
       "w": 240,
       "x": 0,
       "y": 20,
@@ -379,6 +389,7 @@
   },
   "order": [
     "Main.dc.html",
+    "ReviewRound4.dc.html",
     "ReviewRound3.dc.html",
     "ReviewRound2.dc.html",
     "WideRest.dc.html",
