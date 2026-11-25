@@ -3,7 +3,7 @@
 Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크린숏·검사하고 Figma 로 옮기는 도구.
 
 - **원본: Figma 디자인 파일** [Recipe Slot Manager — Screens](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto) 의 "화면 시안" 페이지. 정지 화면과 디자인 값은 이 파일을 따른다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
-- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v110)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
+- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v111)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
 
 ## 폴더
 
@@ -47,6 +47,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `WideOptions` | 넓은 창 정할 것 세 가지의 비교: 1 연결 안 됨 화면(A 지금, B 연결된 화면과 같은 두 칸, C 가운데 연결 판, D 마지막으로 읽은 값), 2 넓은 창 값 판(A 세 판 한 줄, B FILM 위·TONE|WB 아래, C 두 기둥, D WB 가로 한 줄), 3 화면 구조(A 세 칸, B 두 칸+1600 이상 곁 칸, C 서랍, D 지금+최대 폭). 권장 1-B·2-B·3-B. 2026-11-24 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=173-2135) |
 | `WideRest` | 나머지 화면의 넓은 창 배치 비교(1-B·2-B·3-B 반영 뒤에도 빈 곳이 남은 다섯 화면): 세트 목록(A 지금, B 목록·고른 세트, C·D 카세트 요청안: 이름과 C1–C7 점만 보이는 작은 상자, 누르면 그 자리에서 커져 슬롯별 레시피를 고침), 세트 비교(B 값 판 전체 + 바뀐 줄 강조 권장), 사진(빈 상태 B 가운데 시작 판, 사진 있음 C 1600 이상 고른 사진 칸), 가져오기(B 큰 미리보기 + 2-B 값 판), 사진 상세(B 세로 사진이면 곁 칸을 넓게). 2026-11-24 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=174-2135) |
 | `RecipeEditOptions` | 레시피 편집 시트 정리안 다섯 가지(바꾼 값 줄 실버는 유지): 1 값 줄 한 기둥 + 고정 조절 칸(권장), 2 판마다 같은 틀로 정렬만, 3 가운데 한 기둥 + 줄 아래 펼침, 4 조작반(조절기 늘 펼침, 다이얼 여섯 개 한 줄), 5 값 카드 격자 + 아래 조절 띠. 2026-11-24 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=175-2135) |
+| `ReviewRound2` | 2차 검토(1차 답을 받아 다시 그린 안): R1 카세트 E 테이프·F 선반·G 홈 줄, R2 세트 비교 E 한 판·F 두 줄·G 칸 띠(레시피 바뀜만), R3 빈 상태 E 왼쪽 위·F 넓은 창 가운데, R5 사진 상세 E 아래 한 줄·F 사진 위 한 줄·G 얇은 곁 칸, E 레시피 편집 E6 다이얼 줄 높이에 맞춤·E7 가로 눈금자·E8 줄 안 −/+. 2026-11-25, 게시본에만 | — |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |

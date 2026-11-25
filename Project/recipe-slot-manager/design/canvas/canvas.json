@@ -234,14 +234,14 @@
       "page": "decided"
     },
     "SharedParts.dc.html": {
-      "x": 4160,
+      "x": 8500,
       "y": 260,
       "w": 1280,
       "h": 2600,
-      "title": "공통 요소 제안 (확인 팝업, 빈 화면, 알림, 아래 판, 판 머리 단추: 줄마다 A 적용됨 + B·C 안)",
+      "title": "공통 요소 (결정: S1–S5 지금 앱 그대로)",
       "is_interactive": true,
       "expand": "fill",
-      "page": "review"
+      "page": "decided"
     },
     "WideOptions.dc.html": {
       "x": 0,
@@ -255,20 +255,30 @@
     },
     "WideRest.dc.html": {
       "x": 0,
-      "y": 260,
+      "y": 4700,
       "w": 1920,
       "h": 2900,
-      "title": "나머지 화면 넓은 배치 (세트 카세트 요청안, 세트 비교, 사진, 가져오기, 사진 상세: 안 A–D)",
+      "title": "1차 · 나머지 화면 넓은 배치 (답함: R4-B 채택, 나머지는 2차로)",
       "is_interactive": true,
       "expand": "fill",
       "page": "review"
     },
     "RecipeEditOptions.dc.html": {
       "x": 2080,
-      "y": 260,
+      "y": 4700,
       "w": 1920,
       "h": 2500,
-      "title": "레시피 편집 시트 정리안 다섯 가지 (바꾼 값 실버 유지, 정렬만 다르게)",
+      "title": "1차 · 레시피 편집 시트 다섯 안 (답함: E2 일부 반영, 다음은 2차 E6–E8)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound2.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 3700,
+      "title": "2차 검토 · 지금 고를 것 (R1 카세트, R2 세트 비교, R3 빈 상태, R5 사진 상세, E 레시피 편집)",
       "is_interactive": true,
       "expand": "fill",
       "page": "review"
@@ -285,6 +295,7 @@
   },
   "noteOrder": [
     "review-1",
+    "review-2",
     "decided-1",
     "decided-2",
     "screens-1",
@@ -294,8 +305,8 @@
   "notes": {
     "review-1": {
       "kind": "title1",
-      "maxW": 5440,
-      "text": "고를 것: R1–R5 · E1–E5 · S1–S5",
+      "maxW": 1920,
+      "text": "2차 · 지금 고를 것: R1 · R2 · R3 · R5 · E",
       "w": 240,
       "x": 0,
       "y": 20,
@@ -303,7 +314,7 @@
     },
     "decided-1": {
       "kind": "title1",
-      "maxW": 8340,
+      "maxW": 9780,
       "text": "넓은 창 · 움직임 · 단추 (앱에 반영됨)",
       "w": 240,
       "x": 0,
@@ -345,10 +356,20 @@
       "x": 0,
       "y": 20,
       "page": "origins"
+    },
+    "review-2": {
+      "kind": "title1",
+      "maxW": 4000,
+      "text": "1차 · 이미 답한 안 (비교용)",
+      "w": 240,
+      "x": 0,
+      "y": 4460,
+      "page": "review"
     }
   },
   "order": [
     "Main.dc.html",
+    "ReviewRound2.dc.html",
     "WideRest.dc.html",
     "RecipeEditOptions.dc.html",
     "SharedParts.dc.html",
