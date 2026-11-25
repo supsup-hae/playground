@@ -169,7 +169,8 @@ class _WaitingSlotsState extends State<WaitingSlots>
       style: TextButton.styleFrom(
         foregroundColor: AppColors.textMuted,
         padding: EdgeInsets.zero,
-        textStyle: const TextStyle(fontSize: 13),
+        // Keeps the theme's font; only the size changes.
+        textStyle: DefaultTextStyle.of(context).style.copyWith(fontSize: 13),
       ),
       icon: Icon(_help ? AppIcons.caretDown : AppIcons.caretRight, size: 14),
       label: const Text('연결이 안 될 때'),

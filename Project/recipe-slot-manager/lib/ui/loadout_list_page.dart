@@ -367,10 +367,8 @@ class _SortToggle extends StatelessWidget {
                     foregroundColor: sort == value
                         ? AppColors.onChip
                         : AppColors.textMuted,
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    textStyle: DefaultTextStyle.of(context).style
+                        .copyWith(fontSize: 12, fontWeight: FontWeight.w700),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
@@ -417,7 +415,10 @@ class _LoadoutCard extends StatelessWidget {
   /// two icon buttons and the save button at the current text size.
   static double _rowWidth(BuildContext context) {
     final label = TextPainter(
-      text: const TextSpan(text: '카메라에 저장', style: _buttonText),
+      text: TextSpan(
+        text: '카메라에 저장',
+        style: DefaultTextStyle.of(context).style.merge(_buttonText),
+      ),
       textScaler: MediaQuery.textScalerOf(context),
       textDirection: TextDirection.ltr,
       maxLines: 1,
@@ -506,7 +507,8 @@ class _LoadoutCard extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           minimumSize: buttonSize,
                           padding: _buttonPadding,
-                          textStyle: _buttonText,
+                          textStyle: DefaultTextStyle.of(context).style
+                              .merge(_buttonText),
                         ),
                         icon: const MotionIcon(AppIcons.camera, size: 18),
                         label: const Text(

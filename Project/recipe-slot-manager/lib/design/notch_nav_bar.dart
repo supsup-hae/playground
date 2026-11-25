@@ -181,11 +181,14 @@ class _Cell extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             AnimatedDefaultTextStyle(
               duration: fade,
-              style: TextStyle(
-                fontSize: 12,
-                height: 16 / 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? AppColors.onChip : AppColors.textDim,
+              // On the theme's text, so the font family carries over.
+              style: DefaultTextStyle.of(context).style.merge(
+                TextStyle(
+                  fontSize: 12,
+                  height: 16 / 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? AppColors.onChip : AppColors.textDim,
+                ),
               ),
               child: Text(item.label, maxLines: 1, softWrap: false),
             ),
