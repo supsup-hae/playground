@@ -507,7 +507,7 @@ class SlotSection extends StatelessWidget {
   /// Plate rows use the Figma's shorter names where the full one is cut off.
 
   /// Narrowest editor beside the rows; narrower cards put it under them.
-  static const _editorMinWidth = 180.0;
+  static const editorMinWidth = 180.0;
 
   /// Width of the value rows when the editor sits beside them.
   final double rowsWidth;
@@ -550,7 +550,7 @@ class SlotSection extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               // Narrow cards open the editor right under the picked row.
-              if (constraints.maxWidth < rowsWidth + _editorMinWidth) {
+              if (constraints.maxWidth < rowsWidth + editorMinWidth) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

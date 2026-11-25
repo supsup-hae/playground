@@ -39,6 +39,10 @@ class SettingsPlates extends StatelessWidget {
   /// Width under which WHITE BALANCE and TONE stack.
   static const _sideBySide = 900.0;
 
+  /// TONE's value rows. Beside WHITE BALANCE the plate is only these and
+  /// its dial; WHITE BALANCE takes the rest of the width (E6-a).
+  static const _toneRows = 260.0;
+
   /// The values to edit and the values they are compared with.
   final Map<String, double> values;
   final Map<String, double> camera;
@@ -86,7 +90,7 @@ class SettingsPlates extends StatelessWidget {
       onClear: onClear,
       unknownMode: unknown['whiteBalance'],
     );
-    final tone = _section('TONE', rowsWidth: 260);
+    final tone = _section('TONE', rowsWidth: _toneRows);
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,7 +102,13 @@ class SettingsPlates extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.sm,
               children: [
-                Expanded(child: Reveal(index: 1, child: tone)),
+                SizedBox(
+                  width:
+                      _toneRows +
+                      SlotSection.editorMinWidth +
+                      AppDecor.panel.padding.horizontal,
+                  child: Reveal(index: 1, child: tone),
+                ),
                 Expanded(child: Reveal(index: 2, child: whiteBalance)),
               ],
             )

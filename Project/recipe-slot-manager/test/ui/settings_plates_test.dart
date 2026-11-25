@@ -4,6 +4,7 @@ import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/dial_knob.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
+import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 void main() {
   late Map<String, double> values;
@@ -144,6 +145,13 @@ void main() {
     await pump(tester);
 
     expect(find.byType(DialKnob), findsOneWidget);
+    // Wide: the dial is right of the rows, not opened under the picked row.
+    expect(
+      tester.getRect(find.byType(DialKnob)).left,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byKey(const ValueKey('row-highlight'))).right,
+      ),
+    );
     await tester.tap(find.byKey(const ValueKey('row-shadow')));
     await tester.pump();
     expect(picked['TONE'], 'shadow');
@@ -177,6 +185,15 @@ void main() {
     await pump(tester);
     expect(top('WHITE BALANCE'), top('TONE'));
     expect(top('FILM'), lessThan(top('TONE')));
+
+    // E6-a: TONE keeps only its rows and dial; WHITE BALANCE takes the rest.
+    const toneWidth = 260 + SlotSection.editorMinWidth + 2; // + panel border
+    double width(String title) =>
+        tester.getSize(find.byKey(SettingsPlates.plateKey(title))).width;
+    expect(width('TONE'), toneWidth);
+    expect(width('WHITE BALANCE'), greaterThan(width('TONE')));
+    await pump(tester, width: 1600);
+    expect(width('TONE'), toneWidth);
 
     await pump(tester, width: 500);
     expect(top('TONE'), lessThan(top('WHITE BALANCE')));
