@@ -82,7 +82,8 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 
 - 게시본 캔버스 페이지: ⓪ 필름 통 S1(`FilmStudio`·`FilmPhone` 눌러 보기, `FilmLetters`·`FilmColors`·`FilmSelect`) ① 검토할 시안(2–7차 `ReviewRound*`, 1차 `WideRest`·`RecipeEditOptions`) ② 반영된 결정 · 기록(WideOptions W1–W3, SharedParts 등) ③ 화면 시안 ④ 초기 방향. 안마다 번호(예: R1-C)가 붙어 있어 그 번호로 고른다
 - Figma(2026-11-27 확인): "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`)에는 화면 시안만, "디자인 시스템"(`45:2`). 기획 보드는 "기획 · 확정 (앱 반영됨)"(`179:2135`: 단추와 뒤로 가기, 움직임 체계, WideOptions)과 "검토 중 · 확정 전"(`179:2136`: WideLayout, SharedParts, WideRest, RecipeEditOptions). 검토 중 보드는 고른 뒤 확정된 것만 남긴다
-- Figma 에 아직 없는 확정 디자인: 세트 목록 필름 통(S1·T1·C1·A2+A4, 휴대폰 M1·P2), 레시피 편집 E6-a(TONE 판 폭), 필름 색 단계. 2차 확정(R2-E·R3·R4-B·R5-E)은 앱에도 아직 없다
+- Figma 에 옮김(2026-11-27): 세트 목록 필름 통(넓은 창 D1 `26:2`, 휴대폰 M1·P2 `98:56050`), 레시피·슬롯 화면 E6-a(TONE 판 442 고정, WHITE BALANCE 가 나머지), 필름 색 견본. 움직임(A2·A4·P2)은 Figma 에 그리지 않고 게시본 `FilmStudio`·`FilmPhone` 에만 있다
+- 2차 확정(R2-E·R3·R4-B·R5-E)과 P1 색 고르기는 앱·Figma 모두 아직 없다
 
 ## Figma 로 옮기기
 
@@ -111,6 +112,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | 묶음 | 변수 |
 |---|---|
 | `color/*` | `AppColors` (`color/background`, `color/accent` …). `color/scrim`(팝업 뒤 가림막, 검정 50%)은 2026-11-24 더함 |
+| `film/*` | 필름 통 C1–C7 칸 색 15개(`film/provia` … `film/unknown`, 2026-11-27 더함). 앱은 `filmColor()`(`lib/design/film_canister.dart`) |
 | `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
@@ -124,12 +126,12 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 
 | 자리 | 내용 |
 |---|---|
-| 색 팔레트 | `color/*` 변수 견본 |
+| 색 팔레트 | `color/*` 변수 견본, 필름 색(`film/*`) 견본 |
 | 글자 | 글자 스타일 `Text/*`·`Dial/*`, 효과 스타일 `Shadow/Popup`·`Shadow/Dial`·`Inset/Plate` |
-| 컴포넌트 원본 | 기본 부품 9개: Button, Option, Change Chip, Compare Badge, Search Field, Recipe Select, Section Header, Value Row, Slot Tab |
+| 컴포넌트 원본 | 기본 부품 9개: Button, Option, Change Chip, Compare Badge, Search Field, Recipe Select, Section Header, Value Row, Slot Tab. 그리고 `Film Canister`(변형 `Size=Shelf·Row` × `Selected=Off·On`, 글자 속성 `Count`) |
 | 화면 부품 | 화면별 부품 35개(아래) |
 
-화면 부품: Slot Row, Loadout Line, Loadout Card Title·Footer, Compare Row·Header, Recipe Row, Folder Row, Recipe Menu Item, Import Source, Import Field, OCR Line, Raw Recipe Card·Raw Value(RAW 삭제로 2026-11-24 지움), Photo Tile, Photo Filter Row, Filter Select, Photo Meta, Photo Source Card, Version Row, History Row, Status Row, Text Field, Group Label, Sub Option, WB Shift Stepper, Nav Item, Screen Title, Tag, Link Pill, Connect Pill, Login Pill, Info Pill, Value Badge, Board Caption.
+화면 부품: Slot Row, Loadout Line·Loadout Card Title·Footer(필름 통 화면으로 바뀐 뒤 쓰는 곳 없음, 2026-11-27), Compare Row·Header, Recipe Row, Folder Row, Recipe Menu Item, Import Source, Import Field, OCR Line, Raw Recipe Card·Raw Value(RAW 삭제로 2026-11-24 지움), Photo Tile, Photo Filter Row, Filter Select, Photo Meta, Photo Source Card, Version Row, History Row, Status Row, Text Field, Group Label, Sub Option, WB Shift Stepper, Nav Item, Screen Title, Tag, Link Pill, Connect Pill, Login Pill, Info Pill, Value Badge, Board Caption.
 
 - 이름은 영어, 상태는 변형(`State=…`), 바뀌는 글자는 글자 속성(`Recipe`, `Film` …)이다. 컴포넌트마다 한국어 설명이 있다.
 - 한 번만 나오는 글자(화면 안내문 등)와 판 배치는 화면 프레임에 그대로 둔다.
