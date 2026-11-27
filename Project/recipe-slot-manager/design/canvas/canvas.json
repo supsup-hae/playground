@@ -274,7 +274,7 @@
       "page": "review"
     },
     "ReviewRound2.dc.html": {
-      "x": 8320,
+      "x": 10400,
       "y": 260,
       "w": 1920,
       "h": 3700,
@@ -284,7 +284,7 @@
       "page": "review"
     },
     "ReviewRound3.dc.html": {
-      "x": 6240,
+      "x": 8320,
       "y": 260,
       "w": 1920,
       "h": 2800,
@@ -294,7 +294,7 @@
       "page": "review"
     },
     "ReviewRound4.dc.html": {
-      "x": 4160,
+      "x": 6240,
       "y": 260,
       "w": 1920,
       "h": 3100,
@@ -304,7 +304,7 @@
       "page": "review"
     },
     "ReviewRound5.dc.html": {
-      "x": 2080,
+      "x": 4160,
       "y": 260,
       "w": 1920,
       "h": 2400,
@@ -314,11 +314,21 @@
       "page": "review"
     },
     "ReviewRound6.dc.html": {
-      "x": 0,
+      "x": 2080,
       "y": 260,
       "w": 1920,
       "h": 2860,
-      "title": "6차 검토 · 필름 통 다시 (원통 하나에 인쇄, 넓은 창 선반, 휴대폰 M1, 크기별)",
+      "title": "6차 · 답함: 너무 사실적 → 7차 그림체 네 가지",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound7.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 1400,
+      "title": "7차 검토 · 필름 통 그림체 S1 평면 실루엣 · S2 선 아이콘 · S3 2.5D · S4 위에서 본 링",
       "is_interactive": true,
       "expand": "fill",
       "page": "review"
@@ -345,8 +355,8 @@
   "notes": {
     "review-1": {
       "kind": "title1",
-      "maxW": 10240,
-      "text": "6차 · 지금 고를 것: 필름 통 모양  |  5차 · 4차 · 3차 · 2차 (답함)",
+      "maxW": 12320,
+      "text": "7차 · 지금 고를 것: 필름 통 그림체 S1–S4  |  6차 · 5차 · 4차 · 3차 · 2차 (답함)",
       "w": 240,
       "x": 0,
       "y": 20,
@@ -409,6 +419,7 @@
   },
   "order": [
     "Main.dc.html",
+    "ReviewRound7.dc.html",
     "ReviewRound6.dc.html",
     "ReviewRound5.dc.html",
     "ReviewRound4.dc.html",
