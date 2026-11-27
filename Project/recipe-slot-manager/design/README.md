@@ -151,12 +151,14 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 | 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름. 차례로 나타남: 40ms 간격으로 12px 떠오르며 300ms. 누름: 120ms 에 98%, 뗄 때 튀어나옴 곡선. 값 바뀜: 200ms 에 아래에서 올라옴 |
 | 누르기 | 물결 효과 없음, 마우스 올림 밝기 1.15, 누름 98%, 폰 폭에서 누르는 영역 44px 이상 |
 | 아이콘 | Phosphor Regular (앱은 `lib/design/app_icons.dart`) |
+| 필름 색 | 필름 통의 C1–C7 칸에만. 필름 시뮬레이션마다 하나: PROVIA `#3F6FA8` · Velvia `#C8553D` · ASTIA `#B85C7A` · CLASSIC CHROME `#7A8C8E` · REALA ACE `#5C8F6E` · PRO Neg. Hi `#C98F6B` · PRO Neg. Std `#B9A58A` · CLASSIC Neg. `#8C9A4B` · NOSTALGIC Neg. `#D98A3A` · ETERNA `#3E8A8A` · ETERNA BLEACH BYPASS `#6E7780` · ACROS `#B4B4B4` · MONOCHROME `#8A8A8A` · SEPIA `#A07850` · 모름 `#8F8B85`. 찬 칸은 `#8A8781` 테두리(몸체와 3:1 이상). 앱은 `lib/design/film_canister.dart` |
 
 ## 정한 것
 
 - 고른 것: 넓은 면은 빨간빛 바탕 `#3B1E1A` + 왼쪽 4px 빨간 막대, 작은 칩은 `#B8331F`. 카드는 테두리 전체.
 - 바뀐 값은 실버. 묶음 머리는 실버 판.
 - 선택지는 드롭다운, 숫자는 다이얼.
+- 세트 목록(2026-11-27, `FilmStudio`): 세트 = 평면 필름 통(S1). 통에는 찬 슬롯 수만 새기고(T1), 색은 C1–C7 칸에만(C1). 고르면 뚜껑 점이 켜지며 빛이 한 번 퍼지고 빨간 테두리(A2), 넓은 창은 나머지 통이 흐려지며 물러남(A4). 휴대폰은 줄을 누르면 그 아래로 카드가 펼쳐지고(M1), 나머지 줄은 흐려지기만 한다.
 - 저장 팝업: 위 실버 판(슬롯 번호·세트 이름·버전), 가운데 C1–C7 홈의 점 7개 중 해당 슬롯만 켜짐, 아래 이름과 완료 문구. 실패는 빈 빨간 고리와 흔들림.
 - 슬롯 홈은 양 끝이 둥글다.
 - 화면을 설명하는 문장은 쓰지 않는다.

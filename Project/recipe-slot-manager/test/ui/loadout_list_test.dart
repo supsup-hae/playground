@@ -44,11 +44,11 @@ void main() {
         size: size,
       );
 
-  /// 카드의 화면 순서(위에서 아래, 왼쪽에서 오른쪽).
+  /// 필름 통의 화면 순서(위에서 아래, 왼쪽에서 오른쪽).
   List<String> order(WidgetTester tester, List<String> ids) {
     final at = {
       for (final id in ids)
-        id: tester.getTopLeft(find.byKey(LoadoutListPage.cardKey(id))),
+        id: tester.getTopLeft(find.byKey(LoadoutListPage.canisterKey(id))),
     };
     return [...ids]..sort((a, b) {
       final dy = at[a]!.dy.compareTo(at[b]!.dy);
@@ -116,9 +116,12 @@ void main() {
     });
     await pump(tester);
 
-    expect(find.text('시부야구   10. 26  21:40'), findsOneWidget);
-    expect(find.text('08. 14  10:05'), findsOneWidget, reason: '장소를 모르면 때만');
     expect(order(tester, ['a', 'b', 'c']), ['c', 'b', 'a']);
+    // The first set's card shows until another canister is picked.
+    expect(find.text('시부야구   10. 26  21:40'), findsOneWidget);
+    await tester.tap(find.byKey(LoadoutListPage.canisterKey('b')));
+    await tester.pumpAndSettle();
+    expect(find.text('08. 14  10:05'), findsOneWidget, reason: '장소를 모르면 때만');
 
     await tester.tap(find.text('이름'));
     await tester.pumpAndSettle();
@@ -152,7 +155,7 @@ void main() {
     await pump(tester);
 
     Finder mark(String id) => find.descendant(
-      of: find.byKey(LoadoutListPage.cardKey(id)),
+      of: find.byKey(LoadoutListPage.canisterKey(id)),
       matching: find.text('카메라'),
     );
     expect(mark('on'), findsOneWidget);
@@ -322,21 +325,45 @@ void main() {
     expect(save.onPressed, isNull);
   });
 
-  testWidgets('넓은 창에서는 카드를 두 줄로, 휴대폰 폭에서는 한 줄로 놓는다', (tester) async {
+  testWidgets('넓은 창은 통 선반 옆에 고른 세트 카드를, 휴대폰은 줄을 눌러 그 아래에 펼친다', (tester) async {
     await tester.runAsync(() async {
       await loadout('a', '가을', List.filled(7, null));
       await loadout('b', '바다', List.filled(7, null));
     });
     await pump(tester, size: const Size(1280, 800));
-    final a = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('a')));
-    final b = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('b')));
-    expect(a.dy, b.dy);
+    await tester.pumpAndSettle();
+    Rect at(Key key) => tester.getRect(find.byKey(key));
+    final a = at(LoadoutListPage.canisterKey('a'));
+    final b = at(LoadoutListPage.canisterKey('b'));
+    expect(a.top, b.top, reason: '통은 선반 한 줄에');
+    expect(find.byKey(LoadoutListPage.cardKey('a')), findsOneWidget);
+    expect(find.byKey(LoadoutListPage.cardKey('b')), findsNothing);
+    expect(at(LoadoutListPage.cardKey('a')).left, greaterThan(b.right));
+
+    await tester.tap(find.byKey(LoadoutListPage.canisterKey('b')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(LoadoutListPage.cardKey('b')), findsOneWidget);
+    expect(find.byKey(LoadoutListPage.cardKey('a')), findsNothing);
 
     await pump(tester, size: const Size(412, 915));
     await tester.pumpAndSettle();
-    final a2 = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('a')));
-    final b2 = tester.getTopLeft(find.byKey(LoadoutListPage.cardKey('b')));
-    expect(a2.dx, b2.dx);
+    final rowA = at(LoadoutListPage.canisterKey('a'));
+    final rowB = at(LoadoutListPage.canisterKey('b'));
+    expect(rowA.left, rowB.left, reason: '휴대폰은 한 줄에 하나');
+    // The picked set (b) unfolds under its own row.
+    expect(at(LoadoutListPage.cardKey('b')).top, greaterThan(rowB.bottom));
+
+    await tester.tap(find.byKey(LoadoutListPage.canisterKey('b')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(LoadoutListPage.cardKey('b')),
+      findsNothing,
+      reason: '다시 누르면 접힘',
+    );
+
+    await tester.tap(find.byKey(LoadoutListPage.canisterKey('a')));
+    await tester.pumpAndSettle();
+    expect(at(LoadoutListPage.cardKey('a')).top, greaterThan(rowA.bottom));
     expect(tester.takeException(), isNull);
   });
 }

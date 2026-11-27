@@ -1,8 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/film_canister.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
@@ -27,8 +26,10 @@ import 'package:recipe_slot_manager/design/screen_parts.dart';
 
 enum _Sort { recent, name }
 
-/// 상황별 세트 목록. 카드마다 C1–C7 레시피와 최근 카메라에 저장한 곳·때를 보이고,
-/// 편집하거나 카메라와 비교한 뒤 저장한다. 시안: `LoadoutListScreen`.
+/// 상황별 세트 목록. 세트마다 필름 통(찬 슬롯 수, C1–C7 색 칸)을 놓고, 고른 세트의
+/// 카드에서 C1–C7 레시피와 최근 저장한 곳·때를 보고 편집·비교·저장한다.
+/// Wide: a shelf of canisters beside the picked set's card. Phone: a row per
+/// set that unfolds into its card (M1). Boards: `FilmStudio`, `ReviewRound6`.
 class LoadoutListPage extends StatefulWidget {
   const LoadoutListPage({
     super.key,
@@ -51,10 +52,17 @@ class LoadoutListPage extends StatefulWidget {
   /// Indexed photos, passed to the editor's PHOTOS plate.
   final PhotosSetup? photos;
 
-  /// 카드 하나의 가장 작은 폭. 넓은 창에서는 카드를 두 줄 이상으로 놓는다.
-  static const minCardWidth = 480.0;
+  /// The picked set's card beside the shelf.
+  static const cardWidth = 460.0;
+
+  /// A canister on the shelf.
+  static const canisterWidth = 104.0;
 
   static Key cardKey(String loadoutId) => ValueKey('loadout-card-$loadoutId');
+
+  /// A set's canister on the shelf, or its row on a phone.
+  static Key canisterKey(String loadoutId) =>
+      ValueKey('loadout-canister-$loadoutId');
 
   @override
   State<LoadoutListPage> createState() => _LoadoutListPageState();
@@ -62,6 +70,21 @@ class LoadoutListPage extends StatefulWidget {
 
 class _LoadoutListPageState extends State<LoadoutListPage> {
   var _sort = _Sort.recent;
+
+  /// The set whose card shows; the first when none is picked yet.
+  String? _picked;
+
+  /// On a phone the picked row can be folded shut again.
+  var _folded = false;
+
+  Loadout _pickedOf(List<Loadout> loadouts) =>
+      loadouts.firstWhere((l) => l.id == _picked, orElse: () => loadouts.first);
+
+  void _pick(String id, {required bool foldable}) => setState(() {
+    final again = id == _picked && !_folded;
+    _folded = foldable && again;
+    _picked = id;
+  });
 
   void _push(Widget page) =>
       Navigator.of(context).push(AppPageRoute<void>(builder: (_) => page));
@@ -166,7 +189,9 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) =>
-                          _grid(constraints.maxWidth, loadouts, latest),
+                          constraints.maxWidth >= AppBreakpoints.split
+                          ? _shelf(loadouts, latest)
+                          : _rows(loadouts, latest),
                     ),
             ),
           ],
@@ -175,49 +200,130 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
     );
   }
 
-  Widget _grid(
-    double maxWidth,
-    List<Loadout> loadouts,
-    Map<String, PlaceLog> latest,
-  ) {
-    const gap = AppSpacing.md;
-    final inner = maxWidth - AppSpacing.lg * 2;
-    final columns = math.max(
-      1,
-      ((inner + gap) / (LoadoutListPage.minCardWidth + gap)).floor(),
-    );
-    final width = (inner - gap * (columns - 1)) / columns;
-    return SingleChildScrollView(
+  Widget _shelf(List<Loadout> loadouts, Map<String, PlaceLog> latest) {
+    final picked = _pickedOf(loadouts);
+    return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         0,
         AppSpacing.lg,
         AppSpacing.lg,
       ),
-      child: Wrap(
-        spacing: gap,
-        runSpacing: gap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.lg,
         children: [
-          for (final (index, loadout) in loadouts.indexed)
-            SizedBox(
-              width: width,
-              child: Reveal(
-                key: ValueKey('reveal-${loadout.id}'),
-                index: index,
-                child: _card(loadout, latest),
+          // As wide as the canisters need, so the card stays beside them.
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: Wrap(
+                spacing: AppSpacing.lg,
+                runSpacing: AppSpacing.lg,
+                children: [
+                  for (final (index, loadout) in loadouts.indexed)
+                    Reveal(
+                      key: ValueKey('reveal-${loadout.id}'),
+                      index: index,
+                      child: _ShelfCanister(
+                        key: LoadoutListPage.canisterKey(loadout.id),
+                        name: loadout.name,
+                        colors: _colors(loadout),
+                        picked: loadout.id == picked.id,
+                        onCamera: _onCamera(loadout),
+                        onTap: () => _pick(loadout.id, foldable: false),
+                      ),
+                    ),
+                ],
               ),
             ),
+          ),
+          SizedBox(
+            width: LoadoutListPage.cardWidth,
+            child: SingleChildScrollView(child: _card(picked, latest)),
+          ),
         ],
       ),
     );
   }
 
-  Widget _card(Loadout loadout, Map<String, PlaceLog> latest) {
+  Widget _rows(List<Loadout> loadouts, Map<String, PlaceLog> latest) {
+    final picked = _folded ? null : _pickedOf(loadouts);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      children: [
+        for (final (index, loadout) in loadouts.indexed)
+          Reveal(
+            key: ValueKey('reveal-${loadout.id}'),
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: FocusDim(
+                fadeOnly: true,
+                state: picked == null
+                    ? FocusDimState.none
+                    : loadout.id == picked.id
+                    ? FocusDimState.none
+                    : FocusDimState.dimmed,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _CanisterRow(
+                      key: LoadoutListPage.canisterKey(loadout.id),
+                      name: loadout.name,
+                      colors: _colors(loadout),
+                      picked: loadout.id == picked?.id,
+                      onCamera: _onCamera(loadout),
+                      onTap: () => _pick(loadout.id, foldable: true),
+                    ),
+                    // M1: the picked set unfolds under its row.
+                    AnimatedSize(
+                      duration: AppMotion.of(context, AppMotion.open),
+                      curve: AppMotion.ease,
+                      alignment: Alignment.topCenter,
+                      child: loadout.id == picked?.id
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
+                              child: _card(loadout, latest, head: false),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  List<Color?> _colors(Loadout loadout) => [
+    for (final recipe in widget.library.slotRecipes(loadout)) filmColor(recipe),
+  ];
+
+  bool _onCamera(Loadout loadout) => loadoutOnCamera(
+    widget.library.slotRecipes(loadout),
+    widget.session.lastSlots,
+  );
+
+  Widget _card(
+    Loadout loadout,
+    Map<String, PlaceLog> latest, {
+    bool head = true,
+  }) {
     final recipes = widget.library.slotRecipes(loadout);
     // Editing or applying the set grows out of its card.
     return OpenFrom(
       child: _LoadoutCard(
         key: LoadoutListPage.cardKey(loadout.id),
+        head: head,
         name: loadout.name,
         recipes: recipes,
         onCamera: loadoutOnCamera(recipes, widget.session.lastSlots),
@@ -393,8 +499,11 @@ class _LoadoutCard extends StatelessWidget {
     required this.onEdit,
     required this.onApply,
     required this.onSave,
+    this.head = true,
   });
 
+  /// The silver head with the name; off under a phone row that shows it.
+  final bool head;
   final String name;
   final List<Recipe?> recipes;
 
@@ -453,7 +562,7 @@ class _LoadoutCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _CardHead(name: name, recipes: recipes, onCamera: onCamera),
+          if (head) _CardHead(name: name, recipes: recipes, onCamera: onCamera),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
             child: Column(
@@ -734,6 +843,194 @@ class _SlotLine extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A set on the shelf: its canister, then its name. Picking it lights the
+/// canister (A2) and brings it into focus while the others step back (A4).
+class _ShelfCanister extends StatelessWidget {
+  const _ShelfCanister({
+    super.key,
+    required this.name,
+    required this.colors,
+    required this.picked,
+    required this.onCamera,
+    required this.onTap,
+  });
+
+  final String name;
+  final List<Color?> colors;
+  final bool picked;
+  final bool onCamera;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = colors.where((c) => c != null).length;
+    return Semantics(
+      button: true,
+      selected: picked,
+      label: '$name, 슬롯 $filled개${onCamera ? ', 카메라에 든 세트' : ''}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: SizedBox(
+            width: LoadoutListPage.canisterWidth,
+            child: Column(
+              spacing: AppSpacing.sm,
+              children: [
+                FocusDim(
+                  state: picked ? FocusDimState.focused : FocusDimState.dimmed,
+                  child: FilmCanister(
+                    colors: colors,
+                    selected: picked,
+                    width: LoadoutListPage.canisterWidth,
+                  ),
+                ),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: picked ? AppColors.text : AppColors.textMuted,
+                  ),
+                ),
+                if (onCamera) const _CameraTag(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A set on a phone: a small canister, its name and filled-slot count.
+class _CanisterRow extends StatelessWidget {
+  const _CanisterRow({
+    super.key,
+    required this.name,
+    required this.colors,
+    required this.picked,
+    required this.onCamera,
+    required this.onTap,
+  });
+
+  final String name;
+  final List<Color?> colors;
+  final bool picked;
+  final bool onCamera;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = colors.where((c) => c != null).length;
+    return Semantics(
+      button: true,
+      selected: picked,
+      expanded: picked,
+      label: '$name, 슬롯 $filled개${onCamera ? ', 카메라에 든 세트' : ''}',
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: picked ? AppColors.accent : AppColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: AppBreakpoints.tapHeight(context, 56),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Row(
+                spacing: AppSpacing.md,
+                children: [
+                  FilmCanister(
+                    colors: colors,
+                    selected: picked,
+                    width: 30,
+                    showCount: false,
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (onCamera) const _CameraTag(),
+                      ],
+                    ),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: '$filled'),
+                        const TextSpan(
+                          text: '/7',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The set the camera holds now (its C1–C7 match the last read).
+class _CameraTag extends StatelessWidget {
+  const _CameraTag();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Tooltip(
+      message: '마지막으로 확인한 사용자 설정과 같음',
+      child: Text(
+        '카메라',
+        style: TextStyle(
+          fontFamily: AppType.dialFamily,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+          color: AppColors.textMuted,
         ),
       ),
     );
