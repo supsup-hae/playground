@@ -5,6 +5,7 @@ press a canister (or a phone row) to play the motion. Usage:
     python3 tools/film_studio.py canvas
 """
 import json
+import re
 import os
 import sys
 
@@ -29,7 +30,11 @@ def set_data(i, name, cols):
         'body': body, 'cap': cap, 'nub': nub, 'deep': deep,
         'stripes': [tone(c, 0.34, 0.6) if c else BODY for c in cols],
         'cells': [{'fill': c or 'none', 'stroke': CELL_EDGE if c else '#5E5C59', 'on': bool(c)} for c in cols],
-        'recipes': [{'c': c or 'transparent', 'name': (['Recipe 1', 'Recipe 2', 'Recipe 3', 'CAFE-ETERNA', 'Recipe 5', 'Recipe 6', 'Recipe 7'][k] if c else '비워 둠'), 'empty': not c} for k, c in enumerate(cols)],
+        'recipes': [{'c': c or 'transparent', 'n': f'C{k + 1}', 'cls': '' if c else 'e', 'name': (['Recipe 1', 'Recipe 2', 'Recipe 3', 'CAFE-ETERNA', 'Recipe 5', 'Recipe 6', 'Recipe 7'][k] if c else '비워 둠')} for k, c in enumerate(cols)],
+        **{f'cf{k}': (c or 'none') for k, c in enumerate(cols)},
+        **{f'cs{k}': (CELL_EDGE if c else '#5E5C59') for k, c in enumerate(cols)},
+        **{f'st{k}': (tone(c, 0.34, 0.6) if c else BODY) for k, c in enumerate(cols)},
+        **{f'ch{k}': ch for k, ch in enumerate(chars + [''] * (6 - len(chars)))},
     }
 
 
@@ -84,47 +89,47 @@ def cells_svg():
     for k in range(7):
         x = 20 + k * (CELL_W + 1.2)
         out += (f'<rect class="cell" style="--i:{k}" x="{x:.2f}" y="90" width="{CELL_W:.2f}" height="12" rx="1" '
-                f'fill="{{{{s.cells[{k}].fill}}}}" stroke="{{{{s.cells[{k}].stroke}}}}" stroke-width=".8"/>')
+                f'fill="{{{{s.cf{k}}}}}" stroke="{{{{s.cs{k}}}}}" stroke-width=".8"/>')
     return out
 
 
 def stripes_svg():
     w = 72 / 7
-    return ''.join(f'<rect x="{14 + k * w:.2f}" y="21" width="{w + .3:.2f}" height="102" fill="{{{{s.stripes[{k}]}}}}"/>' for k in range(7))
+    return ''.join(f'<rect x="{14 + k * w:.2f}" y="21" width="{w + .3:.2f}" height="102" fill="{{{{s.st{k}}}}}"/>' for k in range(7))
 
 
-def show(cond):
-    return f'display="{{{{{cond} ? \'inline\' : \'none\'}}}}"'
+def show(key):
+    return f'display="{{{{s.{key}}}}}"'
 
 
-CAN = f'''<svg class="can {{{{canClass(s.i)}}}}" width="170" height="238" viewBox="0 0 100 140" role="button" aria-label="{{{{s.name}}}} {{{{s.n}}}}/7" onClick="{{{{pick(s.i)}}}}">
+CAN = f'''<button class="canbtn" type="button" aria-label="{{{{s.label}}}}" onClick="{{{{s.pick}}}}"><svg class="can {{{{s.cls}}}}" width="170" height="238" viewBox="0 0 100 140" aria-hidden="true">
 <defs><clipPath id="body{{{{s.i}}}}"><rect x="14" y="21" width="72" height="102"/></clipPath></defs>
 <ellipse class="floor" cx="50" cy="137" rx="38" ry="2.6" fill="#000" opacity=".5"/>
 <g class="lift">
-<rect x="40" y="2" width="20" height="9" rx="2" fill="{{{{s.nub[color]}}}}"/>
-<rect x="10" y="10" width="80" height="11" rx="3.5" fill="{{{{s.cap[color]}}}}"/>
+<rect x="40" y="2" width="20" height="9" rx="2" fill="{{{{s.nub}}}}"/>
+<rect x="10" y="10" width="80" height="11" rx="3.5" fill="{{{{s.cap}}}}"/>
 <circle class="glow" cx="78" cy="15.5" r="4" fill="#E85A47" opacity="0"/>
 <circle class="led" cx="78" cy="15.5" r="2.4" fill="#E85A47"/>
-<rect x="14" y="21" width="72" height="102" fill="{{{{s.body[color]}}}}"/>
-<g {show("color === 'C4'")}>{stripes_svg()}</g>
-<g {show("letter === 'T1'")}><text x="22" y="74" class="num" font-size="34" fill="#EDEDEB">{{{{s.n}}}}<tspan font-size="11" fill="#9C9A96">/7</tspan></text></g>
-<g {show("letter === 'T2'")}>''' + ''.join(
-    f'<text x="27" y="{36 + k * 11}" text-anchor="middle" class="kr" font-size="10" fill="#EDEDEB">{{{{s.chars[{k}]}}}}</text>' for k in range(6)) + f'''<text x="80" y="84" text-anchor="end" class="num" font-size="22" fill="#EDEDEB">{{{{s.n}}}}<tspan font-size="9" fill="#9C9A96">/7</tspan></text></g>
-<g {show("letter === 'T3'")}><rect x="14" y="30" width="72" height="22" fill="#DCD9D2"/><text x="20" y="44.5" class="kr" font-size="9.5" fill="#131210">{{{{s.short7}}}}</text><text x="22" y="80" class="num" font-size="28" fill="#EDEDEB">{{{{s.n}}}}<tspan font-size="10" fill="#9C9A96">/7</tspan></text></g>
-<g {show("letter === 'T4'")}><text x="20" y="36.9" class="num sm" font-size="6.5" fill="rgba(255,255,255,.16)">{{{{s.set}}}}</text><text x="20" y="36" class="num sm" font-size="6.5" fill="{{{{s.deep[color]}}}}">{{{{s.set}}}}</text><text x="20" y="50.9" class="kr" font-size="9.5" fill="rgba(255,255,255,.16)">{{{{s.short7}}}}</text><text x="20" y="50" class="kr" font-size="9.5" fill="{{{{s.deep[color]}}}}">{{{{s.short7}}}}</text><text x="20" y="82.9" class="num" font-size="30" fill="rgba(255,255,255,.16)">{{{{s.n}}}}/7</text><text x="20" y="82" class="num" font-size="30" fill="{{{{s.deep[color]}}}}">{{{{s.n}}}}/7</text></g>
+<rect x="14" y="21" width="72" height="102" fill="{{{{s.body}}}}"/>
+<g {show('dC4')}>{stripes_svg()}</g>
+<g {show('dT1')}><text x="22" y="74" class="num" font-size="34" fill="#EDEDEB">{{{{s.n}}}}<tspan font-size="11" fill="#9C9A96">/7</tspan></text></g>
+<g {show('dT2')}>''' + ''.join(
+    f'<text x="27" y="{36 + k * 11}" text-anchor="middle" class="kr" font-size="10" fill="#EDEDEB">{{{{s.ch{k}}}}}</text>' for k in range(6)) + f'''<text x="80" y="84" text-anchor="end" class="num" font-size="22" fill="#EDEDEB">{{{{s.n}}}}<tspan font-size="9" fill="#9C9A96">/7</tspan></text></g>
+<g {show('dT3')}><rect x="14" y="30" width="72" height="22" fill="#DCD9D2"/><text x="20" y="44.5" class="kr" font-size="9.5" fill="#131210">{{{{s.short7}}}}</text><text x="22" y="80" class="num" font-size="28" fill="#EDEDEB">{{{{s.n}}}}<tspan font-size="10" fill="#9C9A96">/7</tspan></text></g>
+<g {show('dT4')}><text x="20" y="36.9" class="num sm" font-size="6.5" fill="rgba(255,255,255,.16)">{{{{s.set}}}}</text><text x="20" y="36" class="num sm" font-size="6.5" fill="{{{{s.deep}}}}">{{{{s.set}}}}</text><text x="20" y="50.9" class="kr" font-size="9.5" fill="rgba(255,255,255,.16)">{{{{s.short7}}}}</text><text x="20" y="50" class="kr" font-size="9.5" fill="{{{{s.deep}}}}">{{{{s.short7}}}}</text><text x="20" y="82.9" class="num" font-size="30" fill="rgba(255,255,255,.16)">{{{{s.n}}}}/7</text><text x="20" y="82" class="num" font-size="30" fill="{{{{s.deep}}}}">{{{{s.n}}}}/7</text></g>
 {cells_svg()}
 <g clip-path="url(#body{{{{s.i}}}})"><rect class="sheen" x="-10" y="21" width="26" height="102" fill="url(#sheenG)" transform="skewX(-14)"/></g>
 <rect class="edge" x="14" y="21" width="72" height="102" fill="none" stroke="#E85A47" stroke-width="2"/>
 <rect x="86" y="44" width="4" height="56" fill="#131210"/>
 <rect class="tongue" x="90" y="52" width="7" height="20" rx="2" fill="#5E5C59"/>
-<rect x="10" y="123" width="80" height="11" rx="3.5" fill="{{{{s.cap[color]}}}}"/>
-</g></svg>'''
+<rect x="10" y="123" width="80" height="11" rx="3.5" fill="{{{{s.cap}}}}"/>
+</g></svg></button>'''
 
 MINI = '''<svg class="mini" width="30" height="42" viewBox="0 0 100 140" aria-hidden="true">
-<rect x="40" y="2" width="20" height="9" rx="2" fill="{{s.nub[color]}}"/><rect x="10" y="10" width="80" height="11" rx="3.5" fill="{{s.cap[color]}}"/>
-<rect x="14" y="21" width="72" height="102" fill="{{s.body[color]}}"/>''' + ''.join(
-    f'<rect x="{20 + k * (CELL_W + 1.2):.2f}" y="56" width="{CELL_W:.2f}" height="40" rx="2" fill="{{{{s.cells[{k}].fill}}}}" stroke="{{{{s.cells[{k}].stroke}}}}" stroke-width="3"/>' for k in range(7)) + '''
-<rect x="10" y="123" width="80" height="11" rx="3.5" fill="{{s.cap[color]}}"/></svg>'''
+<rect x="40" y="2" width="20" height="9" rx="2" fill="{{s.nub}}"/><rect x="10" y="10" width="80" height="11" rx="3.5" fill="{{s.cap}}"/>
+<rect x="14" y="21" width="72" height="102" fill="{{s.body}}"/>''' + ''.join(
+    f'<rect x="{20 + k * (CELL_W + 1.2):.2f}" y="56" width="{CELL_W:.2f}" height="40" rx="2" fill="{{{{s.cf{k}}}}}" stroke="{{{{s.cs{k}}}}}" stroke-width="3"/>' for k in range(7)) + '''
+<rect x="10" y="123" width="80" height="11" rx="3.5" fill="{{s.cap}}"/></svg>'''
 
 CSS = '''
 body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
@@ -142,14 +147,15 @@ body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-w
 .slot{display:flex;flex-direction:column;align-items:center;gap:84px;width:190px}
 .slot .cap2{font-size:13px;color:#9C9A96;text-align:center;line-height:18px}
 .slot .cap2 b{display:block;color:#EDEDEB;font-weight:600}
-.can{display:block;overflow:visible;cursor:pointer;-webkit-box-reflect:below 6px linear-gradient(transparent 62%,rgba(255,255,255,.13));transform-box:view-box;transform-origin:50% 100%}
+.canbtn{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:8px;display:block}
+.canbtn:focus-visible{outline:2px solid #E85A47;outline-offset:6px}
+.can{display:block;overflow:visible;-webkit-box-reflect:below 6px linear-gradient(transparent 62%,rgba(255,255,255,.13));transform-box:view-box;transform-origin:50% 100%}
 .can .lift,.can .floor,.can .led,.can .glow,.can .tongue,.can .cell,.can .sheen{transform-box:fill-box;transform-origin:center}
 .can .edge,.can .led{opacity:0}
 .can.sel .edge,.can.sel .led{opacity:1}
 .can .num{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
 .can .num.sm{font-weight:600;letter-spacing:.05em}
 .can .kr{font-family:'Noto Sans KR',sans-serif;font-weight:700}
-.can:focus-visible{outline:2px solid #E85A47;outline-offset:6px}
 .hint{position:absolute;left:28px;bottom:22px;font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:.14em;color:#6E6C68}
 .rail{display:flex;flex-direction:column;gap:14px}
 .plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
@@ -174,7 +180,7 @@ body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-w
 .phone{width:400px;box-sizing:border-box;border:1px solid #2F2D2B;border-radius:34px;background:#131210;padding:18px 14px 22px;display:flex;flex-direction:column;gap:6px}
 .phone .bar{display:flex;justify-content:space-between;font-weight:700;font-size:17px;padding:0 6px 8px}
 .phone .bar i{font-style:normal;color:#9C9A96;font-weight:400}
-.row{display:flex;align-items:center;gap:12px;border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:6px 14px;cursor:pointer;position:relative;z-index:1;transition:border-color 120ms}
+.row{appearance:none;width:100%;text-align:start;color:inherit;font:inherit;display:flex;align-items:center;gap:12px;border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:6px 14px;cursor:pointer;position:relative;z-index:1;transition:border-color 120ms}
 .row.on{border-color:#E85A47}
 .row .mid{flex:1;min-width:0;display:flex;flex-direction:column}
 .row .mid b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -201,14 +207,14 @@ def build():
     data = json.dumps({'sets': DATA, 'letters': [{'k': k, 't': t} for k, t in LETTERS],
                        'colors': [{'k': k, 't': t} for k, t in COLORS], 'anims': anims, 'specs': SPECS},
                       ensure_ascii=False)
-    shelf = f'''<sc-for list="{{{{sets}}}}" as="s"><div class="slot">{CAN}<div class="cap2"><b>{{{{s.name}}}}</b>{{{{s.set}}}}</div></div></sc-for>'''
+    shelf = f'''<sc-for list="{{{{sets}}}}" as="s" hint-placeholder-count="4"><div class="slot">{CAN}<div class="cap2"><b>{{{{s.name}}}}</b>{{{{s.set}}}}</div></div></sc-for>'''
 
     def chips(lst, cur, fn, cls='', rec=''):
-        return (f'<div class="chips {cls}"><sc-for list="{{{{{lst}}}}}" as="o"><button class="chip {{{{o.k === {cur} ? \'on\' : \'\'}}}} {{{{o.k === \'{rec}\' ? \'rec\' : \'\'}}}}" '
-                f'onClick="{{{{{fn}(o.k)}}}}"><i>{{{{o.k}}}}</i>{{{{o.t}}}}</button></sc-for></div>')
+        return (f'<div class="chips {cls}"><sc-for list="{{{{{lst}}}}}" as="o" hint-placeholder-count="4"><button class="chip {{{{o.cls}}}}" type="button" '
+                f'onClick="{{{{o.pick}}}}"><i>{{{{o.k}}}}</i>{{{{o.t}}}}</button></sc-for></div>')
 
-    rows = f'''<sc-for list="{{{{sets}}}}" as="s"><div class="row {{{{s.i === sel ? 'on' : ''}}}}" onClick="{{{{pick(s.i)}}}}">{MINI}<div class="mid"><b>{{{{s.name}}}}</b><span>{{{{s.set}}}}</span></div><span class="cnt">{{{{s.n}}}}<small>/7</small></span></div>
-<sc-if value="{{{{s.i === sel}}}}"><div class="{{{{'p' + (tick % 2)}}}}"><div class="open"><sc-for list="{{{{s.recipes}}}}" as="r"><div class="sr {{{{r.empty ? 'e' : ''}}}}"><span class="c" style="background:{{{{r.c}}}}"></span><span class="n">C{{{{$index + 1}}}}</span>{{{{r.name}}}}</div></sc-for></div></div></sc-if></sc-for>'''
+    rows = f'''<sc-for list="{{{{sets}}}}" as="s" hint-placeholder-count="4"><button type="button" class="row {{{{s.rowCls}}}}" aria-label="{{{{s.label}}}}" onClick="{{{{s.pick}}}}">{MINI}<div class="mid"><b>{{{{s.name}}}}</b><span>{{{{s.set}}}}</span></div><span class="cnt">{{{{s.n}}}}<small>/7</small></span></button>
+<sc-if value="{{{{s.open}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="{{{{parity}}}}"><div class="open"><sc-for list="{{{{s.recipes}}}}" as="r" hint-placeholder-count="7"><div class="sr {{{{r.cls}}}}"><span class="c" style="background:{{{{r.c}}}}"></span><span class="n">{{{{r.n}}}}</span>{{{{r.name}}}}</div></sc-for></div></div></sc-if></sc-for>'''
 
     return f'''<!doctype html>
 <html lang="ko">
@@ -226,17 +232,17 @@ def build():
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="sheenG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>
 <div class="page">
   <div class="top">
-    <div><div class="eyebrow">FILM CANISTER · S1 · STUDIO</div><h1 class="title">필름 통 직접 눌러 보기<small>{{{{specs[anim].title}}}} · {{{{letter}}}} · {{{{color}}}}</small></h1></div>
+    <div><div class="eyebrow">FILM CANISTER · S1 · STUDIO</div><h1 class="title">필름 통 직접 눌러 보기<small>{{{{spec.title}}}} · {{{{letter}}}} · {{{{color}}}}</small></h1></div>
     <p class="lede">오른쪽에서 <b>글자 · 색 · 고를 때</b>를 바꾸고, 통이나 휴대폰 줄을 <b>누르면</b> 그 움직임이 한 번 재생된다. 같은 통을 다시 눌러도, "다시 재생"을 눌러도 처음부터 다시.</p>
   </div>
   <div class="grid">
-    <div class="scene"><div class="shelf {{{{'p' + (tick % 2)}}}}">{shelf}</div><div class="hint">TAP A CANISTER</div></div>
+    <div class="scene"><div class="shelf {{{{parity}}}}">{shelf}</div><div class="hint">TAP A CANISTER</div></div>
     <div class="rail">
       <div class="plate"><div class="h">LETTERING<span>글자 각인</span></div>{chips('letters', 'letter', 'setLetter', '', 'T1')}</div>
       <div class="plate"><div class="h">COLOUR<span>색</span></div>{chips('colors', 'color', 'setColor', '', 'C1')}</div>
       <div class="plate"><div class="h">ON SELECT<span>고를 때</span></div>{chips('anims', 'anim', 'setAnim', '', 'A4')}
-        <dl class="spec"><dd class="what">{{{{specs[anim].what}}}}</dd><dt>시간</dt><dd>{{{{specs[anim].time}}}}</dd><dt>곡선</dt><dd>{{{{specs[anim].curve}}}}</dd><dt>빈도</dt><dd>{{{{specs[anim].freq}}}}</dd><dt>줄인 움직임</dt><dd>{{{{specs[anim].reduce}}}}</dd></dl></div>
-      <button class="replay" onClick="{{{{replay}}}}">다시 재생</button>
+        <dl class="spec"><dd class="what">{{{{spec.what}}}}</dd><dt>시간</dt><dd>{{{{spec.time}}}}</dd><dt>곡선</dt><dd>{{{{spec.curve}}}}</dd><dt>빈도</dt><dd>{{{{spec.freq}}}}</dd><dt>줄인 움직임</dt><dd>{{{{spec.reduce}}}}</dd></dl></div>
+      <button class="replay" type="button" onClick="{{{{replay}}}}">다시 재생</button>
     </div>
   </div>
   <div class="lower">
@@ -257,13 +263,30 @@ class Component extends DCLogic {{
     const st = this.state || {{}};
     const sel = st.sel ?? 0, letter = st.letter || 'T1', color = st.color || 'C1', anim = st.anim || 'A4', tick = st.tick || 0;
     const go = (patch) => this.setState({{ ...patch, tick: tick + 1 }});
+    const parity = 'p' + (tick % 2);
+    const shown = (on) => (on ? 'inline' : 'none');
+    const chips = (list, cur, key, rec) => list.map((o) => ({{
+      ...o,
+      cls: [o.k === cur ? 'on' : '', o.k === rec ? 'rec' : ''].join(' '),
+      pick: () => go({{ [key]: o.k }}),
+    }}));
+    const sets = DATA.sets.map((s) => ({{
+      ...s,
+      body: s.body[color], cap: s.cap[color], nub: s.nub[color], deep: s.deep[color],
+      dC4: shown(color === 'C4'),
+      dT1: shown(letter === 'T1'), dT2: shown(letter === 'T2'), dT3: shown(letter === 'T3'), dT4: shown(letter === 'T4'),
+      cls: [parity, anim, s.i === sel ? 'sel' : 'dim'].join(' '),
+      rowCls: s.i === sel ? 'on' : '',
+      open: s.i === sel,
+      label: s.name + ', ' + s.n + '/7' + (s.i === sel ? ', 고름' : ''),
+      pick: () => go({{ sel: s.i }}),
+    }}));
     return {{
-      ...DATA, sel, letter, color, anim, tick,
-      canClass: (i) => ['p' + (tick % 2), anim, i === sel ? 'sel' : 'dim'].join(' '),
-      pick: (i) => () => go({{ sel: i }}),
-      setLetter: (k) => () => go({{ letter: k }}),
-      setColor: (k) => () => go({{ color: k }}),
-      setAnim: (k) => () => go({{ anim: k }}),
+      sets, letter, color, anim, parity,
+      spec: DATA.specs[anim],
+      letters: chips(DATA.letters, letter, 'letter', 'T1'),
+      colors: chips(DATA.colors, color, 'color', 'C1'),
+      anims: chips(DATA.anims, anim, 'anim', 'A4'),
       replay: () => go({{}}),
     }};
   }}
@@ -277,7 +300,10 @@ class Component extends DCLogic {{
 if __name__ == '__main__':
     out = os.path.join(sys.argv[1], 'FilmStudio.dc.html')
     html = build()
-    assert html.count('<svg class="can') == 1 and '{{s.cells[6].fill}}' in html
+    assert html.count('<svg class="can') == 1 and '{{s.cf6}}' in html
+    holes = re.findall(r'\{\{([^}]*)\}\}', html.split('<script type="text/x-dc"')[0])
+    bad = [h for h in holes if not re.fullmatch(r"\s*(\$?[A-Za-z_][\w$]*(\.[\w$]+)*|true|false|null|-?\d+(\.\d+)?|'[^']*')\s*", h)]
+    assert not bad, bad
     with open(out, 'w') as f:
         f.write(html)
     print('ok', len(html))
