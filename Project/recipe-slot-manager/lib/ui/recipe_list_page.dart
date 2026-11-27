@@ -292,20 +292,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
   }) {
     final recipes = library.recipes;
     final empty = recipes.isEmpty && hub.unnamed.isEmpty;
-    final list = ListView(
-      padding: wide
-          ? const EdgeInsets.all(AppSpacing.lg)
-          : const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-      children: [
-        if (recipes.isNotEmpty) _finder(recipes),
-        if (empty)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.md),
+    final list = empty
+        ? EmptyArea(
             child: EmptyState(
               '레시피 없음',
               icon: AppIcons.filmStrip,
@@ -315,65 +303,82 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 label: const Text('새 레시피'),
               ),
             ),
-          ),
-        if (groups.isEmpty && recipes.isNotEmpty)
-          const Padding(
-            padding: EdgeInsets.all(AppSpacing.lg),
-            child: Text(
-              '맞는 레시피가 없습니다',
-              style: TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-        for (final group in groups) ...[
-          _GroupHead(
-            title: group.title,
-            count: group.items.length,
-            open: group.open,
-            onTap: group.locked
-                ? null
-                : () => setState(
-                    () => _open = _open.contains(group.title)
-                        ? ({..._open}..remove(group.title))
-                        : {..._open, group.title},
+          )
+        : ListView(
+            padding: wide
+                ? const EdgeInsets.all(AppSpacing.lg)
+                : const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    0,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
                   ),
-          ),
-          if (group.open)
-            for (final (index, (:usage, :slot)) in group.items.indexed)
-              Reveal(
-                key: ValueKey('reveal-${usage.recipe.id}'),
-                index: index,
-                child: _recipe(context, usage, slot, wide, selected),
-              ),
-        ],
-        if (hub.unnamed.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.fromLTRB(0, AppSpacing.xl, 0, AppSpacing.sm),
-            child: Text('이름 없는 설정', style: AppType.label),
-          ),
-          for (final setting in hub.unnamed)
-            _RecipeRow(
-              name: switch (setting.values['filmSimulation']) {
-                final code? => filmName(code.toInt()),
-                null => '필름 알 수 없음',
-              },
-              meta: [
-                '사진 ${setting.photos.length}장',
-                _valuesSummary(setting.values),
-              ].where((t) => t.isNotEmpty).join(' · '),
-              slot: null,
-              selected: false,
-              thumbnail: _thumbnail(setting.photos),
-              trailing: AppIconButton(
-                label: '레시피로 저장',
-                onPressed: () => _saveUnnamed(context, setting, wide: wide),
-                icon: const MotionIcon(AppIcons.bookmarkSimple),
-              ),
-              onTap: () => _saveUnnamed(context, setting, wide: wide),
-            ),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-      ],
-    );
+            children: [
+              if (recipes.isNotEmpty) _finder(recipes),
+              if (groups.isEmpty && recipes.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.lg),
+                  child: Text(
+                    '맞는 레시피가 없습니다',
+                    style: TextStyle(color: AppColors.textMuted),
+                  ),
+                ),
+              for (final group in groups) ...[
+                _GroupHead(
+                  title: group.title,
+                  count: group.items.length,
+                  open: group.open,
+                  onTap: group.locked
+                      ? null
+                      : () => setState(
+                          () => _open = _open.contains(group.title)
+                              ? ({..._open}..remove(group.title))
+                              : {..._open, group.title},
+                        ),
+                ),
+                if (group.open)
+                  for (final (index, (:usage, :slot)) in group.items.indexed)
+                    Reveal(
+                      key: ValueKey('reveal-${usage.recipe.id}'),
+                      index: index,
+                      child: _recipe(context, usage, slot, wide, selected),
+                    ),
+              ],
+              if (hub.unnamed.isNotEmpty) ...[
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    0,
+                    AppSpacing.xl,
+                    0,
+                    AppSpacing.sm,
+                  ),
+                  child: Text('이름 없는 설정', style: AppType.label),
+                ),
+                for (final setting in hub.unnamed)
+                  _RecipeRow(
+                    name: switch (setting.values['filmSimulation']) {
+                      final code? => filmName(code.toInt()),
+                      null => '필름 알 수 없음',
+                    },
+                    meta: [
+                      '사진 ${setting.photos.length}장',
+                      _valuesSummary(setting.values),
+                    ].where((t) => t.isNotEmpty).join(' · '),
+                    slot: null,
+                    selected: false,
+                    thumbnail: _thumbnail(setting.photos),
+                    trailing: AppIconButton(
+                      label: '레시피로 저장',
+                      onPressed: () =>
+                          _saveUnnamed(context, setting, wide: wide),
+                      icon: const MotionIcon(AppIcons.bookmarkSimple),
+                    ),
+                    onTap: () => _saveUnnamed(context, setting, wide: wide),
+                  ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+            ],
+          );
     if (wide) return list;
     // Phones: the head stands above the list, like the other tabs, so it
     // stays still while the tab turns. Screen-wide actions sit at the right
@@ -579,11 +584,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
   }
 
   /// 필름 시뮬레이션 밖의 값을 필드 표 순서로 4개까지.
-  String _valuesSummary(Map<String, double> values) => [
-    for (final field in recipeFields)
-      if (field.id != 'filmSimulation' && values[field.id] != null)
-        '${field.label} ${field.display(values[field.id]!)}',
-  ].take(4).join(' · ');
+  String _valuesSummary(Map<String, double> values) =>
+      valuesSummary(values).join(' · ');
 }
 
 /// A film's group: the name before a filter or alias (`ACROS+R FILTER` and

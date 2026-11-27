@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -39,9 +41,9 @@ class SlotDots extends StatelessWidget {
   }
 }
 
-/// An empty list: what is missing under a sunken icon tile, and the one
-/// thing to do about it. On the content's left edge from the top, not
-/// floated in the middle (button-layout.plan.md).
+/// An empty screen (R3): the screen's own thing struck through in red
+/// ("none") in a sunken tile, what is missing, and the one thing to do about
+/// it, centred. Use [EmptyArea] to centre it in the space left on screen.
 class EmptyState extends StatelessWidget {
   const EmptyState(this.label, {super.key, required this.icon, this.action});
 
@@ -51,26 +53,31 @@ class EmptyState extends StatelessWidget {
   /// The one thing to do about it, under the label.
   final Widget? action;
 
+  static const tileSize = 56.0;
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
     spacing: AppSpacing.md,
     children: [
       ExcludeSemantics(
         child: Container(
-          width: 48,
-          height: 48,
+          width: tileSize,
+          height: tileSize,
           decoration: BoxDecoration(
             color: AppColors.recess,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.line),
           ),
-          child: Icon(icon, size: 24, color: AppColors.textMuted),
+          child: CustomPaint(
+            foregroundPainter: const NoneSlash(),
+            child: Icon(icon, size: 24, color: AppColors.textMuted),
+          ),
         ),
       ),
       Text(
         label,
+        textAlign: TextAlign.center,
         style: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -79,5 +86,51 @@ class EmptyState extends StatelessWidget {
       ),
       ?action,
     ],
+  );
+}
+
+/// The red stroke across an empty screen's icon.
+class NoneSlash extends CustomPainter {
+  const NoneSlash();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    const half = 13.0;
+    canvas.drawLine(
+      c + const Offset(-half, half),
+      c + const Offset(half, -half),
+      Paint()
+        ..color = AppColors.accent
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(NoneSlash old) => false;
+}
+
+/// Centres [child] (an [EmptyState]) in the room it is given, and scrolls
+/// when that room is shorter than the child (a phone held sideways).
+class EmptyArea extends StatelessWidget {
+  const EmptyArea({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: math.max(0, constraints.maxWidth - AppSpacing.lg * 2),
+          minHeight: constraints.hasBoundedHeight
+              ? math.max(0, constraints.maxHeight - AppSpacing.lg * 2)
+              : 0,
+        ),
+        child: Center(child: child),
+      ),
+    ),
   );
 }

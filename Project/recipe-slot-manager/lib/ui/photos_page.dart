@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
-import 'package:recipe_slot_manager/ui/import_parts.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -127,16 +127,21 @@ class _PhotosPageState extends State<PhotosPage> {
         final logEntries = queryPlaceLogs(logs, _setup.places, filter);
         final usages = recipeHub(photos, recipes).recipes;
         final active = activeFilters(filter, usages, logs: showLogs);
+        // Nothing to filter until a folder is picked (R3).
+        final none = !showLogs && _noPhotos;
         return LayoutBuilder(
           builder: (context, constraints) {
-            final aside = constraints.maxWidth >= _asideWidth;
+            final aside = constraints.maxWidth >= _asideWidth && !none;
             final main = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _countRow(
-                  showLogs ? '기록 ${logEntries.length}개' : '${entries.length}장',
-                  active,
-                ),
+                if (!none)
+                  _countRow(
+                    showLogs
+                        ? '기록 ${logEntries.length}개'
+                        : '${entries.length}장',
+                    active,
+                  ),
                 Expanded(child: _body(entries, logEntries)),
               ],
             );
@@ -378,6 +383,11 @@ class _PhotosPageState extends State<PhotosPage> {
     ),
   );
 
+  /// No folder and no photos. Photos synced from another device are listed
+  /// without a source here.
+  bool get _noPhotos =>
+      _setup.store.sources.isEmpty && _setup.store.photos.isEmpty;
+
   Widget _body(List<PhotoEntry> entries, List<PlaceLogEntry> logs) {
     if (_view == _View.logs) {
       if (_setup.logs.logs.isEmpty) {
@@ -386,20 +396,17 @@ class _PhotosPageState extends State<PhotosPage> {
       if (logs.isEmpty) return const _Message('조건에 맞는 기록이 없습니다');
       return PlaceLogListView(entries: logs);
     }
-    // Photos synced from another device are listed without a source here.
-    if (_setup.store.sources.isEmpty && _setup.store.photos.isEmpty) {
-      // Nothing to show until a folder is picked: the whole area picks one,
-      // like the import screen's pick area.
-      // Scrolls on a phone held sideways, where the area is taller than the
-      // room under the header.
-      return SingleChildScrollView(
-        child: FilePickArea(
+    if (_noPhotos) {
+      // The same empty part as the other tabs, centred (R3).
+      return EmptyArea(
+        child: EmptyState(
+          '사진 폴더 없음',
           icon: AppIcons.folderSimple,
-          pickLabel: '사진 폴더 고르기',
-          phoneLabel: '사진 폴더 고르기',
-          droppable: false,
-          formats: 'JPG',
-          onPick: () => _openSources(adding: true),
+          action: FilledButton.icon(
+            onPressed: () => _openSources(adding: true),
+            icon: const MotionIcon(AppIcons.folderOpen),
+            label: const Text('폴더 고르기'),
+          ),
         ),
       );
     }

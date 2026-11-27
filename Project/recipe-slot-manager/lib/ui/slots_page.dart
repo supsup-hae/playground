@@ -488,28 +488,26 @@ class _SlotsPageState extends State<SlotsPage> {
     final Widget? dial = _session.busy ? DialSpinLoader(model: model) : null;
     final Widget? below = switch (model) {
       _ when _session.busy => null,
-      // Connected but not read: one thing to do, on the left edge; the rare
+      // Connected but not read: one thing to do, centred (R3); the rare
       // restore stays a quiet text button beside it.
-      _ => SizedBox(
-        width: double.infinity,
-        child: EmptyState(
-          '사용자 설정을 아직 불러오지 않았습니다',
-          icon: AppIcons.camera,
-          action: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              FilledButton.icon(
-                onPressed: _idle ? _readAll : null,
-                icon: const MotionIcon(AppIcons.arrowsClockwise),
-                label: const Text('사용자 설정 불러오기'),
-              ),
-              TextButton(
-                onPressed: _idle ? _restore : null,
-                child: const Text('백업에서 복원'),
-              ),
-            ],
-          ),
+      _ => EmptyState(
+        '사용자 설정을 아직 불러오지 않았습니다',
+        icon: AppIcons.camera,
+        action: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            FilledButton.icon(
+              onPressed: _idle ? _readAll : null,
+              icon: const MotionIcon(AppIcons.arrowsClockwise),
+              label: const Text('사용자 설정 불러오기'),
+            ),
+            TextButton(
+              onPressed: _idle ? _restore : null,
+              child: const Text('백업에서 복원'),
+            ),
+          ],
         ),
       ),
     };

@@ -172,18 +172,14 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
             Expanded(
               child: loadouts.isEmpty
                   // Scrolls, so a short landscape screen does not cut it.
-                  ? SingleChildScrollView(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        child: EmptyState(
-                          '세트 없음',
-                          icon: AppIcons.stack,
-                          action: FilledButton.icon(
-                            onPressed: _create,
-                            icon: const MotionIcon(AppIcons.plus),
-                            label: const Text('새 세트'),
-                          ),
+                  ? EmptyArea(
+                      child: EmptyState(
+                        '세트 없음',
+                        icon: AppIcons.stack,
+                        action: FilledButton.icon(
+                          onPressed: _create,
+                          icon: const MotionIcon(AppIcons.plus),
+                          label: const Text('새 세트'),
                         ),
                       ),
                     )

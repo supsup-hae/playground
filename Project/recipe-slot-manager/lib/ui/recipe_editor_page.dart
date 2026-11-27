@@ -8,6 +8,7 @@ import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/film_canister.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
@@ -24,6 +25,7 @@ import 'package:recipe_slot_manager/ui/discard_guard.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/put_in_slot.dart';
+import 'package:recipe_slot_manager/ui/recipe_color_picker.dart';
 import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
@@ -156,6 +158,9 @@ class _RecipeEditorState extends State<RecipeEditor> {
   late final _values = Map<String, double>.of(widget.recipe.values);
   final _picked = <String, String>{};
 
+  /// The picked colour (P1); null uses the film's.
+  late int? _color = widget.recipe.color;
+
   /// Saved versions, oldest first. A save re-keys the editor, so read once.
   late final _versions = widget.isNew
       ? const <RecipeVersion>[]
@@ -199,6 +204,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
 
   bool get _dirty =>
       _savedName != widget.recipe.name ||
+      _color != widget.recipe.color ||
       !listEquals(_savedTags, widget.recipe.tags) ||
       !mapEquals(_savedValues, widget.recipe.values);
 
@@ -279,6 +285,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
           name: _savedName,
           tags: _savedTags,
           values: _savedValues,
+          color: _color,
           updatedAt: DateTime.now().toUtc(),
         ),
       );
@@ -430,6 +437,17 @@ class _RecipeEditorState extends State<RecipeEditor> {
     );
   }
 
+  /// For each set holding this recipe: its C1–C7 colours with this recipe's
+  /// slots in the colour being picked.
+  List<List<Color?> Function(Color)> _colorPreview() => [
+    for (final loadout in widget.library.loadouts)
+      if (loadout.slots.contains(widget.recipe.id))
+        (picked) => [
+          for (final (i, recipe) in widget.library.slotRecipes(loadout).indexed)
+            loadout.slots[i] == widget.recipe.id ? picked : filmColor(recipe),
+        ],
+  ];
+
   /// `v3  CAFE-ETERNA / Eterna · #카페 #실내`, the changed values, delete and
   /// [save] (on phones the save button sits at the bottom instead).
   Widget _header(List<SlotChange> changes, Widget? save) {
@@ -452,6 +470,19 @@ class _RecipeEditorState extends State<RecipeEditor> {
           ),
           const SizedBox(width: AppSpacing.md),
         ],
+        Padding(
+          padding: const EdgeInsets.only(top: 4, right: AppSpacing.sm),
+          child: RecipeColorDot(
+            color: _color,
+            fallback: filmDefaultColor(_values),
+            recipeName: _savedName,
+            preview: _colorPreview(),
+            onChanged: (color) => setState(() {
+              _color = color;
+              _markDirty();
+            }),
+          ),
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

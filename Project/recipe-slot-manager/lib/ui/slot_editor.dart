@@ -80,7 +80,15 @@ String filmOf(Map<String, double> values) {
   return value == null ? '' : film.display(value);
 }
 
-/// 고른 슬롯의 큰 번호(C3). 사용자 설정·세트 편집·세트 비교 화면이 함께 쓴다.
+/// A recipe's values other than the film, as `label value` texts in menu
+/// order, the first [take] of them.
+List<String> valuesSummary(Map<String, double> values, {int take = 4}) => [
+  for (final field in recipeFields)
+    if (field.id != 'filmSimulation' && values[field.id] != null)
+      '${field.label} ${field.display(values[field.id]!)}',
+].take(take).toList();
+
+/// The picked slot's big number (C3), on the camera and set edit screens.
 class SlotNumber extends StatelessWidget {
   const SlotNumber(this.slot, {super.key});
 
@@ -100,8 +108,8 @@ class SlotNumber extends StatelessWidget {
   }
 }
 
-/// 왼쪽 C1–C7 줄과 오른쪽 고른 슬롯. [sideBySideWidth] 보다 좁으면 위아래로 한 번에 넘긴다.
-/// 세트 편집·세트 비교 화면이 함께 쓴다.
+/// C1–C7 on the left and the picked slot on the right; narrower than
+/// [sideBySideWidth] they stack and turn as one (set edit screen).
 class SlotSplit extends StatelessWidget {
   const SlotSplit({
     super.key,

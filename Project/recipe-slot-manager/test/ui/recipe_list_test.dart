@@ -88,6 +88,20 @@ void main() {
     expect(find.text('레시피 없음'), findsOneWidget);
     expect(find.byType(SlotDots), findsNothing);
     expect(find.widgetWithText(FilledButton, '새 레시피'), findsOneWidget);
+    // R3: centred in the list's room, the icon struck through in red.
+    final area = tester.getRect(find.byType(EmptyArea));
+    final label = tester.getCenter(find.text('레시피 없음'));
+    expect(label.dx, closeTo(area.center.dx, 1));
+    expect(label.dy, greaterThan(area.top + area.height / 3));
+    expect(
+      find.descendant(
+        of: find.byType(EmptyState),
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.foregroundPainter is NoneSlash,
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('필름 묶음은 카메라 메뉴 순서로 접혀 있고, 머리를 누르면 편다', (tester) async {

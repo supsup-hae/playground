@@ -251,6 +251,16 @@ void main() {
 
       expect(find.text('Shadow: -1'), findsOneWidget);
       expect(find.text('3줄 중 2줄에서 설정값 2개 인식됨'), findsOneWidget);
+      // R4-B: the image stays large above the read lines.
+      expect(find.bySemanticsLabel('고른 이미지'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(ImagePreview)).dy,
+        lessThan(tester.getTopLeft(find.text('Shadow: -1')).dy),
+      );
+      expect(
+        tester.getSize(find.byType(ImagePreview)).height,
+        ImagePreview.height,
+      );
       await importIt(tester);
       expect(app.library.recipes.single.values, {
         'filmSimulation': 0x10,

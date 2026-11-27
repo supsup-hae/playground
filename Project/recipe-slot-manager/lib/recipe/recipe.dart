@@ -13,7 +13,9 @@ final class Recipe {
     required Map<String, double> values,
     required this.updatedAt,
     this.deletedAt,
-  }) : tags = List.unmodifiable(tags),
+    this.color,
+  }) : assert(color == null || (color >= 0 && color <= 0xFFFFFF)),
+       tags = List.unmodifiable(tags),
        values = Map.unmodifiable(values);
 
   /// 파일·동기화로 들어온 JSON 을 읽는다. 필드 표에 없는 필드, 범위·간격·선택지에 맞지 않는
@@ -37,6 +39,14 @@ final class Recipe {
         values: _parseValues(values),
         updatedAt: parseUtc(updatedAt),
         deletedAt: optionalUtcDateTime(json, 'deletedAt', 'deletedAt 형식 오류'),
+        color: switch (json['color']) {
+          null => null,
+          final String hex when _hex.hasMatch(hex) => int.parse(
+            hex.substring(1),
+            radix: 16,
+          ),
+          final other => throw FormatException('color 형식 오류', other),
+        },
       );
     }
     throw FormatException('레시피 형식 오류', json);
@@ -56,10 +66,18 @@ final class Recipe {
 
   bool get isDeleted => deletedAt != null;
 
+  /// The colour picked for this recipe (0xRRGGBB, P1); null uses its film's
+  /// colour. Stored as `#RRGGBB`.
+  final int? color;
+
+  static final _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+  /// [color] keeps the colour unless given; pass null to clear it.
   Recipe copyWith({
     String? name,
     List<String>? tags,
     Map<String, double>? values,
+    Object? color = _keep,
     required DateTime updatedAt,
   }) => Recipe(
     id: id,
@@ -68,6 +86,7 @@ final class Recipe {
     values: values ?? this.values,
     updatedAt: updatedAt,
     deletedAt: deletedAt,
+    color: identical(color, _keep) ? this.color : color as int?,
   );
 
   Recipe markDeleted(DateTime now) => Recipe(
@@ -77,11 +96,18 @@ final class Recipe {
     values: values,
     updatedAt: now,
     deletedAt: now,
+    color: color,
   );
 
   /// Undoes [markDeleted]; [now] lets sync carry the undo to other devices.
-  Recipe markRestored(DateTime now) =>
-      Recipe(id: id, name: name, tags: tags, values: values, updatedAt: now);
+  Recipe markRestored(DateTime now) => Recipe(
+    id: id,
+    name: name,
+    tags: tags,
+    values: values,
+    updatedAt: now,
+    color: color,
+  );
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -90,8 +116,14 @@ final class Recipe {
     'values': values,
     'updatedAt': updatedAt.toUtc().toIso8601String(),
     'deletedAt': deletedAt?.toUtc().toIso8601String(),
+    // Left out when unset, so files stay as they were for most recipes.
+    if (color case final c?)
+      'color': '#${c.toRadixString(16).padLeft(6, '0').toUpperCase()}',
   };
 }
+
+/// Marks "not given" in [Recipe.copyWith].
+const _keep = Object();
 
 /// 레시피·세트 id. 무작위 16바이트를 16진수 32자로.
 String newRecipeId() {

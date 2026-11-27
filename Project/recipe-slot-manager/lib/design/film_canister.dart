@@ -5,11 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 
-/// A recipe's colour on a film canister, from its film simulation
-/// (design/README "필름 색"). Null for an empty slot.
+/// A recipe's colour on a film canister: the one picked for it (P1), else
+/// its film simulation's (design/README "필름 색"). Null for an empty slot.
 Color? filmColor(Recipe? recipe) {
   if (recipe == null) return null;
-  final code = recipe.values['filmSimulation']?.toInt();
+  if (recipe.color case final c?) return Color(0xFF000000 | c);
+  return filmDefaultColor(recipe.values);
+}
+
+/// The film simulation's colour for [values], before any picked colour.
+Color filmDefaultColor(Map<String, double> values) {
+  final code = values['filmSimulation']?.toInt();
   return _filmColors[code] ?? FilmCanister.unknownFilm;
 }
 

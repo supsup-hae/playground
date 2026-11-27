@@ -35,6 +35,18 @@ void main() {
     );
   });
 
+  test('a picked colour (P1) wins over the film colour', () {
+    final picked = Recipe(
+      id: 'r',
+      name: 'r',
+      values: const {'filmSimulation': 0x01},
+      color: 0x123456,
+      updatedAt: DateTime.utc(2026),
+    );
+    expect(filmColor(picked), const Color(0xFF123456));
+    expect(filmDefaultColor(picked.values), const Color(0xFF3F6FA8));
+  });
+
   testWidgets('picking lights the canister over 320ms, once', (tester) async {
     await tester.pumpWidget(_host(FilmCanister(colors: _colors)));
     expect(tester.hasRunningAnimations, isFalse);
