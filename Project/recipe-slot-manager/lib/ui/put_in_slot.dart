@@ -156,8 +156,12 @@ class _SlotPickerState extends State<_SlotPicker>
   @override
   Widget build(BuildContext context) {
     // Same frame as the restore dialog: a plate card on a clear dialog.
+    // Its own width and no card shadow: the plate card is the frame, not the
+    // theme's narrow popup card.
     return Dialog(
       backgroundColor: Colors.transparent,
+      elevation: 0,
+      constraints: const BoxConstraints(maxWidth: 360),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
         child: PlateCard(

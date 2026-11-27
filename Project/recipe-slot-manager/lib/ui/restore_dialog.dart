@@ -70,8 +70,11 @@ class _RestoreDialogState extends State<_RestoreDialog> {
 
   @override
   Widget build(BuildContext context) {
+    // Its own width and no card shadow: the plate card is the frame.
     return Dialog(
       backgroundColor: Colors.transparent,
+      elevation: 0,
+      constraints: const BoxConstraints(maxWidth: 480),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: PlateCard(

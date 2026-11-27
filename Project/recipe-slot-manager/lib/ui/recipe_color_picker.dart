@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -45,7 +47,16 @@ class RecipeColorDot extends StatelessWidget {
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        builder: (context) => SafeArea(child: picker),
+        // Drags in the square and the bar pick colours; they must not
+        // drag the sheet away.
+        enableDrag: false,
+        // Rises above the keyboard while the hex code is typed.
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SafeArea(child: picker),
+        ),
       );
       return;
     }
@@ -60,13 +71,17 @@ class RecipeColorDot extends StatelessWidget {
       pageBuilder: (context, _, _) {
         final screen = MediaQuery.sizeOf(context);
         // Under the dot, so the name beside it stays in view.
-        final left = at.left.clamp(
+        // A short or narrow window keeps the start edge rather than
+        // clamping to a bound below its minimum.
+        double fit(double at, double room, double size) => at.clamp(
           AppSpacing.lg,
-          screen.width - RecipeColorPicker.width - AppSpacing.lg,
+          math.max(AppSpacing.lg, room - size - AppSpacing.lg),
         );
-        final top = (at.bottom + AppSpacing.sm).clamp(
-          AppSpacing.lg,
-          screen.height - RecipeColorPicker.height - AppSpacing.lg,
+        final left = fit(at.left, screen.width, RecipeColorPicker.width);
+        final top = fit(
+          at.bottom + AppSpacing.sm,
+          screen.height,
+          RecipeColorPicker.height,
         );
         return Stack(
           children: [Positioned(left: left, top: top, child: picker)],

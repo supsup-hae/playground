@@ -284,6 +284,42 @@ void main() {
       expect(find.text('바뀌는 슬롯 없음'), findsOneWidget);
     });
 
+    testWidgets('이름은 같고 값만 다른 슬롯은 바뀌는 값 수를 보인다', (tester) async {
+      await tester.runAsync(() async {
+        await app.session.connect();
+        final camera = await app.session.readSlots();
+        final values = {...decodeSlot(camera[2]), 'highlight': 2.0};
+        final same = await app.library.saveRecipe(
+          Recipe(
+            id: 'same-name',
+            name: camera[2].name,
+            values: values,
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+        loadout = await app.library.saveLoadout(
+          Loadout(
+            id: 'l4',
+            name: '값만',
+            slots: [null, null, same.id, null, null, null, null],
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+      });
+      await app.pumpPage(
+        tester,
+        ApplyLoadoutPage(
+          session: app.session,
+          library: app.library,
+          loadout: loadout,
+        ),
+      );
+      await TestApp.settle(tester);
+
+      expect(find.textContaining('값 1개 바뀜'), findsOneWidget);
+      expect(find.text('바뀌는 슬롯 1 · C3'), findsOneWidget);
+    });
+
     testWidgets('쓰기가 실패하면 비교를 비우고 다시 읽게 하며 로그에 남긴다', (tester) async {
       await prepare(tester);
       app.transport.rejectSet[0xD18C] = 0x201D;

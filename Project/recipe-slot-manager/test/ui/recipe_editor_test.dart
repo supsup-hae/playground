@@ -290,6 +290,16 @@ void main() {
       expect(find.byKey(ShutterBar.buttonKey), findsNothing, reason: '처음과 같음');
     });
 
+    testWidgets('넓지만 낮은 창에서도 판이 열린다', (tester) async {
+      await save(tester, 'Night', const {'filmSimulation': 0x10});
+      await open(tester, size: const Size(900, 450));
+      await tester.tap(find.byKey(RecipeColorDot.dotKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RecipeColorPicker), findsOneWidget);
+    });
+
     testWidgets('휴대폰에서는 아래에서 올라오는 판으로 연다', (tester) async {
       await save(tester, 'Night', const {'filmSimulation': 0x10});
       await open(tester, size: const Size(412, 900));
@@ -297,6 +307,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BottomSheet), findsOneWidget);
+      expect(
+        tester.widget<BottomSheet>(find.byType(BottomSheet)).enableDrag,
+        isFalse,
+        reason: '네모·막대를 끌어도 판이 끌려 내려가지 않는다',
+      );
       expect(tester.getSize(find.byType(RecipeColorPicker)).width, 412);
     });
   });

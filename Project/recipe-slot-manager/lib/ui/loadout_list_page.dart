@@ -77,11 +77,23 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
   /// On a phone the picked row can be folded shut again.
   var _folded = false;
 
-  Loadout _pickedOf(List<Loadout> loadouts) =>
-      loadouts.firstWhere((l) => l.id == _picked, orElse: () => loadouts.first);
+  /// The set whose card shows in the last build: the picked one, or the
+  /// first when none is picked or the picked one is gone.
+  String? _shown;
+
+  Loadout _pickedOf(List<Loadout> loadouts) {
+    final shown = loadouts.firstWhere(
+      (l) => l.id == _picked,
+      orElse: () => loadouts.first,
+    );
+    _shown = shown.id;
+    return shown;
+  }
 
   void _pick(String id, {required bool foldable}) => setState(() {
-    final again = id == _picked && !_folded;
+    // Compare with the set actually shown, so the first set (shown before
+    // any pick) folds on its first tap.
+    final again = id == _shown && !_folded;
     _folded = foldable && again;
     _picked = id;
   });
@@ -949,7 +961,7 @@ class _ShelfCanister extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: picked ? AppColors.text : AppColors.textMuted,
                   ),
@@ -1029,7 +1041,7 @@ class _CanisterRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -1052,7 +1064,7 @@ class _CanisterRow extends StatelessWidget {
                       ),
                       style: const TextStyle(
                         fontFamily: AppType.dialFamily,
-                        fontSize: 22,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),

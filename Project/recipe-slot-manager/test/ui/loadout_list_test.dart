@@ -374,6 +374,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('휴대폰에서 처음 펼쳐져 있는 첫 세트는 한 번 누르면 접힌다', (tester) async {
+    await tester.runAsync(() async {
+      await loadout('a', '가을', List.filled(7, null));
+      await loadout('b', '겨울', List.filled(7, null));
+    });
+    await pump(tester, size: const Size(412, 915));
+    await tester.pumpAndSettle();
+    final first =
+        tester.getTopLeft(find.byKey(LoadoutListPage.canisterKey('a'))).dy <
+            tester.getTopLeft(find.byKey(LoadoutListPage.canisterKey('b'))).dy
+        ? 'a'
+        : 'b';
+    expect(find.byKey(LoadoutListPage.cardKey(first)), findsOneWidget);
+
+    await tester.tap(find.byKey(LoadoutListPage.canisterKey(first)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(LoadoutListPage.cardKey(first)), findsNothing);
+  });
+
   testWidgets('휴대폰 줄은 누르면 눌렸다 돌아오고, 펼친 C1–C7 줄은 차례로 나타난다(P2)', (tester) async {
     await tester.runAsync(() async {
       await loadout('a', '가을', List.filled(7, null));

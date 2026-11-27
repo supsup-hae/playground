@@ -300,8 +300,11 @@ class _ApplyLine extends StatelessWidget {
     final now = diff.current.name.isEmpty
         ? filmOf(decodeSlot(diff.current))
         : diff.current.name;
+    // Same name, other values: say how many values the write changes.
     final after = changes
-        ? recipe!.name
+        ? diff.renamed
+              ? recipe!.name
+              : '${recipe!.name} · 값 ${diff.changes.length}개 바뀜'
         : recipe != null
         ? '같음'
         : '카메라 그대로';
