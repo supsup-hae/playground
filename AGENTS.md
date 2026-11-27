@@ -57,7 +57,7 @@ flutter test
 
 ## 디자인
 
-- 화면 시안 원본: Figma 디자인 https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto (Recipe Slot Manager — Screens) 의 "화면 시안" 페이지. 보드별 프레임 링크는 `design/README.md` 의 "보드" 표에 있다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
+- 화면 시안 원본: Figma 디자인 https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto (Recipe Slot Manager — Screens) 의 "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`) 페이지. 보드별 프레임 링크는 `design/README.md` 의 "보드" 표에 있다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
 - 디자인 값: Figma 변수 컬렉션 `Recipe Slot Manager` 는 `lib/design/tokens.dart` 와 이름이 같다. 한쪽을 바꾸면 다른 쪽도 맞춘다.
 - `design/canvas/`(claude.ai 게시본과 같음)는 움직임·누르기 동작을 띄워 보는 기록이다. 여러 안을 견주는 제안 시안은 이 게시본에만 그린다. Figma 에는 사람이 고른(확정한) 디자인만 `design/README.md` 의 "Figma 로 옮기기"로 옮긴다.
 - 앱 아이콘: https://www.figma.com/make/2Kaid9Ec8LFLvVLooHmgnU/Create-app-icon-design (Figma Make)

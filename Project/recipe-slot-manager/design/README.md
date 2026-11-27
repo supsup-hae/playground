@@ -2,7 +2,7 @@
 
 Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크린숏·검사하고 Figma 로 옮기는 도구.
 
-- **원본: Figma 디자인 파일** [Recipe Slot Manager — Screens](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto) 의 "화면 시안" 페이지. 정지 화면과 디자인 값은 이 파일을 따른다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
+- **원본: Figma 디자인 파일** [Recipe Slot Manager — Screens](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto) 의 "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`) 페이지. 정지 화면과 디자인 값은 이 파일을 따른다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
 - `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v111)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
 
 ## 폴더
@@ -11,12 +11,13 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 |---|---|
 | `canvas/canvas.json` | 캔버스 배치(보드 위치·크기·제목) |
 | `canvas/*.dc.html` | 화면 하나가 보드 하나. `x-dc` 템플릿 + `DCLogic` 클래스 |
-| `tools/shim.js` | 캔버스 런타임(`support.js`) 대신 쓰는 최소 구현. `sc-for`·`sc-if`·`{{}}`·`setState` |
+| `tools/shim.js` | 캔버스 런타임(`support.js`) 대신 쓰는 최소 구현. `sc-for`·`sc-if`·`{{}}`·`setState`. 게시본처럼 `{{}}` 는 점 경로만 받고, 식이면 오류를 낸다(2026-11-27) |
 | `tools/click.js` | 화면 하나를 브라우저에서 열어 차례로 누른 뒤 스크린숏 |
 | `tools/shoot.js` | 여러 폭으로 스크린숏, 상태 지정 가능 |
 | `tools/probe.js` | 열린 화면에서 JS 식 하나를 계산해 출력 |
 | `tools/audit.js` | 1280·390 폭에서 글자 대비, 누르는 영역, 이름 없는 버튼, 애니메이션 목록을 JSON 으로 |
 | `tools/export_static.js` | 보드를 움직임이 끝난 모습의 정적 HTML 로 저장(Figma 로 옮길 때) |
+| `tools/film_boards.py`·`film_studio.py`·`film_phone.py` | 필름 통 보드(`FilmLetters`·`FilmColors`·`FilmSelect`, `FilmStudio`, `FilmPhone`)를 만든다. `python3 tools/film_studio.py canvas` 처럼 실행 |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
 
@@ -26,7 +27,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 |---|---|---|
 | `SlotsScreen` | 사용자 설정 (C1–C7 읽기·쓰기, 레시피로 바꾸기) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) |
 | `ApplyScreen` | 세트 비교·저장 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=25-2) |
-| `LoadoutListScreen` | 세트 목록 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=26-2) |
+| `LoadoutListScreen` | 세트 목록 (옛 카드 모양. 앱은 2026-11-27 필름 통 선반·줄로 바뀜: `FilmStudio`·`FilmPhone`. Figma 프레임도 아직 옛 모양) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=26-2) |
 | `LoadoutScreen` | 세트 편집 (사진 띠 포함) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=27-2) |
 | `RecipeScreen` | 레시피 목록(찾기·태그·필름 묶음)과 편집, 버전 기록 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `ImportScreen` | 레시피 가져오기 (카메라·EXIF·OCR, OCR 은 이미지 고르기 → 읽는 중 → 결과) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=29-2) |
@@ -76,10 +77,11 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 
 `shim.js` 는 실제 캔버스 런타임이 아니다. 배치와 상태 변화는 맞지만, 캔버스 편집 기능(속성 패널 등)은 없다.
 
-## 게시본·Figma 페이지 (2026-11-25)
+## 게시본·Figma 페이지 (2026-11-27)
 
-- 게시본 캔버스 페이지: ① 검토할 시안 · 고를 것(WideRest R1–R5, RecipeEditOptions E1–E5, SharedParts S1–S5) ② 반영된 결정 · 기록(WideOptions W1–W3 등) ③ 화면 시안 ④ 초기 방향. 안마다 번호(예: R1-C)가 붙어 있어 그 번호로 고른다
-- Figma: "데스크톱 · 태블릿 화면" 에는 화면 시안만. 기획 보드는 "기획 · 확정 (앱 반영됨)"(단추와 뒤로 가기, 움직임 체계, WideOptions)과 "검토 중 · 확정 전"(WideLayout, SharedParts, WideRest, RecipeEditOptions) 페이지로 옮겼다. 검토 중 보드는 고른 뒤 확정된 것만 남긴다
+- 게시본 캔버스 페이지: ⓪ 필름 통 S1(`FilmStudio`·`FilmPhone` 눌러 보기, `FilmLetters`·`FilmColors`·`FilmSelect`) ① 검토할 시안(2–7차 `ReviewRound*`, 1차 `WideRest`·`RecipeEditOptions`) ② 반영된 결정 · 기록(WideOptions W1–W3, SharedParts 등) ③ 화면 시안 ④ 초기 방향. 안마다 번호(예: R1-C)가 붙어 있어 그 번호로 고른다
+- Figma(2026-11-27 확인): "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`)에는 화면 시안만, "디자인 시스템"(`45:2`). 기획 보드는 "기획 · 확정 (앱 반영됨)"(`179:2135`: 단추와 뒤로 가기, 움직임 체계, WideOptions)과 "검토 중 · 확정 전"(`179:2136`: WideLayout, SharedParts, WideRest, RecipeEditOptions). 검토 중 보드는 고른 뒤 확정된 것만 남긴다
+- Figma 에 아직 없는 확정 디자인: 세트 목록 필름 통(S1·T1·C1·A2+A4, 휴대폰 M1·P2), 레시피 편집 E6-a(TONE 판 폭), 필름 색 단계. 2차 확정(R2-E·R3·R4-B·R5-E)은 앱에도 아직 없다
 
 ## Figma 로 옮기기
 
@@ -91,7 +93,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
    # 단추를 누른 상태(메뉴 펼침·저장 팝업 등)는 누를 곳과 기다릴 시간을 준다
    CLICKS='["text=C3에 저장"]' WAIT=1300 SUFFIX=saved node tools/export_static.js canvas /tmp/figma 1280 SlotsScreen.dc.html
    ```
-2. `html_to_figma`(fileKey `e822HT1jJWk7yKyVgqPuto`, nodeId 는 "화면 시안" 페이지 `0:1`)로 받은 주소에 HTML 을 POST 한다.
+2. `html_to_figma`(fileKey `e822HT1jJWk7yKyVgqPuto`, nodeId 는 "데스크톱 · 태블릿 화면" 페이지 `0:1`)로 받은 주소에 HTML 을 POST 한다.
    ```bash
    curl -sS -X POST "<submitUrl>" -H "Content-Type: text/html" --data-binary @/tmp/figma/SlotsScreen-1280.html
    ```
@@ -134,7 +136,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 
 ### 상태 프레임과 프로토타입
 
-"화면 시안" 페이지 보드 아래에 누른 뒤 모습 7개를 둔다: 메뉴 펼침·저장 팝업(사용자 설정), OCR 읽는 중·결과(레시피 가져오기), 실패 팝업(공통 상태), 카메라 없음(초기 로딩). RAW 미리보기의 결과 크게 보기는 2026-11-23 기능 삭제로 지웠다. 보드와 상태 프레임은 프로토타입 연결로 이어져 있고 시작점은 6개다. 부품을 바꾼 뒤에는 단추에 붙은 연결이 빠지지 않았는지 프로토타입 보기로 확인한다.
+"데스크톱 · 태블릿 화면" 페이지 보드 아래에 누른 뒤 모습 7개를 둔다: 메뉴 펼침·저장 팝업(사용자 설정), OCR 읽는 중·결과(레시피 가져오기), 실패 팝업(공통 상태), 카메라 없음(초기 로딩). RAW 미리보기의 결과 크게 보기는 2026-11-23 기능 삭제로 지웠다. 보드와 상태 프레임은 프로토타입 연결로 이어져 있고 시작점은 6개다. 부품을 바꾼 뒤에는 단추에 붙은 연결이 빠지지 않았는지 프로토타입 보기로 확인한다.
 
 ## 디자인 값
 
@@ -159,7 +161,7 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 - 고른 것: 넓은 면은 빨간빛 바탕 `#3B1E1A` + 왼쪽 4px 빨간 막대, 작은 칩은 `#B8331F`. 카드는 테두리 전체.
 - 바뀐 값은 실버. 묶음 머리는 실버 판.
 - 선택지는 드롭다운, 숫자는 다이얼.
-- 세트 목록(2026-11-27, `FilmStudio`): 세트 = 평면 필름 통(S1). 통에는 찬 슬롯 수만 새기고(T1), 색은 C1–C7 칸에만(C1). 고르면 뚜껑 점이 켜지며 빛이 한 번 퍼지고 빨간 테두리(A2), 넓은 창은 나머지 통이 흐려지며 물러남(A4). 휴대폰은 줄을 누르면 눌렸다 돌아오고 그 아래로 카드가 펼쳐지며(M1), 카드의 C1–C7 줄이 차례로 떠오른다(P2, `FilmPhone`). 나머지 줄은 흐려지기만 한다.
+- 세트 목록(2026-11-27, `FilmStudio`): 세트 = 평면 필름 통(S1). 통에는 찬 슬롯 수만 새기고(T1), 색은 C1–C7 칸에만(C1). 고르면 뚜껑 점이 튀어나오듯 켜지며(점 튀어나옴 곡선) 빛이 한 번 퍼지고 빨간 테두리(A2). 작은 통(휴대폰 줄)에서도 점은 2px, 빛은 9px 이상, 넓은 창은 나머지 통이 흐려지며 물러남(A4). 휴대폰은 줄을 누르면 눌렸다 돌아오고 그 아래로 카드가 펼쳐지며(M1), 카드의 C1–C7 줄이 차례로 떠오른다(P2, `FilmPhone`). 나머지 줄은 흐려지기만 한다.
 - 저장 팝업: 위 실버 판(슬롯 번호·세트 이름·버전), 가운데 C1–C7 홈의 점 7개 중 해당 슬롯만 켜짐, 아래 이름과 완료 문구. 실패는 빈 빨간 고리와 흔들림.
 - 슬롯 홈은 양 끝이 둥글다.
 - 화면을 설명하는 문장은 쓰지 않는다.

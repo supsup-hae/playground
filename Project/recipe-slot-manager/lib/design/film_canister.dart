@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -200,19 +201,28 @@ class _CanisterPainter extends CustomPainter {
         ..color = AppColors.accent.withValues(alpha: edge)
         ..strokeWidth = 2,
     );
-    final lamp = AppMotion.ease.transform((on / 0.5).clamp(0.0, 1.0));
+    // The lamp pops a little past its size and settles (the dot pop curve);
+    // the glow brightens for the first third, then spreads and fades.
+    final lit = (on / 0.5).clamp(0.0, 1.0);
+    final pop = AppMotion.spring.transform(lit);
+    final glow = on < 0.35 ? on / 0.35 : 1 - (on - 0.35) / 0.65;
+    // Small canisters (a phone row) would shrink both below a pixel or two:
+    // keep the lamp 2px and the glow about 9px on screen at least.
+    final unit = size.width / 100;
+    final lampR = math.max(2.4, 2 / unit);
+    final glowR = math.max(10.4, 9 / unit);
     const lampAt = Offset(78, 15.5);
     if (on < 1) {
       canvas.drawCircle(
         lampAt,
-        4 * (0.8 + 1.8 * on),
-        fill..color = AppColors.accent.withValues(alpha: 0.55 * (1 - on)),
+        glowR * (0.3 + 0.7 * AppMotion.ease.transform(on)),
+        fill..color = AppColors.accent.withValues(alpha: 0.55 * glow),
       );
     }
     canvas.drawCircle(
       lampAt,
-      2.4 * (0.6 + 0.4 * lamp),
-      fill..color = AppColors.accent.withValues(alpha: lamp),
+      lampR * (0.6 + 0.4 * pop),
+      fill..color = AppColors.accent.withValues(alpha: lit),
     );
   }
 
