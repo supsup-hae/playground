@@ -372,6 +372,16 @@
       "is_interactive": true,
       "expand": "fill",
       "page": "film"
+    },
+    "FilmPhone.dc.html": {
+      "x": 0,
+      "y": 1860,
+      "w": 1920,
+      "h": 1040,
+      "title": "필름 통 · 휴대폰에서 열 때 P1–P5 (줄을 눌러 보기)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
     }
   },
   "createdOnFiles": {
@@ -460,7 +470,7 @@
     "film-1": {
       "kind": "title1",
       "maxW": 8160,
-      "text": "필름 통 S1 · 맨 왼쪽 스튜디오에서 눌러 보고 고르기: 글자 T1–T4 · 색 C1–C4 · 고를 때 A1–A5",
+      "text": "필름 통 S1 · 앱 반영: T1·C1·A2+A4 · 지금 고를 것: 아래 휴대폰 움직임 P1–P5",
       "w": 240,
       "x": 0,
       "y": 20,
@@ -470,6 +480,7 @@
   "order": [
     "Main.dc.html",
     "FilmStudio.dc.html",
+    "FilmPhone.dc.html",
     "FilmLetters.dc.html",
     "FilmColors.dc.html",
     "FilmSelect.dc.html",

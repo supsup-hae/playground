@@ -114,6 +114,7 @@
 - 확정: **T1 숫자만 · C1 칸에만 · A2 뚜껑 점등 + A4 초점 당기기**
 - [x] `lib/design/film_canister.dart`: `FilmCanister`(평면 통, 찬 수, C1–C7 색 칸, 고르면 320ms 점등), `FocusDim`(고른 것 앞으로·나머지 흐림 300ms, 줄인 움직임이면 흐림 없음), `filmColor`(필름 시뮬레이션 → 색)
 - [x] 세트 목록: 넓은 창(840 이상)은 통 선반 + 고른 세트 카드, 휴대폰은 작은 통 줄을 누르면 아래로 카드가 펼쳐짐(440ms, 다시 누르면 접힘), 나머지 줄은 흐려지기만(글자 줄이라 흐림·축소 없음)
+- 휴대폰 움직임 후보 `FilmPhone`(⓪ 페이지): P1 지금 앱 · P2 눌림+차례로(권장) · P3 필름 당김 · P4 통이 머리로 · P5 아래 판. 고르면 앱에 넣는다
 - [ ] 레시피 대표 색 직접 고르기(P1 색 고르기 판): 지금은 필름 시뮬레이션 색만 쓴다. 고르면 레시피 JSON 에 `color` 를 더한다(동기화는 body JSON 이라 표 바꿀 일 없음)
 - 2026-11-27 추가: 스킬 다섯 개를 사용자 범위(~/.claude/skills, 저장소 밖)에 설치 — design-motion-principles, microinteractions, better-typography, color-system, design-taste-frontend. 눌러 보는 보드 `FilmStudio`(⓪ 페이지 맨 왼쪽)를 `design/tools/film_studio.py` 로 만들었다. 글자·색·고를 때를 바꾸고 통이나 휴대폰 줄을 누르면 한 번 재생된다. 고를 때에 A4 초점 당기기(권장)·A5 빛 지나감을 더했다
 
