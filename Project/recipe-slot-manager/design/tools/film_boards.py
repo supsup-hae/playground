@@ -1,7 +1,6 @@
 """Builds the three S1 film-canister boards: lettering, colour, selection."""
 import sys, os
 
-OUT = sys.argv[1]
 BAR = 'Barlow Condensed'
 SILVER = '#DCD9D2'; CELL_EDGE = '#8F8B85'; BODY = '#2F2D2B'; RED = '#E85A47'
 P = '#3F6FA8'; V = '#C8553D'; A = '#B85C7A'; E = '#3E8A8A'
@@ -409,8 +408,10 @@ def select_page():
     return page('필름 통 · 고를 때', 'S1 평면 실루엣 · 선택 효과와 움직임 네 가지', why, rules, cards_html, SELECT_CSS, height=1500)
 
 
-os.makedirs(OUT, exist_ok=True)
-for fname, fn in (('FilmLetters.dc.html', letters_page), ('FilmColors.dc.html', colors_page), ('FilmSelect.dc.html', select_page)):
-    with open(os.path.join(OUT, fname), 'w') as f:
-        f.write(fn())
-print('ok')
+if __name__ == '__main__':
+    OUT = sys.argv[1]
+    os.makedirs(OUT, exist_ok=True)
+    for fname, fn in (('FilmLetters.dc.html', letters_page), ('FilmColors.dc.html', colors_page), ('FilmSelect.dc.html', select_page)):
+        with open(os.path.join(OUT, fname), 'w') as f:
+            f.write(fn())
+    print('ok')

@@ -334,7 +334,7 @@
       "page": "review"
     },
     "FilmLetters.dc.html": {
-      "x": 0,
+      "x": 2080,
       "y": 260,
       "w": 1920,
       "h": 1700,
@@ -344,7 +344,7 @@
       "page": "film"
     },
     "FilmColors.dc.html": {
-      "x": 2080,
+      "x": 4160,
       "y": 260,
       "w": 1920,
       "h": 1650,
@@ -354,11 +354,21 @@
       "page": "film"
     },
     "FilmSelect.dc.html": {
-      "x": 4160,
+      "x": 6240,
       "y": 260,
       "w": 1920,
       "h": 1500,
       "title": "필름 통 · 고를 때 효과·움직임 A1–A4",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmStudio.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 1480,
+      "title": "필름 통 스튜디오 · 글자·색·고를 때를 바꾸고 통을 눌러 보기",
       "is_interactive": true,
       "expand": "fill",
       "page": "film"
@@ -449,8 +459,8 @@
     },
     "film-1": {
       "kind": "title1",
-      "maxW": 6080,
-      "text": "필름 통 S1 · 지금 고를 것: 글자 T1–T4 · 색 C1–C4 · 고를 때 A1–A4",
+      "maxW": 8160,
+      "text": "필름 통 S1 · 맨 왼쪽 스튜디오에서 눌러 보고 고르기: 글자 T1–T4 · 색 C1–C4 · 고를 때 A1–A5",
       "w": 240,
       "x": 0,
       "y": 20,
@@ -459,6 +469,7 @@
   },
   "order": [
     "Main.dc.html",
+    "FilmStudio.dc.html",
     "FilmLetters.dc.html",
     "FilmColors.dc.html",
     "FilmSelect.dc.html",

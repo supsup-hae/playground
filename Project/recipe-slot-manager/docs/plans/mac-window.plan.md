@@ -108,6 +108,7 @@
   - `FilmSelect` 고를 때 A1 들어 올림·A2 뚜껑 점등(권장)·A3 필름 당김·A4 휴대폰 펼침(M1) — design-motion-principles, microinteractions
 - 보드는 `design/tools/film_boards.py` 로 만든다(대비 값을 계산해 보드에 적음)
 - 남은 결정: T·C·A 각각 하나
+- 2026-11-27 추가: 스킬 다섯 개를 사용자 범위(~/.claude/skills, 저장소 밖)에 설치 — design-motion-principles, microinteractions, better-typography, color-system, design-taste-frontend. 눌러 보는 보드 `FilmStudio`(⓪ 페이지 맨 왼쪽)를 `design/tools/film_studio.py` 로 만들었다. 글자·색·고를 때를 바꾸고 통이나 휴대폰 줄을 누르면 한 번 재생된다. 고를 때에 A4 초점 당기기(권장)·A5 빛 지나감을 더했다
 
 ## 정할 것
 
