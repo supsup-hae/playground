@@ -328,10 +328,40 @@
       "y": 260,
       "w": 1920,
       "h": 1400,
-      "title": "7차 검토 · 필름 통 그림체 S1 평면 실루엣 · S2 선 아이콘 · S3 2.5D · S4 위에서 본 링",
+      "title": "7차 · 답함: S1 평면 실루엣 → ⓪ 페이지에서 각인·색·고를 때",
       "is_interactive": true,
       "expand": "fill",
       "page": "review"
+    },
+    "FilmLetters.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 1700,
+      "title": "필름 통 · 글자 각인 T1–T4",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmColors.dc.html": {
+      "x": 2080,
+      "y": 260,
+      "w": 1920,
+      "h": 1650,
+      "title": "필름 통 · 색 C1–C4",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmSelect.dc.html": {
+      "x": 4160,
+      "y": 260,
+      "w": 1920,
+      "h": 1500,
+      "title": "필름 통 · 고를 때 효과·움직임 A1–A4",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
     }
   },
   "createdOnFiles": {
@@ -341,9 +371,10 @@
   "designSystems": [],
   "launch": {
     "view": "canvas",
-    "page": "review"
+    "page": "film"
   },
   "noteOrder": [
+    "film-1",
     "review-1",
     "review-2",
     "decided-1",
@@ -356,7 +387,7 @@
     "review-1": {
       "kind": "title1",
       "maxW": 12320,
-      "text": "7차 · 지금 고를 것: 필름 통 그림체 S1–S4  |  6차 · 5차 · 4차 · 3차 · 2차 (답함)",
+      "text": "7차 (답함: S1) · 6차 · 5차 · 4차 · 3차 · 2차 — 지금 고를 것은 ⓪ 페이지",
       "w": 240,
       "x": 0,
       "y": 20,
@@ -415,10 +446,22 @@
       "x": 0,
       "y": 4460,
       "page": "review"
+    },
+    "film-1": {
+      "kind": "title1",
+      "maxW": 6080,
+      "text": "필름 통 S1 · 지금 고를 것: 글자 T1–T4 · 색 C1–C4 · 고를 때 A1–A4",
+      "w": 240,
+      "x": 0,
+      "y": 20,
+      "page": "film"
     }
   },
   "order": [
     "Main.dc.html",
+    "FilmLetters.dc.html",
+    "FilmColors.dc.html",
+    "FilmSelect.dc.html",
     "ReviewRound7.dc.html",
     "ReviewRound6.dc.html",
     "ReviewRound5.dc.html",
@@ -454,6 +497,10 @@
     "Phone.dc.html"
   ],
   "pages": [
+    {
+      "id": "film",
+      "name": "⓪ 필름 통 S1 · 각인 · 색 · 고를 때"
+    },
     {
       "id": "review",
       "name": "① 검토할 시안 · 고를 것"
