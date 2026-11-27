@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -28,8 +30,9 @@ enum _Sort { recent, name }
 
 /// 상황별 세트 목록. 세트마다 필름 통(찬 슬롯 수, C1–C7 색 칸)을 놓고, 고른 세트의
 /// 카드에서 C1–C7 레시피와 최근 저장한 곳·때를 보고 편집·비교·저장한다.
-/// Wide: a shelf of canisters beside the picked set's card. Phone: a row per
-/// set that unfolds into its card (M1). Boards: `FilmStudio`, `ReviewRound6`.
+/// Wide: a shelf of canisters; the picked set's card unfolds under its shelf
+/// row (D1). Phone: a row per set that unfolds into its card (M1). Both use
+/// the same motion (P2). Boards: `FilmStudio`, `FilmPhone`, `FilmDetail`.
 class LoadoutListPage extends StatefulWidget {
   const LoadoutListPage({
     super.key,
@@ -51,9 +54,6 @@ class LoadoutListPage extends StatefulWidget {
 
   /// Indexed photos, passed to the editor's PHOTOS plate.
   final PhotosSetup? photos;
-
-  /// The picked set's card beside the shelf.
-  static const cardWidth = 460.0;
 
   /// A canister on the shelf.
   static const canisterWidth = 104.0;
@@ -202,26 +202,30 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
 
   Widget _shelf(List<Loadout> loadouts, Map<String, PlaceLog> latest) {
     final picked = _pickedOf(loadouts);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.lg,
-        children: [
-          // As wide as the canisters need, so the card stays beside them.
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: Wrap(
-                spacing: AppSpacing.lg,
-                runSpacing: AppSpacing.lg,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppSpacing.lg;
+        const item = _ShelfCanister.width;
+        final inner = constraints.maxWidth - 2 * AppSpacing.lg;
+        final perRow = math.max(1, ((inner + gap) / (item + gap)).floor());
+        final rows = [
+          for (var i = 0; i < loadouts.length; i += perRow)
+            loadouts.indexed.skip(i).take(perRow).toList(),
+        ];
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          children: [
+            for (final row in rows) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: gap,
                 children: [
-                  for (final (index, loadout) in loadouts.indexed)
+                  for (final (index, loadout) in row)
                     Reveal(
                       key: ValueKey('reveal-${loadout.id}'),
                       index: index,
@@ -236,14 +240,23 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
                     ),
                 ],
               ),
-            ),
-          ),
-          SizedBox(
-            width: LoadoutListPage.cardWidth,
-            child: SingleChildScrollView(child: _card(picked, latest)),
-          ),
-        ],
-      ),
+              // D1: the picked set unfolds under its own shelf row.
+              AnimatedSize(
+                duration: AppMotion.of(context, AppMotion.open),
+                curve: AppMotion.ease,
+                alignment: Alignment.topCenter,
+                child: switch (row.indexWhere((e) => e.$2.id == picked.id)) {
+                  -1 => const SizedBox(width: double.infinity, height: gap),
+                  final at => _Unfold(
+                    pointAt: at * (item + gap) + item / 2,
+                    child: _card(picked, latest, stagger: true, columns: 2),
+                  ),
+                },
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -291,7 +304,12 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
                               padding: const EdgeInsets.only(
                                 top: AppSpacing.xs,
                               ),
-                              child: _card(loadout, latest, head: false),
+                              child: _card(
+                                loadout,
+                                latest,
+                                head: false,
+                                stagger: true,
+                              ),
                             )
                           : const SizedBox(width: double.infinity),
                     ),
@@ -317,6 +335,8 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
     Loadout loadout,
     Map<String, PlaceLog> latest, {
     bool head = true,
+    bool stagger = false,
+    int columns = 1,
   }) {
     final recipes = widget.library.slotRecipes(loadout);
     // Editing or applying the set grows out of its card.
@@ -324,6 +344,8 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
       child: _LoadoutCard(
         key: LoadoutListPage.cardKey(loadout.id),
         head: head,
+        stagger: stagger,
+        columns: columns,
         name: loadout.name,
         recipes: recipes,
         onCamera: loadoutOnCamera(recipes, widget.session.lastSlots),
@@ -500,10 +522,19 @@ class _LoadoutCard extends StatelessWidget {
     required this.onApply,
     required this.onSave,
     this.head = true,
+    this.stagger = false,
+    this.columns = 1,
   });
 
   /// The silver head with the name; off under a phone row that shows it.
   final bool head;
+
+  /// Unfolded under its canister or row, the C1–C7 lines come in one after
+  /// another (P2, D1).
+  final bool stagger;
+
+  /// C1–C7 in one column, or two (C1–C4 | C5–C7) on a wide window.
+  final int columns;
   final String name;
   final List<Recipe?> recipes;
 
@@ -539,6 +570,29 @@ class _LoadoutCard extends StatelessWidget {
   }
 
   static const _minTimeWidth = 64.0;
+
+  Widget _lines() {
+    final lines = [
+      for (var i = 0; i < recipes.length; i++)
+        stagger
+            ? Reveal(
+                index: i,
+                child: _SlotLine(slot: i + 1, recipe: recipes[i]),
+              )
+            : _SlotLine(slot: i + 1, recipe: recipes[i]),
+    ];
+    if (columns < 2) return Column(children: lines);
+    final split = (lines.length + 1) ~/ 2;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.xl,
+      children: [
+        Expanded(child: Column(children: lines.sublist(0, split))),
+        Expanded(child: Column(children: lines.sublist(split))),
+      ],
+    );
+  }
+
   static const _buttonText = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -565,19 +619,7 @@ class _LoadoutCard extends StatelessWidget {
           if (head) _CardHead(name: name, recipes: recipes, onCamera: onCamera),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: Column(
-              children: [
-                for (var i = 0; i < recipes.length; i++)
-                  // Unfolded under a phone row, the lines come in one after
-                  // another (P2); beside the shelf they are simply there.
-                  head
-                      ? _SlotLine(slot: i + 1, recipe: recipes[i])
-                      : Reveal(
-                          index: i,
-                          child: _SlotLine(slot: i + 1, recipe: recipes[i]),
-                        ),
-              ],
-            ),
+            child: _lines(),
           ),
           DecoratedBox(
             decoration: const BoxDecoration(
@@ -606,6 +648,21 @@ class _LoadoutCard extends StatelessWidget {
                       color: AppColors.textMuted,
                     ),
                   );
+                  final save = FilledButton.icon(
+                    onPressed: onSave,
+                    style: FilledButton.styleFrom(
+                      minimumSize: buttonSize,
+                      padding: _buttonPadding,
+                      textStyle: DefaultTextStyle.of(context).style
+                          .merge(_buttonText),
+                    ),
+                    icon: const MotionIcon(AppIcons.camera, size: 18),
+                    label: const Text(
+                      '카메라에 저장',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
                   final buttons = [
                     AppIconButton(
                       label: '편집',
@@ -617,30 +674,17 @@ class _LoadoutCard extends StatelessWidget {
                       onPressed: onApply,
                       icon: const MotionIcon(AppIcons.arrowsLeftRight),
                     ),
-                    Flexible(
-                      child: FilledButton.icon(
-                        onPressed: onSave,
-                        style: FilledButton.styleFrom(
-                          minimumSize: buttonSize,
-                          padding: _buttonPadding,
-                          textStyle: DefaultTextStyle.of(context).style
-                              .merge(_buttonText),
-                        ),
-                        icon: const MotionIcon(AppIcons.camera, size: 18),
-                        label: const Text(
-                          '카메라에 저장',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
+                    Flexible(child: save),
                   ];
                   if (constraints.maxWidth >= _rowWidth(context)) {
                     return Row(
                       spacing: AppSpacing.sm,
+                      // The row has room for all of it, so the buttons keep
+                      // to the right edge however wide the card is.
                       children: [
                         Expanded(child: time),
-                        ...buttons,
+                        ...buttons.take(2),
+                        save,
                       ],
                     );
                   }
@@ -874,6 +918,9 @@ class _ShelfCanister extends StatelessWidget {
   final bool onCamera;
   final VoidCallback onTap;
 
+  /// The canister and its padding.
+  static const width = LoadoutListPage.canisterWidth + 2 * AppSpacing.sm;
+
   @override
   Widget build(BuildContext context) {
     final filled = colors.where((c) => c != null).length;
@@ -1042,6 +1089,52 @@ class _CameraTag extends StatelessWidget {
           letterSpacing: 0.6,
           color: AppColors.textMuted,
         ),
+      ),
+    );
+  }
+}
+
+/// The picked set's card under its shelf row, with a small point at the
+/// picked canister (D1). The point slides when another canister in the same
+/// row is picked.
+class _Unfold extends StatelessWidget {
+  const _Unfold({required this.pointAt, required this.child});
+
+  /// The point's centre from the row's left edge.
+  final double pointAt;
+  final Widget child;
+
+  static const _point = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: _point / 2 + AppSpacing.xs,
+        bottom: AppSpacing.lg,
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          child,
+          AnimatedPositioned(
+            duration: AppMotion.of(context, AppMotion.move),
+            curve: AppMotion.ease,
+            left: pointAt - _point / 2,
+            top: -_point / 2,
+            child: Transform.rotate(
+              angle: math.pi / 4,
+              child: Container(
+                width: _point,
+                height: _point,
+                // The card's top is the silver head.
+                decoration: const BoxDecoration(
+                  color: AppColors.plateHighlight,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

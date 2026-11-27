@@ -326,7 +326,9 @@ void main() {
     expect(save.onPressed, isNull);
   });
 
-  testWidgets('넓은 창은 통 선반 옆에 고른 세트 카드를, 휴대폰은 줄을 눌러 그 아래에 펼친다', (tester) async {
+  testWidgets('넓은 창은 고른 통의 선반 줄 아래로, 휴대폰은 고른 줄 아래로 카드를 펼친다(D1·M1)', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
       await loadout('a', '가을', List.filled(7, null));
       await loadout('b', '바다', List.filled(7, null));
@@ -339,7 +341,11 @@ void main() {
     expect(a.top, b.top, reason: '통은 선반 한 줄에');
     expect(find.byKey(LoadoutListPage.cardKey('a')), findsOneWidget);
     expect(find.byKey(LoadoutListPage.cardKey('b')), findsNothing);
-    expect(at(LoadoutListPage.cardKey('a')).left, greaterThan(b.right));
+    // D1: the card unfolds under the shelf row, as wide as the shelf.
+    final card = at(LoadoutListPage.cardKey('a'));
+    expect(card.top, greaterThan(a.bottom));
+    expect(card.left, lessThanOrEqualTo(a.left));
+    expect(card.right, greaterThan(b.right));
 
     await tester.tap(find.byKey(LoadoutListPage.canisterKey('b')));
     await tester.pumpAndSettle();
@@ -385,7 +391,7 @@ void main() {
       findsNWidgets(7),
     );
 
-    // Wide: the card beside the shelf does not stagger its lines.
+    // Wide (D1): the same motion, the lines come in one after another.
     await pump(tester, size: const Size(1280, 800));
     await tester.pumpAndSettle();
     expect(
@@ -393,7 +399,38 @@ void main() {
         of: find.byKey(LoadoutListPage.cardKey('a')),
         matching: find.byType(Reveal),
       ),
-      findsNothing,
+      findsNWidgets(7),
     );
+  });
+
+  testWidgets('넓은 창에서 둘째 선반 줄의 통을 고르면 그 줄과 다음 줄 사이에 펼친다(D1)', (tester) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 12; i++) {
+        await loadout('s$i', '세트 $i', List.filled(7, null));
+      }
+    });
+    await pump(tester, size: const Size(1280, 900));
+    await tester.pumpAndSettle();
+    Rect at(Key key) => tester.getRect(find.byKey(key));
+    final ids = [for (var i = 0; i < 12; i++) 's$i'];
+    final tops = {
+      for (final id in ids) id: at(LoadoutListPage.canisterKey(id)).top,
+    };
+    final rows = tops.values.toSet().toList()..sort();
+    expect(rows.length, greaterThan(1), reason: '선반이 두 줄 이상');
+    final second = ids.firstWhere((id) => tops[id] == rows[1]);
+
+    await tester.tap(find.byKey(LoadoutListPage.canisterKey(second)));
+    await tester.pumpAndSettle();
+    final card = at(LoadoutListPage.cardKey(second));
+    final secondRow = at(LoadoutListPage.canisterKey(second));
+    expect(card.top, greaterThan(secondRow.bottom));
+    final below = ids.where(
+      (id) => at(LoadoutListPage.canisterKey(id)).top > secondRow.top,
+    );
+    for (final id in below) {
+      expect(at(LoadoutListPage.canisterKey(id)).top, greaterThan(card.bottom));
+    }
+    expect(tester.takeException(), isNull);
   });
 }
