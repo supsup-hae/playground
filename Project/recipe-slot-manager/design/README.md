@@ -26,17 +26,17 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | 파일 | 화면 | Figma |
 |---|---|---|
 | `SlotsScreen` | 사용자 설정 (C1–C7 읽기·쓰기, 레시피로 바꾸기) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) |
-| `ApplyScreen` | 세트 비교·저장 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=25-2) |
+| `ApplyScreen` | 세트 비교·저장. 2026-11-27 Figma 는 R2-E 한 판으로 바꿈(보드는 옛 배치 기록) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=25-2) |
 | `LoadoutListScreen` | 세트 목록 (옛 카드 모양. 앱은 2026-11-27 필름 통 선반·줄로 바뀜: `FilmStudio`·`FilmPhone`. Figma 프레임도 아직 옛 모양) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=26-2) |
 | `LoadoutScreen` | 세트 편집 (사진 띠 포함) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=27-2) |
-| `RecipeScreen` | 레시피 목록(찾기·태그·필름 묶음)과 편집, 버전 기록 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
-| `ImportScreen` | 레시피 가져오기 (카메라·EXIF·OCR, OCR 은 이미지 고르기 → 읽는 중 → 결과) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=29-2) |
+| `RecipeScreen` | 레시피 목록(찾기·태그·필름 묶음)과 편집, 버전 기록 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) · [대표 색 고르기 P1](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=191-1796) |
+| `ImportScreen` | 레시피 가져오기 (카메라·EXIF·OCR, OCR 은 이미지 고르기 → 읽는 중 → 결과). 2026-11-27 Figma `52:2`·`53:2` 는 R4-B 큰 미리보기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=29-2) |
 | `RawScreen` | RAW 미리보기 A·B 현상, 결과 크게 보기. 2026-11-21 기능 삭제, 기록으로 남김 | Figma 프레임은 2026-11-23 지움 |
 | `PhotosScreen` | 사진 목록·지도·기록 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=31-2) |
-| `PhotoDetailScreen` | 사진 상세 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=32-2) |
+| `PhotoDetailScreen` | 사진 상세. 2026-11-27 Figma 는 R5-E 사진 + 아래 한 줄(보드는 옛 배치 기록) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=32-2) |
 | `LoadingScreen` | 초기 로딩 (다이얼 회전 채택) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=33-2) |
 | `NavFinal` | 하단 노치 막대 (맥 560px 독, 안드로이드 아이콘 아래 이름) | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=34-2) |
-| `SystemScreens` | 출처, 로그인, 상태 막대, 로그, 복원, 빈 목록·실패, 삭제·되돌리기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=35-2) |
+| `SystemScreens` | 출처, 로그인, 상태 막대, 로그, 복원, 빈 목록·실패(2026-11-27 Figma 는 R3 가운데 + 빨간 빗금), 삭제·되돌리기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=35-2) |
 | `ButtonsScreen` | 단추와 뒤로 가기: 뒤로 가기 A안(2026-11-17 정함), 단추 일곱 가지와 상태, 누를 때의 움직임, 촬영 단추의 저장 중 (`docs/plans/buttons.plan.md`). 게시본에는 2026-11-17 에 더했다 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=139-2349) · [Back Tile](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=141-2536) |
 | (Figma 디자인 시스템) | 아이콘 부품 `Icon/*` 23개와 `Icon Button` | [아이콘](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=144-2529) · [Icon Button](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=144-2619) |
 | `InteractionScreen` | 인터랙션 개편: Emil Kowalski·impeccable·taste-skill 기준 검토, 상태 아이콘 컨트롤(카메라 연결·동기화·다시 읽기), 아이콘 단추, 움직임 정리, 앱 휴대폰 화면 (`docs/plans/interaction-redesign.plan.md`). 게시본에는 2026-11-18 에 더했다 | 보드는 옮기지 않음. 화면 단추는 아이콘 부품으로 교체함 |
@@ -44,10 +44,10 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `WaitScreen` | 카메라 연결 대기 화면: 기존 대기 화면의 문제점과 개선안(A안 확인 순서 · B안 빈 슬롯 · B안 "연결이 안 될 때" 펼침). B안 채택, 안내는 회색 흐린 글(2026-11-19), 앱에 반영(`lib/ui/waiting_slots.dart`) | [모바일 펼침](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=147-3911) · [모바일 접힘](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=151-4084) · [데스크톱](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=55-2) · [Blank Slot Card](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=146-2862) |
 | `WideLayout` | 넓은 창(1440×900) 배치 제안: 공통 규칙 여섯 가지(머리 한 줄, 기록 줄 접기, 폭 단계, 칸 폭, 판은 내용 높이, 빈 상태는 자리를 채움)와 레시피·세트·카메라·연결 안 됨·사진·세트 편집 구조도(RAW 는 2026-11-21 기능 삭제로 뺌). 화면마다 지금 캡처(`shots/wide-*.png`)와 칸 밖 바탕 비율. 2026-11-21 제안 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=155-2135) |
 | `MotionSystem` | 움직임 체계: 몸체(카메라 막대·화면 머리·하단 막대)는 서 있고 글자만 굴러 바뀜. 탭은 다이얼 회전(유지), 같은 목록의 이웃(사진 이전·다음)은 필름 감기, 상세는 누른 카드가 커지는 초점 당기기, 메뉴·확인은 덮개, 상태 움직임. 시간 200·300·440, 곡선 ease 하나 (`docs/plans/motion-system.plan.md`). 2026-11-21 제안, 같은 날 앱에 적용 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=154-2135) |
-| `SharedParts` | 공통 요소 제안: 확인 팝업·빈 화면·알림·아래 판·판 머리 끝 단추를 저장 팝업의 재료(올린 면, 반경 16, 짙은 그림자, 실버 판 머리)로 맞춘다. 줄마다 A 는 앱에 적용된 안, B·C 는 고를 안. 규칙: 떠 있는 것은 가운데 또는 아래 끝, 안의 단추는 감싼 머리보다 크지 않음, 머리 끝 아이콘은 오른쪽 여백선. 2026-11-24 제안 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=162-2135) |
+| `SharedParts` | 공통 요소 제안: 확인 팝업·빈 화면·알림·아래 판·판 머리 끝 단추를 저장 팝업의 재료(올린 면, 반경 16, 짙은 그림자, 실버 판 머리)로 맞춘다. 줄마다 A 는 앱에 적용된 안, B·C 는 고를 안. 규칙: 떠 있는 것은 가운데 또는 아래 끝, 안의 단추는 감싼 머리보다 크지 않음, 머리 끝 아이콘은 오른쪽 여백선. 2026-11-24 제안 | Figma 에서 지움(2026-11-27, 고른 안은 화면 프레임에) |
 | `WideOptions` | 넓은 창 정할 것 세 가지의 비교: 1 연결 안 됨 화면(A 지금, B 연결된 화면과 같은 두 칸, C 가운데 연결 판, D 마지막으로 읽은 값), 2 넓은 창 값 판(A 세 판 한 줄, B FILM 위·TONE|WB 아래, C 두 기둥, D WB 가로 한 줄), 3 화면 구조(A 세 칸, B 두 칸+1600 이상 곁 칸, C 서랍, D 지금+최대 폭). 권장 1-B·2-B·3-B. 2026-11-24 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=173-2135) |
-| `WideRest` | 나머지 화면의 넓은 창 배치 비교(1-B·2-B·3-B 반영 뒤에도 빈 곳이 남은 다섯 화면): 세트 목록(A 지금, B 목록·고른 세트, C·D 카세트 요청안: 이름과 C1–C7 점만 보이는 작은 상자, 누르면 그 자리에서 커져 슬롯별 레시피를 고침), 세트 비교(B 값 판 전체 + 바뀐 줄 강조 권장), 사진(빈 상태 B 가운데 시작 판, 사진 있음 C 1600 이상 고른 사진 칸), 가져오기(B 큰 미리보기 + 2-B 값 판), 사진 상세(B 세로 사진이면 곁 칸을 넓게). 2026-11-24 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=174-2135) |
-| `RecipeEditOptions` | 레시피 편집 시트 정리안 다섯 가지(바꾼 값 줄 실버는 유지): 1 값 줄 한 기둥 + 고정 조절 칸(권장), 2 판마다 같은 틀로 정렬만, 3 가운데 한 기둥 + 줄 아래 펼침, 4 조작반(조절기 늘 펼침, 다이얼 여섯 개 한 줄), 5 값 카드 격자 + 아래 조절 띠. 2026-11-24 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=175-2135) |
+| `WideRest` | 나머지 화면의 넓은 창 배치 비교(1-B·2-B·3-B 반영 뒤에도 빈 곳이 남은 다섯 화면): 세트 목록(A 지금, B 목록·고른 세트, C·D 카세트 요청안: 이름과 C1–C7 점만 보이는 작은 상자, 누르면 그 자리에서 커져 슬롯별 레시피를 고침), 세트 비교(B 값 판 전체 + 바뀐 줄 강조 권장), 사진(빈 상태 B 가운데 시작 판, 사진 있음 C 1600 이상 고른 사진 칸), 가져오기(B 큰 미리보기 + 2-B 값 판), 사진 상세(B 세로 사진이면 곁 칸을 넓게). 2026-11-24 | Figma 에서 지움(2026-11-27, 고른 안은 화면 프레임에) |
+| `RecipeEditOptions` | 레시피 편집 시트 정리안 다섯 가지(바꾼 값 줄 실버는 유지): 1 값 줄 한 기둥 + 고정 조절 칸(권장), 2 판마다 같은 틀로 정렬만, 3 가운데 한 기둥 + 줄 아래 펼침, 4 조작반(조절기 늘 펼침, 다이얼 여섯 개 한 줄), 5 값 카드 격자 + 아래 조절 띠. 2026-11-24 | Figma 에서 지움(2026-11-27, 고른 안은 화면 프레임에) |
 | `ReviewRound2` | 2차 검토(1차 답을 받아 다시 그린 안): R1 카세트 E 테이프·F 선반·G 홈 줄, R2 세트 비교 E 한 판·F 두 줄·G 칸 띠(레시피 바뀜만), R3 빈 상태 E 왼쪽 위·F 넓은 창 가운데, R5 사진 상세 E 아래 한 줄·F 사진 위 한 줄·G 얇은 곁 칸, E 레시피 편집 E6 다이얼 줄 높이에 맞춤·E7 가로 눈금자·E8 줄 안 −/+. 2026-11-25, 게시본에만 | — |
 | `ReviewRound3` | 3차 검토(2차 답: R2-E·R3 가운데+없음 아이콘·R5-E 확정): R1 세트를 무엇에 빗댈까 H 필름 통·I 7컷 필름 띠·J 모드 다이얼·K 색 띠 카드, E6 다이얼 좌우 빈 곳 a 판 폭 나눔·b 다이얼 옆 값 읽기·c 값 줄 두 단, R3 확정 미리보기. 2026-11-25, 게시본에만 | — |
 | `ReviewRound4` | 4차 검토(R1-H 필름 통 확정 뒤 다듬기): 실제 필름 통에서 가져온 요소 여섯 가지(출처 표시), 레시피 대표 색 C1–C7 그라데이션 통, 넓은 창 일곱 컷 한 줄, 휴대폰 펼치기 M1 세로로 풀림·M2 밀착 인화·M3 가로 감기 + 컷 막대, 대표 색 12색 팔레트. 2026-11-25, 게시본에만 | — |
@@ -81,7 +81,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 ## 게시본·Figma 페이지 (2026-11-27)
 
 - 게시본 캔버스 페이지: ⓪ 필름 통 S1(`FilmStudio`·`FilmPhone` 눌러 보기, `FilmLetters`·`FilmColors`·`FilmSelect`) ① 검토할 시안(2–7차 `ReviewRound*`, 1차 `WideRest`·`RecipeEditOptions`) ② 반영된 결정 · 기록(WideOptions W1–W3, SharedParts 등) ③ 화면 시안 ④ 초기 방향. 안마다 번호(예: R1-C)가 붙어 있어 그 번호로 고른다
-- Figma(2026-11-27 확인): "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`)에는 화면 시안만, "디자인 시스템"(`45:2`). 기획 보드는 "기획 · 확정 (앱 반영됨)"(`179:2135`: 단추와 뒤로 가기, 움직임 체계, WideOptions)과 "검토 중 · 확정 전"(`179:2136`: WideLayout, SharedParts, WideRest, RecipeEditOptions). 검토 중 보드는 고른 뒤 확정된 것만 남긴다
+- Figma(2026-11-27 확인): "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`)에는 화면 시안만, "디자인 시스템"(`45:2`). 기획 보드는 "기획 · 확정 (앱 반영됨)"(`179:2135`: 단추와 뒤로 가기, 움직임 체계, WideOptions)과 "검토 중 · 확정 전"(`179:2136`: WideLayout 만 남음. SharedParts·WideRest·RecipeEditOptions 는 고른 뒤 2026-11-27 지움). 검토 중 보드는 고른 뒤 확정된 것만 남긴다
 - Figma 에 옮김(2026-11-27): 세트 목록 필름 통(넓은 창 D1 `26:2`, 휴대폰 M1·P2 `98:56050`), 레시피·슬롯 화면 E6-a(TONE 판 442 고정, WHITE BALANCE 가 나머지), 필름 색 견본. 움직임(A2·A4·P2)은 Figma 에 그리지 않고 게시본 `FilmStudio`·`FilmPhone` 에만 있다
 - 2차 확정(R2-E·R3·R4-B·R5-E)과 P1 색 고르기는 앱에 넣었다(2026-11-27). Figma 에 옮긴 것은 아래 "보드" 표의 프레임 열
 
@@ -129,9 +129,9 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | 색 팔레트 | `color/*` 변수 견본, 필름 색(`film/*`) 견본 |
 | 글자 | 글자 스타일 `Text/*`·`Dial/*`, 효과 스타일 `Shadow/Popup`·`Shadow/Dial`·`Inset/Plate` |
 | 컴포넌트 원본 | 기본 부품 9개: Button, Option, Change Chip, Compare Badge, Search Field, Recipe Select, Section Header, Value Row, Slot Tab. 그리고 `Film Canister`(변형 `Size=Shelf·Row` × `Selected=Off·On`, 글자 속성 `Count`) |
-| 화면 부품 | 화면별 부품 35개(아래) |
+| 화면 부품 | 화면별 부품 32개(아래) |
 
-화면 부품: Slot Row, Loadout Line·Loadout Card Title·Footer(필름 통 화면으로 바뀐 뒤 쓰는 곳 없음, 2026-11-27), Compare Row·Header, Recipe Row, Folder Row, Recipe Menu Item, Import Source, Import Field, OCR Line, Raw Recipe Card·Raw Value(RAW 삭제로 2026-11-24 지움), Photo Tile, Photo Filter Row, Filter Select, Photo Meta, Photo Source Card, Version Row, History Row, Status Row, Text Field, Group Label, Sub Option, WB Shift Stepper, Nav Item, Screen Title, Tag, Link Pill, Connect Pill, Login Pill, Info Pill, Value Badge, Board Caption.
+화면 부품: Slot Row, (Loadout Line·Loadout Card Title·Footer 는 필름 통 화면으로 바뀐 뒤 2026-11-27 지움), Compare Row·Header, Recipe Row, Folder Row, Recipe Menu Item, Import Source, Import Field, OCR Line, Raw Recipe Card·Raw Value(RAW 삭제로 2026-11-24 지움), Photo Tile, Photo Filter Row, Filter Select, Photo Meta, Photo Source Card, Version Row, History Row, Status Row, Text Field, Group Label, Sub Option, WB Shift Stepper, Nav Item, Screen Title, Tag, Link Pill, Connect Pill, Login Pill, Info Pill, Value Badge, Board Caption.
 
 - 이름은 영어, 상태는 변형(`State=…`), 바뀌는 글자는 글자 속성(`Recipe`, `Film` …)이다. 컴포넌트마다 한국어 설명이 있다.
 - 한 번만 나오는 글자(화면 안내문 등)와 판 배치는 화면 프레임에 그대로 둔다.
