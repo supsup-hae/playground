@@ -568,7 +568,14 @@ class _LoadoutCard extends StatelessWidget {
             child: Column(
               children: [
                 for (var i = 0; i < recipes.length; i++)
-                  _SlotLine(slot: i + 1, recipe: recipes[i]),
+                  // Unfolded under a phone row, the lines come in one after
+                  // another (P2); beside the shelf they are simply there.
+                  head
+                      ? _SlotLine(slot: i + 1, recipe: recipes[i])
+                      : Reveal(
+                          index: i,
+                          child: _SlotLine(slot: i + 1, recipe: recipes[i]),
+                        ),
               ],
             ),
           ),
@@ -940,72 +947,75 @@ class _CanisterRow extends StatelessWidget {
       expanded: picked,
       label: '$name, 슬롯 $filled개${onCamera ? ', 카메라에 든 세트' : ''}',
       excludeSemantics: true,
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: picked ? AppColors.accent : AppColors.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: AppBreakpoints.tapHeight(context, 56),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
+      // Gives under the finger, then springs back (P2).
+      child: PressScale(
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: BorderSide(color: picked ? AppColors.accent : AppColors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: AppBreakpoints.tapHeight(context, 56),
               ),
-              child: Row(
-                spacing: AppSpacing.md,
-                children: [
-                  FilmCanister(
-                    colors: colors,
-                    selected: picked,
-                    width: 30,
-                    showCount: false,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Row(
+                  spacing: AppSpacing.md,
+                  children: [
+                    FilmCanister(
+                      colors: colors,
+                      selected: picked,
+                      width: 30,
+                      showCount: false,
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        if (onCamera) const _CameraTag(),
-                      ],
+                          if (onCamera) const _CameraTag(),
+                        ],
+                      ),
                     ),
-                  ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '$filled'),
-                        const TextSpan(
-                          text: '/7',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textMuted,
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: '$filled'),
+                          const TextSpan(
+                            text: '/7',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      style: const TextStyle(
+                        fontFamily: AppType.dialFamily,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
-                    style: const TextStyle(
-                      fontFamily: AppType.dialFamily,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

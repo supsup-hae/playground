@@ -10,6 +10,7 @@ import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 import '../support/test_app.dart';
@@ -365,5 +366,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(at(LoadoutListPage.cardKey('a')).top, greaterThan(rowA.bottom));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('휴대폰 줄은 누르면 눌렸다 돌아오고, 펼친 C1–C7 줄은 차례로 나타난다(P2)', (tester) async {
+    await tester.runAsync(() async {
+      await loadout('a', '가을', List.filled(7, null));
+    });
+    await pump(tester, size: const Size(412, 915));
+    await tester.pumpAndSettle();
+    final row = find.byKey(LoadoutListPage.canisterKey('a'));
+    expect(
+      find.descendant(of: row, matching: find.byType(PressScale)),
+      findsOneWidget,
+    );
+    final card = find.byKey(LoadoutListPage.cardKey('a'));
+    expect(
+      find.descendant(of: card, matching: find.byType(Reveal)),
+      findsNWidgets(7),
+    );
+
+    // Wide: the card beside the shelf does not stagger its lines.
+    await pump(tester, size: const Size(1280, 800));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(LoadoutListPage.cardKey('a')),
+        matching: find.byType(Reveal),
+      ),
+      findsNothing,
+    );
   });
 }
