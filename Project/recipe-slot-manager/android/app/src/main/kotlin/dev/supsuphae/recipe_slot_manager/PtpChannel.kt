@@ -267,8 +267,7 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
             if (n < 0 && SystemClock.elapsedRealtime() - started < DRAIN_READ_MS / 2) {
                 // Refused at once rather than empty: a camera that stalls an
                 // idle read must not be left halted for our first command.
-                val cleared = clearHalt(current, current.bulkIn)
-                Log.i(TAG, "$step: idle read refused, clear in $cleared")
+                Log.i(TAG, "$step: idle read refused, in ${clearIfHalted(current, current.bulkIn)}")
             }
             if (n <= 0) break
             drained += n
@@ -322,43 +321,63 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
      */
     private fun reset() = recover(requireLink(), "reset")
 
+    /**
+     * In the still image class order: wait while busy; if still busy, read
+     * out what the camera is sending and cancel that command, then wait for
+     * the cancel to finish; reset only a camera that reports trouble; and
+     * clear halted pipes last, because a camera halts them again while it
+     * finishes a cancel or reset.
+     */
     private fun recover(current: Link, step: String) {
         val before = settledStatus(current)
-        // Still busy: the camera is in a command for someone else (the
-        // system's photo import, an earlier run). Read out what it is sending
-        // and cancel that command before clearing the pipes.
-        var dropped: Int? = null
-        var cancel: Int? = null
+        var steps = "status ${statusText(before)}"
+        var status = before
         if (before == PTP_BUSY) {
-            dropped = drain(current, step)
-            cancel = cancelRequest(current)
+            // Busy with a command for someone else (the system's photo
+            // import, an earlier run).
+            val dropped = drain(current, step)
+            val cancel = cancelRequest(current)
+            status = settledStatus(current)
+            steps += " -> dropped $dropped bytes, cancel $cancel -> status ${statusText(status)}"
         }
-        val clearIn = clearHalt(current, current.bulkIn)
-        val clearOut = clearHalt(current, current.bulkOut)
-        val after = settledStatus(current)
-        var deviceReset: Int? = null
-        var last = after
-        // A camera that still reports trouble or busy is reset. With no
-        // status (Get Device Status unanswered) a reset could drop a working
-        // link, so it is not.
-        if (after != null && after != PTP_OK) {
-            deviceReset = current.connection.controlTransfer(
+        // With no status (Get Device Status unanswered) a reset could drop a
+        // working link, so only a reported problem is reset.
+        if (status != null && status != PTP_OK) {
+            val reset = current.connection.controlTransfer(
                 0x21, 0x66, 0, current.usbInterface.id, null, 0, CONTROL_TIMEOUT_MS,
             )
-            // The camera may halt its pipes again while it resets.
-            last = settledStatus(current)
-            clearHalt(current, current.bulkIn)
-            clearHalt(current, current.bulkOut)
+            status = settledStatus(current)
+            steps += " -> device reset $reset -> status ${statusText(status)}"
         }
-        Log.i(
-            TAG,
-            "$step: status ${statusText(before)}" +
-                (if (before == PTP_BUSY) " -> dropped $dropped bytes, cancel $cancel" else "") +
-                " -> clear in $clearIn out $clearOut" +
-                " -> status ${statusText(after)}, device reset ${deviceReset ?: "skipped"}" +
-                " -> status ${statusText(last)}",
-        )
+        steps += " -> in ${clearIfHalted(current, current.bulkIn)}" +
+            ", out ${clearIfHalted(current, current.bulkOut)}"
+        Log.i(TAG, "$step: $steps")
     }
+
+    /**
+     * Standard GET_STATUS on [endpoint]: true when it is halted, null when the
+     * camera does not answer.
+     */
+    private fun endpointHalted(current: Link, endpoint: UsbEndpoint): Boolean? {
+        val buffer = ByteArray(2)
+        val read = current.connection.controlTransfer(
+            0x82, 0x00, 0, endpoint.address, buffer, buffer.size, CONTROL_TIMEOUT_MS,
+        )
+        if (read < 2) return null
+        return (buffer[0].toInt() and 1) != 0
+    }
+
+    /**
+     * Clears [endpoint] only when it is halted (or its state is unknown):
+     * clearing a running pipe resets its data toggle, which some cameras do
+     * not follow. Returns what it found and did, for the log.
+     */
+    private fun clearIfHalted(current: Link, endpoint: UsbEndpoint): String =
+        when (endpointHalted(current, endpoint)) {
+            false -> "running"
+            true -> "halted, cleared ${clearHalt(current, endpoint)}"
+            null -> "unknown, cleared ${clearHalt(current, endpoint)}"
+        }
 
     private fun statusText(status: Int?): String =
         status?.let { "0x%04X".format(it) } ?: "none"
@@ -401,9 +420,9 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
                     throw PtpError("disconnected", "카메라 연결이 끊겼습니다")
                 }
                 val status = statusText(deviceStatus(current))
-                val cleared = clearHalt(current, current.bulkOut)
-                Log.w(TAG, "write ${bytes.size}B at $offset: result $sent, status $status, clear out $cleared")
-                throw PtpError("timeout", "USB 쓰기 실패 (결과 $sent, 상태 $status)")
+                val out = clearIfHalted(current, current.bulkOut)
+                Log.w(TAG, "write ${bytes.size}B at $offset: result $sent, status $status, out $out")
+                throw PtpError("timeout", "USB 쓰기 실패 (결과 $sent, 상태 $status, 통로 $out)")
             }
             offset += sent
         }
@@ -431,8 +450,8 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
             }
             // Ended at once: the camera stalled the pipe. Its status says why.
             val status = statusText(deviceStatus(current))
-            val cleared = clearHalt(current, current.bulkIn)
-            Log.w(TAG, "read: result $received after ${elapsed}ms, status $status, clear in $cleared")
+            val pipe = clearIfHalted(current, current.bulkIn)
+            Log.w(TAG, "read: result $received after ${elapsed}ms, status $status, in $pipe")
             throw PtpError(
                 "stall",
                 "카메라가 응답을 거부했습니다 (${elapsed}ms, 상태 $status)",
