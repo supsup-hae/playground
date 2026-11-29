@@ -108,7 +108,7 @@ final class PtpChannel: NSObject {
 
   private func send(_ arguments: Any?, _ result: @escaping FlutterResult) {
     guard let camera, isReady else {
-      result(FlutterError(code: "disconnected", message: "카메라가 연결되지 않았다", details: nil))
+      result(FlutterError(code: "disconnected", message: "카메라가 연결되지 않았습니다", details: nil))
       return
     }
     guard !sendInFlight else {
