@@ -22,7 +22,7 @@ flutter pub get
 flutter run -d macos
 ```
 
-Android 는 `flutter run -d <기기 id>` 로 실행한다.
+Android 는 `flutter run -d <기기 id>` 로 실행한다. 휴대폰 설치, 카메라를 꽂은 채 무선 디버깅으로 로그 받기는 `docs/android-install.md`.
 
 카메라를 연결하기 전에 카메라 메뉴에서 `PC 연결 모드 → USB RAW 변환/백업 복원` 을 고른다. macOS 에서는 사진 앱과 이미지 캡처를 닫는다(카메라를 먼저 잡는다).
 
@@ -50,6 +50,7 @@ flutter test
 | `docs/photo-log.prd.md` | 사진 기록 요구사항과 단계 |
 | `docs/plans/` | 단계별 구현 계획과 구현 중 바뀐 점 |
 | `docs/unverified.md` | 실제 카메라·기기로 아직 확인하지 못한 항목 |
+| `docs/android-install.md` | Android 휴대폰 설치, 무선 디버깅, 로그 명령 |
 | `docs/analysis.md` | 참고한 앱(Community for Fuji) 분석, X-T5 슬롯 프로토콜 |
 | `docs/bluetooth-research.md` | 블루투스로 슬롯을 쓸 수 있는지 조사, 실기기 관찰 절차 |
 | `design/` | 화면 시안 원본, 디자인 값, 시안을 브라우저에서 미리 보는 도구 |

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/camera/camera_log.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
@@ -15,6 +18,7 @@ class LogPanel extends StatefulWidget {
   final bool quiet;
 
   static const panelKey = ValueKey('log-panel');
+  static const copyKey = ValueKey('log-copy');
 
   @override
   State<LogPanel> createState() => _LogPanelState();
@@ -25,6 +29,17 @@ class _LogPanelState extends State<LogPanel> {
   static const _shown = 30;
 
   var _open = false;
+
+  /// All kept lines (not only those shown) to the clipboard, for a bug
+  /// report.
+  Future<void> _copy() async {
+    final log = widget.log;
+    await Clipboard.setData(ClipboardData(text: log.text));
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text('기록 ${log.entries.length}줄을 복사했습니다')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,21 +68,39 @@ class _LogPanelState extends State<LogPanel> {
                     color: AppColors.surface,
                     border: Border(top: BorderSide(color: AppColors.line)),
                   ),
-                  child: Semantics(
-                    label: '작업 기록',
-                    child: ListView(
-                      // Newest next to the folded line.
-                      reverse: true,
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.xs,
+                  child: Stack(
+                    children: [
+                      Semantics(
+                        label: '작업 기록',
+                        child: ListView(
+                          // Newest next to the folded line.
+                          reverse: true,
+                          shrinkWrap: true,
+                          // Room on the right for the copy button.
+                          padding: const EdgeInsets.fromLTRB(
+                            0,
+                            AppSpacing.xs,
+                            AppSpacing.xxl + AppSpacing.lg,
+                            AppSpacing.xs,
+                          ),
+                          children: [
+                            for (final (time, message)
+                                in entries.reversed.skip(1).take(_shown))
+                              LogLine(time: time, message: message, wrap: true),
+                          ],
+                        ),
                       ),
-                      children: [
-                        for (final (time, message)
-                            in entries.reversed.skip(1).take(_shown))
-                          LogLine(time: time, message: message, wrap: true),
-                      ],
-                    ),
+                      Positioned(
+                        top: AppSpacing.xs,
+                        right: AppSpacing.xs,
+                        child: AppIconButton(
+                          key: LogPanel.copyKey,
+                          label: '기록 복사',
+                          onPressed: entries.isEmpty ? null : _copy,
+                          icon: const Icon(AppIcons.clipboardText, size: 18),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               Semantics(
