@@ -281,14 +281,15 @@ void main() {
       expect(readTimeouts, [60000, null]);
     });
 
-    test('상한에 가까운 데이터가 64 KiB 패킷 여러 개로 와도 빨리 모은다', () async {
+    test('상한에 가까운 데이터가 16 KiB 패킷 여러 개로 와도 빨리 모은다', () async {
       final payload = Uint8List(AndroidPtpTransport.maxContainerLength - 64)
         ..[12345] = 7;
       final whole = join([
         ptpDataContainer(getSlot, payload),
         response(PtpResponse.ok, 5),
       ]);
-      const packet = 64 * 1024;
+      // The Android side reads at most 16 KiB at a time (PtpChannel.kt).
+      const packet = 16 * 1024;
       for (var at = 0; at < whole.length; at += packet) {
         packets.add(
           Uint8List.sublistView(
