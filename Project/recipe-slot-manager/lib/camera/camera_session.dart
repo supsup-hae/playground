@@ -133,6 +133,31 @@ class CameraSession extends ChangeNotifier {
     }
   }
 
+  var _attaching = false;
+
+  /// Connects to a camera that was just plugged in (or found at launch). A
+  /// camera answers only a moment after it appears on USB, so the first try
+  /// waits [settle]; a failed try is repeated once after [retryAfter].
+  /// Several attach reports at once start one connection.
+  Future<void> connectAfterAttach({
+    Duration settle = const Duration(seconds: 1),
+    Duration retryAfter = const Duration(seconds: 2),
+  }) async {
+    if (_attaching || connected) return;
+    _attaching = true;
+    try {
+      await Future<void>.delayed(settle);
+      await connect();
+      if (connected || _connectFailure == null) return;
+      await Future<void>.delayed(retryAfter);
+      if (connected || _busy) return;
+      log.add('연결 다시 시도');
+      await connect();
+    } finally {
+      _attaching = false;
+    }
+  }
+
   /// Most lines one reconnect adds to the log.
   static const _rawChangeLimit = 20;
 

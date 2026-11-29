@@ -38,6 +38,16 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         /** PTP response code OK, as Get Device Status reports it. */
         private const val PTP_OK = 0x2001
 
+        /** PTP response code Device Busy: the camera is still recovering. */
+        private const val PTP_BUSY = 0x2019
+
+        /** How long recovery waits for the camera to stop being busy. */
+        private const val SETTLE_MS = 2000L
+
+        /** Short reads that empty what an earlier host left in the IN pipe. */
+        private const val DRAIN_READ_MS = 100
+        private const val DRAIN_MAX_READS = 16
+
         /** A failed read that ends this much before its timeout was refused, not timed out. */
         private const val EARLY_FAILURE_MARGIN_MS = 200
 
@@ -206,8 +216,43 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
                     statusText(deviceStatus(opened)),
                 ),
         )
+        prepare(opened)
         link = opened
         return mapOf("name" to (device.productName ?: "Fujifilm"))
+    }
+
+    /**
+     * Leaves the camera ready for a new session. Another host (the system's
+     * photo import, an earlier run of this app) may have stopped mid-command:
+     * a camera that reports an error is recovered, and data still waiting in
+     * the IN pipe is read and dropped so it is not taken for our reply.
+     */
+    private fun prepare(current: Link) {
+        val status = deviceStatus(current)
+        if (status != null && status != PTP_OK) recover(current, "prepare")
+        var drained = 0
+        var reads = 0
+        val buffer = ByteArray(CHUNK_SIZE)
+        while (reads < DRAIN_MAX_READS) {
+            val n = current.connection.bulkTransfer(
+                current.bulkIn, buffer, buffer.size, DRAIN_READ_MS,
+            )
+            if (n <= 0) break
+            drained += n
+            reads++
+        }
+        if (drained > 0) Log.i(TAG, "prepare: dropped $drained bytes left in the IN pipe")
+    }
+
+    /** Get Device Status until the camera is not busy, at most [SETTLE_MS]. */
+    private fun settledStatus(current: Link): Int? {
+        val until = SystemClock.elapsedRealtime() + SETTLE_MS
+        var status = deviceStatus(current)
+        while (status == PTP_BUSY && SystemClock.elapsedRealtime() < until) {
+            SystemClock.sleep(50)
+            status = deviceStatus(current)
+        }
+        return status
     }
 
     /** USB devices the phone sees, for the "not found" message: `04CB:02FC 클래스 6`. */
@@ -231,22 +276,29 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
      * the status, clear both pipes, and only if the camera is still not OK send
      * Device Reset (0x66), which drops its session and half-done transaction.
      */
-    private fun reset() {
-        val current = requireLink()
-        val before = deviceStatus(current)
+    private fun reset() = recover(requireLink(), "reset")
+
+    private fun recover(current: Link, step: String) {
+        val before = settledStatus(current)
         val clearIn = clearHalt(current, current.bulkIn)
         val clearOut = clearHalt(current, current.bulkOut)
-        val after = deviceStatus(current)
+        val after = settledStatus(current)
         var deviceReset: Int? = null
+        var last = after
         if (after != PTP_OK) {
             deviceReset = current.connection.controlTransfer(
                 0x21, 0x66, 0, current.usbInterface.id, null, 0, CONTROL_TIMEOUT_MS,
             )
+            // The camera may halt its pipes again while it resets.
+            last = settledStatus(current)
+            clearHalt(current, current.bulkIn)
+            clearHalt(current, current.bulkOut)
         }
         Log.i(
             TAG,
-            "reset: status ${statusText(before)} -> clear in $clearIn out $clearOut" +
-                " -> status ${statusText(after)}, device reset ${deviceReset ?: "skipped"}",
+            "$step: status ${statusText(before)} -> clear in $clearIn out $clearOut" +
+                " -> status ${statusText(after)}, device reset ${deviceReset ?: "skipped"}" +
+                " -> status ${statusText(last)}",
         )
     }
 

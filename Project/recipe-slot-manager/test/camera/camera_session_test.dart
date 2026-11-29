@@ -32,6 +32,28 @@ void main() {
     expect(app.session.connected, isTrue);
   });
 
+  test('카메라를 꽂으면 잠깐 기다려 연결하고, 실패하면 한 번 더 시도한다', () async {
+    app.transport.connectFailure = const PtpTransportException(
+      '카메라가 응답을 거부했습니다',
+    );
+    final attach = app.session.connectAfterAttach(
+      settle: Duration.zero,
+      retryAfter: const Duration(milliseconds: 50),
+    );
+    // A second report while the first is under way starts nothing.
+    final again = app.session.connectAfterAttach(settle: Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(app.session.connected, isFalse);
+    app.transport.connectFailure = null;
+
+    await Future.wait([attach, again]);
+
+    expect(app.session.connected, isTrue);
+    final lines = app.session.log.entries.map((e) => e.$2).toList();
+    expect(lines.where((l) => l.startsWith('연결 실패')), hasLength(1));
+    expect(lines, contains('연결 다시 시도'));
+  });
+
   test('다시 연결해 읽으면 지난번과 달라진 원시 값을 기록에 남긴다', () async {
     await app.session.connect();
     app.session.markDisconnected();
