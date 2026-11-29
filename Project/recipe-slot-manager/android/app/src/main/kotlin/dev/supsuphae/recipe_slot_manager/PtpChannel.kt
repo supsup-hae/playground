@@ -45,11 +45,11 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         private const val PERMISSION_TIMEOUT_MS = 60_000L
 
         /** How long recovery waits for the camera to stop being busy. */
-        private const val SETTLE_MS = 2000L
+        private const val SETTLE_MS = 3000L
 
-        /** Short reads that empty what an earlier host left in the IN pipe. */
+        /** Short reads that empty what an earlier host left in the IN pipe, for at most [DRAIN_MS]. */
         private const val DRAIN_READ_MS = 100
-        private const val DRAIN_MAX_READS = 16
+        private const val DRAIN_MS = 3000L
 
         /** A failed read that ends this much before its timeout was refused, not timed out. */
         private const val EARLY_FAILURE_MARGIN_MS = 200
@@ -247,10 +247,19 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
     private fun prepare(current: Link) {
         val status = deviceStatus(current)
         if (status != null && status != PTP_OK) recover(current, "prepare")
+        drain(current, "prepare")
+    }
+
+    /**
+     * Reads and drops what the camera still sends for an earlier host's
+     * command, until a read comes back empty or [DRAIN_MS] has passed. A
+     * camera busy sending to a host that is gone stays busy until it is read.
+     */
+    private fun drain(current: Link, step: String): Int {
         var drained = 0
-        var reads = 0
         val buffer = ByteArray(CHUNK_SIZE)
-        while (reads < DRAIN_MAX_READS) {
+        val until = SystemClock.elapsedRealtime() + DRAIN_MS
+        while (SystemClock.elapsedRealtime() < until) {
             val started = SystemClock.elapsedRealtime()
             val n = current.connection.bulkTransfer(
                 current.bulkIn, buffer, buffer.size, DRAIN_READ_MS,
@@ -259,13 +268,24 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
                 // Refused at once rather than empty: a camera that stalls an
                 // idle read must not be left halted for our first command.
                 val cleared = clearHalt(current, current.bulkIn)
-                Log.i(TAG, "prepare: idle read refused, clear in $cleared")
+                Log.i(TAG, "$step: idle read refused, clear in $cleared")
             }
             if (n <= 0) break
             drained += n
-            reads++
         }
-        if (drained > 0) Log.i(TAG, "prepare: dropped $drained bytes left in the IN pipe")
+        if (drained > 0) Log.i(TAG, "$step: dropped $drained bytes left in the IN pipe")
+        return drained
+    }
+
+    /**
+     * Still image class Cancel Request (0x64): ends the command the camera is
+     * busy with. The other host's transaction ID is not known, so all ones.
+     */
+    private fun cancelRequest(current: Link): Int {
+        val data = byteArrayOf(0x01, 0x40, -1, -1, -1, -1) // 0x4001, ID 0xFFFFFFFF
+        return current.connection.controlTransfer(
+            0x21, 0x64, 0, current.usbInterface.id, data, data.size, CONTROL_TIMEOUT_MS,
+        )
     }
 
     /** Get Device Status until the camera is not busy, at most [SETTLE_MS]. */
@@ -304,14 +324,24 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
 
     private fun recover(current: Link, step: String) {
         val before = settledStatus(current)
+        // Still busy: the camera is in a command for someone else (the
+        // system's photo import, an earlier run). Read out what it is sending
+        // and cancel that command before clearing the pipes.
+        var dropped: Int? = null
+        var cancel: Int? = null
+        if (before == PTP_BUSY) {
+            dropped = drain(current, step)
+            cancel = cancelRequest(current)
+        }
         val clearIn = clearHalt(current, current.bulkIn)
         val clearOut = clearHalt(current, current.bulkOut)
         val after = settledStatus(current)
         var deviceReset: Int? = null
         var last = after
-        // Only a camera that says it is in trouble is reset: with no status
-        // (Get Device Status unanswered) a reset could drop a working link.
-        if (after != null && after != PTP_OK && after != PTP_BUSY) {
+        // A camera that still reports trouble or busy is reset. With no
+        // status (Get Device Status unanswered) a reset could drop a working
+        // link, so it is not.
+        if (after != null && after != PTP_OK) {
             deviceReset = current.connection.controlTransfer(
                 0x21, 0x66, 0, current.usbInterface.id, null, 0, CONTROL_TIMEOUT_MS,
             )
@@ -322,7 +352,9 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         }
         Log.i(
             TAG,
-            "$step: status ${statusText(before)} -> clear in $clearIn out $clearOut" +
+            "$step: status ${statusText(before)}" +
+                (if (before == PTP_BUSY) " -> dropped $dropped bytes, cancel $cancel" else "") +
+                " -> clear in $clearIn out $clearOut" +
                 " -> status ${statusText(after)}, device reset ${deviceReset ?: "skipped"}" +
                 " -> status ${statusText(last)}",
         )
