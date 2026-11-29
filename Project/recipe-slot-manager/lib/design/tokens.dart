@@ -7,6 +7,9 @@ abstract final class AppColors {
   /// 화면 아래 홈(하단 막대), 슬롯 홈처럼 바탕보다 한 단 깊은 곳.
   static const recess = Color(0xFF0B0A09);
   static const background = Color(0xFF131210);
+
+  /// The dim over the screen behind a popup.
+  static const scrim = Color(0x80000000);
   static const surface = Color(0xFF1A1917);
   static const surfaceRaised = Color(0xFF201F1D);
 
@@ -121,6 +124,18 @@ abstract final class AppBreakpoints {
       Size.square(tapHeight(context, iconSide));
 
   static const iconSide = 40.0;
+
+  /// Width steps past the phone layout (WideOptions board): two panes side
+  /// by side from [split], wide arrangements (plates, the empty camera tab)
+  /// from [wide], and a side column for photos and versions from
+  /// [sideColumn].
+  static const split = 840.0;
+  static const wide = 1200.0;
+  static const sideColumn = 1600.0;
+
+  /// The window is wide enough for a side column ([sideColumn]).
+  static bool hasSideColumn(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= sideColumn;
 }
 
 /// 모서리. 안에 든 모양은 바깥 반경에서 간격을 뺀 값을 쓴다(카드 [lg] 안 4px 띄운 줄은 [md]).
@@ -165,7 +180,7 @@ abstract final class AppMotion {
   static const rise = 12.0;
 
   /// Where a dialog starts growing from.
-  static const dialogScale = 0.94;
+  static const dialogScale = 0.9;
 
   // Roles (design/canvas/MotionSystem.dc.html): three lengths only, and
   // closing is quicker than opening.

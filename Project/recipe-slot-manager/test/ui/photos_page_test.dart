@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -179,6 +180,20 @@ void main() {
     await tester.tap(find.text(option).last);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('사진이 없으면 거르기 판 없이 가운데에 "사진 폴더 없음"과 폴더 고르기', (tester) async {
+    await pumpPhotos(tester, photos: false);
+
+    expect(find.text('사진 폴더 없음'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '폴더 고르기'), findsOneWidget);
+    expect(find.byType(PhotoFilterRow), findsNothing);
+    expect(find.text('0장'), findsNothing);
+    final area = tester.getRect(find.byType(EmptyArea));
+    expect(
+      tester.getCenter(find.text('사진 폴더 없음')).dx,
+      closeTo(area.center.dx, 1),
+    );
+  });
 
   testWidgets('출처가 없어도 다른 기기에서 받은 사진은 목록에 보인다', (tester) async {
     await tester.runAsync(
@@ -535,18 +550,28 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('SHOT·RECIPE·PLACE 판에 시각·기종·레시피·장소를 보인다', (tester) async {
+    testWidgets('사진 아래 한 줄에 레시피·필름·값·시각·기종·장소를 보인다', (tester) async {
       await pumpPhotos(tester);
       await openA(tester);
 
       for (final title in ['SHOT', 'RECIPE', 'PLACE']) {
-        expect(find.text(title), findsOneWidget);
+        expect(find.text(title), findsNothing, reason: '판 없이 한 줄');
       }
-      expect(find.text('2025-10-12 15:26 (+09:00)'), findsOneWidget);
-      expect(find.text('X-T5'), findsOneWidget);
-      expect(find.text('일본 도쿄도 시부야구 진난'), findsOneWidget);
-      expect(find.text('이름 없는 설정'), findsOneWidget);
-      expect(find.text('ETERNA/CINEMA'), findsOneWidget);
+      final photo = tester.getRect(find.byKey(PhotoDetailPage.imageKey));
+      for (final text in [
+        '2025-10-12 15:26 (+09:00)',
+        'X-T5',
+        '이름 없는 설정',
+        'ETERNA/CINEMA',
+      ]) {
+        expect(find.text(text), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text(text)).dy,
+          greaterThan(photo.bottom),
+        );
+      }
+      expect(find.textContaining('하이라이트'), findsOneWidget);
+      expect(find.text('일본 도쿄도 시부야구 진난 · 지도'), findsOneWidget);
     });
 
     testWidgets('같은 레시피가 없으면 레시피로 가져와 바로 저장하고, 그 레시피를 보인다', (tester) async {
@@ -597,14 +622,21 @@ void main() {
       expect(find.byType(RecipeEditorPage), findsOneWidget);
     });
 
-    testWidgets('넓은 화면에서 정보 판은 사진과 높이가 같고, 남는 높이는 지도가 쓴다', (tester) async {
+    testWidgets('넓은 화면에서 사진은 폭을 다 쓰고, 지도는 장소를 눌러야 그 아래에 받는다', (tester) async {
       await pumpPhotos(tester);
       await openA(tester);
 
       final photo = tester.getRect(find.byKey(PhotoDetailPage.imageKey));
+      final page = tester.getRect(find.byType(PhotoDetailPage));
+      expect(photo.width, greaterThan(page.width - 2 * AppSpacing.lg - 4));
+      expect(find.byKey(PhotoDetailPage.placeKey), findsNothing);
+      expect(find.byType(FlutterMap), findsNothing);
+
+      await tester.tap(find.byKey(PhotoDetailPage.showMapKey));
+      await tester.pumpAndSettle();
       final place = tester.getRect(find.byKey(PhotoDetailPage.placeKey));
-      expect(place.bottom, moreOrLessEquals(photo.bottom, epsilon: 1));
-      expect(place.left, greaterThan(photo.right));
+      expect(place.top, greaterThan(photo.bottom));
+      expect(find.text('일본 도쿄도 시부야구 진난 · 지도 닫기'), findsOneWidget);
     });
   });
 

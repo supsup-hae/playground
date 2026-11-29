@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// How an [AppIconButton] sits on what is under it.
@@ -60,7 +61,11 @@ class AppIconButton extends StatelessWidget {
     IconButtonLook look = IconButtonLook.ghost,
     Color? color,
   }) {
-    final side = AppBreakpoints.iconTap(context);
+    // On a plate's head the button keeps the head's height, and its glyph
+    // ends on the head's right padding like a title would.
+    final plate = look == IconButtonLook.plate;
+    final tap = AppBreakpoints.iconTap(context);
+    final side = plate ? Size(tap.width, PlateCard.headHeight) : tap;
     final shape = look == IconButtonLook.photo
         ? const CircleBorder()
         : RoundedRectangleBorder(
@@ -76,6 +81,7 @@ class AppIconButton extends StatelessWidget {
       fixedSize: side,
       minimumSize: side,
       padding: EdgeInsets.zero,
+      alignment: plate ? Alignment.centerRight : null,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: shape,
       foregroundColor: foreground,

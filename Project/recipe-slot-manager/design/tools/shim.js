@@ -16,7 +16,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const Component = new Function('DCLogic', src + '\nreturn Component;')(DCLogic);
   const comp = new Component({});
 
+  // Like the real runtime: a hole is a dotted lookup or a literal, never an expression.
+  const dotted = /^\s*(\$?[A-Za-z_][\w$]*(\.[\w$]+)*|true|false|null|-?\d+(\.\d+)?|'[^']*')\s*$/;
   const evalExpr = (expr, ctx) => {
+    if (!dotted.test(expr)) { console.error('not a dotted lookup: ' + expr); return undefined; }
     const keys = Object.keys(ctx);
     try { return new Function(...keys, 'return (' + expr + ');')(...keys.map((k) => ctx[k])); }
     catch (e) { console.error('expr failed: ' + expr + ' -> ' + e.message); return undefined; }

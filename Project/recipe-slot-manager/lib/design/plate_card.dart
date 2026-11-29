@@ -20,6 +20,9 @@ class PlateCard extends StatelessWidget {
   /// When true, [child] takes the height left under the head.
   final bool fill;
 
+  /// The silver head's height; a [IconButtonLook.plate] button fits in it.
+  static const headHeight = 32.0;
+
   static const titleStyle = TextStyle(
     fontFamily: AppType.dialFamily,
     fontSize: 14,
@@ -37,7 +40,7 @@ class PlateCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            constraints: const BoxConstraints(minHeight: 32),
+            constraints: const BoxConstraints(minHeight: headHeight),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             decoration: const BoxDecoration(gradient: AppDecor.plate),
             child: Row(

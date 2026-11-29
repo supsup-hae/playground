@@ -182,10 +182,10 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
   }
 }
 
-/// One photo on the strip: the photo, and beside it SHOT (time, model, frame
-/// number), RECIPE (the library recipe it matches, or import its values) and
-/// PLACE (a map filling the height left). On wide screens the info column is
-/// as tall as the photo (`design/canvas/PhotoDetailScreen.dc.html`).
+/// One photo on the strip (R5-E): the photo using the whole width, and one
+/// line under it in the same frame: the library recipe it matches (tap to
+/// edit) or import its values, the film and values, time, model and place.
+/// The map loads only when the place is tapped, under the frame.
 class _PhotoView extends StatefulWidget {
   const _PhotoView({
     super.key,
@@ -205,7 +205,7 @@ class _PhotoView extends StatefulWidget {
   final GestureDragEndCallback? onFlick;
 
   /// Side by side from this width.
-  static const wide = 840.0;
+  static const wide = AppBreakpoints.split;
 
   @override
   State<_PhotoView> createState() => _PhotoViewState();
@@ -235,19 +235,18 @@ class _PhotoViewState extends State<_PhotoView> {
   String? _importedId;
   var _importing = false;
 
-  /// The map is drawn once asked for ([PhotoDetailPage.showMapKey]).
+  /// The map is drawn under the frame once the place is tapped
+  /// ([PhotoDetailPage.showMapKey]).
   var _mapShown = false;
 
   PhotoEntry get entry => widget.entry;
   PhotosSetup get setup => widget.setup;
   LibraryStore get library => widget.library;
 
-  /// Side by side from this width.
-  static const _wide = _PhotoView.wide;
-  static const _asideWidth = 320.0;
-
-  /// The info column is never shorter than this, so the map keeps room.
-  static const _minAside = 440.0;
+  /// Wide windows leave this much under the photo for the line.
+  static const _lineRoom = 120.0;
+  static const _minPhoto = 240.0;
+  static const _mapHeight = 280.0;
 
   Future<Uint8List?> _loadImage() async {
     final photo = entry.photo;
@@ -311,66 +310,45 @@ class _PhotoViewState extends State<_PhotoView> {
             assignRecipe(info.recipe, library.recipes) ??
             library.recipeById(_importedId);
         // No Reveal: a frame winding in on the film strip is already moving.
-        final shot = _shot(info);
-        final recipePlate = _recipe(info, recipe);
         return LayoutBuilder(
           builder: (context, constraints) {
+            final wide = constraints.maxWidth >= _PhotoView.wide;
             final width = constraints.maxWidth - 2 * AppSpacing.lg;
-            if (constraints.maxWidth < _wide) {
-              // The map here does not pan, so the film strip around the
-              // page follows the finger.
-              return ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                children: [
-                  AspectRatio(aspectRatio: 3 / 2, child: _photo()),
-                  const SizedBox(height: AppSpacing.md),
-                  shot,
-                  const SizedBox(height: AppSpacing.sm),
-                  recipePlate,
-                  const SizedBox(height: AppSpacing.sm),
-                  SizedBox(
-                    height: 240,
-                    child: _place(info, interactive: false),
-                  ),
-                ],
-              );
-            }
-            final photoWidth = width - _asideWidth - AppSpacing.md;
-            // Larger text makes the plates taller; keep room for the map.
-            final height = math.max(
-              photoWidth * 2 / 3,
-              MediaQuery.textScalerOf(context).scale(_minAside),
-            );
+            final Widget photo = wide
+                ? SizedBox(
+                    height: math.max(
+                      _minPhoto,
+                      math.min(
+                        width * 2 / 3,
+                        constraints.maxHeight - 2 * AppSpacing.lg - _lineRoom,
+                      ),
+                    ),
+                    child: GestureDetector(
+                      onHorizontalDragEnd: widget.onFlick,
+                      child: _photo(),
+                    ),
+                  )
+                : AspectRatio(aspectRatio: 3 / 2, child: _photo());
+            // The map on a phone does not pan, so the film strip around the
+            // page follows the finger.
             return ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                SizedBox(
-                  height: height,
-                  child: Row(
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: AppDecor.panel,
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.md,
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onHorizontalDragEnd: widget.onFlick,
-                          child: _photo(),
-                        ),
-                      ),
-                      SizedBox(
-                        width: _asideWidth,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: AppSpacing.sm,
-                          children: [
-                            shot,
-                            recipePlate,
-                            Expanded(child: _place(info)),
-                          ],
-                        ),
-                      ),
-                    ],
+                    children: [photo, _line(info, recipe)],
                   ),
                 ),
+                if (_mapShown && info.location != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    height: _mapHeight,
+                    child: _place(info, interactive: wide),
+                  ),
+                ],
               ],
             );
           },
@@ -381,12 +359,7 @@ class _PhotoViewState extends State<_PhotoView> {
 
   Widget _photo() => Container(
     key: PhotoDetailPage.imageKey,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: AppColors.recess,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      border: Border.all(color: AppColors.divider),
-    ),
+    color: AppColors.recess,
     child: FutureBuilder(
       future: _image,
       builder: (context, snapshot) => switch (snapshot.data) {
@@ -404,123 +377,110 @@ class _PhotoViewState extends State<_PhotoView> {
     ),
   );
 
-  Widget _shot(PhotoInfo info) => PlateCard(
-    title: 'SHOT',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PlateValueRow(label: '촬영 시각', value: formatShotAt(info) ?? '알 수 없음'),
-        PlateValueRow(label: '기종', value: info.model ?? '—'),
-        PlateValueRow(
-          label: '촬영 번호',
-          value: switch (info.imageCount) {
-            final count? => '$count',
-            null => '—',
-          },
-        ),
-      ],
-    ),
-  );
-
-  /// The matching recipe's name and version (tap to edit it), or "이름 없음"
-  /// with the photo's film and a button to import its values.
-  Widget _recipe(PhotoInfo info, Recipe? recipe) {
-    final row = switch (recipe) {
-      final recipe? => InkWell(
-        onTap: () => _editRecipe(recipe),
-        child: _recipeRow(
-          name: recipe.name,
-          sub: filmOf(recipe.values),
-          tail: Text(
-            switch (library.versionsOf(recipe.id).length) {
-              0 => '→',
-              final n => 'v$n  →',
-            },
-            style: const TextStyle(
-              fontFamily: AppType.dialFamily,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-            ),
-          ),
-        ),
-      ),
-      null => _recipeRow(
-        name: '이름 없는 설정',
-        muted: true,
-        sub: switch (filmOf(info.recipe)) {
-          '' => '필름 알 수 없음',
-          final film => film,
-        },
-        tail: FilledButton.icon(
-          onPressed: info.recipe.isEmpty || _importing
-              ? null
-              : () => _importRecipe(info),
-          icon: const MotionIcon(AppIcons.downloadSimple, size: 18),
-          label: const Text('레시피로 가져오기'),
-        ),
-      ),
-    };
+  /// Everything about the photo on one line, wrapping on narrow screens:
+  /// recipe · film · values | time · model · place, then what can be done
+  /// with its values.
+  Widget _line(PhotoInfo info, Recipe? recipe) {
     final session = widget.session;
-    if (session == null || info.recipe.isEmpty) {
-      return PlateCard(title: 'RECIPE', child: row);
-    }
-    return PlateCard(
-      title: 'RECIPE',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final values = recipe?.values ?? info.recipe;
+    final film = filmOf(values);
+    final location = info.location;
+    final place = switch (entry.place?.parts) {
+      final parts? when parts.isNotEmpty => parts.join(' '),
+      _ => location == null ? '위치 없음' : '장소 확인 중',
+    };
+    const dot = Text('·', style: TextStyle(color: AppColors.textDim));
+    const strong = TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      color: AppColors.text,
+    );
+    const quiet = TextStyle(
+      fontFamily: AppType.dialFamily,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textMuted,
+    );
+    final shot = [
+      ?formatShotAt(info),
+      ?info.model,
+      if (info.imageCount case final count?) '#$count',
+    ];
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          row,
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                key: PhotoDetailPage.putInSlotKey,
-                onPressed: () => putInSlot(
-                  context,
-                  session,
-                  name:
-                      recipe?.name ??
-                      p.basenameWithoutExtension(entry.photo.file.name),
-                  values: acceptedValues(info.recipe),
-                ),
-                icon: const MotionIcon(AppIcons.camera, size: 18),
-                label: const Text('카메라에 저장'),
+          switch (recipe) {
+            final recipe? => InkWell(
+              onTap: () => _editRecipe(recipe),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.sm,
+                children: [
+                  Text(recipe.name, style: strong),
+                  Text(switch (library.versionsOf(recipe.id).length) {
+                    0 => '→',
+                    final n => 'v$n  →',
+                  }, style: quiet),
+                ],
               ),
             ),
-          ),
+            null => const Text(
+              '이름 없는 설정',
+              style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+            ),
+          },
+          if (film.isNotEmpty) ...[dot, Text(film, style: strong)],
+          for (final value in valuesSummary(values, take: 6)) ...[
+            dot,
+            Text(value, style: quiet),
+          ],
+          const Text('|', style: TextStyle(color: AppColors.line)),
+          for (final (i, text) in shot.indexed) ...[
+            if (i > 0) dot,
+            Text(text, style: quiet),
+          ],
+          if (location == null)
+            Text(place, style: quiet)
+          else
+            ActionChip(
+              key: PhotoDetailPage.showMapKey,
+              avatar: const Icon(AppIcons.mapTrifold, size: 16),
+              // Map tiles tell the tile server roughly where the photo was
+              // taken, so they load only when asked for.
+              label: Text(_mapShown ? '$place · 지도 닫기' : '$place · 지도'),
+              onPressed: () => setState(() => _mapShown = !_mapShown),
+            ),
+          if (recipe == null)
+            FilledButton.icon(
+              onPressed: info.recipe.isEmpty || _importing
+                  ? null
+                  : () => _importRecipe(info),
+              icon: const MotionIcon(AppIcons.downloadSimple, size: 18),
+              label: const Text('레시피로 가져오기'),
+            ),
+          if (session != null && info.recipe.isNotEmpty)
+            OutlinedButton.icon(
+              key: PhotoDetailPage.putInSlotKey,
+              onPressed: () => putInSlot(
+                context,
+                session,
+                name:
+                    recipe?.name ??
+                    p.basenameWithoutExtension(entry.photo.file.name),
+                values: acceptedValues(info.recipe),
+              ),
+              icon: const MotionIcon(AppIcons.camera, size: 18),
+              label: const Text('카메라에 저장'),
+            ),
         ],
       ),
     );
   }
-
-  Widget _recipeRow({
-    required String name,
-    required String sub,
-    required Widget tail,
-    bool muted = false,
-  }) => Container(
-    constraints: const BoxConstraints(minHeight: 48),
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.md,
-      vertical: AppSpacing.sm,
-    ),
-    child: Row(
-      spacing: AppSpacing.md,
-      children: [
-        Expanded(
-          child: RecipeNameFilm(name: name, film: sub, dim: muted),
-        ),
-        tail,
-      ],
-    ),
-  );
 
   /// A map with a pin where the photo was taken, filling the height left.
   /// [interactive] false keeps a page scroll from being caught by the map.
@@ -544,49 +504,33 @@ class _PhotoViewState extends State<_PhotoView> {
           : Stack(
               fit: StackFit.expand,
               children: [
-                // Map tiles tell the tile server roughly where the photo
-                // was taken, so they load only when asked for.
-                if (setup.mapTiles && !_mapShown)
-                  Align(
-                    alignment: const Alignment(0, -0.4),
-                    child: TextButton.icon(
-                      key: PhotoDetailPage.showMapKey,
-                      onPressed: () => setState(() => _mapShown = true),
-                      icon: const Icon(AppIcons.mapTrifold, size: 18),
-                      label: const Text('지도 보기'),
+                FlutterMap(
+                  options: MapOptions(
+                    initialCenter: LatLng(
+                      location.latitude,
+                      location.longitude,
                     ),
-                  )
-                else
-                  FlutterMap(
-                    options: MapOptions(
-                      initialCenter: LatLng(
-                        location.latitude,
-                        location.longitude,
-                      ),
-                      initialZoom: 14,
-                      interactionOptions: InteractionOptions(
-                        flags: interactive
-                            ? InteractiveFlag.drag | InteractiveFlag.pinchZoom
-                            : InteractiveFlag.none,
-                      ),
+                    initialZoom: 14,
+                    interactionOptions: InteractionOptions(
+                      flags: interactive
+                          ? InteractiveFlag.drag | InteractiveFlag.pinchZoom
+                          : InteractiveFlag.none,
                     ),
-                    children: [
-                      if (setup.mapTiles) osmTileLayer(),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: LatLng(
-                              location.latitude,
-                              location.longitude,
-                            ),
-                            width: 20,
-                            height: 20,
-                            child: const _Pin(),
-                          ),
-                        ],
-                      ),
-                    ],
                   ),
+                  children: [
+                    if (setup.mapTiles) osmTileLayer(),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: LatLng(location.latitude, location.longitude),
+                          width: 20,
+                          height: 20,
+                          child: const _Pin(),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
                 Positioned(
                   left: AppSpacing.sm,
                   right: AppSpacing.sm,

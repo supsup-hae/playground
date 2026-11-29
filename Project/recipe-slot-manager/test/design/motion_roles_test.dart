@@ -261,7 +261,7 @@ void main() {
     });
   });
 
-  group('showAppDialog 휴대폰', () {
+  group('showAppDialog', () {
     Future<List<Object?>> pumpPhone(WidgetTester tester) async {
       tester.view.physicalSize = const Size(400, 860);
       tester.view.devicePixelRatio = 1;
@@ -287,15 +287,15 @@ void main() {
       return results;
     }
 
-    testWidgets('아래 끝에 붙어 엄지 가까이 온다', (tester) async {
+    testWidgets('휴대폰에서도 저장 팝업처럼 가운데에 뜬다', (tester) async {
       await pumpPhone(tester);
       final dialog = tester.getRect(find.byType(AlertDialog));
-      expect(dialog.bottom, greaterThan(860 - 40));
+      expect(dialog.center.dy, closeTo(430, 30));
     });
 
-    testWidgets('아래로 끌면 닫히고 null 을 돌려준다', (tester) async {
+    testWidgets('바깥을 누르면 닫히고 null 을 돌려준다', (tester) async {
       final results = await pumpPhone(tester);
-      await tester.drag(find.text('지울까요?'), const Offset(0, 200));
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.text('지울까요?'), findsNothing);
       expect(results, [null]);

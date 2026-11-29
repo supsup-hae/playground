@@ -429,19 +429,12 @@ class _OcrReadingState extends State<OcrReading>
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: SizedBox(
-                width: 220,
-                height: 220 * 4 / 3,
+                width: double.infinity,
+                height: ImagePreview.height,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.memory(
-                      widget.bytes,
-                      // Shown at 220px; do not decode the full photo.
-                      cacheWidth: 440,
-                      gaplessPlayback: true,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const _ImagePlaceholder(),
-                    ),
+                    ImagePreview(bytes: widget.bytes),
                     AnimatedBuilder(
                       animation: _sweep,
                       builder: (context, _) => Align(
@@ -477,6 +470,29 @@ class _OcrReadingState extends State<OcrReading>
       ),
     );
   }
+}
+
+/// The picked image large (R4-B), whole and on a dark well, so the read
+/// lines can be checked against it.
+class ImagePreview extends StatelessWidget {
+  const ImagePreview({super.key, required this.bytes});
+
+  final Uint8List bytes;
+
+  static const height = 360.0;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.recess,
+    child: Image.memory(
+      bytes,
+      // Shown at most a panel wide; do not decode the full photo.
+      cacheHeight: (height * 2).toInt(),
+      gaplessPlayback: true,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => const _ImagePlaceholder(),
+    ),
+  );
 }
 
 /// Recognized lines. Lines that gave a recipe value have a red dot and can be

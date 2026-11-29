@@ -534,11 +534,37 @@ class _ImportPageState extends State<ImportPage>
           name: image.name,
           bytes: image.bytes,
         ),
-        (_Ocr.done, _, final read?) => OcrLines(
-          lines: read.lines,
-          valued: _lineOf.values.toSet(),
-          picked: _line,
-          onPick: _pickLine,
+        (_Ocr.done, final image, final read?) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (image != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  0,
+                ),
+                child: Semantics(
+                  container: true,
+                  label: '고른 이미지',
+                  image: true,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    child: SizedBox(
+                      height: ImagePreview.height,
+                      child: ImagePreview(bytes: image.bytes),
+                    ),
+                  ),
+                ),
+              ),
+            OcrLines(
+              lines: read.lines,
+              valued: _lineOf.values.toSet(),
+              picked: _line,
+              onPick: _pickLine,
+            ),
+          ],
         ),
         _ => FilePickArea(
           icon: AppIcons.image,

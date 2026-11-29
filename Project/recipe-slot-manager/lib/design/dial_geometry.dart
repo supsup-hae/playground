@@ -7,8 +7,10 @@ typedef DialTick = ({double value, bool major});
 
 /// 다이얼 노브의 계산: 값과 각도, 손가락이 돈 각도에서 값, 숫자 간격.
 ///
-/// 각도는 도 단위이고 시계 방향이 +, 0° 가 판의 위쪽이다. 값 0 이 판의 위쪽에 있고, 끝 값은
-/// 위쪽에서 [halfSweep] 만큼 떨어진다. 인덱스는 왼쪽(−90°)에 고정되어 판이 돈다.
+/// Angles are in degrees, clockwise +, 0° at the top of the disc. Value 0 is
+/// at the top and the ends lie [halfSweep] either side of it, values growing
+/// counter-clockwise, so turning the disc clockwise raises the value as on a
+/// real dial. The index is fixed on the left (−90°) and the disc turns.
 final class DialGeometry {
   const DialGeometry({
     required this.min,
@@ -29,8 +31,8 @@ final class DialGeometry {
 
   double get degreesPerUnit => halfSweep / math.max(min.abs(), max.abs());
 
-  /// 판 위에서 [value] 눈금의 각도.
-  double markAngle(double value) => value * degreesPerUnit;
+  /// The angle of [value]'s mark on the disc.
+  double markAngle(double value) => -value * degreesPerUnit;
 
   /// [value] 가 왼쪽 인덱스에 오도록 판을 돌릴 각도.
   double discRotation(double value) => -90 - markAngle(value);

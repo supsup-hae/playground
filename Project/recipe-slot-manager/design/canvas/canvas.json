@@ -8,8 +8,9 @@
       "is_interactive": true,
       "title": "세트 비교·저장",
       "w": 1280,
-      "x": 1360,
-      "y": 4640
+      "x": 5760,
+      "y": 260,
+      "page": "screens"
     },
     "ButtonsScreen.dc.html": {
       "expand": "fill",
@@ -17,8 +18,9 @@
       "is_interactive": true,
       "title": "단추와 뒤로 가기 (뒤로 가기 A안, 단추 일곱 가지, 누를 때의 움직임, 단추 자리)",
       "w": 1280,
-      "x": 1360,
-      "y": 10860
+      "x": 5620,
+      "y": 260,
+      "page": "decided"
     },
     "Combined.dc.html": {
       "expand": "fill",
@@ -26,8 +28,9 @@
       "is_interactive": true,
       "title": "조합 · 세로 슬롯 + 셔터 다이얼형 노브 (창 폭에 맞춤)",
       "w": 1280,
-      "x": 0,
-      "y": 2440
+      "x": 4320,
+      "y": 260,
+      "page": "origins"
     },
     "ImportScreen.dc.html": {
       "expand": "fill",
@@ -35,24 +38,27 @@
       "is_interactive": true,
       "title": "레시피 가져오기 (카메라 · EXIF · OCR)",
       "w": 1280,
-      "x": 0,
-      "y": 9680
+      "x": 1440,
+      "y": 3140,
+      "page": "screens"
     },
     "IndexRing.dc.html": {
       "h": 980,
       "title": "방향 2 · 인덱스 링",
       "w": 1280,
-      "x": 1360,
-      "y": 1100
+      "x": 2880,
+      "y": 260,
+      "page": "origins"
     },
     "InteractionScreen.dc.html": {
       "expand": "fill",
       "h": 2720,
       "is_interactive": true,
-      "title": "인터랙션 개편 (Emil Kowalski·impeccable·taste-skill 기준 검토, 아이콘 컨트롤, 한국어 단추 전수조사, 움직임 정리, 앱 화면)",
+      "title": "인터랙션 개편 (세 출처 기준 검토, 아이콘 컨트롤, 한국어 단추 전수조사, 움직임 정리, 앱 화면)",
       "w": 1280,
-      "x": 80,
-      "y": 11700
+      "x": 7060,
+      "y": 260,
+      "page": "decided"
     },
     "LoadingScreen.dc.html": {
       "expand": "fill",
@@ -60,17 +66,19 @@
       "is_interactive": true,
       "title": "초기 로딩 (C1–C7 읽기)",
       "w": 1280,
-      "x": 1360,
-      "y": 6680
+      "x": 4320,
+      "y": 260,
+      "page": "screens"
     },
     "LoadoutListScreen.dc.html": {
       "expand": "fill",
       "h": 760,
       "is_interactive": true,
-      "title": "세트 목록",
+      "title": "세트 목록 (2026-11-27 필름 통 선반 · 휴대폰 펼침, 앱과 같음)",
       "w": 1280,
-      "x": 1360,
-      "y": 8900
+      "x": 8640,
+      "y": 260,
+      "page": "screens"
     },
     "LoadoutScreen.dc.html": {
       "expand": "fill",
@@ -78,39 +86,44 @@
       "is_interactive": true,
       "title": "세트 편집 (슬롯마다 레시피 고르기)",
       "w": 1280,
-      "x": 0,
-      "y": 6680
+      "x": 7200,
+      "y": 260,
+      "page": "screens"
     },
     "Main.dc.html": {
       "h": 760,
       "title": "로고: 아이콘 크기와 앱 안 자리",
       "w": 1280,
       "x": 0,
-      "y": 0
+      "y": 260,
+      "page": "origins"
     },
     "NavFinal.dc.html": {
       "h": 800,
       "is_interactive": true,
       "title": "내비게이션: 실버·블랙 경계 슬롯 하단 막대 (맥·안드로이드 공통)",
       "w": 1280,
-      "x": 0,
-      "y": 8760
+      "x": 1440,
+      "y": 7148,
+      "page": "decided"
     },
     "NavOptions.dc.html": {
       "h": 1160,
       "is_interactive": true,
       "title": "전역 내비게이션 시안 4가지",
       "w": 1280,
-      "x": 1360,
-      "y": 7700
+      "x": 0,
+      "y": 7148,
+      "page": "decided"
     },
     "Phone.dc.html": {
       "h": 1700,
       "is_interactive": true,
       "title": "휴대폰 390",
       "w": 390,
-      "x": 1360,
-      "y": 2440
+      "x": 5760,
+      "y": 260,
+      "page": "origins"
     },
     "PhotoDetailScreen.dc.html": {
       "expand": "fill",
@@ -118,8 +131,9 @@
       "is_interactive": true,
       "title": "사진 상세",
       "w": 1280,
-      "x": 1360,
-      "y": 9780
+      "x": 4320,
+      "y": 3140,
+      "page": "screens"
     },
     "PhotosScreen.dc.html": {
       "expand": "fill",
@@ -127,8 +141,9 @@
       "is_interactive": true,
       "title": "사진",
       "w": 1280,
-      "x": 1360,
-      "y": 5660
+      "x": 2880,
+      "y": 3140,
+      "page": "screens"
     },
     "RawScreen.dc.html": {
       "expand": "fill",
@@ -136,8 +151,9 @@
       "is_interactive": true,
       "title": "RAW 미리보기 (2026-11-21 기능 삭제, 기록으로 남김)",
       "w": 1280,
-      "x": 0,
-      "y": 5660
+      "x": 7200,
+      "y": 3140,
+      "page": "screens"
     },
     "RecipeScreen.dc.html": {
       "expand": "fill",
@@ -146,14 +162,16 @@
       "title": "레시피 편집 (버전 기록)",
       "w": 1280,
       "x": 0,
-      "y": 7700
+      "y": 3140,
+      "page": "screens"
     },
     "SilverPlate.dc.html": {
       "h": 980,
       "title": "방향 1 · 실버 상판",
       "w": 1280,
-      "x": 0,
-      "y": 1100
+      "x": 1440,
+      "y": 260,
+      "page": "origins"
     },
     "SlotsScreen.dc.html": {
       "expand": "fill",
@@ -162,7 +180,8 @@
       "title": "사용자 설정 (C1–C7 읽기·쓰기)",
       "w": 1280,
       "x": 0,
-      "y": 4640
+      "y": 260,
+      "page": "screens"
     },
     "SystemScreens.dc.html": {
       "expand": "fill",
@@ -170,44 +189,209 @@
       "is_interactive": true,
       "title": "공통 화면과 상태 (출처, 로그인, 상태 막대, 로그, 복원, 빈 목록과 실패)",
       "w": 1280,
-      "x": 0,
-      "y": 10700
+      "x": 5760,
+      "y": 3140,
+      "page": "screens"
     },
     "CameraScreen.dc.html": {
-      "x": 1360,
-      "y": 13420,
+      "x": 1440,
+      "y": 260,
       "w": 1280,
       "h": 2140,
       "title": "카메라 탭 화면 (B안 슬롯 카드 채택, 바뀐 값 칩 없앰)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "screens"
     },
     "WaitScreen.dc.html": {
-      "x": 1360,
-      "y": 15700,
+      "x": 2880,
+      "y": 260,
       "w": 1280,
       "h": 1400,
-      "title": "카메라 연결 대기 화면 (B안 빈 슬롯 채택, 안내는 회색 흐린 글)",
+      "title": "카메라 연결 대기 화면 (B안 빈 사용자 설정 슬롯 채택, 안내는 회색 흐린 글)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "screens"
     },
     "WideLayout.dc.html": {
-      "x": 1360,
-      "y": 17220,
+      "x": 2080,
+      "y": 260,
       "w": 1940,
       "h": 6148,
       "title": "넓은 창(1440×900) 배치 제안: 공통 규칙과 화면 여섯 개의 구조도",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "decided"
     },
     "MotionSystem.dc.html": {
-      "x": 0,
-      "y": 14560,
+      "x": 4180,
+      "y": 260,
       "w": 1280,
       "h": 3840,
       "title": "움직임 체계 (역할별 전환: 탭은 다이얼, 이웃은 필름 감기, 상세는 초점 당기기, 덮개, 상태)",
       "is_interactive": true,
-      "expand": "fill"
+      "expand": "fill",
+      "page": "decided"
+    },
+    "SharedParts.dc.html": {
+      "x": 8500,
+      "y": 260,
+      "w": 1280,
+      "h": 2600,
+      "title": "공통 요소 (결정: S1–S5 지금 앱 그대로)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "decided"
+    },
+    "WideOptions.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 2100,
+      "title": "넓은 창 정할 것 (1 연결 안 됨, 2 값 판, 3 화면 구조: 안 A–D 비교)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "decided"
+    },
+    "WideRest.dc.html": {
+      "x": 0,
+      "y": 4700,
+      "w": 1920,
+      "h": 2900,
+      "title": "1차 · 나머지 화면 넓은 배치 (답함: R4-B 채택, 나머지는 2차로)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "RecipeEditOptions.dc.html": {
+      "x": 2080,
+      "y": 4700,
+      "w": 1920,
+      "h": 2500,
+      "title": "1차 · 레시피 편집 시트 다섯 안 (답함: E2 일부 반영, 다음은 2차 E6–E8)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound2.dc.html": {
+      "x": 10400,
+      "y": 260,
+      "w": 1920,
+      "h": 3700,
+      "title": "2차 · 답함 (R2-E·R3·R5-E 확정, R1·E6 은 3차로)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound3.dc.html": {
+      "x": 8320,
+      "y": 260,
+      "w": 1920,
+      "h": 2800,
+      "title": "3차 · R1-H 필름 통으로 답함, E6-a·b·c 는 아직 고를 것",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound4.dc.html": {
+      "x": 6240,
+      "y": 260,
+      "w": 1920,
+      "h": 3100,
+      "title": "4차 · 답함: 김밥처럼 보임·앱과 결이 다름·팔레트 대신 색 고르기 → 5차 (M1–M3 은 아직 고를 것)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound5.dc.html": {
+      "x": 4160,
+      "y": 260,
+      "w": 1920,
+      "h": 2400,
+      "title": "5차 · 답함: P1·M1·E6-a 확정, 필름 통은 더 세련되게 → 6차",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound6.dc.html": {
+      "x": 2080,
+      "y": 260,
+      "w": 1920,
+      "h": 2860,
+      "title": "6차 · 답함: 너무 사실적 → 7차 그림체 네 가지",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "ReviewRound7.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 1400,
+      "title": "7차 · 답함: S1 평면 실루엣 → ⓪ 페이지에서 각인·색·고를 때",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "review"
+    },
+    "FilmLetters.dc.html": {
+      "x": 2080,
+      "y": 260,
+      "w": 1920,
+      "h": 1700,
+      "title": "필름 통 · 글자 각인 T1–T4",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmColors.dc.html": {
+      "x": 4160,
+      "y": 260,
+      "w": 1920,
+      "h": 1650,
+      "title": "필름 통 · 색 C1–C4",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmSelect.dc.html": {
+      "x": 6240,
+      "y": 260,
+      "w": 1920,
+      "h": 1500,
+      "title": "필름 통 · 고를 때 효과·움직임 A1–A4",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmStudio.dc.html": {
+      "x": 0,
+      "y": 260,
+      "w": 1920,
+      "h": 1480,
+      "title": "필름 통 스튜디오 · 글자·색·고를 때를 바꾸고 통을 눌러 보기",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmPhone.dc.html": {
+      "x": 0,
+      "y": 1860,
+      "w": 1920,
+      "h": 1040,
+      "title": "필름 통 · 휴대폰에서 열 때 P1–P5 (줄을 눌러 보기)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
+    },
+    "FilmDetail.dc.html": {
+      "x": 0,
+      "y": 3020,
+      "w": 1920,
+      "h": 960,
+      "title": "필름 통 · 넓은 창에서 고른 세트 보기 D1–D4 (팝업 없이, 휴대폰과 같은 움직임)",
+      "is_interactive": true,
+      "expand": "fill",
+      "page": "film"
     }
   },
   "createdOnFiles": {
@@ -216,65 +400,156 @@
   },
   "designSystems": [],
   "launch": {
-    "view": "canvas"
+    "view": "canvas",
+    "page": "film"
   },
   "noteOrder": [
-    "directions",
-    "combined",
-    "rest"
+    "film-1",
+    "review-1",
+    "review-2",
+    "decided-1",
+    "decided-2",
+    "screens-1",
+    "screens-2",
+    "origins-1"
   ],
   "notes": {
-    "combined": {
+    "review-1": {
       "kind": "title1",
-      "maxW": 2640,
-      "text": "고른 조합: 슬롯은 1번(세로), 다이얼은 2번(판이 돈다)",
+      "maxW": 12320,
+      "text": "7차 (답함: S1) · 6차 · 5차 · 4차 · 3차 · 2차 — 지금 고를 것은 ⓪ 페이지",
       "w": 240,
       "x": 0,
-      "y": 2190
+      "y": 20,
+      "page": "review"
     },
-    "directions": {
+    "decided-1": {
       "kind": "title1",
-      "maxW": 2640,
-      "text": "실버 상판·인덱스 링 비교: 슬롯 표시 · 세트 카드 · 다이얼 카드",
+      "maxW": 9780,
+      "text": "넓은 창 · 움직임 · 단추 (앱에 반영됨)",
       "w": 240,
       "x": 0,
-      "y": 850
+      "y": 20,
+      "page": "decided"
     },
-    "rest": {
+    "decided-2": {
       "kind": "title1",
-      "maxW": 2640,
-      "text": "남은 화면에 같은 언어 적용 (2026-10-27)",
+      "maxW": 2720,
+      "text": "내비게이션",
       "w": 240,
       "x": 0,
-      "y": 4380
+      "y": 6908,
+      "page": "decided"
+    },
+    "screens-1": {
+      "kind": "title1",
+      "maxW": 9920,
+      "text": "카메라 · 세트",
+      "w": 240,
+      "x": 0,
+      "y": 20,
+      "page": "screens"
+    },
+    "screens-2": {
+      "kind": "title1",
+      "maxW": 8480,
+      "text": "레시피 · 사진 · 공통",
+      "w": 240,
+      "x": 0,
+      "y": 2900,
+      "page": "screens"
+    },
+    "origins-1": {
+      "kind": "title1",
+      "maxW": 6150,
+      "text": "로고 · 실버 상판 · 인덱스 링 · 조합",
+      "w": 240,
+      "x": 0,
+      "y": 20,
+      "page": "origins"
+    },
+    "review-2": {
+      "kind": "title1",
+      "maxW": 4000,
+      "text": "1차 · 이미 답한 안 (비교용)",
+      "w": 240,
+      "x": 0,
+      "y": 4460,
+      "page": "review"
+    },
+    "film-1": {
+      "kind": "title1",
+      "maxW": 8160,
+      "text": "필름 통 S1 · 앱 반영: T1·C1·A2+A4·P2 · 지금 고를 것: 맨 아래 넓은 창 상세 배치 D1–D4",
+      "w": 240,
+      "x": 0,
+      "y": 20,
+      "page": "film"
     }
   },
   "order": [
     "Main.dc.html",
+    "FilmStudio.dc.html",
+    "FilmPhone.dc.html",
+    "FilmDetail.dc.html",
+    "FilmLetters.dc.html",
+    "FilmColors.dc.html",
+    "FilmSelect.dc.html",
+    "ReviewRound7.dc.html",
+    "ReviewRound6.dc.html",
+    "ReviewRound5.dc.html",
+    "ReviewRound4.dc.html",
+    "ReviewRound3.dc.html",
+    "ReviewRound2.dc.html",
+    "WideRest.dc.html",
+    "RecipeEditOptions.dc.html",
+    "SharedParts.dc.html",
+    "WideOptions.dc.html",
+    "WideLayout.dc.html",
+    "MotionSystem.dc.html",
+    "ButtonsScreen.dc.html",
+    "InteractionScreen.dc.html",
+    "NavOptions.dc.html",
+    "NavFinal.dc.html",
+    "SlotsScreen.dc.html",
+    "CameraScreen.dc.html",
+    "WaitScreen.dc.html",
+    "LoadingScreen.dc.html",
+    "ApplyScreen.dc.html",
+    "LoadoutScreen.dc.html",
+    "LoadoutListScreen.dc.html",
+    "RecipeScreen.dc.html",
+    "ImportScreen.dc.html",
+    "PhotosScreen.dc.html",
+    "PhotoDetailScreen.dc.html",
+    "SystemScreens.dc.html",
+    "RawScreen.dc.html",
     "SilverPlate.dc.html",
     "IndexRing.dc.html",
     "Combined.dc.html",
-    "Phone.dc.html",
-    "SlotsScreen.dc.html",
-    "ApplyScreen.dc.html",
-    "RawScreen.dc.html",
-    "PhotosScreen.dc.html",
-    "LoadoutScreen.dc.html",
-    "LoadingScreen.dc.html",
-    "RecipeScreen.dc.html",
-    "NavOptions.dc.html",
-    "NavFinal.dc.html",
-    "LoadoutListScreen.dc.html",
-    "ImportScreen.dc.html",
-    "PhotoDetailScreen.dc.html",
-    "SystemScreens.dc.html",
-    "ButtonsScreen.dc.html",
-    "InteractionScreen.dc.html",
-    "CameraScreen.dc.html",
-    "WaitScreen.dc.html",
-    "WideLayout.dc.html",
-    "MotionSystem.dc.html"
+    "Phone.dc.html"
   ],
-  "pages": [],
+  "pages": [
+    {
+      "id": "film",
+      "name": "⓪ 필름 통 S1 · 각인 · 색 · 고를 때"
+    },
+    {
+      "id": "review",
+      "name": "① 검토할 시안 · 고를 것"
+    },
+    {
+      "id": "decided",
+      "name": "② 반영된 결정 · 기록"
+    },
+    {
+      "id": "screens",
+      "name": "③ 화면 시안"
+    },
+    {
+      "id": "origins",
+      "name": "④ 초기 방향 · 로고와 소재"
+    }
+  ],
   "title": "Recipe Slot Manager 디자인 시안"
 }

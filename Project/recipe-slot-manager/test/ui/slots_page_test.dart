@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
@@ -286,6 +287,18 @@ void main() {
     await tapAndWait(tester, find.text('취소'));
 
     expect(await shutter(tester, 'C5에 저장'), isTrue);
+  });
+
+  testWidgets('복원 창은 팝업 테마의 좁은 폭(320)이 아니라 제 폭(480)을 쓴다', (tester) async {
+    await tester.runAsync(
+      () =>
+          File('${root.path}/slots-20990101-000000-000.json')
+              .writeAsString('{}'),
+    );
+    await connectAndRead(tester);
+    await openRestore(tester);
+
+    expect(tester.getSize(find.byType(PlateCard).last).width, 480);
   });
 
   for (final scale in [1.6, 2.0]) {

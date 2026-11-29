@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -16,6 +18,7 @@ class KnobSelector<T> extends StatefulWidget {
     this.showLabel = true,
     this.axis = Axis.horizontal,
     this.equalWidths = false,
+    this.grid = false,
     this.enabled = true,
     this.fill = true,
     this.onUnpick,
@@ -43,6 +46,11 @@ class KnobSelector<T> extends StatefulWidget {
 
   /// Every option in a row gets the same width (the Color/B&W toggle).
   final bool equalWidths;
+
+  /// Every option gets the same width in columns that line up from row to
+  /// row, as many columns as the widest option allows (film simulations on
+  /// a wide window).
+  final bool grid;
 
   /// Rows fill the available width. When false the frame hugs its options
   /// (the photos view switch next to other buttons).
@@ -143,6 +151,7 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
       for (final (_, name) in widget.options)
         _measure(name, style, scaler) + AppSpacing.md * 2 + 1,
     ];
+    if (widget.grid) return _grid(basis, width);
     final rows = <List<int>>[[]];
     var used = 0.0;
     for (var i = 0; i < basis.length; i++) {
@@ -157,6 +166,40 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
     return Column(
       spacing: _gap,
       children: [for (final row in rows) _row(row, basis, width)],
+    );
+  }
+
+  Widget _grid(List<double> basis, double width) {
+    final widest = basis.fold(0.0, math.max);
+    final columns = math.max(
+      1,
+      math.min(basis.length, ((width + _gap) / (widest + _gap)).floor()),
+    );
+    final cell = (width - _gap * (columns - 1)) / columns;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: _gap,
+      children: [
+        for (var start = 0; start < basis.length; start += columns)
+          Row(
+            spacing: _gap,
+            children: [
+              for (
+                var i = start;
+                i < math.min(start + columns, basis.length);
+                i++
+              )
+                SizedBox(
+                  width: cell,
+                  child: _option(
+                    widget.options[i].$1,
+                    widget.options[i].$2,
+                    vertical: false,
+                  ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 

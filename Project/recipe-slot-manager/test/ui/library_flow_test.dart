@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
-import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/locator.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
@@ -182,37 +183,43 @@ void main() {
       gate.complete();
       await TestApp.settle(tester);
       expect(loader, findsNothing);
-      expect(find.text('HIGHLIGHT'), findsOneWidget);
+      expect(find.byKey(ApplyLoadoutPage.slotKey(7)), findsOneWidget);
     });
 
-    testWidgets('슬롯별로 바뀌는 값을 사람이 읽는 값으로 보인다', (tester) async {
-      await prepare(tester);
-
-      expect(find.text('Night'), findsWidgets);
-      expect(find.text('HIGHLIGHT'), findsOneWidget);
-      expect(find.text('+1.5'), findsOneWidget);
-      expect(find.text('비워 둠'), findsNWidgets(6));
-      expect(find.text('변경 2개'), findsOneWidget, reason: '이름과 하이라이트');
-    });
-
-    testWidgets('고른 슬롯의 바뀌는 값을 NAME·TONE 묶음으로 보이고, 빈 슬롯은 묶음이 없다', (
+    testWidgets('C1–C7 한 판에 바뀌는 슬롯만 "카메라 지금 → 세트" 로 보이고 값은 비교하지 않는다', (
       tester,
     ) async {
       await prepare(tester);
 
+      final c2 = find.byKey(ApplyLoadoutPage.slotKey(2));
       expect(
-        find.text('NAME'),
-        findsNWidgets(2),
-        reason: '처음엔 레시피가 든 C2. 묶음 머리와 줄 이름',
+        find.descendant(of: c2, matching: find.text('Night')),
+        findsOneWidget,
       );
-      expect(find.text('TONE'), findsOneWidget);
-      expect(find.text('FILM'), findsNothing, reason: '바뀌는 값이 없는 묶음은 뺀다');
+      expect(
+        find.descendant(of: c2, matching: find.byIcon(AppIcons.arrowRight)),
+        findsOneWidget,
+      );
+      expect(find.text('카메라 그대로'), findsNWidgets(6));
+      expect(find.text('바뀌는 슬롯 1 · C2'), findsOneWidget);
+      expect(find.text('HIGHLIGHT'), findsNothing, reason: '값 비교 없음');
+      expect(find.text('+1.5'), findsNothing);
 
-      await tester.tap(find.byKey(ApplyLoadoutPage.slotKey(1)));
-      await tester.pumpAndSettle();
-
-      expect(find.text('NAME'), findsNothing);
-      expect(find.text('HIGHLIGHT'), findsNothing);
+      // Only the changing slot is silver.
+      BoxDecoration? deco(int slot) =>
+          tester
+                  .widget<Container>(
+                    find
+                        .descendant(
+                          of: find.byKey(ApplyLoadoutPage.slotKey(slot)),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration?;
+      expect(deco(2)?.gradient, AppDecor.plate);
+      expect(deco(1)?.gradient, isNull);
     });
 
     testWidgets('카메라가 없으면 연결 단추로 연결하고 C1–C7 을 읽어 비교한다', (tester) async {
@@ -238,13 +245,8 @@ void main() {
       await TestApp.tapAndWait(tester, find.text('카메라 연결 후 사용자 설정 불러오기'));
 
       expect(app.session.connected, isTrue);
-      expect(
-        find.descendant(
-          of: find.byType(SlotColumn),
-          matching: find.text('비워 둠'),
-        ),
-        findsNWidgets(7),
-      );
+      expect(find.text('카메라 그대로'), findsNWidgets(7));
+      expect(find.text('바뀌는 슬롯 없음'), findsOneWidget);
     });
 
     testWidgets('카메라와 같은 레시피가 든 슬롯은 같음으로 보인다', (tester) async {
@@ -279,7 +281,43 @@ void main() {
       await TestApp.settle(tester);
 
       expect(find.text('같음'), findsOneWidget);
-      expect(find.text('NAME'), findsNothing);
+      expect(find.text('바뀌는 슬롯 없음'), findsOneWidget);
+    });
+
+    testWidgets('이름은 같고 값만 다른 슬롯은 바뀌는 값 수를 보인다', (tester) async {
+      await tester.runAsync(() async {
+        await app.session.connect();
+        final camera = await app.session.readSlots();
+        final values = {...decodeSlot(camera[2]), 'highlight': 2.0};
+        final same = await app.library.saveRecipe(
+          Recipe(
+            id: 'same-name',
+            name: camera[2].name,
+            values: values,
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+        loadout = await app.library.saveLoadout(
+          Loadout(
+            id: 'l4',
+            name: '값만',
+            slots: [null, null, same.id, null, null, null, null],
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+      });
+      await app.pumpPage(
+        tester,
+        ApplyLoadoutPage(
+          session: app.session,
+          library: app.library,
+          loadout: loadout,
+        ),
+      );
+      await TestApp.settle(tester);
+
+      expect(find.textContaining('값 1개 바뀜'), findsOneWidget);
+      expect(find.text('바뀌는 슬롯 1 · C3'), findsOneWidget);
     });
 
     testWidgets('쓰기가 실패하면 비교를 비우고 다시 읽게 하며 로그에 남긴다', (tester) async {

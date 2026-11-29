@@ -21,6 +21,26 @@ void main() {
       expect(restored.deletedAt, isNull);
     });
 
+    test('대표 색은 #RRGGBB 로 저장하고, 고르지 않았으면 남기지 않는다', () {
+      expect(recipe.toJson().containsKey('color'), isFalse);
+      final colored = recipe.copyWith(color: 0x3E8A8A, updatedAt: updatedAt);
+      expect(colored.toJson()['color'], '#3E8A8A');
+      expect(Recipe.fromJson(colored.toJson()).color, 0x3E8A8A);
+      expect(
+        Recipe.fromJson({...recipe.toJson(), 'color': '#0a0b0c'}).color,
+        0x0A0B0C,
+      );
+
+      // copyWith keeps it unless told, and null clears it.
+      expect(colored.copyWith(name: 'x', updatedAt: updatedAt).color, 0x3E8A8A);
+      expect(colored.copyWith(color: null, updatedAt: updatedAt).color, isNull);
+      expect(colored.markDeleted(updatedAt).color, 0x3E8A8A);
+      expect(
+        colored.markDeleted(updatedAt).markRestored(updatedAt).color,
+        0x3E8A8A,
+      );
+    });
+
     for (final (label, patch) in <(String, Map<String, Object?>)>[
       (
         '범위 밖 값',
@@ -55,6 +75,8 @@ void main() {
         },
       ),
       ('날짜 형식 아님', {'updatedAt': 'yesterday'}),
+      ('대표 색이 #RRGGBB 아님', {'color': '3E8A8A'}),
+      ('대표 색이 문자열 아님', {'color': 0x3E8A8A}),
     ]) {
       test('$label 이면 FormatException', () {
         final json = {...recipe.toJson(), ...patch};

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>넓은 창 정할 것</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+body{word-break:keep-all;overflow-wrap:break-word}
+.page{max-width:1920px;margin:0 auto;padding:32px 40px 48px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.h1{display:flex;align-items:baseline;gap:16px;margin-bottom:6px}
+.h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
+.h1 span{font-size:15px;color:#9C9A96}
+.lead{font-size:16px;color:#C9C7C2;margin:8px 0 28px;line-height:24px;max-width:1500px}
+section{margin-bottom:44px}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;border-bottom:1px solid #262523;padding-bottom:8px}
+.sh b{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700;letter-spacing:1.5px}
+.sh span{font-size:15px;color:#9C9A96}
+.q{font-size:14px;color:#C9C7C2;margin:10px 0 16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(432px,1fr));gap:20px}
+.opt{display:flex;flex-direction:column;gap:10px}
+.tag{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;min-width:26px;padding:0 7px;box-sizing:border-box;height:26px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
+.tag.rec i{background:#E85A47;color:#fff}
+.tag em{font-style:normal;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}
+.tag em.rec{color:#E85A47;border:1px solid #E85A47}
+.tag em.now{color:#9C9A96;border:1px solid #3B3936}
+.note{font-size:12.5px;line-height:19px;color:#9C9A96}
+.note b{color:#C9C7C2;font-weight:600}
+.meta{font-size:12px;color:#C9C7C2;display:flex;gap:12px}
+.meta span{background:#1A1917;border:1px solid #2F2D2B;border-radius:999px;padding:2px 10px}
+.scr{position:relative;width:432px;height:270px;border:1px solid #3B3936;border-radius:10px;background:#131210;overflow:hidden}
+.top{position:absolute;left:0;right:0;top:0;height:17px;background:#131210;border-bottom:1px solid #262523}
+.top::after{content:'';position:absolute;left:8px;top:6px;width:30px;height:5px;border-radius:2px;background:#3B3936}
+.nav{position:absolute;left:50%;bottom:4px;width:168px;margin-left:-84px;height:16px;border-radius:8px;background:#0B0A09;border:1px solid #262523}
+.b{position:absolute;border-radius:4px;background:#1A1917;border:1px solid #2F2D2B;box-sizing:border-box;font-size:9px;color:#9C9A96;display:flex;align-items:flex-start;justify-content:flex-start;padding:3px 4px;line-height:11px;overflow:hidden}
+.b.ph{background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.6px;border:0}
+.b.dim{background:transparent;border:1px dashed #3B3936;color:#5E5C59}
+.b.acc{border-color:#E85A47}
+.b.emp{background:repeating-linear-gradient(45deg,#131210 0 6px,#171614 6px 12px);border:1px dashed #E85A47;color:#E85A47}
+.rows{position:absolute;display:flex;flex-direction:column;gap:3px}
+.rows i{display:block;height:10px;border-radius:3px;background:#1A1917;border:1px solid #2F2D2B;font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:8px;line-height:10px;color:#5E5C59;padding-left:3px}
+.rows i.lit{color:#E85A47;border-color:#5a2a24}
+.col{position:relative;width:380px;height:180px;border:1px solid #3B3936;border-radius:10px;background:#131210;overflow:hidden}
+.p{position:absolute;border:1px solid #2F2D2B;border-radius:6px;background:#1A1917;overflow:hidden;box-sizing:border-box}
+.p .hd{height:12px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:9px;letter-spacing:.6px;padding-left:5px;line-height:12px}
+.p .r{height:13px;border-top:1px solid #262523;display:flex;justify-content:space-between;padding:0 5px;font-family:'Barlow Condensed',sans-serif;font-size:8.5px;line-height:13px;color:#9C9A96}
+.p .r b{color:#EDEDEB;font-weight:600}
+.gap{position:absolute;background:repeating-linear-gradient(45deg,#131210 0 5px,#1b1a18 5px 10px);border:1px dashed #E85A47;border-radius:6px;box-sizing:border-box;color:#E85A47;font-size:9px;display:flex;align-items:center;justify-content:center}
+.sum{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.sum div{border:1px solid #2F2D2B;border-radius:12px;padding:12px 14px;font-size:13px;line-height:19px;color:#C9C7C2;background:#1A1917}
+.sum b{display:block;color:#EDEDEB;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:16px}
+th,td{border-top:1px solid #262523;padding:8px 10px;text-align:left;vertical-align:top;color:#C9C7C2;line-height:19px}
+th{color:#EDEDEB;font-weight:600;background:#1A1917}
+td:first-child{color:#EDEDEB;font-weight:600;white-space:nowrap}
+</style>
+</helmet>
+<div class="page">
+  <div class="h1"><b>WIDE OPTIONS</b><span style="color:#3FB27F;font-weight:700">결정 끝 · 기록 (W1-B · W2-B · W3-B 를 2026-11-24 앱에 반영)</span><span>넓은 창(맥 1440×900) 정할 것 세 가지 · 2026-11-24</span></div>
+  <div class="lead"><code>WideLayout</code> 보드에는 화면마다 안이 하나씩만 있다. 여기서는 정할 것 세 가지를 안 여러 개로 견준다. 화면 그림은 1440×900 을 0.3 배로 줄인 구조도다. 빗금은 내용 없이 바탕만 보이는 곳. 판 순서는 FILM · TONE · WHITE BALANCE(2026-11-24 변경).</div>
+
+  <section>
+    <div class="sh"><b>W1 · NOT CONNECTED</b><span>카메라 탭, 카메라가 연결되지 않았을 때</span></div>
+    <div class="q">지금 이 화면의 97% 가 빈 바탕이다. 연결되면 왼쪽 C1–C7 칸 + 오른쪽 편집 두 칸이 된다.</div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag"><i>W1-A</i>지금 그대로<em class="now">지금</em></div>
+        <div class="scr"><div class="top"></div>
+          <div class="b" style="left:6px;top:22px;width:168px;height:14px">카메라 · 연결 안 됨</div>
+          <div class="rows" style="left:6px;top:42px;width:168px"><i>C1</i><i>C2</i><i class="lit">C3</i><i>C4</i><i>C5</i><i>C6</i><i>C7</i></div>
+          <div class="b emp" style="left:180px;top:22px;width:246px;height:222px">비어 있음</div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 97%</span><span>새 기능 없음</span></div>
+        <div class="note">왼쪽 560 칸에 안내와 빈 C1–C7. <b>문제</b> 연결되면 화면 모양이 통째로 바뀐다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag rec"><i>W1-B</i>연결된 화면과 같은 두 칸<em class="rec">적용됨</em></div>
+        <div class="scr"><div class="top"></div>
+          <div class="rows" style="left:6px;top:24px;width:114px"><i>C1</i><i>C2</i><i class="lit">C3</i><i>C4</i><i>C5</i><i>C6</i><i>C7</i></div>
+          <div class="b dim" style="left:126px;top:24px;width:300px;height:48px">FILM (흐린 윤곽)</div>
+          <div class="b dim" style="left:126px;top:76px;width:148px;height:80px">TONE</div>
+          <div class="b dim" style="left:278px;top:76px;width:148px;height:80px">WHITE BALANCE</div>
+          <div class="b" style="left:176px;top:166px;width:200px;height:40px">USB 로 연결하면 C1–C7 을 불러옵니다 · 연결이 안 될 때 ›</div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 ~25%</span><span>새 기능 없음</span></div>
+        <div class="note">왼쪽 380 칸에 빈 C1–C7(차례로 점등), 오른쪽 편집 자리에 흐린 판 윤곽과 안내. <b>좋은 점</b> 연결되면 같은 자리가 채워져 화면이 바뀌지 않는다. (WideLayout 안)</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>W1-C</i>가운데 연결 판</div>
+        <div class="scr"><div class="top"></div>
+          <div class="b emp" style="left:6px;top:22px;width:110px;height:222px"></div>
+          <div class="b emp" style="left:316px;top:22px;width:110px;height:222px"></div>
+          <div class="b ph" style="left:122px;top:40px;width:188px;height:20px;justify-content:center;align-items:center">CONNECT</div>
+          <div class="b" style="left:122px;top:60px;width:188px;height:120px">① PC 연결 모드 → USB RAW 변환/백업 복원<br>② 케이블 연결<br>③ 사진 앱 닫기(맥)<br><br>C1 C2 C3 C4 C5 C6 C7 점등</div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 ~50%</span><span>새 기능 없음</span></div>
+        <div class="note">저장 팝업과 같은 실버 판을 가운데 크게. 연결 순서를 늘 펼쳐 둔다. <b>좋은 점</b> 처음 쓰는 사람에게 분명하다. <b>아쉬운 점</b> 연결되면 판이 접히며 화면이 바뀐다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>W1-D</i>두 칸 + 마지막으로 읽은 값</div>
+        <div class="scr"><div class="top"></div>
+          <div class="rows" style="left:6px;top:24px;width:114px"><i>C1 Night</i><i>C2 Cafe</i><i>C3 Day</i><i>C4 B&amp;W</i><i>C5</i><i>C6</i><i>C7</i></div>
+          <div class="b" style="left:126px;top:24px;width:300px;height:14px">11-23 14:02 에 읽은 값 · 연결 안 됨</div>
+          <div class="b" style="left:126px;top:42px;width:300px;height:40px;opacity:.6">FILM</div>
+          <div class="b" style="left:126px;top:86px;width:148px;height:80px;opacity:.6">TONE</div>
+          <div class="b" style="left:278px;top:86px;width:148px;height:80px;opacity:.6">WHITE BALANCE</div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 ~20%</span><span>새 기능: 마지막 백업 읽기</span></div>
+        <div class="note">마지막 백업을 흐리게 읽기 전용으로. <b>좋은 점</b> 카메라 없이도 지금 슬롯을 본다. <b>아쉬운 점</b> 카메라와 다를 수 있어 "저장된 값"으로 오해할 수 있고, 백업 읽기 기능이 새로 든다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>W2 · VALUE PLATES</b><span>넓은 창(1200 이상)의 읽기 전용 값 판 · 세트 편집, 레시피 보기</span></div>
+    <div class="q">값 칸 폭 760 을 0.5 배로 그렸다. 줄 수: FILM 6, TONE 6, WHITE BALANCE 2–3(모드 · 시프트, 색온도 모드면 K).</div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag"><i>W2-A</i>세 판 한 줄<em class="now">지금</em></div>
+        <div class="col">
+          <div class="p" style="left:6px;top:6px;width:120px"><div class="hd">FILM</div><div class="r">SIM<b>Classic Neg.</b></div><div class="r">DR<b>400</b></div><div class="r">GRAIN<b>Weak</b></div><div class="r">CC<b>Strong</b></div><div class="r">FX B<b>Weak</b></div><div class="r">SKIN<b>Off</b></div></div>
+          <div class="p" style="left:130px;top:6px;width:120px"><div class="hd">TONE</div><div class="r">H<b>−1</b></div><div class="r">S<b>+2</b></div><div class="r">COLOR<b>+3</b></div><div class="r">SHARP<b>−2</b></div><div class="r">NR<b>−4</b></div><div class="r">CLAR<b>0</b></div></div>
+          <div class="p" style="left:254px;top:6px;width:120px"><div class="hd">WHITE BALANCE</div><div class="r">MODE<b>Daylight</b></div><div class="r">SHIFT<b>R2 B−3</b></div></div>
+          <div class="gap" style="left:254px;top:50px;width:120px;height:52px">빈 곳</div>
+        </div>
+        <div class="meta"><span>빈 곳 1칸</span><span>편집과 모양 다름</span></div>
+        <div class="note">세 판이 같은 폭. WHITE BALANCE 아래가 빈다. 1200 이 넘으면 늘어나기만 한다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag rec"><i>W2-B</i>FILM 위 · TONE | WB 아래<em class="rec">적용됨</em></div>
+        <div class="col">
+          <div class="p" style="left:6px;top:6px;width:368px"><div class="hd">FILM</div><div class="r">FILM SIMULATION<b>Classic Neg.</b></div><div class="r">DYNAMIC RANGE<b>400</b></div><div class="r">GRAIN<b>Weak, Small</b></div></div>
+          <div class="p" style="left:6px;top:62px;width:182px"><div class="hd">TONE</div><div class="r">HIGHLIGHT<b>−1</b></div><div class="r">SHADOW<b>+2</b></div><div class="r">COLOR<b>+3</b></div><div class="r">SHARPNESS<b>−2</b></div><div class="r">HIGH ISO NR<b>−4</b></div><div class="r">CLARITY<b>0</b></div></div>
+          <div class="p" style="left:192px;top:62px;width:182px"><div class="hd">WHITE BALANCE</div><div class="r">MODE<b>Daylight</b></div><div class="r">WB SHIFT<b>R2 B−3</b></div></div>
+          <div class="gap" style="left:192px;top:106px;width:182px;height:50px">빈 곳</div>
+        </div>
+        <div class="meta"><span>빈 곳 1칸(작음)</span><span>편집 화면과 같은 모양</span></div>
+        <div class="note">FILM 은 폭을 다 쓰고 줄을 두 단으로. 아래에 TONE | WB. <b>좋은 점</b> 편집 화면의 판 배치와 같아 볼 때와 고칠 때 자리가 같다. (WideLayout 안)</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>W2-C</i>두 기둥 쌓기</div>
+        <div class="col">
+          <div class="p" style="left:6px;top:6px;width:182px"><div class="hd">FILM</div><div class="r">FILM SIMULATION<b>Classic Neg.</b></div><div class="r">DYNAMIC RANGE<b>400</b></div><div class="r">GRAIN<b>Weak, Small</b></div><div class="r">CC EFFECT<b>Strong</b></div><div class="r">CC FX BLUE<b>Weak</b></div><div class="r">SMOOTH SKIN<b>Off</b></div></div>
+          <div class="p" style="left:6px;top:104px;width:182px"><div class="hd">WHITE BALANCE</div><div class="r">MODE<b>Daylight</b></div><div class="r">WB SHIFT<b>R2 B−3</b></div></div>
+          <div class="p" style="left:192px;top:6px;width:182px"><div class="hd">TONE</div><div class="r">HIGHLIGHT<b>−1</b></div><div class="r">SHADOW<b>+2</b></div><div class="r">COLOR<b>+3</b></div><div class="r">SHARPNESS<b>−2</b></div><div class="r">HIGH ISO NR<b>−4</b></div><div class="r">CLARITY<b>0</b></div></div>
+        </div>
+        <div class="meta"><span>빈 곳 없음</span><span>읽는 순서 ㄱ자</span></div>
+        <div class="note">왼쪽 FILM 아래 WB, 오른쪽 TONE. 두 기둥 높이가 거의 같다. <b>아쉬운 점</b> FILM → TONE → WB 순서가 왼쪽 → 오른쪽 → 왼쪽 아래로 꺾인다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>W2-D</i>FILM | TONE 위 · WB 가로 한 줄</div>
+        <div class="col">
+          <div class="p" style="left:6px;top:6px;width:182px"><div class="hd">FILM</div><div class="r">FILM SIMULATION<b>Classic Neg.</b></div><div class="r">DYNAMIC RANGE<b>400</b></div><div class="r">GRAIN<b>Weak, Small</b></div><div class="r">CC EFFECT<b>Strong</b></div><div class="r">CC FX BLUE<b>Weak</b></div><div class="r">SMOOTH SKIN<b>Off</b></div></div>
+          <div class="p" style="left:192px;top:6px;width:182px"><div class="hd">TONE</div><div class="r">HIGHLIGHT<b>−1</b></div><div class="r">SHADOW<b>+2</b></div><div class="r">COLOR<b>+3</b></div><div class="r">SHARPNESS<b>−2</b></div><div class="r">HIGH ISO NR<b>−4</b></div><div class="r">CLARITY<b>0</b></div></div>
+          <div class="p" style="left:6px;top:104px;width:368px"><div class="hd">WHITE BALANCE</div><div class="r">MODE<b>Daylight</b>WB SHIFT<b>R2 B−3</b>K<b>—</b></div></div>
+        </div>
+        <div class="meta"><span>빈 곳 없음</span><span>WB 줄 모양이 새것</span></div>
+        <div class="note">FILM·TONE 이 같은 높이(6줄)라 나란히 맞고, WB 는 아래 한 줄에 값 세 개를 가로로. <b>아쉬운 점</b> WB 판만 줄 모양이 다르다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>W3 · SCREEN STRUCTURE</b><span>화면별 칸 구조 · 레시피 탭으로 견줌</span></div>
+    <div class="q">WideLayout 은 세 칸(목록 · 편집 · 곁 칸)과 "위 막대 + 제목 한 줄"을 제안했다. 곁 칸을 늘 둘지가 갈림길이다.</div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag"><i>W3-A</i>세 칸 늘 펼침</div>
+        <div class="scr"><div class="top"></div>
+          <div class="b" style="left:6px;top:22px;width:90px;height:222px">레시피 목록 300</div>
+          <div class="b acc" style="left:100px;top:22px;width:214px;height:222px">값 편집</div>
+          <div class="b" style="left:318px;top:22px;width:108px;height:110px">PHOTOS</div>
+          <div class="b" style="left:318px;top:136px;width:108px;height:108px">VERSIONS</div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 ~8%</span><span>작업 큼</span></div>
+        <div class="note">WideLayout 그대로. <b>좋은 점</b> 사진·버전이 늘 보인다. <b>아쉬운 점</b> 1200 아래에서는 편집 칸이 좁아 다시 두 칸으로 접어야 한다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag rec"><i>W3-B</i>두 칸 + 1600 이상에서 곁 칸<em class="rec">적용됨</em></div>
+        <div class="scr"><div class="top"></div>
+          <div class="b" style="left:6px;top:22px;width:90px;height:222px">레시피 목록 300</div>
+          <div class="b acc" style="left:100px;top:22px;width:326px;height:150px">값 편집 (FILM · TONE | WB)</div>
+          <div class="b" style="left:100px;top:176px;width:160px;height:68px">PHOTOS</div>
+          <div class="b" style="left:264px;top:176px;width:162px;height:68px">VERSIONS</div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 ~10%</span><span>작업 중간</span></div>
+        <div class="note">1440 에서는 사진·버전이 편집 아래 나란히, 1600 이상이면 오른쪽 곁 칸으로 옮긴다. <b>좋은 점</b> 폭 단계(보통·넓음)와 맞고 편집 칸이 넓다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>W3-C</i>두 칸 + 서랍</div>
+        <div class="scr"><div class="top"></div>
+          <div class="b" style="left:6px;top:22px;width:90px;height:222px">레시피 목록 300</div>
+          <div class="b acc" style="left:100px;top:22px;width:230px;height:222px">값 편집</div>
+          <div class="b" style="left:334px;top:22px;width:92px;height:222px;border-color:#E6E3DD">서랍 (사진 · 버전)</div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 ~5%</span><span>열고 닫는 단계 하나</span></div>
+        <div class="note">편집 머리의 사진·버전 단추로 오른쪽 서랍을 연다. <b>아쉬운 점</b> 사진을 보려면 한 번 더 눌러야 한다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>W3-D</i>지금 + 가운데 최대 폭<em class="now">작업 가장 작음</em></div>
+        <div class="scr"><div class="top"></div>
+          <div class="b emp" style="left:6px;top:22px;width:40px;height:222px"></div>
+          <div class="b" style="left:50px;top:22px;width:90px;height:222px">목록</div>
+          <div class="b acc" style="left:144px;top:22px;width:236px;height:222px">편집 · 아래로 PHOTOS · VERSIONS</div>
+          <div class="b emp" style="left:384px;top:22px;width:42px;height:222px"></div>
+          <div class="nav"></div></div>
+        <div class="meta"><span>빈 바탕 ~20%</span><span>작업 작음</span></div>
+        <div class="note">지금 배치에 본문 최대 폭(1440)만 둔다. <b>좋은 점</b> 바로 된다. <b>아쉬운 점</b> 아주 넓은 창에서 양옆이 빈다.</div>
+      </div>
+    </div>
+    <table>
+      <tr><th>화면</th><th>A 세 칸</th><th>B 두 칸 + 넓으면 곁 칸</th><th>C 두 칸 + 서랍</th><th>D 지금 + 최대 폭</th></tr>
+      <tr><td>세트</td><td>목록 320 · C1–C7 카드 2열 · 곁 칸(카메라와 비교, 저장 기록, 지도)</td><td>목록 · 카드 2열, 비교·기록은 아래 → 1600 이상 곁 칸</td><td>목록 · 카드, 비교·기록은 서랍</td><td>지금 카드 격자 + 최대 폭</td></tr>
+      <tr><td>카메라</td><td>슬롯 380 · 편집 · 곁 칸(백업)</td><td>슬롯 380 · 편집(1 의 B 와 같은 틀)</td><td>슬롯 · 편집, 백업은 ⋯ 메뉴</td><td>지금 + 최대 폭</td></tr>
+      <tr><td>사진</td><td>거르기 260 · 격자 · 고른 사진 360</td><td>거르기 · 격자, 1600 이상 고른 사진 칸</td><td>격자 · 거르기 서랍</td><td>지금(거르기는 아래 판)</td></tr>
+      <tr><td>세트 편집</td><td>C1–C7 300 · 값과 카메라 비교 · 사진 420</td><td>C1–C7 · 값(2 의 B), 사진은 아래 → 넓으면 곁 칸</td><td>C1–C7 · 값, 사진 서랍</td><td>지금 + 최대 폭</td></tr>
+    </table>
+  </section>
+
+  <div class="sum">
+    <div><b>반영한 조합</b>W1-B · W2-B · W3-B. 새 기능 없이 연결 전후, 볼 때와 고칠 때 자리가 같다</div>
+    <div><b>먼저 할 일</b>폭 단계 정리(휴대폰 &lt;600, 보통 600–1199, 넓음 ≥1200, 곁 칸 ≥1600). 흩어진 840·560 을 이 이름으로</div>
+    <div><b>새 값 없음</b>칸 폭 300·320·380, 간격 12·16, 판 머리 32, 줄 36 만 쓴다</div>
+    <div><b>상태</b>고를 것 없음. 나머지 화면은 WIDE REST 보드(R1–R5)에서 고른다</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

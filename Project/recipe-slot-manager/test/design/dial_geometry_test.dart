@@ -6,17 +6,21 @@ void main() {
   const clarity = DialGeometry(min: -5, max: 5, step: 1);
   const mono = DialGeometry(min: -18, max: 18, step: 1);
 
-  test('값 범위를 300° 에 편다: 끝 값이 가운데(0)에서 150° 떨어진다', () {
+  test('값 범위를 300° 에 편다: 끝 값이 가운데(0)에서 150° 떨어지고, 값은 반시계로 커진다', () {
     expect(highlight.degreesPerUnit, 37.5);
     expect(clarity.degreesPerUnit, 30);
-    expect(highlight.markAngle(4), 150);
-    expect(highlight.markAngle(-2), -75);
+    expect(highlight.markAngle(4), -150);
+    expect(highlight.markAngle(-2), 75);
   });
 
   test('판은 고른 값이 왼쪽(9시) 인덱스에 오도록 돈다', () {
     expect(highlight.discRotation(0), -90);
-    expect(highlight.discRotation(2), -90 - 75);
+    expect(highlight.discRotation(2), -90 + 75);
     expect(highlight.markAngle(2) + highlight.discRotation(2), -90);
+  });
+
+  test('값을 올리면 판이 시계 방향으로 돈다(실제 다이얼처럼)', () {
+    expect(clarity.discRotation(1), greaterThan(clarity.discRotation(0)));
   });
 
   test('snap 은 칸에 맞추고 범위 안으로 자른다', () {

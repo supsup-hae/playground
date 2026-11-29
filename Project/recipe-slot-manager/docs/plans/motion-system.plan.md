@@ -32,7 +32,7 @@
 | `screen_turn.dart` | `ScreenTurn`(탭 다이얼 회전), `StillChrome`(그 안에서 머리만 제자리) |
 | `film_strip.dart` | `FilmStrip`·`FilmController`(같은 목록의 이웃을 필름처럼 감기) |
 | `page_route.dart` | `AppPageRoute`(열기 440·닫기 300), `OpenFrom`·`PressOrigin`(누른 카드에서 커지기), `FocusPullTransitionsBuilder` |
-| `covers.dart` | `showAppDialog`(휴대폰은 아래 판, 끌어 닫기), `showAppSheet`, `coverAnimation`(메뉴) |
+| `covers.dart` | `showAppDialog`(모든 화면에서 저장 팝업처럼 가운데 카드, 2026-11-24 변경), `showAppSheet`, `coverAnimation`(메뉴) |
 | `feedback.dart` | 떠오름·누름·굴림·흔들기(기존) |
 
 시간은 `AppMotion.open·close·coverIn·coverOut·advance`(200·300·440 의 별칭), 움직임 줄이기는 `AppMotion.reduced`·`change`.
@@ -40,7 +40,7 @@
 - [x] 사진 이전·다음: 머리는 그대로, 본문만 `FilmStrip` 으로 감기. 파일 이름·번호는 `RollSwitcher`. 넓은 창은 옆 지도가 끌리므로 손가락 따라가기 대신 사진 위 튕기기로 넘긴다
 - [x] 탭 전환: 셸로 옮기는 대신 `StillChrome` 이 화면의 회전을 되돌려 머리를 제자리에 둔다(화면 구조는 그대로). 휴대폰의 레시피·카메라·연결 안 됨 머리는 세트·사진처럼 목록 위에 고정했다(목록의 잘림 틀이 돌면서 머리를 자르던 것)
 - [x] 상세 열기: 새 패키지 없이 `OpenFrom` 카드(레시피 줄과 펼친 요약, 세트 카드, 사진 격자 칸, 레시피 PHOTOS 큰 사진)에서 커진다. 누른 카드가 없으면 가운데에서 0.94 → 1. `MaterialPageRoute` 는 모두 `AppPageRoute` 로
-- [x] 휴대폰 확인 창을 아래 끝으로, 아래로 끌면 닫힘(null)
+- [x] ~~휴대폰 확인 창을 아래 끝으로, 아래로 끌면 닫힘(null)~~ → 2026-11-24 가운데 카드로 통일
 - [x] 메뉴: Flutter 메뉴가 이미 누른 단추 모서리에서 펼쳐지므로 길이(300 · 200)와 곡선만 맞췄다. 뒤를 어둡게 하는 것은 `PopupMenuButton` 이 지원하지 않아 하지 않았다
 - [x] 시트(사진 거르기·폴더·지도 묶음·기록)를 같은 덮개 길이로
 - [x] 움직임 줄이기: 탭·화면·확인 창은 200ms 디졸브
@@ -52,4 +52,4 @@
 
 - 시안은 CSS 로 흉내 낸 것이다. 손가락 따라가기, 끝 저항, 움직이는 중 다시 누르기는 앱에서만 볼 수 있다
 - 맥 트랙패드 두 손가락 가로 쓸기로 사진이 넘어가는지(넓은 창은 손가락 따라가기를 끔)
-- 실기기에서 탭 회전 중 머리가 흔들리지 않는지, 아래 판 확인 창을 끌어 닫을 때 안쪽 목록 스크롤과 겹치지 않는지
+- 실기기에서 탭 회전 중 머리가 흔들리지 않는지

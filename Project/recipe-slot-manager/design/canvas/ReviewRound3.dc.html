@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>3차 검토</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+body{word-break:keep-all;overflow-wrap:break-word}
+.page{max-width:1920px;margin:0 auto;padding:32px 40px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.h1{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
+.h1 span{font-size:15px;color:#9C9A96}
+.h1 .st{color:#E85A47;font-weight:700}
+.done{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:14px 0 30px}
+.done div{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:10px 14px;font-size:13px;line-height:19px;color:#C9C7C2}
+.done b{display:block;color:#EDEDEB}
+.done .ok{color:#3FB27F}
+section{margin-bottom:52px}
+.sh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid #262523;padding-bottom:8px}
+.sh b{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;letter-spacing:1.5px}
+.sh span{font-size:15px;color:#9C9A96}
+.why{font-size:14px;color:#C9C7C2;margin:10px 0 18px;line-height:22px;max-width:1400px}
+.why b{color:#EDEDEB}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:28px}
+.opt{display:flex;flex-direction:column;gap:12px}
+.tag{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;min-width:30px;padding:0 8px;box-sizing:border-box;height:28px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
+.tag.rec i{background:#E85A47;color:#fff}
+.tag em{font-style:normal;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;color:#E85A47;border:1px solid #E85A47}
+.stage{position:relative;border:1px solid #3B3936;border-radius:14px;background:#131210;padding:20px;box-sizing:border-box;overflow:hidden}
+.note{font-size:13px;line-height:20px;color:#9C9A96}
+.note b{color:#C9C7C2;font-weight:600}
+.cap{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1.4px;color:#9C9A96;margin:0 0 8px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2F2D2B}
+.led.on{background:#E85A47;box-shadow:0 0 6px rgba(232,90,71,.8)}
+.deck{flex:1;min-width:280px;border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;overflow:hidden}
+.dh{height:30px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.sr{height:34px;border-top:1px solid #262523;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:13px}
+.sr .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96;width:24px}
+.sr .nm{flex:1;font-weight:600}
+.f{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#9C9A96}
+.sr.empty .nm{color:#5E5C59;font-weight:400}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px}
+.c-pro{background:linear-gradient(135deg,#6f8fa6,#c9a57e)}
+.c-vel{background:linear-gradient(135deg,#2f74b0,#d65f3d)}
+.c-ast{background:linear-gradient(135deg,#8ba3b6,#d8b39b)}
+.c-ete{background:linear-gradient(135deg,#4f6c6a,#8d8270)}
+.c-mono{background:linear-gradient(135deg,#3a3a3a,#bdbdbd)}
+.c-none{background:repeating-linear-gradient(45deg,#1a1917 0 3px,#232220 3px 6px)}
+.btn{height:32px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;box-sizing:border-box}
+.btn.fill{background:#B8331F;color:#fff}
+.can{width:120px;display:flex;flex-direction:column;align-items:center;flex:none}
+.can .cap1{width:84px;height:12px;border-radius:4px 4px 0 0;background:linear-gradient(90deg,#8f8b85,#e6e3dd 50%,#8f8b85)}
+.can .body{width:96px;height:120px;border-radius:6px;background:linear-gradient(90deg,#1b1a18,#3a3836 40%,#1b1a18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.can .lab{width:96px;height:56px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:14px;padding:0 4px;box-sizing:border-box}
+.can .leds{display:flex;gap:4px}
+.can .cap2{width:84px;height:10px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#8f8b85,#cfcbc4 50%,#8f8b85)}
+.can.on .body{box-shadow:0 0 0 2px #E85A47}
+.leader{display:flex;align-items:center;overflow:hidden}
+.strip{background:#0B0A09;border-radius:4px;padding:8px 6px;display:flex;gap:6px;border-top:3px dashed #2F2D2B;border-bottom:3px dashed #2F2D2B}
+.frame{width:74px;height:66px;border-radius:3px;display:flex;flex-direction:column;justify-content:space-between;padding:5px;box-sizing:border-box;font-family:'Barlow Condensed',sans-serif;font-size:10px;color:#EDEDEB;flex:none}
+.frame b{font-size:12px}
+.frame.e{background:#1a1917;color:#5E5C59;border:1px dashed #3B3936}
+.fs{display:flex;align-items:stretch;border-radius:8px;overflow:hidden;border:1px solid #2F2D2B}
+.fs .nm{width:120px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;display:flex;flex-direction:column;justify-content:center;padding:0 10px;line-height:16px}
+.fs .nm small{font-size:10px;color:#5C5954}
+.fs .film{flex:1;background:#0B0A09;display:flex;gap:4px;padding:8px 6px;border-top:3px dashed #2F2D2B;border-bottom:3px dashed #2F2D2B}
+.fs .film i{flex:1;height:34px;border-radius:2px}
+.fs.on{box-shadow:0 0 0 2px #E85A47}
+.md{width:170px;height:170px;border-radius:50%;background:repeating-conic-gradient(#cfcbc4 0 2deg,#8f8b85 2deg 4deg);display:flex;align-items:center;justify-content:center;position:relative;border:2px solid #3B3936;box-sizing:border-box;flex:none}
+.md::before{content:'';position:absolute;inset:14px;border-radius:50%;background:#1a1917}
+.md .ctr{position:absolute;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#F1EFEA,#bdb9b2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:14px;padding:6px;box-sizing:border-box}
+.md .pos{position:absolute;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:0;color:#C9C7C2;display:flex;flex-direction:column;align-items:center;gap:1px}
+.md.big{width:240px;height:240px}
+.md.big .ctr{width:120px;height:120px;font-size:15px;line-height:17px}
+.md.on{box-shadow:0 0 0 3px #E85A47}
+.cb{width:220px;border-radius:12px;overflow:hidden;border:1px solid #2F2D2B;background:#1A1917;flex:none}
+.cb .bands{display:flex;height:96px}
+.cb .bands i{flex:1}
+.cb .bt{padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
+.cb .bt b{font-size:14px}
+.cb .bt span{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#9C9A96}
+.cb.on{box-shadow:0 0 0 2px #E85A47}
+.cbx{border:1px solid #2F2D2B;border-radius:12px;overflow:hidden;background:#1A1917}
+.cbx .r{display:flex;align-items:center;gap:10px;height:34px;border-top:1px solid #262523;padding:0 12px 0 0;font-size:13px}
+.cbx .r i{width:40px;align-self:stretch}
+.cbx .r .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96;width:22px}
+.cbx .r .nm{flex:1;font-weight:600}
+.scr{position:relative;border:1px solid #3B3936;border-radius:10px;background:#131210;overflow:hidden}
+.scr .hd{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:700}
+.scr .hd i{font-style:normal;width:28px;height:28px;border:1px solid #2F2D2B;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:400;color:#C9C7C2;margin-left:6px}
+.es{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center}
+.tilei{width:56px;height:56px;border-radius:14px;background:#0B0A09;border:1px solid #2F2D2B;display:flex;align-items:center;justify-content:center}
+.es .l{font-weight:600;font-size:16px}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.trio .t{font-size:12px;color:#9C9A96;margin-bottom:6px}
+.pl{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;overflow:hidden}
+.pl .h{height:26px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:1px;display:flex;align-items:center;padding:0 10px}
+.vr{height:30px;border-top:1px solid #262523;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-family:'Barlow Condensed',sans-serif;font-size:11.5px;letter-spacing:.8px;color:#9C9A96}
+.vr b{color:#EDEDEB;font-size:13px}
+.vr.on{background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#5C5954;border-left:3px solid #E85A47;padding-left:7px}
+.vr.on b{color:#131210}
+.ctl{border-left:1px solid #262523;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px}
+.dial{width:104px;height:104px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 50%,#d9d6d0 0 11px,#8f8b85 12px 13px,transparent 14px),conic-gradient(from 200deg,#f4f2ee,#a9a59f,#eae7e1,#9c9892,#f4f2ee);border:3px solid #cfcbc4;box-sizing:border-box;position:relative}
+.dial::after{content:'';position:absolute;left:-9px;top:50%;width:7px;height:2px;margin-top:-1px;background:#E85A47}
+.pill{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;background:#E6E3DD;color:#131210;border-radius:6px;padding:1px 12px}
+.big{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:34px;line-height:1}
+.meta2{font-family:'Barlow Condensed',sans-serif;font-size:12px;color:#9C9A96;line-height:18px}
+.wbmini{display:flex;gap:10px;padding:10px}
+.wbmini .modes{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#C9C7C2}
+.wbmini .modes span{border:1px solid #2F2D2B;border-radius:6px;padding:4px 8px}
+.wbmini .modes span.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.grid{width:120px;height:120px;border:1px solid #2F2D2B;border-radius:6px;background:radial-gradient(#3B3936 1px,transparent 1.5px) 0 0/10px 10px,#131210;position:relative}
+.grid::after{content:'';position:absolute;left:56%;top:38%;width:9px;height:9px;border-radius:50%;background:#E85A47;border:2px solid #EDEDEB}
+.two{display:grid;gap:10px}
+.opts.wide{grid-template-columns:repeat(auto-fill,minmax(820px,1fr))}
+.hatch{background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(232,90,71,.14) 6px 12px)}
+</style>
+</helmet>
+<div class="page">
+  <div class="h1"><b>ROUND 3</b><span class="st">검토 중 · 고를 것</span><span>2차 답(2026-11-25) 반영 · R1 세트를 무엇에 빗댈까 · E6 다이얼 좌우 빈 곳 · R3 확정 미리보기</span></div>
+  <div class="done">
+    <div><b class="ok">R2 세트 비교 → E 확정</b>C1–C7 한 판, 바뀌는 슬롯만 실버로 "카메라 지금 → 세트"</div>
+    <div><b class="ok">R3 빈 상태 → 모두 가운데 + 없음 아이콘</b>맨 아래 미리보기</div>
+    <div><b class="ok">R5 사진 상세 → E 확정</b>사진 + 아래 한 줄</div>
+    <div><b>고를 것</b>R1-H·I·J·K 중 하나(또는 2차 R1-E 카세트), E6-a·b·c 중 하나</div>
+  </div>
+
+  <section>
+    <div class="sh"><b>R1 · 세트를 무엇에 빗댈까</b><span>닫힘: 이름 + C1–C7 일곱 칸 / 누르면: 슬롯마다 레시피</span></div>
+    <div class="why">2차 R1-E(카세트)와 같은 규칙으로 네 가지를 더 그렸다. 모두 <b>"일곱 칸을 가진 한 묶음"</b>으로 읽히는 물건이고, 칸이 차 있으면 빨강이나 필름 색으로 켜진다. 누른 뒤 레시피를 바꾸는 판은 네 안 모두 같다.</div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag"><i>R1-H</i>필름 통</div>
+        <div class="stage">
+          <div class="cap">닫힘 · 35mm 필름 통에 실버 라벨</div>
+          <div class="row">
+            <div class="can on"><div class="cap1"></div><div class="body"><div class="lab">도쿄 밤<br>산책</div><div class="leds"><i class="led on"></i><i class="led on"></i><i class="led on"></i><i class="led on"></i><i class="led"></i><i class="led"></i><i class="led"></i></div></div><div class="cap2"></div></div>
+            <div class="can"><div class="cap1"></div><div class="body"><div class="lab">카페<br>투어</div><div class="leds"><i class="led on"></i><i class="led on"></i><i class="led"></i><i class="led"></i><i class="led"></i><i class="led"></i><i class="led"></i></div></div><div class="cap2"></div></div>
+            <div class="can"><div class="cap1"></div><div class="body"><div class="lab">여행<br>기본</div><div class="leds"><i class="led on"></i><i class="led on"></i><i class="led on"></i><i class="led on"></i><i class="led on"></i><i class="led on"></i><i class="led on"></i></div></div><div class="cap2"></div></div>
+          </div>
+          <div class="cap" style="margin-top:18px">누르면 · 통에서 필름이 풀려 나와 일곱 컷이 된다</div>
+          <div class="leader">
+            <div class="can on"><div class="cap1"></div><div class="body"><div class="lab">도쿄 밤<br>산책</div></div><div class="cap2"></div></div>
+            <div class="strip"><div class="frame c-pro"><b>C1</b>Recipe 1</div><div class="frame c-vel"><b>C2</b>Recipe 2</div><div class="frame c-ast"><b>C3</b>Recipe 3</div><div class="frame c-ete"><b>C4</b>CAFE-ETERNA</div><div class="frame e"><b>C5</b>비워 둠</div></div>
+          </div>
+        </div>
+        <div class="note">세트 = 필름 한 통, 슬롯 = 컷. 펼치면 통에서 필름이 가로로 풀리며 컷마다 레시피 이름과 그 필름 시뮬레이션 색. 컷을 누르면 레시피 메뉴. <b>좋은 점</b> 필름 시뮬레이션 앱이라는 정체성과 가장 잘 맞다. <b>아쉬운 점</b> 일곱 컷이 가로로 길어 휴대폰에서는 두 줄로 접는다.</div>
+      </div>
+
+      <div class="opt">
+        <div class="tag"><i>R1-I</i>7컷 필름 띠</div>
+        <div class="stage">
+          <div class="cap">닫힘 · 실버 라벨 + 필름 시뮬레이션 색 일곱 컷</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="fs on"><div class="nm">도쿄 밤 산책<small>4/7 · 저장 기록 없음</small></div><div class="film"><i class="c-pro"></i><i class="c-vel"></i><i class="c-ast"></i><i class="c-ete"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i></div></div>
+            <div class="fs"><div class="nm">카페 투어<small>2/7 · 저장 기록 없음</small></div><div class="film"><i class="c-ete"></i><i class="c-vel"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i></div></div>
+            <div class="fs"><div class="nm">흑백 거리<small>3/7 · 예시</small></div><div class="film"><i class="c-mono"></i><i class="c-mono"></i><i class="c-mono"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i></div></div>
+          </div>
+          <div class="cap" style="margin-top:18px">누르면 · 띠가 아래로 펼쳐져 컷마다 줄이 된다</div>
+          <div class="deck"><div class="dh">도쿄 밤 산책<span>✕</span></div>
+            <div class="sr"><span class="sw c-pro"></span><span class="n">C1</span><span class="nm">Recipe 1</span><span class="f">PROVIA/STANDARD ▾</span></div>
+            <div class="sr"><span class="sw c-vel"></span><span class="n">C2</span><span class="nm">Recipe 2</span><span class="f">Velvia/VIVID ▾</span></div>
+            <div class="sr empty"><span class="sw c-none"></span><span class="n">C5</span><span class="nm">비워 둠</span><span class="f">▾</span></div>
+          </div>
+        </div>
+        <div class="note">세트 한 줄이 필름 띠. 컷 색이 그 슬롯 레시피의 필름 시뮬레이션이라, 닫힌 채로도 세트의 분위기(컬러·흑백·차분함)가 보인다. <b>좋은 점</b> 가장 많은 정보를 가장 작게, 목록이 길어도 단정하다. <b>아쉬운 점</b> 견본 색은 필름의 대표 색일 뿐이라 실제 결과와 다르게 느껴질 수 있다.</div>
+      </div>
+
+      <div class="opt">
+        <div class="tag"><i>R1-J</i>C1–C7 모드 다이얼</div>
+        <div class="stage">
+          <div class="cap">닫힘 · 카메라 상판의 모드 다이얼처럼</div>
+          <div class="row" style="gap:22px">
+            <div class="md on"><div class="ctr">도쿄 밤<br>산책</div>
+              <span class="pos" style="left:78px;top:-1px">C1<i class="led on"></i></span><span class="pos" style="left:124px;top:16px">C2<i class="led on"></i></span><span class="pos" style="left:146px;top:58px">C3<i class="led on"></i></span><span class="pos" style="left:140px;top:104px">C4<i class="led on"></i></span><span class="pos" style="left:22px;top:104px">C5<i class="led"></i></span><span class="pos" style="left:6px;top:58px">C6<i class="led"></i></span><span class="pos" style="left:28px;top:16px">C7<i class="led"></i></span></div>
+            <div class="md"><div class="ctr">카페<br>투어</div>
+              <span class="pos" style="left:78px;top:-1px">C1<i class="led on"></i></span><span class="pos" style="left:124px;top:16px">C2<i class="led on"></i></span><span class="pos" style="left:146px;top:58px">C3<i class="led"></i></span><span class="pos" style="left:140px;top:104px">C4<i class="led"></i></span><span class="pos" style="left:22px;top:104px">C5<i class="led"></i></span><span class="pos" style="left:6px;top:58px">C6<i class="led"></i></span><span class="pos" style="left:28px;top:16px">C7<i class="led"></i></span></div>
+          </div>
+          <div class="cap" style="margin-top:18px">누르면 · 다이얼이 커지고, 돌려 슬롯을 고른 뒤 레시피를 바꾼다</div>
+          <div class="row"><div class="md big on"><div class="ctr">C4<br>CAFE-ETERNA</div></div>
+            <div class="deck"><div class="dh">C4<span>레시피 바꾸기 ▾</span></div><div class="sr"><span class="n">C3</span><span class="nm">Recipe 3</span><span class="f">ASTIA/SOFT</span></div><div class="sr" style="background:#201F1D"><span class="n">C4</span><span class="nm">CAFE-ETERNA</span><span class="f">ETERNA/CINEMA</span></div><div class="sr empty"><span class="n">C5</span><span class="nm">비워 둠</span></div></div></div>
+        </div>
+        <div class="note">세트 = 다이얼 하나, C1–C7 = 다이얼 자리. 펼치면 다이얼을 돌려 슬롯을 고르고 오른쪽에서 레시피를 바꾼다. 앱의 값 다이얼과 같은 손맛. <b>좋은 점</b> 카메라 앱다운 맛이 가장 강하다. <b>아쉬운 점</b> 원 안이 좁아 긴 세트 이름은 줄어든다.</div>
+      </div>
+
+      <div class="opt">
+        <div class="tag"><i>R1-K</i>색 띠 카드</div>
+        <div class="stage">
+          <div class="cap">닫힘 · 일곱 줄 세로 색 띠 + 이름</div>
+          <div class="row">
+            <div class="cb on"><div class="bands"><i class="c-pro"></i><i class="c-vel"></i><i class="c-ast"></i><i class="c-ete"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i></div><div class="bt"><b>도쿄 밤 산책</b><span>4/7</span></div></div>
+            <div class="cb"><div class="bands"><i class="c-ete"></i><i class="c-vel"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i><i class="c-none"></i></div><div class="bt"><b>카페 투어</b><span>2/7</span></div></div>
+          </div>
+          <div class="cap" style="margin-top:18px">누르면 · 세로 띠가 눕혀져 줄마다 슬롯이 된다</div>
+          <div class="cbx"><div class="dh">도쿄 밤 산책<span>✕</span></div>
+            <div class="r"><i class="c-pro"></i><span class="n">C1</span><span class="nm">Recipe 1</span><span class="f">PROVIA ▾</span></div>
+            <div class="r"><i class="c-vel"></i><span class="n">C2</span><span class="nm">Recipe 2</span><span class="f">Velvia ▾</span></div>
+            <div class="r"><i class="c-ete"></i><span class="n">C4</span><span class="nm">CAFE-ETERNA</span><span class="f">ETERNA ▾</span></div>
+            <div class="r"><i class="c-none"></i><span class="n">C5</span><span class="nm" style="color:#5E5C59;font-weight:400">비워 둠</span><span class="f">▾</span></div></div>
+        </div>
+        <div class="note">카드 위쪽이 일곱 줄 세로 색 띠(슬롯 = 띠 하나). 펼치면 띠가 눕혀져 그대로 슬롯 줄 왼쪽의 색이 된다. <b>좋은 점</b> 가장 현대적이고 가볍다(앨범 커버 같은 느낌). <b>아쉬운 점</b> 카메라·필름 물건의 맛은 약하다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>E6 · 다이얼 좌우 빈 곳</b><span>넓은 창 레시피 편집 TONE · 다이얼 104 는 그대로</span></div>
+    <div class="why">2차 E6 은 조절 칸이 넓어 다이얼 양옆이 비었다(빗금). 다이얼 크기는 두고 <b>빈 곳을 없애는 방법 세 가지</b>. FILM 판은 지금 그대로(칩 같은 폭 4열).</div>
+    <div class="opts wide">
+      <div class="opt">
+        <div class="tag"><i>E6</i>2차 그대로 (비교용)</div>
+        <div class="stage">
+          <div class="two" style="grid-template-columns:1fr 1fr">
+            <div class="pl"><div class="h">TONE</div><div style="display:grid;grid-template-columns:170px 1fr"><div><div class="vr on">HIGHLIGHT<b>+1</b></div><div class="vr">SHADOW<b>−0.5</b></div><div class="vr">COLOR<b>−2</b></div><div class="vr">SHARPNESS<b>−2</b></div><div class="vr">HIGH ISO NR<b>−4</b></div><div class="vr">CLARITY<b>0</b></div></div><div class="ctl hatch" style="flex-direction:column"><div class="dial"></div><div class="pill">+1</div></div></div></div>
+            <div class="pl"><div class="h">WHITE BALANCE</div><div class="wbmini"><div class="modes"><span class="on">AUTO</span><span>DAYLIGHT</span><span>SHADE</span><span>K</span></div><div class="grid"></div></div></div>
+          </div>
+        </div>
+        <div class="note">빗금이 다이얼 양옆의 빈 곳. 창이 넓을수록 커진다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag rec"><i>E6-a</i>판 폭을 나눠 가짐<em>권장</em></div>
+        <div class="stage">
+          <div class="two" style="grid-template-columns:330px 1fr">
+            <div class="pl"><div class="h">TONE</div><div style="display:grid;grid-template-columns:186px 1fr"><div><div class="vr on">HIGHLIGHT<b>+1</b></div><div class="vr">SHADOW<b>−0.5</b></div><div class="vr">COLOR<b>−2</b></div><div class="vr">SHARPNESS<b>−2</b></div><div class="vr">HIGH ISO NR<b>−4</b></div><div class="vr">CLARITY<b>0</b></div></div><div class="ctl" style="flex-direction:column"><div class="dial"></div><div class="pill">+1</div></div></div></div>
+            <div class="pl"><div class="h">WHITE BALANCE</div><div class="wbmini"><div class="modes"><span class="on">AUTO</span><span>DAYLIGHT</span><span>SHADE</span><span>K</span></div><div class="grid" style="width:150px;height:150px"></div></div></div>
+          </div>
+        </div>
+        <div class="note">TONE 판은 "값 줄 + 다이얼" 만큼만(약 330), 남는 폭은 WHITE BALANCE 판이 가져간다. <b>좋은 점</b> 빈 곳이 없어지고 WB 시프트 격자가 커져 누르기 쉬워진다. TONE 은 손에 익은 모양 그대로.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>E6-b</i>다이얼 옆에 값 읽기</div>
+        <div class="stage">
+          <div class="two" style="grid-template-columns:1fr 1fr">
+            <div class="pl"><div class="h">TONE</div><div style="display:grid;grid-template-columns:170px 1fr"><div><div class="vr on">HIGHLIGHT<b>+1</b></div><div class="vr">SHADOW<b>−0.5</b></div><div class="vr">COLOR<b>−2</b></div><div class="vr">SHARPNESS<b>−2</b></div><div class="vr">HIGH ISO NR<b>−4</b></div><div class="vr">CLARITY<b>0</b></div></div><div class="ctl"><div class="dial"></div><div style="display:flex;flex-direction:column;gap:4px"><span class="cap" style="margin:0">HIGHLIGHT</span><span class="big">+1</span><span class="meta2">−2 … +4 · 0.5 칸<br>카메라 −1</span></div></div></div></div>
+            <div class="pl"><div class="h">WHITE BALANCE</div><div class="wbmini"><div class="modes"><span class="on">AUTO</span><span>DAYLIGHT</span><span>SHADE</span><span>K</span></div><div class="grid"></div></div></div>
+          </div>
+        </div>
+        <div class="note">판 폭은 그대로, 다이얼 오른쪽에 고른 값의 이름·큰 값·범위·카메라 값. <b>좋은 점</b> 빈 곳이 읽을거리로 바뀐다. <b>아쉬운 점</b> 창이 아주 넓으면 여전히 오른쪽이 남는다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>E6-c</i>값 줄을 두 단으로</div>
+        <div class="stage">
+          <div class="two" style="grid-template-columns:1fr 1fr">
+            <div class="pl"><div class="h">TONE</div><div style="display:grid;grid-template-columns:1fr 1fr 110px"><div><div class="vr on">HIGHLIGHT<b>+1</b></div><div class="vr">SHADOW<b>−0.5</b></div><div class="vr">COLOR<b>−2</b></div></div><div style="border-left:1px solid #262523"><div class="vr">SHARP<b>−2</b></div><div class="vr">ISO NR<b>−4</b></div><div class="vr">CLARITY<b>0</b></div></div><div class="ctl" style="padding:2px"><div class="dial" style="width:84px;height:84px"></div></div></div></div>
+            <div class="pl"><div class="h">WHITE BALANCE</div><div class="wbmini"><div class="modes"><span class="on">AUTO</span><span>DAYLIGHT</span><span>SHADE</span><span>K</span></div><div class="grid"></div></div></div>
+          </div>
+        </div>
+        <div class="note">값 줄 여섯 개를 3+3 두 단으로, 판 높이가 반이 되고 다이얼은 오른쪽 끝 작은 칸에. <b>좋은 점</b> 판이 가장 낮아 아래 판(VERSIONS·PHOTOS)이 위로 올라온다. <b>아쉬운 점</b> 다이얼이 84 로 더 작아지고, 긴 이름을 줄여 써야 한다(SHARP, ISO NR).</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>R3 · 확정 미리보기</b><span>모든 빈 화면 · 가운데 + 없음 아이콘</span></div>
+    <div class="why">레시피 없음 · 세트 없음 · 사진 폴더 없음 모두 <b>빈 칸의 가운데</b>에 아이콘 칸(없음 표시) · 이름 · 할 일 하나. 휴대폰도 같다.</div>
+    <div class="trio">
+      <div><div class="t">레시피 없음</div><div class="scr" style="height:240px"><div class="hd">레시피<span><i>↓</i><i>+</i></span></div><div class="es" style="height:190px"><div class="tilei"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="5" width="16" height="16" rx="3" fill="none" stroke="#9C9A96" stroke-width="1.6"/><line x1="4" y1="22" x2="22" y2="4" stroke="#E85A47" stroke-width="1.8"/></svg></div><div class="l">레시피 없음</div><span class="btn fill">+ 새 레시피</span></div></div></div>
+      <div><div class="t">세트 없음</div><div class="scr" style="height:240px"><div class="hd">세트<span><i>+</i></span></div><div class="es" style="height:190px"><div class="tilei"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="4" y="8" width="18" height="12" rx="2" fill="none" stroke="#9C9A96" stroke-width="1.6"/><circle cx="9" cy="14" r="2" fill="none" stroke="#9C9A96" stroke-width="1.4"/><circle cx="17" cy="14" r="2" fill="none" stroke="#9C9A96" stroke-width="1.4"/><line x1="4" y1="22" x2="22" y2="4" stroke="#E85A47" stroke-width="1.8"/></svg></div><div class="l">세트 없음</div><span class="btn fill">+ 새 세트</span></div></div></div>
+      <div><div class="t">사진 폴더 없음</div><div class="scr" style="height:240px"><div class="hd">사진<span><i>⌕</i><i>▢</i></span></div><div class="es" style="height:190px"><div class="tilei"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8h7l2 2h9v10H4z" fill="none" stroke="#9C9A96" stroke-width="1.6"/><line x1="4" y1="22" x2="22" y2="4" stroke="#E85A47" stroke-width="1.8"/></svg></div><div class="l">사진 폴더 없음</div><span class="btn fill">폴더 고르기</span></div></div></div>
+    </div>
+    <div class="note" style="margin-top:10px">아이콘은 그 화면의 물건(레시피·세트·폴더)에 빨간 빗금 한 줄로 "없음". 사진 탭은 사진이 생기기 전까지 거르기 판을 숨긴다.</div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

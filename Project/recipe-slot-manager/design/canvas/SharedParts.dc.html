@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>공통 요소 제안</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+body{word-break:keep-all;overflow-wrap:break-word}
+.page{max-width:1280px;margin:0 auto;padding:32px 40px 48px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.h1{display:flex;align-items:baseline;gap:16px;margin-bottom:6px}
+.h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
+.h1 span{font-size:15px;color:#9C9A96}
+.lead{font-size:16px;color:#C9C7C2;margin:8px 0 24px;line-height:24px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:32px}
+.rules div{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:12px 14px;font-size:13px;line-height:19px;color:#C9C7C2}
+.rules b{display:block;color:#EDEDEB;font-size:14px;margin-bottom:4px}
+section{margin-bottom:40px}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;border-bottom:1px solid #262523;padding-bottom:8px}
+.sh b{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;letter-spacing:1.5px}
+.sh span{font-size:14px;color:#9C9A96}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px}
+.opt{display:flex;flex-direction:column;gap:10px}
+.tag{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:18px;min-width:26px;padding:0 7px;box-sizing:border-box;height:26px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
+.tag.on i{background:#E85A47;color:#fff}
+.tag em{font-style:normal;font-size:12px;font-weight:600;color:#E85A47;border:1px solid #E85A47;border-radius:999px;padding:1px 8px}
+.note{font-size:12px;line-height:18px;color:#9C9A96}
+.note b{color:#C9C7C2;font-weight:600}
+.phone{position:relative;width:340px;height:300px;border:1px solid #2F2D2B;border-radius:16px;background:#131210;overflow:hidden}
+.phone.tall{height:340px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.ghost{position:absolute;left:16px;right:16px;height:12px;border-radius:4px;background:#1A1917}
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:288px;background:#201F1D;border:1px solid #2F2D2B;border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:hidden}
+.card .t{font-size:17px;font-weight:700;padding:20px 20px 6px;line-height:24px}
+.card .b{font-size:13px;color:#9C9A96;padding:0 20px 16px;line-height:19px}
+.acts{display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px}
+.btn{height:40px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.btn.text{color:#EDEDEB}
+.btn.fill{background:#B8331F;color:#fff}
+.btn.out{border:1px solid #3B3936;color:#EDEDEB}
+.btn.block{width:100%;height:44px}
+.plate{height:56px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;letter-spacing:1px}
+.groove{height:10px;margin:-5px 16px 0;border-radius:999px;background:#131210;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+.stack{display:flex;flex-direction:column;gap:8px;padding:0 16px 16px}
+.icontile{width:48px;height:48px;border-radius:12px;background:#0B0A09;border:1px solid #2F2D2B;display:flex;align-items:center;justify-content:center;color:#9C9A96;font-size:22px}
+.center{display:flex;flex-direction:column;align-items:center;text-align:center}
+.empty{position:absolute;left:16px;right:16px;top:72px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.empty .l{font-size:16px;font-weight:600}
+.head{position:absolute;left:16px;right:16px;top:16px;display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:700}
+.head .ib{width:40px;height:40px;border-radius:8px;border:1px solid #2F2D2B;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:400}
+.dash{position:absolute;left:16px;right:16px;top:72px;height:180px;border:1.5px dashed #3B3936;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.pcard{position:absolute;left:16px;right:16px;top:72px;border:1px solid #2F2D2B;border-radius:12px;overflow:hidden;background:#1A1917}
+.phead{height:32px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:1.2px}
+.prow{height:36px;border-top:1px solid #262523;display:flex;align-items:center;padding:0 12px;gap:12px}
+.prow .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#5E5C59;width:22px}
+.prow .bar{height:8px;border-radius:4px;background:#201F1D;flex:1}
+.snack{position:absolute;left:12px;right:12px;bottom:84px;height:48px;border-radius:8px;background:#201F1D;border:1px solid #2F2D2B;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.snack .a{color:#E85A47;font-weight:700}
+.bar-bottom{position:absolute;left:0;right:0;bottom:0;height:64px;background:#0B0A09;border-top:1px solid #262523}
+.camerabar{position:absolute;left:0;right:0;top:0;height:44px;background:#131210;border-bottom:1px solid #262523;display:flex;align-items:center;padding:0 14px;gap:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:#3FB27F}
+.statusline{position:absolute;left:0;right:0;top:44px;height:32px;background:#1A1917;border-bottom:1px solid #262523;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:13px}
+.statusline .a{color:#E85A47;font-weight:700}
+.shutter{position:absolute;left:0;right:0;bottom:0;height:104px;background:linear-gradient(180deg,rgba(19,18,16,0),#131210 35%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;box-sizing:border-box}
+.shutter .core{width:64px;height:64px;border-radius:50%;background:#E85A47;border:4px solid #CFCBC4;box-sizing:border-box}
+.pill{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);height:32px;border-radius:999px;background:#E6E3DD;color:#131210;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px;font-weight:700;white-space:nowrap}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1A1917;border-top-left-radius:12px;border-top-right-radius:12px;border-top:1px solid #2F2D2B;overflow:hidden}
+.grab{width:36px;height:4px;border-radius:2px;background:#3B3936;margin:8px auto 4px}
+.srow{height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;border-top:1px solid #262523}
+.srow.sel{background:#3B1E1A;border-left:4px solid #E85A47;padding-left:12px}
+.x{width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-family:-apple-system,sans-serif;font-size:16px}
+.demo{position:relative;width:340px;border:1px solid #2F2D2B;border-radius:12px;overflow:hidden;background:#1A1917}
+.demo .phead.big{height:44px}
+.hitbox{outline:1.5px dashed #E85A47;outline-offset:-1px}
+.frow{height:36px;border-top:1px solid #262523;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px}
+.frow.sel{background:#3B1E1A;border-left:4px solid #E85A47;padding-left:8px}
+.chiprow{display:flex;gap:6px;padding:10px 12px;flex-wrap:wrap}
+.chip{height:28px;border-radius:999px;background:#B8331F;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;padding:0 10px}
+.chip.clear{background:transparent;border:1px solid #3B3936;color:#EDEDEB}
+.foot{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.foot div{border:1px solid #2F2D2B;border-radius:12px;padding:12px 14px;font-size:13px;line-height:19px;color:#C9C7C2;background:#1A1917}
+.foot b{display:block;color:#EDEDEB;margin-bottom:4px}
+</style>
+</helmet>
+<div class="page">
+  <div class="h1"><b>SHARED PARTS</b><span style="color:#3FB27F;font-weight:700">결정 끝 · S1–S5 지금 앱(A) 그대로 (2026-11-25)</span><span>공통 요소 제안 · 2026-11-24</span></div>
+  <div class="lead">팝업·빈 화면·알림·아래 판·판 머리 단추를 같은 재료로 맞춘다. 재료는 저장 팝업에서 가져온다: 올린 면(#201F1D), 반경 16, 짙은 그림자, 실버 판 머리, 빨강은 할 일 하나에만. 각 줄의 A 는 지금 앱에 들어간 안이다.</div>
+  <div class="rules">
+    <div><b>자리</b>떠 있는 것은 화면 가운데(팝업) 또는 아래 끝(판·알림). 휴대폰과 맥이 같다</div>
+    <div><b>크기</b>안에 든 단추·칩은 감싼 머리·줄보다 크지 않다. 판 머리 32, 줄 36, 단추 40·44</div>
+    <div><b>정렬</b>머리 끝 아이콘은 오른쪽 여백선(12)에 붙는다. 제목의 왼쪽 여백과 같다</div>
+    <div><b>움직임</b>나타날 때 0.9 에서 커지며 300ms, 사라질 때 흐려지며 200ms</div>
+  </div>
+
+  <section>
+    <div class="sh"><b>S1 · CONFIRM</b><span>확인 팝업 · "저장하지 않은 변경을 버릴까요?"</span></div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag on"><i>S1-A</i>올린 면 카드<em>적용됨</em></div>
+        <div class="phone">
+          <div class="ghost" style="top:24px;width:120px"></div><div class="ghost" style="top:56px"></div><div class="ghost" style="top:80px"></div><div class="ghost" style="top:104px;right:80px"></div>
+          <div class="dim"></div>
+          <div class="card"><div class="t">저장하지 않은 변경을 버릴까요?</div><div class="b">고친 값 3개</div><div class="acts"><div class="btn text">취소</div><div class="btn fill">버리기</div></div></div>
+        </div>
+        <div class="note"><b>좋은 점</b> 글이 길어도 무리 없고 맥에서도 어색하지 않다. <b>아쉬운 점</b> 저장 팝업의 실버 판이 없어 한 식구로 덜 보인다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S1-B</i>실버 판 머리</div>
+        <div class="phone">
+          <div class="ghost" style="top:24px;width:120px"></div><div class="ghost" style="top:56px"></div><div class="ghost" style="top:80px"></div>
+          <div class="dim"></div>
+          <div class="card"><div class="plate">DISCARD?</div><div class="groove"></div><div class="t" style="padding-top:14px">저장하지 않은 변경을 버릴까요?</div><div class="b">고친 값 3개</div><div class="acts"><div class="btn text">취소</div><div class="btn fill">버리기</div></div></div>
+        </div>
+        <div class="note"><b>좋은 점</b> 저장 팝업과 한눈에 같은 물건. <b>아쉬운 점</b> 판 글자(영문)와 한국어 제목이 같은 말을 두 번 한다. 삭제·로그아웃처럼 무게 있는 확인에만 쓰면 맞다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S1-C</i>아이콘 칸 + 세로 단추</div>
+        <div class="phone tall">
+          <div class="ghost" style="top:24px;width:120px"></div><div class="ghost" style="top:56px"></div>
+          <div class="dim"></div>
+          <div class="card"><div class="center" style="padding:20px 20px 4px;gap:10px"><div class="icontile">↺</div><div style="font-size:17px;font-weight:700;line-height:24px">저장하지 않은 변경을<br>버릴까요?</div><div style="font-size:13px;color:#9C9A96">고친 값 3개</div></div><div class="stack" style="padding-top:12px"><div class="btn fill block">버리기</div><div class="btn out block">계속 편집</div></div></div>
+        </div>
+        <div class="note"><b>좋은 점</b> 엄지로 누르기 쉽고 빈 화면(아이콘 칸)과 재료가 같다. <b>아쉬운 점</b> 키가 커서 맥에서는 휑하다. 휴대폰 전용으로 둘 수 있다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>S2 · EMPTY</b><span>빈 화면 · 레시피 없음</span></div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag on"><i>S2-A</i>아이콘 칸 + 할 일<em>적용됨</em></div>
+        <div class="phone"><div class="head">레시피<div style="display:flex;gap:8px"><div class="ib">↓</div><div class="ib">+</div></div></div>
+          <div class="empty"><div class="icontile">▦</div><div class="l">레시피 없음</div><div class="btn fill">+ 새 레시피</div></div></div>
+        <div class="note"><b>좋은 점</b> 왼쪽 위에서 바로 읽히고 할 일이 하나. 세트·카메라 빈 화면도 같은 틀. <b>아쉬운 점</b> 머리의 + 단추와 같은 일이 두 번 보인다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S2-B</i>점선 자리</div>
+        <div class="phone"><div class="head">레시피<div style="display:flex;gap:8px"><div class="ib">↓</div><div class="ib">+</div></div></div>
+          <div class="dash"><div class="icontile">▦</div><div style="font-size:16px;font-weight:600">레시피 없음</div><div style="display:flex;gap:8px"><div class="btn fill">새 레시피</div><div class="btn out">가져오기</div></div></div></div>
+        <div class="note"><b>좋은 점</b> 목록이 들어설 자리가 보이고, 가져오기도 함께 보인다. <b>아쉬운 점</b> 점선은 사진 폴더 고르기 칸 말고는 앱에 없는 재료.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S2-C</i>빈 판</div>
+        <div class="phone"><div class="head">레시피<div style="display:flex;gap:8px"><div class="ib">↓</div><div class="ib">+</div></div></div>
+          <div class="pcard"><div class="phead">RECIPES<span style="color:#5C5954">0</span></div>
+            <div class="prow"><span class="n">1</span><div class="bar"></div></div><div class="prow"><span class="n">2</span><div class="bar" style="flex:.6"></div></div>
+            <div style="padding:12px;border-top:1px solid #262523"><div class="btn fill">+ 새 레시피</div></div></div></div>
+        <div class="note"><b>좋은 점</b> 채워진 목록과 같은 판이라 빈 칸이 무엇인지 안다. <b>아쉬운 점</b> 예전 C1–C7 홈처럼 비어 있는 칸이 다시 눈에 든다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>S3 · NOTICE</b><span>알림 · "레시피를 지웠습니다 · 되돌리기"</span></div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag on"><i>S3-A</i>떠 있는 막대<em>적용됨</em></div>
+        <div class="phone"><div class="camerabar"><div class="dot"></div>X-T5</div><div class="ghost" style="top:64px"></div><div class="ghost" style="top:88px"></div>
+          <div class="snack">레시피를 지웠습니다<span class="a">되돌리기</span></div><div class="bar-bottom"></div></div>
+        <div class="note"><b>좋은 점</b> 익숙하고 되돌리기를 누르기 쉽다. <b>아쉬운 점</b> 촬영 단추 띠가 있는 화면에서는 띠와 겹친다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S3-B</i>카메라 막대 아래 한 줄</div>
+        <div class="phone"><div class="camerabar"><div class="dot"></div>X-T5</div><div class="statusline">레시피를 지웠습니다<span class="a">되돌리기</span></div><div class="ghost" style="top:96px"></div><div class="ghost" style="top:120px"></div><div class="bar-bottom"></div></div>
+        <div class="note"><b>좋은 점</b> 연결 상태·로그와 같은 자리라 앱이 하는 말이 한곳에 모인다. 아래 단추와 겹치지 않는다. <b>아쉬운 점</b> 엄지에서 멀다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S3-C</i>셔터 위 실버 알약</div>
+        <div class="phone"><div class="camerabar"><div class="dot"></div>X-T5</div><div class="ghost" style="top:64px"></div><div class="ghost" style="top:88px"></div>
+          <div class="pill">C3 저장함 · <span style="color:#B8331F">되돌리기</span></div><div class="shutter"><div class="core"></div></div></div>
+        <div class="note"><b>좋은 점</b> 저장 결과가 누른 단추 바로 위에 뜬다. <b>아쉬운 점</b> 촬영 단추가 없는 화면에는 쓸 수 없어 A 와 함께 써야 한다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>S4 · SHEET</b><span>아래 판 · 사진 거르기</span></div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag on"><i>S4-A</i>손잡이 판<em>적용됨</em></div>
+        <div class="phone"><div class="dim"></div><div class="sheet"><div class="grab"></div><div style="padding:6px 16px 10px;font-weight:700">거르기</div><div class="srow sel">Recipe 1</div><div class="srow">Recipe 2</div><div class="srow">Recipe 3</div></div></div>
+        <div class="note"><b>좋은 점</b> 시스템 판과 같아 끌어 닫기가 익숙하다. <b>아쉬운 점</b> 앱의 다른 판(FILM·TONE)과 머리 모양이 다르다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S4-B</i>실버 판 머리 + 닫기</div>
+        <div class="phone"><div class="dim"></div><div class="sheet"><div class="phead">RECIPE<span class="x">✕</span></div><div class="srow sel">Recipe 1</div><div class="srow">Recipe 2</div><div class="srow">Recipe 3</div><div class="srow">Recipe 4</div></div></div>
+        <div class="note"><b>좋은 점</b> 판 머리·닫기 자리가 편집 화면의 판과 같다. 닫기 아이콘은 머리(32) 안, 오른쪽 여백선에. <b>아쉬운 점</b> 손잡이가 안 보여 끌어 닫을 수 있는지 덜 드러난다(동작은 유지).</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S4-C</i>가운데 카드 목록</div>
+        <div class="phone"><div class="dim"></div><div class="card" style="width:260px"><div class="phead">RECIPE<span class="x">✕</span></div><div class="srow sel">Recipe 1</div><div class="srow">Recipe 2</div><div class="srow">Recipe 3</div></div></div>
+        <div class="note"><b>좋은 점</b> 확인 팝업과 자리가 같아 "떠 있는 것은 가운데" 한 규칙. <b>아쉬운 점</b> 항목이 많으면 카드 안에서 또 스크롤된다.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><b>S5 · PLATE HEAD</b><span>판 머리 끝 단추 · 사진 거르기의 RECIPE 지우기</span></div>
+    <div class="opts">
+      <div class="opt">
+        <div class="tag"><i>×</i>예전: 단추가 머리보다 큼</div>
+        <div class="demo"><div class="phead big">RECIPE<span class="hitbox" style="width:44px;height:44px;margin-right:-12px;display:flex;align-items:center;justify-content:center"><span class="x">✕</span></span></div><div class="frow sel">Recipe 1<span>12</span></div><div class="frow">Recipe 2<span>4</span></div></div>
+        <div class="note">44 단추가 32 머리를 44 로 늘리고, 아이콘이 오른쪽 여백선보다 안쪽에 선다. 다른 판과 머리 높이가 어긋난다.</div>
+      </div>
+      <div class="opt">
+        <div class="tag on"><i>S5-A</i>머리 높이에 맞춤<em>적용됨</em></div>
+        <div class="demo"><div class="phead">RECIPE<span class="hitbox" style="width:44px;height:32px;display:flex;align-items:center;justify-content:flex-end"><span class="x">✕</span></span></div><div class="frow sel">Recipe 1<span>12</span></div><div class="frow">Recipe 2<span>4</span></div></div>
+        <div class="note">누르는 곳은 44×32(점선). 아이콘은 오른쪽 여백선(12)에 붙는다. 사진 필터 지우기·사진 모두 보기·가져오기 다시에 같이 적용.</div>
+      </div>
+      <div class="opt">
+        <div class="tag"><i>S5-B</i>칩으로 내림</div>
+        <div class="demo"><div class="phead">RECIPE<span style="color:#5C5954">1</span></div><div class="chiprow"><div class="chip">Recipe 1 ✕</div><div class="chip clear">모두 풀기</div></div><div class="frow sel">Recipe 1<span>12</span></div><div class="frow">Recipe 2<span>4</span></div></div>
+        <div class="note">머리에는 이름과 수만. 고른 것과 풀기를 머리 아래 칩 줄에 둔다. 누르는 곳을 44 로 키우기 쉽지만 판이 한 줄 길어진다.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <div><b>고르는 법</b>S1–S5 에서 바꿀 것만 번호로. 예: S1-B, S3-C. 말하지 않은 줄은 A(지금 앱) 그대로</div>
+    <div><b>바꾸는 곳</b>팝업·판은 <code>covers.dart</code>, 빈 화면은 <code>EmptyState</code>, 판 머리 단추는 <code>IconButtonLook.plate</code> 한 곳씩</div>
+    <div><b>값</b>새 색·크기·시간 없음. surfaceRaised·line·plate·accent, 반경 12·16, 32·36·40·44, 200·300ms 만 쓴다</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

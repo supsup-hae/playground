@@ -106,10 +106,15 @@ ThemeData buildAppTheme() {
         side: const BorderSide(color: AppColors.line),
       ),
     ),
+    // The same card as the save popup: raised, round, deep shadow, narrow.
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.surfaceRaised,
+      elevation: 24,
+      shadowColor: Colors.black,
+      insetPadding: const EdgeInsets.all(AppSpacing.lg),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 320),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         side: const BorderSide(color: AppColors.line),
       ),
     ),

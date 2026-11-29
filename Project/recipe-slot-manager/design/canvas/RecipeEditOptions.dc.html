@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>레시피 편집 시트 안</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#131210}
+body{word-break:keep-all;overflow-wrap:break-word}
+.page{max-width:1920px;margin:0 auto;padding:32px 40px 48px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.h1{display:flex;align-items:baseline;gap:16px;margin-bottom:6px}
+.h1 b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:2px}
+.h1 span{font-size:15px;color:#9C9A96}
+.lead{font-size:16px;color:#C9C7C2;margin:8px 0 20px;line-height:24px;max-width:1600px}
+.keep{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
+.keep div{min-width:260px;border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;padding:10px 14px;font-size:13px;line-height:19px;color:#C9C7C2;flex:1}
+.keep b{display:block;color:#EDEDEB;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(880px,1fr));gap:28px 32px}
+.plan{display:flex;flex-direction:column;gap:10px}
+.tag{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
+.tag i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:20px;min-width:30px;padding:0 8px;box-sizing:border-box;height:30px;border-radius:8px;background:#2F2D2B;display:flex;align-items:center;justify-content:center}
+.tag.rec i{background:#E85A47;color:#fff}
+.tag em{font-style:normal;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;color:#E85A47;border:1px solid #E85A47}
+.note{font-size:13px;line-height:20px;color:#9C9A96}
+.note b{color:#C9C7C2;font-weight:600}
+.meta{font-size:12px;color:#C9C7C2;display:flex;gap:10px;flex-wrap:wrap}
+.meta span{background:#1A1917;border:1px solid #2F2D2B;border-radius:999px;padding:2px 10px}
+/* the editor area of a 1440 window, drawn at 0.8 */
+.win{position:relative;width:880px;height:540px;border:1px solid #3B3936;border-radius:12px;background:#131210;overflow:hidden;box-sizing:border-box;padding:14px}
+.hd{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.hd .v{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;color:#E85A47}
+.hd .n{font-weight:700;font-size:16px}
+.hd .s{font-size:11px;color:#9C9A96}
+.hd .chips{margin-left:auto;display:flex;gap:6px}
+.chip{font-size:10px;border:1px solid #3B3936;border-radius:4px;padding:2px 6px;color:#C9C7C2;font-family:'Barlow Condensed',sans-serif;letter-spacing:.4px}
+.pc{border:1px solid #2F2D2B;border-radius:10px;background:#1A1917;overflow:hidden}
+.ph{height:22px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:1px;display:flex;align-items:center;padding:0 10px}
+.r{height:25px;border-top:1px solid #262523;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-family:'Barlow Condensed',sans-serif;font-size:11.5px;letter-spacing:.8px;color:#9C9A96;box-sizing:border-box}
+.r b{font-weight:700;color:#EDEDEB;font-size:13px;letter-spacing:.2px}
+.r.ch{background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#5C5954}
+.r.ch b{color:#131210}
+.r.on{border-left:3px solid #E85A47;padding-left:7px;background:#3B1E1A;color:#EDEDEB}
+.r.on.ch{background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#5C5954}
+.ctl{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+.lbl{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:1.2px;color:#9C9A96}
+.dial{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#d9d6d0 0 12px,#8f8b85 13px 14px,transparent 15px),conic-gradient(from 200deg,#f4f2ee,#a9a59f,#eae7e1,#9c9892,#f4f2ee);border:3px solid #cfcbc4;box-sizing:border-box;position:relative}
+.dial.sm{width:62px;height:62px}
+.dial::after{content:'';position:absolute;left:-9px;top:50%;width:7px;height:2px;margin-top:-1px;background:#E85A47}
+.val{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;background:#E6E3DD;color:#131210;border-radius:6px;padding:1px 12px}
+.val.sm{font-size:13px;padding:0 8px}
+.seg{display:flex;border:1px solid #3B3936;border-radius:7px;overflow:hidden}
+.seg span{flex:1;text-align:center;font-size:11px;padding:4px 0;color:#C9C7C2}
+.seg span.on{background:#B8331F;color:#fff}
+.cg{display:grid;gap:5px}
+.cg span{font-size:10.5px;text-align:center;border:1px solid #2F2D2B;border-radius:6px;padding:5px 2px;color:#C9C7C2;background:#131210;white-space:nowrap;overflow:hidden}
+.cg span.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.cg span.sw{height:36px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;background-size:cover}
+.wbg{width:110px;height:110px;border:1px solid #2F2D2B;border-radius:6px;background:radial-gradient(#3B3936 1px,transparent 1.5px) 0 0/11px 11px,#131210;position:relative}
+.wbg::after{content:'';position:absolute;left:62px;top:40px;width:9px;height:9px;border-radius:50%;background:#E85A47;border:2px solid #EDEDEB}
+.wbg::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid #3B3936}
+.pm{display:flex;align-items:center;gap:6px}
+.pm span{width:22px;height:22px;border:1px solid #3B3936;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#C9C7C2}
+.guide{position:absolute;border-left:1px dashed rgba(232,90,71,.55);top:44px;bottom:12px}
+.card{border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;padding:7px 9px;display:flex;flex-direction:column;gap:3px;box-sizing:border-box}
+.card .k{font-family:'Barlow Condensed',sans-serif;font-size:10.5px;letter-spacing:1px;color:#9C9A96}
+.card .w{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px}
+.card.ch{background:linear-gradient(180deg,#F1EFEA,#DCD9D2);border-color:#CFCBC4}
+.card.ch .k{color:#5C5954}.card.ch .w{color:#131210}
+.card.on{outline:2px solid #E85A47;outline-offset:-1px}
+.sum{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.sum div{border:1px solid #2F2D2B;border-radius:12px;padding:12px 14px;font-size:13px;line-height:19px;color:#C9C7C2;background:#1A1917}
+.sum b{display:block;color:#EDEDEB;margin-bottom:4px}
+</style>
+</helmet>
+<div class="page">
+  <div class="h1"><b>RECIPE EDIT SHEET</b><span style="color:#9C9A96;font-weight:700">1차 · 답함 (E2 일부 반영 · 다음은 ROUND 2 의 E6–E8)</span><span>레시피 편집 시트 정리안 다섯 가지 · 넓은 창(1440) 편집 칸 · 2026-11-24</span></div>
+  <div class="lead">지금은 판마다 값 줄 폭과 조절기 자리가 달라(FILM 은 칩이 흘러 넘치고, TONE 은 다이얼이 가운데, WB 는 목록·격자가 따로) 세로 선이 맞지 않고 빈 곳이 들쭉날쭉하다. 다섯 안은 모두 같은 값(Highlight +1·Film Eterna 를 바꿈)을 그렸다. 점선은 맞춰 놓은 세로 선.</div>
+  <div class="keep">
+    <div><b>그대로 두는 것</b>바꾼 값의 줄은 실버 판처럼 밝게(지금 좋은 점). 고른 줄은 왼쪽 빨강 막대</div>
+    <div><b>공통 정렬</b>값 줄 폭 하나, 조절 칸 폭 하나. 칩은 같은 폭 격자, 다이얼은 조절 칸 가운데</div>
+    <div><b>휴대폰</b>다섯 안 모두 휴대폰은 지금처럼 줄 아래에 펼침(2026-11-24 스크롤 다듬기 그대로)</div>
+    <div><b>값</b>새 색·크기 없음. 줄 36, 판 머리 32, 간격 8·12·16, 반경 8·12</div>
+  </div>
+  <div class="grid">
+
+    <div class="plan">
+      <div class="tag rec"><i>E1</i>값 줄 한 기둥 + 고정 조절 칸<em>권장</em></div>
+      <div class="win">
+        <div class="hd"><span class="v">v3</span><span class="n">CAFE-ETERNA</span><span class="s">ETERNA/CINEMA · #카페</span><span class="chips"><span class="chip">FILM ETERNA</span><span class="chip">H +1</span></span></div>
+        <div style="display:flex;gap:12px;height:470px">
+          <div class="pc" style="width:340px;flex:none">
+            <div class="ph">FILM</div>
+            <div class="r ch">FILM SIMULATION<b>ETERNA/CINEMA</b></div><div class="r">DYNAMIC RANGE<b>DR400</b></div><div class="r">GRAIN<b>WEAK, SMALL</b></div><div class="r">COLOR CHROME<b>STRONG</b></div><div class="r">CC FX BLUE<b>WEAK</b></div><div class="r">SMOOTH SKIN<b>OFF</b></div>
+            <div class="ph">TONE</div>
+            <div class="r on ch">HIGHLIGHT<b>+1</b></div><div class="r">SHADOW<b>−0.5</b></div><div class="r">COLOR<b>−2</b></div><div class="r">SHARPNESS<b>−2</b></div><div class="r">HIGH ISO NR<b>−4</b></div><div class="r">CLARITY<b>0</b></div>
+            <div class="ph">WHITE BALANCE</div>
+            <div class="r">MODE<b>AUTO</b></div><div class="r">WB SHIFT<b>R0 B−2</b></div>
+          </div>
+          <div class="pc" style="flex:1;display:flex;flex-direction:column">
+            <div class="ph">HIGHLIGHT</div>
+            <div class="ctl" style="flex:1"><div class="lbl">−2 … +4 · 0.5 칸</div><div class="dial"></div><div class="val">+1</div><div class="note">카메라 값 −1 · 가운데 단추로 되돌리기</div></div>
+            <div style="border-top:1px solid #262523;padding:10px;display:flex;justify-content:space-between" class="note"><span>↑↓ 다른 값 · ←→ 한 칸</span><span>바꾼 값 2</span></div>
+          </div>
+        </div>
+        <div class="guide" style="left:354px"></div>
+      </div>
+      <div class="meta"><span>세로 선 1개</span><span>조절기 자리 고정</span><span>컬러 14줄 · 최대 17줄</span></div>
+      <div class="note">값 줄(컬러 레시피 14줄, 흑백·색온도면 최대 17줄)을 왼쪽 340 한 기둥에 FILM·TONE·WB 머리로 묶고, 오른쪽은 고른 값의 조절기 한 개만 늘 같은 자리·같은 크기로. 필름은 오른쪽에 같은 폭 칩 격자, WB 는 모드 목록 + 격자. <b>좋은 점</b> 판마다 다르던 배치가 하나로 정리된다(사진 앱의 속성 칸 방식). 키보드로 위아래 줄 이동. <b>아쉬운 점</b> 다른 값의 조절기는 한 번에 하나만 보인다.</div>
+    </div>
+
+    <div class="plan">
+      <div class="tag"><i>E2</i>판마다 같은 틀로 맞춤<em>일부 적용됨 · 칩 같은 폭 격자</em></div>
+      <div class="win">
+        <div class="hd"><span class="v">v3</span><span class="n">CAFE-ETERNA</span><span class="s">ETERNA/CINEMA · #카페</span></div>
+        <div class="pc" style="display:flex;flex-direction:column">
+          <div class="ph">FILM</div>
+          <div style="display:flex">
+            <div style="width:260px;flex:none"><div class="r ch on">FILM SIMULATION<b>ETERNA/CINEMA</b></div><div class="r">DYNAMIC RANGE<b>DR400</b></div><div class="r">GRAIN<b>WEAK</b></div><div class="r">COLOR CHROME<b>STRONG</b></div></div>
+            <div style="flex:1;padding:8px;border-left:1px solid #262523"><div class="seg" style="margin-bottom:6px"><span class="on">Color</span><span>B&amp;W</span></div>
+              <div class="cg" style="grid-template-columns:repeat(4,1fr)"><span>PROVIA</span><span>Velvia</span><span>ASTIA</span><span>CLASSIC CHROME</span><span>REALA ACE</span><span>PRO Neg. Hi</span><span>PRO Neg. Std</span><span>CLASSIC Neg.</span><span>NOSTALGIC</span><span class="on">ETERNA</span><span>BLEACH BYPASS</span><span style="visibility:hidden">.</span></div></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:10px">
+          <div class="pc" style="flex:1"><div class="ph">TONE</div><div style="display:flex"><div style="width:180px"><div class="r on ch">HIGHLIGHT<b>+1</b></div><div class="r">SHADOW<b>−0.5</b></div><div class="r">COLOR<b>−2</b></div><div class="r">SHARPNESS<b>−2</b></div><div class="r">HIGH ISO NR<b>−4</b></div><div class="r">CLARITY<b>0</b></div></div><div class="ctl" style="flex:1;border-left:1px solid #262523"><div class="dial sm"></div><div class="val sm">+1</div></div></div></div>
+          <div class="pc" style="flex:1"><div class="ph">WHITE BALANCE</div><div style="display:flex"><div style="width:180px"><div class="r">MODE<b>AUTO</b></div><div class="r">WB SHIFT<b>R0 B−2</b></div></div><div class="ctl" style="flex:1;border-left:1px solid #262523;padding:8px"><div class="wbg"></div></div></div></div>
+        </div>
+        <div class="guide" style="left:274px"></div><div class="guide" style="left:194px;top:300px"></div><div class="guide" style="left:640px;top:300px"></div>
+      </div>
+      <div class="meta"><span>작업 가장 작음</span><span>지금 배치 유지</span></div>
+      <div class="note">지금 배치(FILM 위, TONE | WB 아래)를 그대로 두고 정렬만 맞춘다. 판마다 "값 줄 | 조절 칸" 경계를 같은 비율에, 필름 칩은 4열 같은 폭, Color/B&amp;W 는 칩 위 한 줄. <b>좋은 점</b> 바로 적용할 수 있다. <b>아쉬운 점</b> 판이 셋이라 경계선은 여전히 둘(위·아래)로 나뉜다.</div>
+    </div>
+
+    <div class="plan">
+      <div class="tag"><i>E3</i>가운데 한 기둥 + 줄 아래 펼침</div>
+      <div class="win">
+        <div style="width:560px;margin:0 auto">
+          <div class="hd"><span class="v">v3</span><span class="n">CAFE-ETERNA</span><span class="s">ETERNA/CINEMA</span></div>
+          <div class="pc">
+            <div class="ph">FILM</div>
+            <div class="r ch">FILM SIMULATION<b>ETERNA/CINEMA</b></div><div class="r">DYNAMIC RANGE<b>DR400</b></div><div class="r">GRAIN<b>WEAK, SMALL</b></div>
+            <div class="ph">TONE</div>
+            <div class="r on ch">HIGHLIGHT<b>+1</b></div>
+            <div style="background:#131210;border-top:1px solid #262523;padding:10px;display:flex;align-items:center;justify-content:center;gap:24px"><div class="dial sm"></div><div class="val">+1</div><div class="note">카메라 −1</div></div>
+            <div class="r">SHADOW<b>−0.5</b></div><div class="r">COLOR<b>−2</b></div><div class="r">SHARPNESS<b>−2</b></div>
+            <div class="ph">WHITE BALANCE</div>
+            <div class="r">MODE<b>AUTO</b></div><div class="r">WB SHIFT<b>R0 B−2</b></div>
+          </div>
+        </div>
+        <div class="guide" style="left:160px"></div><div class="guide" style="left:720px"></div>
+      </div>
+      <div class="meta"><span>휴대폰과 같은 동작</span><span>최대 폭 560</span></div>
+      <div class="note">넓은 창에서도 휴대폰과 같은 한 기둥(최대 폭 560, 가운데)에, 고른 줄 바로 아래 조절기가 펼쳐진다. <b>좋은 점</b> 한 가지 동작만 익히면 된다. 줄과 조절기가 늘 한 세로 선 안. <b>아쉬운 점</b> 넓은 창의 양옆이 빈다(3-B 의 곁 칸에 사진·버전을 두면 덜하다). 편집기가 펼쳐지면 14줄이 한 화면에 다 안 들어간다.</div>
+    </div>
+
+    <div class="plan">
+      <div class="tag"><i>E4</i>조작반: 값마다 조절기를 늘 펼침</div>
+      <div class="win">
+        <div class="hd"><span class="v">v3</span><span class="n">CAFE-ETERNA</span></div>
+        <div class="pc"><div class="ph">FILM SIMULATION</div>
+          <div class="cg" style="grid-template-columns:repeat(9,1fr);padding:8px"><span class="sw" style="background:linear-gradient(#6d8fa8,#c8a27a)">PROVIA</span><span class="sw" style="background:linear-gradient(#3f7fb0,#d0603c)">Velvia</span><span class="sw" style="background:linear-gradient(#8aa2b5,#d9b49a)">ASTIA</span><span class="sw" style="background:linear-gradient(#6f7f86,#a89070)">CLASSIC C</span><span class="sw" style="background:linear-gradient(#7d97a6,#c4a080)">REALA</span><span class="sw" style="background:linear-gradient(#77888f,#b39a86)">Neg. Hi</span><span class="sw" style="background:linear-gradient(#7c8a8a,#a99a8a)">Neg. Std</span><span class="sw" style="background:linear-gradient(#5f7a7a,#b08a5a)">CLASSIC N</span><span class="sw on" style="background:linear-gradient(#4f6c6a,#8d8270)">ETERNA</span></div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #262523">
+            <div style="padding:6px 8px"><div class="lbl">DR</div><div class="seg"><span>100</span><span>200</span><span class="on">400</span></div></div>
+            <div style="padding:6px 8px"><div class="lbl">GRAIN</div><div class="seg"><span>OFF</span><span class="on">W</span><span>S</span></div></div>
+            <div style="padding:6px 8px"><div class="lbl">CC</div><div class="seg"><span>OFF</span><span>W</span><span class="on">S</span></div></div>
+            <div style="padding:6px 8px"><div class="lbl">FX BLUE</div><div class="seg"><span>OFF</span><span class="on">W</span><span>S</span></div></div>
+            <div style="padding:6px 8px"><div class="lbl">SKIN</div><div class="seg"><span class="on">OFF</span><span>W</span><span>S</span></div></div>
+          </div></div>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <div class="pc" style="flex:1.6"><div class="ph">TONE</div><div style="display:grid;grid-template-columns:repeat(6,1fr);padding:10px 4px">
+            <div class="ctl"><div class="lbl">H</div><div class="dial sm"></div><div class="val sm">+1</div></div><div class="ctl"><div class="lbl">S</div><div class="dial sm"></div><div class="val sm" style="background:#262523;color:#EDEDEB">−0.5</div></div><div class="ctl"><div class="lbl">COLOR</div><div class="dial sm"></div><div class="val sm" style="background:#262523;color:#EDEDEB">−2</div></div><div class="ctl"><div class="lbl">SHARP</div><div class="dial sm"></div><div class="val sm" style="background:#262523;color:#EDEDEB">−2</div></div><div class="ctl"><div class="lbl">NR</div><div class="dial sm"></div><div class="val sm" style="background:#262523;color:#EDEDEB">−4</div></div><div class="ctl"><div class="lbl">CLARITY</div><div class="dial sm"></div><div class="val sm" style="background:#262523;color:#EDEDEB">0</div></div></div></div>
+          <div class="pc" style="flex:1"><div class="ph">WHITE BALANCE</div><div style="display:flex;gap:8px;padding:8px"><div class="cg" style="grid-template-columns:1fr 1fr;flex:1;align-content:start"><span class="on">AUTO</span><span>DAYLIGHT</span><span>SHADE</span><span>K</span><span>FL</span><span>INCAND.</span></div><div class="wbg"></div></div></div>
+        </div>
+      </div>
+      <div class="meta"><span>누르는 수 가장 적음</span><span>카메라 상판 같은 모습</span></div>
+      <div class="note">값을 고르는 단계를 없애고 모든 조절기를 늘 펼친다. 필름은 색 견본 타일 한 줄, 작은 값은 세그먼트, TONE 은 작은 다이얼 여섯 개를 한 줄에. 바꾼 값의 값 표시는 실버. <b>좋은 점</b> 한 번에 다 보이고 바로 돌린다. <b>아쉬운 점</b> 다이얼이 작아진다(62). 1200 아래에서는 두 줄로 접어야 한다.</div>
+    </div>
+
+    <div class="plan">
+      <div class="tag"><i>E5</i>값 카드 격자 + 아래 조절 띠</div>
+      <div class="win">
+        <div class="hd"><span class="v">v3</span><span class="n">CAFE-ETERNA</span></div>
+        <div class="lbl" style="margin-bottom:6px">FILM</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+          <div class="card ch" style="grid-column:span 2"><span class="k">FILM SIMULATION</span><span class="w">ETERNA/CINEMA</span></div><div class="card"><span class="k">DYNAMIC RANGE</span><span class="w">DR400</span></div><div class="card"><span class="k">GRAIN</span><span class="w">WEAK, SMALL</span></div>
+          <div class="card"><span class="k">COLOR CHROME</span><span class="w">STRONG</span></div><div class="card"><span class="k">CC FX BLUE</span><span class="w">WEAK</span></div><div class="card"><span class="k">SMOOTH SKIN</span><span class="w">OFF</span></div><div class="card" style="visibility:hidden"></div>
+        </div>
+        <div class="lbl" style="margin:10px 0 6px">TONE · WHITE BALANCE</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+          <div class="card ch on"><span class="k">HIGHLIGHT</span><span class="w">+1</span></div><div class="card"><span class="k">SHADOW</span><span class="w">−0.5</span></div><div class="card"><span class="k">COLOR</span><span class="w">−2</span></div><div class="card"><span class="k">SHARPNESS</span><span class="w">−2</span></div>
+          <div class="card"><span class="k">HIGH ISO NR</span><span class="w">−4</span></div><div class="card"><span class="k">CLARITY</span><span class="w">0</span></div><div class="card"><span class="k">WB MODE</span><span class="w">AUTO</span></div><div class="card"><span class="k">WB SHIFT</span><span class="w">R0 B−2</span></div>
+        </div>
+        <div class="pc" style="position:absolute;left:14px;right:14px;bottom:14px;height:96px;display:flex;align-items:center;gap:20px;padding:0 16px">
+          <div class="lbl" style="width:90px">HIGHLIGHT</div>
+          <div style="flex:1;height:44px;border-radius:6px;background:repeating-linear-gradient(90deg,#3B3936 0 1px,transparent 1px 22px),#131210;position:relative"><div style="position:absolute;left:58%;top:-4px;bottom:-4px;width:3px;background:#E85A47"></div></div>
+          <div class="val">+1</div><div class="pm"><span>−</span><span>+</span></div>
+        </div>
+      </div>
+      <div class="meta"><span>값이 크게 보임</span><span>조절은 아래 띠 하나</span></div>
+      <div class="note">값마다 같은 크기 카드(4열 격자), 바꾼 카드는 실버, 고른 카드는 빨강 테두리. 조절은 화면 아래 띠 하나(가로 눈금 끌기 + −/+), 필름·WB 모드는 띠 대신 칩 줄. <b>좋은 점</b> 격자가 반듯해 가장 정돈돼 보인다. <b>아쉬운 점</b> 다이얼 모양을 쓰지 않아 카메라 느낌이 줄고, 촬영 단추 띠와 자리가 겹친다.</div>
+    </div>
+
+    <div class="plan">
+      <div class="tag" style="opacity:.7"><i>·</i>지금</div>
+      <div class="win" style="display:flex;align-items:center;justify-content:center">
+        <img src="./shots/recipe-edit-1124.png" alt="레시피 편집 지금" style="width:850px;height:auto;border-radius:6px">
+      </div>
+      <div class="note">FILM 판: 값 줄 280 + 칩이 줄마다 다른 폭으로 흐름. TONE 판: 값 줄 + 다이얼이 남은 폭 가운데. WB 판: 모드 목록 + 격자가 각자 폭. 세 판의 경계선이 서로 다른 자리에 있다.</div>
+    </div>
+  </div>
+
+  <div class="sum">
+    <div><b>권장</b>1(넓은 창) + 휴대폰은 지금처럼 줄 아래 펼침. 정리감이 가장 크고, 지금 있는 조절기(다이얼·칩·WB 격자)를 그대로 옮겨 쓴다</div>
+    <div><b>가장 빨리</b>2. 지금 배치에서 경계 비율·칩 격자만 맞춘다</div>
+    <div><b>눈에 띄는 변화</b>4(조작반)·5(카드). 4 는 카메라다운 맛, 5 는 정돈된 맛</div>
+    <div><b>고르는 법</b>E1–E5 중 번호로. E2 는 칩 같은 폭만 반영됨(2026-11-25), 더 갈지 여기서 멈출지. 세트 편집·가져오기의 값 판(읽기 전용)은 고른 안의 왼쪽 기둥 모양을 따른다</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

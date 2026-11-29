@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 
@@ -41,7 +42,8 @@ class _WaitingSlotsState extends State<WaitingSlots>
 
   late final _run = AnimationController(
     vsync: this,
-    duration: WaitingSlots.step * _slots,
+    // One step all dark, then C1–C7 light one by one and stay lit.
+    duration: WaitingSlots.step * (_slots + 1),
   );
   var _help = false;
 
@@ -63,8 +65,56 @@ class _WaitingSlotsState extends State<WaitingSlots>
   }
 
   @override
-  Widget build(BuildContext context) {
-    const dim = TextStyle(fontSize: 13, color: AppColors.textMuted);
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        constraints.maxWidth >= AppBreakpoints.split ? _wide() : _narrow(),
+  );
+
+  /// The camera tab's own frame (slots on the left, the picked slot on the
+  /// right) with nothing in it yet, so connecting fills it in place
+  /// (WideOptions 1-B).
+  Widget _wide() => TitledScreen(
+    title: '카메라',
+    subtitle: '연결 안 됨',
+    child: FramedSplit(
+      side: ListView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        children: [
+          for (var slot = 0; slot < _slots; slot++) ...[
+            _blankCard(slot),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ],
+      ),
+      main: ListView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        children: [
+          _note(),
+          _helpToggle(),
+          AnimatedSize(
+            duration: AppMotion.of(context, AppMotion.fade),
+            curve: AppMotion.ease,
+            alignment: Alignment.topLeft,
+            child: _help ? _steps() : const SizedBox(width: double.infinity),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const ExcludeSemantics(child: _GhostPlates()),
+        ],
+      ),
+    ),
+  );
+
+  static const _dim = TextStyle(fontSize: 13, color: AppColors.textMuted);
+
+  Widget _note() => const Row(
+    spacing: AppSpacing.sm,
+    children: [
+      Icon(AppIcons.plugs, size: 16, color: AppColors.textMuted),
+      Expanded(child: Text('카메라를 USB로 연결하면 사용자 설정을 바로 불러옵니다', style: _dim)),
+    ],
+  );
+
+  Widget _narrow() {
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
@@ -87,22 +137,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
                   AppSpacing.lg,
                 ),
                 children: [
-                  const Row(
-                    spacing: AppSpacing.sm,
-                    children: [
-                      Icon(
-                        AppIcons.plugs,
-                        size: 16,
-                        color: AppColors.textMuted,
-                      ),
-                      Expanded(
-                        child: Text(
-                          '카메라를 USB로 연결하면 사용자 설정을 바로 불러옵니다',
-                          style: dim,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _note(),
                   _helpToggle(),
                   AnimatedSize(
                     duration: AppMotion.of(context, AppMotion.fade),
@@ -134,7 +169,8 @@ class _WaitingSlotsState extends State<WaitingSlots>
       style: TextButton.styleFrom(
         foregroundColor: AppColors.textMuted,
         padding: EdgeInsets.zero,
-        textStyle: const TextStyle(fontSize: 13),
+        // Keeps the theme's font; only the size changes.
+        textStyle: DefaultTextStyle.of(context).style.copyWith(fontSize: 13),
       ),
       icon: Icon(_help ? AppIcons.caretDown : AppIcons.caretRight, size: 14),
       label: const Text('연결이 안 될 때'),
@@ -205,7 +241,8 @@ class _WaitingSlotsState extends State<WaitingSlots>
               animation: _run,
               builder: (context, _) {
                 final lit =
-                    _run.isAnimating && (_run.value * _slots).floor() == slot;
+                    _run.isAnimating &&
+                    slot < (_run.value * (_slots + 1)).floor();
                 return Text(
                   'C${slot + 1}',
                   style: TextStyle(
@@ -241,6 +278,58 @@ class _WaitingSlotsState extends State<WaitingSlots>
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(AppRadius.sm),
+    ),
+  );
+}
+
+/// Faint outlines of the FILM, TONE and WHITE BALANCE plates, where the
+/// picked slot's values will be once the camera is read.
+class _GhostPlates extends StatelessWidget {
+  const _GhostPlates();
+
+  static Widget _plate(String title, int rows) => PlateCard(
+    title: title,
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.md,
+        children: [
+          for (var i = 0; i < rows; i++)
+            FractionallySizedBox(
+              widthFactor: 0.4 + 0.1 * (i % 4),
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceRaised,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: 0.4,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
+      children: [
+        _plate('FILM', 3),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.sm,
+            children: [
+              Expanded(child: _plate('TONE', 4)),
+              Expanded(child: _plate('WHITE BALANCE', 4)),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

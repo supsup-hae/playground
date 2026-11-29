@@ -28,12 +28,12 @@ const slotSections = <(String, List<String>)>[
     ],
   ),
   (
-    'WHITE BALANCE',
-    ['whiteBalance', 'colorTemperature', 'wbShiftRed', 'wbShiftBlue'],
-  ),
-  (
     'TONE',
     ['highlight', 'shadow', 'color', 'sharpness', 'noiseReduction', 'clarity'],
+  ),
+  (
+    'WHITE BALANCE',
+    ['whiteBalance', 'colorTemperature', 'wbShiftRed', 'wbShiftBlue'],
   ),
 ];
 
@@ -80,7 +80,15 @@ String filmOf(Map<String, double> values) {
   return value == null ? '' : film.display(value);
 }
 
-/// 고른 슬롯의 큰 번호(C3). 사용자 설정·세트 편집·세트 비교 화면이 함께 쓴다.
+/// A recipe's values other than the film, as `label value` texts in menu
+/// order, the first [take] of them.
+List<String> valuesSummary(Map<String, double> values, {int take = 4}) => [
+  for (final field in recipeFields)
+    if (field.id != 'filmSimulation' && values[field.id] != null)
+      '${field.label} ${field.display(values[field.id]!)}',
+].take(take).toList();
+
+/// The picked slot's big number (C3), on the camera and set edit screens.
 class SlotNumber extends StatelessWidget {
   const SlotNumber(this.slot, {super.key});
 
@@ -100,16 +108,27 @@ class SlotNumber extends StatelessWidget {
   }
 }
 
-/// 왼쪽 C1–C7 줄과 오른쪽 고른 슬롯. [sideBySideWidth] 보다 좁으면 위아래로 한 번에 넘긴다.
-/// 세트 편집·세트 비교 화면이 함께 쓴다.
+/// C1–C7 on the left and the picked slot on the right; narrower than
+/// [sideBySideWidth] they stack and turn as one (set edit screen).
 class SlotSplit extends StatelessWidget {
-  const SlotSplit({super.key, required this.slots, required this.detail});
+  const SlotSplit({
+    super.key,
+    required this.slots,
+    required this.detail,
+    this.aside,
+  });
 
   final Widget slots;
   final Widget detail;
 
+  /// Goes under [detail], or in a column of its own on the right when the
+  /// window has room for one ([AppBreakpoints.sideColumn]).
+  final Widget? aside;
+
+  static const asideWidth = 420.0;
+
   /// 슬롯 줄과 고른 슬롯을 나란히 두는 폭.
-  static const sideBySideWidth = 840.0;
+  static const sideBySideWidth = AppBreakpoints.split;
   static const _edge = EdgeInsets.fromLTRB(
     AppSpacing.lg,
     0,
@@ -123,6 +142,7 @@ class SlotSplit extends StatelessWidget {
     final under = ShutterBar.insetOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final aside = this.aside;
         if (constraints.maxWidth < sideBySideWidth) {
           return ListView(
             padding: _edge.copyWith(bottom: _edge.bottom + under),
@@ -130,9 +150,20 @@ class SlotSplit extends StatelessWidget {
               slots,
               const SizedBox(height: AppSpacing.lg),
               detail,
+              if (aside != null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                aside,
+              ],
             ],
           );
         }
+        final scrollPadding = EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md + under,
+        );
+        final beside = aside != null && AppBreakpoints.hasSideColumn(context);
         // One frame around the slots and the picked slot (Figma 25:2, 27:2).
         return Padding(
           padding: _edge,
@@ -141,15 +172,34 @@ class SlotSplit extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               child: slots,
             ),
-            main: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md + under,
-              ),
-              child: detail,
-            ),
+            main: beside
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: scrollPadding,
+                          child: detail,
+                        ),
+                      ),
+                      const VerticalDivider(width: 1),
+                      SizedBox(
+                        width: asideWidth,
+                        child: SingleChildScrollView(
+                          padding: scrollPadding,
+                          child: aside,
+                        ),
+                      ),
+                    ],
+                  )
+                : SingleChildScrollView(
+                    padding: scrollPadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.lg,
+                      children: [detail, ?aside],
+                    ),
+                  ),
           ),
         );
       },
@@ -465,7 +515,7 @@ class SlotSection extends StatelessWidget {
   /// Plate rows use the Figma's shorter names where the full one is cut off.
 
   /// Narrowest editor beside the rows; narrower cards put it under them.
-  static const _editorMinWidth = 180.0;
+  static const editorMinWidth = 180.0;
 
   /// Width of the value rows when the editor sits beside them.
   final double rowsWidth;
@@ -508,13 +558,16 @@ class SlotSection extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               // Narrow cards open the editor right under the picked row.
-              if (constraints.maxWidth < rowsWidth + _editorMinWidth) {
+              if (constraints.maxWidth < rowsWidth + editorMinWidth) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final field in fields)
                       _Unfolding(
                         row: _row(context, field, narrow: true),
+                        closeSlowly:
+                            fields.indexWhere((f) => f.id == picked) <
+                            fields.indexOf(field),
                         editor: field.id != picked
                             ? null
                             : DecoratedBox(
@@ -701,7 +754,7 @@ class SlotSection extends StatelessWidget {
         if (note != null)
           Text(note, style: const TextStyle(color: AppColors.textMuted)),
         Align(
-          alignment: narrow ? Alignment.topCenter : Alignment.topLeft,
+          alignment: Alignment.topCenter,
           child: FieldValueEditor(
             key: ValueKey('editor-${field.id}'),
             field: field,
@@ -724,12 +777,20 @@ class SlotSection extends StatelessWidget {
 /// A value row with its editor under it. The editor folds open; the one it
 /// replaces is gone at once, so only what is below the picked row moves.
 class _Unfolding extends StatefulWidget {
-  const _Unfolding({required this.row, required this.editor});
+  const _Unfolding({
+    required this.row,
+    required this.editor,
+    this.closeSlowly = false,
+  });
 
   final Widget row;
 
   /// Null while another row is picked.
   final Widget? editor;
+
+  /// The row picked next is above this one: fold the editor away instead of
+  /// dropping it, so the end of a scrolled list does not jump.
+  final bool closeSlowly;
 
   @override
   State<_Unfolding> createState() => _UnfoldingState();
@@ -740,17 +801,51 @@ class _UnfoldingState extends State<_Unfolding>
   late final _open = AnimationController(
     vsync: this,
     value: widget.editor == null ? 0 : 1,
-  );
+  )..addListener(_reveal);
   late final _eased = CurvedAnimation(parent: _open, curve: AppMotion.ease);
+
+  /// The editor on show, kept while it folds away.
+  late Widget? _shown = widget.editor;
 
   @override
   void didUpdateWidget(_Unfolding old) {
     super.didUpdateWidget(old);
-    if (widget.editor != null && old.editor == null) {
-      _open
-        ..duration = AppMotion.of(context, AppMotion.move)
-        ..forward(from: 0);
+    final move = AppMotion.of(context, AppMotion.move);
+    if (widget.editor case final editor?) {
+      _shown = editor;
+      if (old.editor == null) {
+        _open
+          ..duration = move
+          ..forward(from: 0);
+      }
+    } else if (old.editor != null) {
+      if (widget.closeSlowly && move > Duration.zero) {
+        _open
+          ..duration = move
+          ..reverse().whenComplete(() {
+            if (mounted && widget.editor == null) setState(() => _shown = null);
+          });
+      } else {
+        _open.value = 0;
+        _shown = null;
+      }
     }
+  }
+
+  /// While the editor unfolds, scrolls only as far as needed to keep the row
+  /// and its editor on screen above the shutter band.
+  void _reveal() {
+    if (_open.status != AnimationStatus.forward) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = context.findRenderObject();
+      final view = Scrollable.maybeOf(context)?.position.viewportDimension;
+      if (box is! RenderBox || !box.hasSize || view == null) return;
+      final height = box.size.height + ShutterBar.insetOf(context);
+      box.showOnScreen(
+        rect: Offset.zero & Size(box.size.width, math.min(height, view)),
+      );
+    });
   }
 
   @override
@@ -766,11 +861,17 @@ class _UnfoldingState extends State<_Unfolding>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         widget.row,
-        if (widget.editor case final editor?)
+        if (_shown case final editor?)
           SizeTransition(
             sizeFactor: _eased,
             alignment: Alignment.topCenter,
-            child: FadeTransition(opacity: _eased, child: editor),
+            child: FadeTransition(
+              opacity: _eased,
+              child: IgnorePointer(
+                ignoring: widget.editor == null,
+                child: editor,
+              ),
+            ),
           ),
       ],
     );

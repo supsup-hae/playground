@@ -2,9 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/film_canister.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
+import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/recipe_color_picker.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 
 import '../support/test_app.dart';
@@ -36,9 +39,14 @@ void main() {
     await save(tester, 'Night 2', const {'highlight': -1, 'shadow': 2});
   }
 
-  Future<void> open(WidgetTester tester, {bool isNew = false}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    bool isNew = false,
+    Size size = TestApp.largeWindow,
+  }) async {
     await app.pumpPage(
       tester,
+      size: size,
       Builder(
         builder: (context) => Scaffold(
           body: TextButton(
@@ -188,6 +196,126 @@ void main() {
     expect(app.library.recipeById('r')!.tags, ['밤']);
   });
 
+  group('대표 색(P1)', () {
+    testWidgets('이름 옆 점은 처음엔 필름 색이고, 넓은 창에서 누르면 그 옆에 색 고르기 판', (tester) async {
+      await save(tester, 'Night', const {'filmSimulation': 0x10});
+      await open(tester);
+
+      final dot = find.byKey(RecipeColorDot.dotKey);
+      expect(
+        tester.widget<RecipeColorDot>(find.byType(RecipeColorDot)).shown,
+        const Color(0xFF3E8A8A),
+      );
+      await tester.tap(dot);
+      await tester.pumpAndSettle();
+
+      final picker = tester.getRect(find.byType(RecipeColorPicker));
+      expect(picker.top, greaterThan(tester.getRect(dot).bottom));
+      expect(
+        picker.top,
+        greaterThan(
+          tester.getRect(find.byKey(const ValueKey('recipe-name'))).bottom,
+        ),
+        reason: '이름을 가리지 않는다',
+      );
+      expect(find.text('대표 색 · Night'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(RecipeColorPicker.hexKey))
+            .controller!
+            .text,
+        '3E8A8A',
+      );
+    });
+
+    testWidgets('HEX 를 넣으면 점과 세트 통 미리보기가 바뀌고, 저장하면 레시피에 남는다', (tester) async {
+      await save(tester, 'Night', const {'filmSimulation': 0x10});
+      await tester.runAsync(
+        () => app.library.saveLoadout(
+          Loadout(
+            id: 'l',
+            name: '밤',
+            slots: ['r', null, null, null, null, null, null],
+            updatedAt: DateTime.utc(2026),
+          ),
+        ),
+      );
+      await open(tester);
+      await tester.tap(find.byKey(RecipeColorDot.dotKey));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(RecipeColorPicker.hexKey), 'C8553D');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<FilmCanister>(find.byType(FilmCanister)).colors.first,
+        const Color(0xFFC8553D),
+      );
+      await tester.tap(find.byTooltip('닫기').last);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<RecipeColorDot>(find.byType(RecipeColorDot)).color,
+        0xC8553D,
+      );
+      expect(find.byKey(ShutterBar.buttonKey), findsOneWidget, reason: '저장할 것');
+
+      await TestApp.tapAndWait(tester, find.byKey(ShutterBar.buttonKey));
+      expect(app.library.recipeById('r')!.color, 0xC8553D);
+      expect(
+        app.library.versionsOf('r'),
+        hasLength(1),
+        reason: '색만 바꾸면 버전은 그대로',
+      );
+    });
+
+    testWidgets('색조 막대를 누르면 색조가 바뀌고, 기본값은 필름 색으로 돌린다', (tester) async {
+      await save(tester, 'Night', const {'filmSimulation': 0x10});
+      await open(tester);
+      await tester.tap(find.byKey(RecipeColorDot.dotKey));
+      await tester.pumpAndSettle();
+
+      final hue = tester.getRect(find.byKey(RecipeColorPicker.hueKey));
+      await tester.tapAt(Offset(hue.left + 1, hue.center.dy));
+      await tester.pumpAndSettle();
+      final red = tester
+          .widget<RecipeColorDot>(find.byType(RecipeColorDot))
+          .color!;
+      expect(HSVColor.fromColor(Color(0xFF000000 | red)).hue, lessThan(5));
+
+      await tester.tap(find.text('기본값'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<RecipeColorDot>(find.byType(RecipeColorDot)).color,
+        isNull,
+      );
+      expect(find.byKey(ShutterBar.buttonKey), findsNothing, reason: '처음과 같음');
+    });
+
+    testWidgets('넓지만 낮은 창에서도 판이 열린다', (tester) async {
+      await save(tester, 'Night', const {'filmSimulation': 0x10});
+      await open(tester, size: const Size(900, 450));
+      await tester.tap(find.byKey(RecipeColorDot.dotKey));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RecipeColorPicker), findsOneWidget);
+    });
+
+    testWidgets('휴대폰에서는 아래에서 올라오는 판으로 연다', (tester) async {
+      await save(tester, 'Night', const {'filmSimulation': 0x10});
+      await open(tester, size: const Size(412, 900));
+      await tester.tap(find.byKey(RecipeColorDot.dotKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(
+        tester.widget<BottomSheet>(find.byType(BottomSheet)).enableDrag,
+        isFalse,
+        reason: '네모·막대를 끌어도 판이 끌려 내려가지 않는다',
+      );
+      expect(tester.getSize(find.byType(RecipeColorPicker)).width, 412);
+    });
+  });
+
   testWidgets('저장하지 못하면 알리고 편집을 남긴다', (tester) async {
     await seed(tester);
     await open(tester);
@@ -264,5 +392,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('v4 저장'), findsNothing, reason: '고르기 전과 같아졌다');
     expect(find.text('비우기'), findsNothing);
+  });
+
+  testWidgets('휴대폰: 아래쪽 줄을 누르면 편집 창이 화면 안으로 올라오고, 위 줄로 바꿔도 누른 줄이 튀지 않는다', (
+    tester,
+  ) async {
+    await app.pumpPage(
+      tester,
+      size: const Size(412, 900),
+      RecipeEditorPage(
+        library: app.library,
+        recipe: Recipe(
+          id: 'r',
+          name: 'N',
+          values: const {},
+          updatedAt: DateTime.utc(2026),
+        ),
+        isNew: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final position = tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .firstWhere((s) => s.position.axis == Axis.vertical)
+        .position;
+    Finder row(String id) => find.byKey(ValueKey('row-$id'));
+
+    // The clarity row low on the screen.
+    position.jumpTo(
+      position.pixels + tester.getTopLeft(row('clarity')).dy - 690,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(row('clarity'));
+    await tester.pump();
+    expect(tester.getTopLeft(row('clarity')).dy, 690, reason: '누른 줄은 제자리');
+    await tester.pumpAndSettle();
+    final editor = find.byKey(const ValueKey('editor-clarity'));
+    expect(tester.getBottomLeft(editor).dy, lessThanOrEqualTo(900));
+
+    final highlight = tester.getTopLeft(row('highlight')).dy;
+    await tester.tap(row('highlight'));
+    await tester.pump();
+    expect(
+      tester.getTopLeft(row('highlight')).dy,
+      highlight,
+      reason: '아래 창이 한꺼번에 닫혀 목록 끝이 당겨지지 않는다',
+    );
+    await tester.pumpAndSettle();
   });
 }
