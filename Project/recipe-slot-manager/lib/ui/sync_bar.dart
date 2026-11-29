@@ -44,10 +44,7 @@ class SyncBar extends StatelessWidget {
             color: AppColors.textMuted,
             label: '로그인',
             onPressed: () async {
-              final signedIn = await Navigator.of(context).push<bool>(
-                AppPageRoute(builder: (_) => SignInPage(auth: auth)),
-              );
-              if (signedIn ?? false) await sync.sync();
+              if (await showSignIn(context, auth)) await sync.sync();
             },
           );
         }

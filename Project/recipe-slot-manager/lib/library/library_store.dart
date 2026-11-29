@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/library/recipe_history.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
@@ -37,6 +38,24 @@ class LibraryStore extends ChangeNotifier {
   /// The recipe's versions, oldest first. Empty when there are none.
   List<RecipeVersion> versionsOf(String recipeId) =>
       List.unmodifiable(_versions[recipeId] ?? const <RecipeVersion>[]);
+
+  /// The recipe's saved values, newest first: what photos shot with it may
+  /// hold ([PastValues]).
+  Iterable<Map<String, double>> pastValuesOf(Recipe recipe) =>
+      (_versions[recipe.id] ?? const <RecipeVersion>[]).reversed.map(
+        (v) => v.values,
+      );
+
+  /// A live recipe that sets the same values as [values]
+  /// ([sameRecipeValues]): the one named [name] if there is one, else the
+  /// first by name. Null when none does.
+  Recipe? recipeWithValues(Map<String, double> values, {String? name}) {
+    final same = [
+      for (final recipe in recipes)
+        if (sameRecipeValues(recipe.values, values)) recipe,
+    ];
+    return same.where((r) => r.name == name).firstOrNull ?? same.firstOrNull;
+  }
 
   /// 삭제하지 않은 레시피, 이름순.
   List<Recipe> get recipes =>

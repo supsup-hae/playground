@@ -35,6 +35,19 @@ Map<String, double> acceptedValues(Map<String, double> values) {
   };
 }
 
+/// Whether [a] and [b] set the same camera values: the same fields kept by
+/// [acceptedValues], with the same values (-0.0 and 0.0 are one value).
+bool sameRecipeValues(Map<String, double> a, Map<String, double> b) {
+  Map<String, double> canonical(Map<String, double> values) => {
+    for (final MapEntry(:key, :value) in acceptedValues(values).entries)
+      key: value + 0.0,
+  };
+  final x = canonical(a);
+  final y = canonical(b);
+  return x.length == y.length &&
+      x.entries.every((e) => y.containsKey(e.key) && y[e.key] == e.value);
+}
+
 /// 아직 저장하지 않은 새 레시피와 편집 화면에 보일 안내 문구.
 typedef ImportedRecipe = ({Recipe recipe, String note});
 

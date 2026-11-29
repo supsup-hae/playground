@@ -123,9 +123,14 @@ class _PhotosPageState extends State<PhotosPage> {
           _setup.places,
           filter,
           recipes: recipes,
+          past: widget.library.pastValuesOf,
         );
         final logEntries = queryPlaceLogs(logs, _setup.places, filter);
-        final usages = recipeHub(photos, recipes).recipes;
+        final usages = recipeHub(
+          photos,
+          recipes,
+          past: widget.library.pastValuesOf,
+        ).recipes;
         final active = activeFilters(filter, usages, logs: showLogs);
         // Nothing to filter until a folder is picked (R3).
         final none = !showLogs && _noPhotos;
@@ -203,7 +208,13 @@ class _PhotosPageState extends State<PhotosPage> {
       facets: showLogs
           ? placeLogFacets(logs, _setup.places, filter)
           : photoFacets(photos, _setup.places, filter),
-      recipes: usages ?? recipeHub(photos, widget.library.recipes).recipes,
+      recipes:
+          usages ??
+          recipeHub(
+            photos,
+            widget.library.recipes,
+            past: widget.library.pastValuesOf,
+          ).recipes,
       noLocation: photos
           .where((p) => p.info != null && p.info!.location == null)
           .length,

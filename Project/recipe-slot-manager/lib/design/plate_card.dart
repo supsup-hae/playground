@@ -37,6 +37,9 @@ class PlateCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: AppDecor.panel,
       child: Column(
+        // As tall as its content unless told to fill: in a popup the room
+        // given is the whole screen, and the card stretched to it.
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(

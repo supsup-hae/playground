@@ -93,6 +93,46 @@ void main() {
       expect(hub.unnamed, isEmpty);
     });
 
+    test('레시피를 고쳐도 예전 버전 값으로 찍은 사진은 그 레시피에 남는다', () {
+      const v1 = {'filmSimulation': eterna, 'highlight': -1.0};
+      const v2 = {'filmSimulation': eterna, 'highlight': 1.0};
+      final now = recipe('밤', v2);
+      final old = photo(night);
+      final fresh = photo({...night, 'highlight': 1.0});
+
+      final without = recipeHub([old, fresh], [now]);
+      expect(without.recipes.single.photos, [fresh]);
+      expect(without.unnamed.single.photos, [old], reason: '지금 값만 보면 빠짐');
+
+      final hub = recipeHub([old, fresh], [now], past: (_) => [v2, v1]);
+      expect(hub.recipes.single.photos, containsAll([old, fresh]));
+      expect(hub.unnamed, isEmpty);
+    });
+
+    test('지금 값으로 맞는 레시피가 있으면 예전 버전으로만 맞는 레시피보다 먼저다', () {
+      const old = {'filmSimulation': eterna, 'highlight': -1.0};
+      final moved = recipe('옛 밤', {'filmSimulation': eterna, 'highlight': 2});
+      final current = recipe('밤', old);
+
+      expect(
+        assignRecipe(night, [
+          moved,
+          current,
+        ], past: (r) => [if (r == moved) old]),
+        current,
+      );
+    });
+
+    test('사진이 어느 버전으로 찍혔는지는 맞는 것 중 최신 버전', () {
+      const v1 = {'filmSimulation': eterna, 'highlight': -1.0};
+      const v2 = {'filmSimulation': eterna, 'highlight': 1.0};
+
+      expect(matchedVersion(night, [v1, v2]), 1);
+      expect(matchedVersion({...night, 'highlight': 1.0}, [v1, v2]), 2);
+      expect(matchedVersion(night, [v1, v2, v1]), 3, reason: '돌아간 값은 최신 쪽');
+      expect(matchedVersion({'filmSimulation': classicNeg}, [v1, v2]), isNull);
+    });
+
     test('맞는 레시피가 없으면 값이 같은 것끼리(DR 제외) 이름 없는 설정으로, 많은 순', () {
       final a = photo(night);
       final b = photo({...night, 'dynamicRange': 100});
@@ -162,6 +202,39 @@ void main() {
       final hub = recipeHub(photos, recipes);
 
       expect(hub.recipes.where((u) => u.photos.isNotEmpty), isNotEmpty);
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
+    });
+
+    test('사진 5,000장을 레시피 30개 × 버전 20개와 맞대도 0.5초가 걸리지 않는다', () {
+      Map<String, double> values(int i) => {
+        'filmSimulation': [eterna, classicNeg][i % 2],
+        'grain': 5,
+        'colorChrome': 3,
+        'highlight': (i % 5 - 2).toDouble(),
+        'shadow': (i % 7 - 2).toDouble(),
+        'color': (i % 9 - 4).toDouble(),
+        'sharpness': -1,
+        'clarity': -2,
+      };
+      final recipes = [
+        for (var i = 0; i < 30; i++) recipe('r$i', values(i + 1000)),
+      ];
+      // Versions that never match: every unnamed photo tries all of them.
+      final versions = {
+        for (final r in recipes)
+          r: [
+            for (var v = 0; v < 20; v++)
+              {...r.values, 'grain': 1.0, 'clarity': (v % 5 - 2).toDouble()},
+          ],
+      };
+      final photos = [
+        for (var i = 0; i < 5000; i++)
+          photo(values(i * 7), shotAt: DateTime.utc(2026, 1, 1, 0, i)),
+      ];
+      final watch = Stopwatch()..start();
+
+      recipeHub(photos, recipes, past: (r) => versions[r]!);
+
       expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
     });
 

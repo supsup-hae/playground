@@ -21,6 +21,7 @@ import 'package:recipe_slot_manager/import/fuji_makernote.dart';
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/import/recipe_text_parser.dart';
+import 'package:recipe_slot_manager/library/camera_save.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
@@ -352,16 +353,21 @@ class _ImportPageState extends State<ImportPage>
   void _pickLine(int? line) =>
       setState(() => _line = line == _line ? null : line);
 
+  /// Saves without making a copy: a recipe with the same values is kept as
+  /// it is; from a camera slot, one with the same name gets a new version
+  /// ([saveToLibrary]).
   Future<void> _save() async {
     if (_saving) return;
-    final imported = importedRecipe(
-      name: _name.text,
-      values: _values,
-      source: _source,
-    );
     setState(() => _saving = true);
+    final LibrarySave saved;
     try {
-      await widget.library.saveRecipe(imported.recipe);
+      saved = await saveToLibrary(
+        widget.library,
+        name: _name.text,
+        values: _values,
+        source: _source,
+        versionByName: _source == ImportSource.cameraSlot,
+      );
     } on FileSystemException catch (e) {
       if (mounted) {
         setState(() {
@@ -373,11 +379,20 @@ class _ImportPageState extends State<ImportPage>
     }
     if (!mounted) return;
     final navigator = Navigator.of(context)..pop();
+    final versions = widget.library.versionsOf(saved.recipe.id).length;
     showSavePopup(
       navigator.overlay!.context,
-      big: 'v1',
+      big: switch (saved.kind) {
+        LibrarySaveKind.kept => saved.recipe.name,
+        _ => 'v${versions == 0 ? 1 : versions}',
+      },
+      sans: saved.kind == LibrarySaveKind.kept,
       sweep: true,
-      done: '가져오기 완료',
+      done: switch (saved.kind) {
+        LibrarySaveKind.kept => '이미 있는 레시피',
+        LibrarySaveKind.versioned => '새 버전으로 저장',
+        LibrarySaveKind.created => '가져오기 완료',
+      },
     );
   }
 

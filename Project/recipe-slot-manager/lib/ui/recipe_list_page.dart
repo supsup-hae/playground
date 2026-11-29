@@ -196,7 +196,11 @@ class _RecipeListPageState extends State<RecipeListPage> {
           final wide =
               constraints.maxWidth >= _sideBySide &&
               !AppBreakpoints.isCompact(context);
-          final hub = recipeHub(photos.store.photos, library.recipes);
+          final hub = recipeHub(
+            photos.store.photos,
+            library.recipes,
+            past: library.pastValuesOf,
+          );
           final groups = _groups(hub.recipes);
           final shown = wide ? _shown(groups) : null;
           final list = _list(

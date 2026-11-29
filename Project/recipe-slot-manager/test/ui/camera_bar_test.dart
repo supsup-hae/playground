@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
 
@@ -111,6 +112,21 @@ void main() {
       find.descendant(of: failed, matching: find.text('카메라 없음')),
       findsOneWidget,
     );
+
+    // Buttons sit at the card's right edge at their own width.
+    final card = tester.getRect(
+      find
+          .ancestor(of: find.text('연결 실패'), matching: find.byType(Container))
+          .first,
+    );
+    final retry = tester.getRect(find.widgetWithText(FilledButton, '다시 연결'));
+    final close = tester.getRect(find.widgetWithText(OutlinedButton, '닫기'));
+    expect(
+      retry.right,
+      moreOrLessEquals(card.right - AppSpacing.lg, epsilon: 1),
+    );
+    expect(close.right, lessThan(retry.left));
+    expect(retry.width, lessThan(card.width / 2 - AppSpacing.lg));
 
     // The camera is there now: trying again connects and the card goes.
     app.transport.connectFailure = null;

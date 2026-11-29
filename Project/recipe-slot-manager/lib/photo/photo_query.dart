@@ -69,6 +69,7 @@ List<PhotoEntry> queryPhotos(
   PlaceStore places,
   PhotoFilter filter, {
   List<Recipe> recipes = const [],
+  PastValues? past,
 }) {
   final words = _words(filter.text);
   final entries = <PhotoEntry>[];
@@ -82,7 +83,9 @@ List<PhotoEntry> queryPhotos(
     final film = info.recipe['filmSimulation']?.toInt();
     if (filter.films.isNotEmpty && !filter.films.contains(film)) continue;
     if (filter.recipes.isNotEmpty &&
-        !filter.recipes.contains(assignRecipe(info.recipe, recipes)?.id)) {
+        !filter.recipes.contains(
+          assignRecipe(info.recipe, recipes, past: past)?.id,
+        )) {
       continue;
     }
     final haystack = [

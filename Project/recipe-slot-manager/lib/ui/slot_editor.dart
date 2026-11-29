@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
@@ -267,10 +269,16 @@ class SlotHeader extends StatelessWidget {
     required this.menuKey,
     this.onCamera,
     this.back,
+    this.onKeep,
+    this.keepKey,
   });
 
   final int slot;
   final String name;
+
+  /// Saves this slot as a library recipe; null rests the button.
+  final VoidCallback? onKeep;
+  final Key? keepKey;
   final String film;
   final List<Recipe> recipes;
   final ValueChanged<Recipe> onLoad;
@@ -319,6 +327,15 @@ class SlotHeader extends StatelessWidget {
                 number,
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: _recipeMenu(context)),
+                if (keepKey != null) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  AppIconButton(
+                    key: keepKey,
+                    label: '레시피로 저장',
+                    onPressed: onKeep,
+                    icon: const MotionIcon(AppIcons.bookmarkSimple),
+                  ),
+                ],
                 if (!stacked && ownSave) ...[
                   const SizedBox(width: AppSpacing.md),
                   save,

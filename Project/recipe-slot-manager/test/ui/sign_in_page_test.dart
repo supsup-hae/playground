@@ -25,7 +25,11 @@ class _PendingAuth extends Fake implements GoTrueClient {
 void main() {
   testWidgets('로그인 중에 Enter 를 다시 눌러도 한 번만 보낸다', (tester) async {
     final auth = _PendingAuth();
-    await tester.pumpWidget(MaterialApp(home: SignInPage(auth: auth)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SignInDialog(auth: auth)),
+      ),
+    );
 
     expect(find.text('로그인'), findsWidgets);
     await tester.enterText(find.byType(TextField).first, 'a@example.com');
@@ -42,21 +46,74 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('제목은 "로그인" 이고 서비스 이름을 내보이지 않는다', (tester) async {
+  testWidgets('화면을 바꾸지 않고 SIGN IN 판 팝업으로 뜨고, 서비스 이름을 내보이지 않는다', (tester) async {
+    bool? result;
     await tester.pumpWidget(
-      MaterialApp(home: SignInPage(auth: _PendingAuth())),
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await showSignIn(context, _PendingAuth()),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
     );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('로그인')),
-      findsOneWidget,
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('SIGN IN'), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('열기'), findsOneWidget, reason: '뒤 화면은 그대로');
+    // [계정 만들기] [로그인] at the right edge at their own width.
+    final dialog = tester.getRect(find.byType(Dialog));
+    final signIn = tester.getRect(find.widgetWithText(FilledButton, '로그인'));
+    final create = tester.getRect(
+      find.widgetWithText(OutlinedButton, '계정 만들기'),
     );
+    expect(signIn.width, lessThan(dialog.width / 3));
+    expect(create.right, lessThan(signIn.left));
     expect(find.textContaining('Supabase'), findsNothing);
+
+    await tester.tap(find.byTooltip('닫기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(result, isFalse);
+  });
+
+  testWidgets('로그인하는 동안 칸은 쉬고 단추 글자가 "로그인 중" 으로 바뀐다(도는 마크 없음)', (tester) async {
+    final auth = _PendingAuth();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SignInDialog(auth: auth)),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'a@example.com');
+    await tester.enterText(find.byType(TextField).last, 'secret');
+    await tester.tap(find.widgetWithText(FilledButton, '로그인'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.widgetWithText(FilledButton, '로그인 중'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<TextField>(find.byType(TextField))
+          .map((f) => f.enabled),
+      everyElement(isFalse),
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    auth.reply.complete(AuthResponse());
+    await tester.pump();
   });
 
   testWidgets('로그인이 거부되면 한국어로 알리고 다시 누를 수 있다', (tester) async {
     final auth = _PendingAuth();
-    await tester.pumpWidget(MaterialApp(home: SignInPage(auth: auth)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SignInDialog(auth: auth)),
+      ),
+    );
     await tester.pump(const Duration(seconds: 1));
     await tester.enterText(find.byType(TextField).first, 'a@example.com');
     await tester.enterText(find.byType(TextField).last, 'wrong');
