@@ -66,6 +66,14 @@ void main() {
     expect(find.text('SIGN IN'), findsOneWidget);
     expect(find.byType(AppBar), findsNothing);
     expect(find.text('열기'), findsOneWidget, reason: '뒤 화면은 그대로');
+    // [계정 만들기] [로그인] at the right edge at their own width.
+    final dialog = tester.getRect(find.byType(Dialog));
+    final signIn = tester.getRect(find.widgetWithText(FilledButton, '로그인'));
+    final create = tester.getRect(
+      find.widgetWithText(OutlinedButton, '계정 만들기'),
+    );
+    expect(signIn.width, lessThan(dialog.width / 3));
+    expect(create.right, lessThan(signIn.left));
     expect(find.textContaining('Supabase'), findsNothing);
 
     await tester.tap(find.byTooltip('닫기'));

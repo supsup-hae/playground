@@ -754,24 +754,27 @@ class _ConnectFailed extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.textMuted),
               ),
-              Row(
-                spacing: AppSpacing.sm,
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
+              // Buttons in a card sit at its right edge at their own width,
+              // [secondary] [primary] (button-layout.plan.md).
+              Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  alignment: WrapAlignment.end,
+                  children: [
+                    OutlinedButton(
                       style: tall,
                       onPressed: onClose,
                       child: const Text('닫기'),
                     ),
-                  ),
-                  Expanded(
-                    child: FilledButton(
+                    FilledButton(
                       style: tall,
                       onPressed: onRetry,
                       child: const Text('다시 연결'),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

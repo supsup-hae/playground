@@ -171,34 +171,38 @@ class _SignInDialogState extends State<SignInDialog>
                     ),
                   ),
                 const SizedBox(height: AppSpacing.lg),
-                Row(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
+                // At the right edge at their own width, [secondary]
+                // [primary] (button-layout.plan.md).
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      OutlinedButton(
                         style: _tall,
                         onPressed: busy ? null : () => _submit(signUp: true),
                         child: const Text('계정 만들기'),
                       ),
-                    ),
-                    Expanded(
-                      child: FilledButton(
+                      FilledButton(
                         style: _tall,
                         // Stays lit while busy so "로그인 중" reads; a second
                         // press does nothing (_submit returns while busy).
                         onPressed: () => _submit(signUp: false),
-                        // The word rolls over rather than a spinner turning
-                        // inside the button (motion system: 이름 바뀜).
-                        child: RollSwitcher(
-                          alignment: Alignment.center,
+                        // The word changes rather than a spinner turning inside
+                        // the button. AnimatedSwitcher's own layout sizes to the
+                        // word, so the button keeps its own width.
+                        child: AnimatedSwitcher(
+                          duration: AppMotion.of(context, AppMotion.fade),
                           child: Text(
                             busy ? '로그인 중' : '로그인',
                             key: ValueKey(busy),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
