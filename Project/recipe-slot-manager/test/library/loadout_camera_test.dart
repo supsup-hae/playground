@@ -70,6 +70,23 @@ void main() {
     expect(recipeInSlot(partial(' ${camera[0].name} '), camera[0]), isTrue);
   });
 
+  test('names 를 주면 슬롯 이름까지 같아야 카메라에 그대로 든 것', () {
+    final renamed = [
+      _recipe(camera[0], name: 'Other'),
+      ...List.filled(6, null),
+    ];
+
+    expect(loadoutOnCamera(renamed, camera, names: true), isFalse);
+    expect(
+      loadoutOnCamera(
+        [_recipe(camera[0]), ...List.filled(6, null)],
+        camera,
+        names: true,
+      ),
+      isTrue,
+    );
+  });
+
   test('빈 세트이거나 카메라를 읽지 않았으면 아니다', () {
     expect(loadoutOnCamera(List.filled(7, null), camera), isFalse);
     expect(

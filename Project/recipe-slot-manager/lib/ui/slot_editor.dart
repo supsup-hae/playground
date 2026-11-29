@@ -276,7 +276,7 @@ class SlotHeader extends StatelessWidget {
   final int slot;
   final String name;
 
-  /// Saves this slot as a library recipe; null hides the button.
+  /// Saves this slot as a library recipe; null rests the button.
   final VoidCallback? onKeep;
   final Key? keepKey;
   final String film;
@@ -327,12 +327,12 @@ class SlotHeader extends StatelessWidget {
                 number,
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: _recipeMenu(context)),
-                if (onKeep case final keep?) ...[
+                if (keepKey != null) ...[
                   const SizedBox(width: AppSpacing.xs),
                   AppIconButton(
                     key: keepKey,
                     label: '레시피로 저장',
-                    onPressed: keep,
+                    onPressed: onKeep,
                     icon: const MotionIcon(AppIcons.bookmarkSimple),
                   ),
                 ],

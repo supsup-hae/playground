@@ -354,7 +354,8 @@ class _ImportPageState extends State<ImportPage>
       setState(() => _line = line == _line ? null : line);
 
   /// Saves without making a copy: a recipe with the same values is kept as
-  /// it is, one with the same name gets a new version ([saveToLibrary]).
+  /// it is; from a camera slot, one with the same name gets a new version
+  /// ([saveToLibrary]).
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -365,6 +366,7 @@ class _ImportPageState extends State<ImportPage>
         name: _name.text,
         values: _values,
         source: _source,
+        versionByName: _source == ImportSource.cameraSlot,
       );
     } on FileSystemException catch (e) {
       if (mounted) {

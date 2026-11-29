@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/library/loadout_camera.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
@@ -707,6 +708,19 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('쓰지 않은 값이 있는 슬롯은 레시피로 저장 단추가 쉰다', (tester) async {
+      await connectAndRead(tester);
+      await selectSlot(tester, 5);
+      await choose(tester, 'grain', 'OFF');
+
+      expect(
+        tester
+            .widget<AppIconButton>(find.byKey(SlotsPage.keepSlotKey))
+            .onPressed,
+        isNull,
+      );
+    });
+
     testWidgets('세트로 저장은 레시피를 저장하고 이름을 정할 세트 편집 화면을 연다', (tester) async {
       await connectAndRead(tester);
 
@@ -735,6 +749,24 @@ void main() {
         isTrue,
         reason: '지금 카메라에 든 세트로 보인다',
       );
+    });
+
+    testWidgets('세트를 저장하지 않고 나오면 레시피는 보관함에 남았다고 알린다', (tester) async {
+      await connectAndRead(tester);
+      await menu(tester, SlotsPage.saveAsSetKey);
+      final count = app.library.recipes.length;
+
+      await tester.tap(find.byTooltip('세트 목록으로'));
+      await tester.pumpAndSettle();
+      // A new set asks before leaving; leaving drops only the set.
+      if (find.text('버리기').evaluate().isNotEmpty) {
+        await tester.tap(find.text('버리기'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(app.library.loadouts, isEmpty);
+      expect(app.library.recipes, hasLength(count));
+      expect(find.textContaining('세트는 저장하지 않았습니다'), findsOneWidget);
     });
   });
 

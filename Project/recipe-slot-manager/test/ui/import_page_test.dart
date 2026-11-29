@@ -238,6 +238,40 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('사진 파일 이름이 기존 레시피 이름과 같아도 그 레시피를 고치지 않고 새로 만든다', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => app.library.saveRecipe(
+          Recipe(
+            id: 'old',
+            name: 'DSCF0001',
+            values: const {'filmSimulation': 0x01},
+            updatedAt: DateTime.utc(2026),
+          ),
+        ),
+      );
+      picked = (
+        name: 'DSCF0001',
+        bytes: jpegWithExif(
+          makerNote: fujiMakerNote({
+            0x1401: (tiffShort, [0x600]),
+            0x1041: (tiffSLong, [-16]),
+            0x1047: (tiffSLong, [64]),
+          }),
+        ),
+      );
+      await open(tester);
+      await source(tester, '사진 정보');
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
+      await tester.pumpAndSettle();
+      await importIt(tester);
+
+      expect(app.library.recipeById('old')!.values, {'filmSimulation': 0x01});
+      expect(app.library.versionsOf('old'), hasLength(1));
+      expect(app.library.recipes, hasLength(2));
+    });
+
     testWidgets('JPEG 이 아니면 이유를 알리고 가져오지 않는다', (tester) async {
       picked = (
         name: 'shot',

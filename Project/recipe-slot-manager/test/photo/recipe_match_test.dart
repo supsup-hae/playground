@@ -205,6 +205,39 @@ void main() {
       expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
     });
 
+    test('사진 5,000장을 레시피 30개 × 버전 20개와 맞대도 0.5초가 걸리지 않는다', () {
+      Map<String, double> values(int i) => {
+        'filmSimulation': [eterna, classicNeg][i % 2],
+        'grain': 5,
+        'colorChrome': 3,
+        'highlight': (i % 5 - 2).toDouble(),
+        'shadow': (i % 7 - 2).toDouble(),
+        'color': (i % 9 - 4).toDouble(),
+        'sharpness': -1,
+        'clarity': -2,
+      };
+      final recipes = [
+        for (var i = 0; i < 30; i++) recipe('r$i', values(i + 1000)),
+      ];
+      // Versions that never match: every unnamed photo tries all of them.
+      final versions = {
+        for (final r in recipes)
+          r: [
+            for (var v = 0; v < 20; v++)
+              {...r.values, 'grain': 1.0, 'clarity': (v % 5 - 2).toDouble()},
+          ],
+      };
+      final photos = [
+        for (var i = 0; i < 5000; i++)
+          photo(values(i * 7), shotAt: DateTime.utc(2026, 1, 1, 0, i)),
+      ];
+      final watch = Stopwatch()..start();
+
+      recipeHub(photos, recipes, past: (r) => versions[r]!);
+
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
+    });
+
     test('사진이 없는 레시피도 빈 목록으로 남는다', () {
       final hub = recipeHub([], [
         recipe('Eterna', {'filmSimulation': eterna}),

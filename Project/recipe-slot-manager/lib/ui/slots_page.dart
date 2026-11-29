@@ -426,7 +426,8 @@ class _SlotsPageState extends State<SlotsPage> {
   /// already on the camera is ticked and cannot be picked.
   PopupMenuEntry<VoidCallback> _setItem(Loadout set) {
     final recipes = widget.library.slotRecipes(set);
-    final onCamera = loadoutOnCamera(recipes, _slots);
+    // Ticked only when writing it would change nothing, names included.
+    final onCamera = loadoutOnCamera(recipes, _slots, names: true);
     final empty = recipes.every((r) => r == null);
     return PopupMenuItem(
       key: SlotsPage.loadoutKey(set.id),
@@ -573,6 +574,12 @@ class _SlotsPageState extends State<SlotsPage> {
           isNew: true,
         ),
       ),
+    );
+    // Left without saving the set: the recipes stay in the library, and
+    // saying so here keeps that from being a surprise.
+    if (!mounted || widget.library.loadouts.any((l) => l.id == set.id)) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('세트는 저장하지 않았습니다. 레시피: ${slotSaveSummary(saves)}')),
     );
   }
 
@@ -862,8 +869,9 @@ class _SlotsPageState extends State<SlotsPage> {
           menuKey: SlotsPage.recipeMenuKey,
           onLoad: (recipe) => _load(snapshot, recipe),
           onSave: save,
-          // The slot as it is on the camera, not the edits waiting.
-          onKeep: () => _keepSlot(snapshot),
+          // Saves the slot as it is on the camera, so it rests while other
+          // values or a loaded recipe wait to be written.
+          onKeep: _hasChanges(snapshot) ? null : () => _keepSlot(snapshot),
           keepKey: SlotsPage.keepSlotKey,
         ),
         const SizedBox(height: AppSpacing.sm),

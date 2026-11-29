@@ -25,8 +25,11 @@ typedef SlotSave = ({int slot, Recipe recipe, LibrarySaveKind kind});
 /// Saves imported [values] named [name] without making copies
 /// (camera-library plan):
 /// - a recipe with the same values is used as it is, even under another name;
-/// - else a recipe named [name] gets the values as a new version;
-/// - else a new recipe is made.
+/// - else, with [versionByName], a recipe named [name] gets the values as a
+///   new version (camera slots: a slot's name is the recipe it holds);
+/// - else a new recipe is made. A photo's or a screenshot's name is a file
+///   name, which says nothing about which recipe it is, so those are not
+///   versioned by name.
 ///
 /// Recipes in [used] (already taken by another slot of the same batch) are
 /// not turned into a new version; the saved recipe's id is added to it.
@@ -35,6 +38,7 @@ Future<LibrarySave> saveToLibrary(
   required String name,
   required Map<String, double> values,
   required ImportSource source,
+  bool versionByName = false,
   Set<String>? used,
   DateTime Function() clock = DateTime.now,
 }) async {
@@ -45,7 +49,7 @@ Future<LibrarySave> saveToLibrary(
     taken.add(same.id);
     return (recipe: same, kind: LibrarySaveKind.kept);
   }
-  final named = fitted.isEmpty
+  final named = fitted.isEmpty || !versionByName
       ? null
       : library.recipes
             .where((r) => r.name == fitted && !taken.contains(r.id))
@@ -86,6 +90,7 @@ Future<List<SlotSave>> saveSlotsAsRecipes(
       name: slot.name,
       values: values,
       source: ImportSource.cameraSlot,
+      versionByName: true,
       used: used,
       clock: clock,
     );

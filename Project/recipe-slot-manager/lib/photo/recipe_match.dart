@@ -28,7 +28,7 @@ bool matchesValues(Map<String, double> photo, Map<String, double> values) {
       compared.entries.every((e) => photo[e.key] == e.value);
 }
 
-/// 사진 값 [photo] 가 [recipe] 의 지금 값으로 찍은 값인가.
+/// Whether photo values [photo] were shot with [recipe]'s current values.
 bool matchesRecipe(Map<String, double> photo, Recipe recipe) =>
     matchesValues(photo, recipe.values);
 
@@ -59,9 +59,10 @@ typedef UnnamedSetting = ({
 
 typedef RecipeHub = ({List<RecipeUsage> recipes, List<UnnamedSetting> unnamed});
 
-/// 사진 값 [photo] 를 찍은 레시피: 맞는 레시피 중 비교할 값이 가장 많은 것, 같으면 이름순 앞.
-/// 삭제한 레시피는 보지 않는다. No recipe matching with its current values,
-/// the earlier values from [past] are tried the same way. 맞는 레시피가 없으면 null.
+/// The recipe photo values [photo] were shot with: of the recipes that match,
+/// the one comparing the most values, then the first by name. Deleted
+/// recipes are skipped. When no recipe matches with its current values, the
+/// earlier values from [past] are tried the same way. Null when none match.
 Recipe? assignRecipe(
   Map<String, double> photo,
   List<Recipe> recipes, {
@@ -93,9 +94,12 @@ Recipe? _best(
   return best;
 }
 
-/// [photos] 를 [recipes] 와 맞댄다(with their [past] values). 사진마다 [assignRecipe] 가 고른 레시피에 넣고, 맞는 레시피가
-/// 없으면 [_ignored] 를 뺀 값이 같은 사진끼리 이름 없는 설정으로 묶는다(사진 많은 순). 레시피 값이 없는
-/// 사진과 삭제한 레시피는 빠진다.
+/// Matches [photos] against [recipes] and their [past] values. Each photo
+/// goes to the recipe [assignRecipe] picks; photos no recipe matches are
+/// grouped by their values without [_ignored] as unnamed settings, most
+/// photos first. Photos without recipe values and deleted recipes are left
+/// out. Photos with the same values are matched once: many photos share a
+/// setting, and trying every saved version for each of them would be slow.
 RecipeHub recipeHub(
   List<IndexedPhoto> photos,
   List<Recipe> recipes, {
@@ -107,21 +111,29 @@ RecipeHub recipeHub(
   ];
   final byRecipe = {for (final recipe in live) recipe.id: <IndexedPhoto>[]};
   final unnamed = <String, UnnamedSetting>{};
+  // Values key -> the recipe those values belong to (null: none). Matching
+  // never compares [_ignored], so the key leaves them out too.
+  final assigned = <String, Recipe?>{};
   for (final photo in photos) {
     final values = photo.info?.recipe ?? const {};
     if (values.isEmpty) continue;
-    if (assignRecipe(values, live, past: past) case final recipe?) {
-      byRecipe[recipe.id]!.add(photo);
-      continue;
-    }
     final kept = {
       for (final MapEntry(:key, :value) in values.entries)
-        // -0.0 을 0.0 으로 맞춰 같은 값이 다른 묶음 키가 되지 않게 한다.
+        // -0.0 and 0.0 are one value, so they make one key.
         if (!_ignored.contains(key)) key: value + 0.0,
     };
     final keys = kept.keys.toList()..sort();
+    final key = keys.map((k) => '$k=${kept[k]}').join(',');
+    final recipe = assigned.putIfAbsent(
+      key,
+      () => assignRecipe(kept, live, past: past),
+    );
+    if (recipe != null) {
+      byRecipe[recipe.id]!.add(photo);
+      continue;
+    }
     final group = unnamed.putIfAbsent(
-      keys.map((k) => '$k=${kept[k]}').join(','),
+      key,
       () => (values: Map.unmodifiable(kept), photos: <IndexedPhoto>[]),
     );
     group.photos.add(photo);
