@@ -9,7 +9,10 @@ Future<T> guardPtpChannel<T>(Future<T> Function() call) async {
   try {
     return await call();
   } on PlatformException catch (e) {
-    throw PtpTransportException(e.message ?? e.code);
+    throw PtpTransportException(
+      e.message ?? e.code,
+      refused: e.code == 'permission',
+    );
   } on MissingPluginException {
     throw const PtpTransportException('현재 기기에서는 카메라 연결을 지원하지 않습니다');
   } on FormatException catch (e) {

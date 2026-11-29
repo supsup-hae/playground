@@ -61,7 +61,7 @@ Future<void> main() async {
   ptpChannel.setMethodCallHandler((call) async {
     if (call.method == 'detached') session.markDisconnected();
     // A camera was plugged in (or was already there at launch).
-    if (call.method == 'attached') unawaited(session.connect());
+    if (call.method == 'attached') unawaited(session.connectAfterAttach());
   });
   // Ask the platform to report cameras from now on. Older builds and tests
   // have no such method; any other failure means unplugging goes unnoticed.

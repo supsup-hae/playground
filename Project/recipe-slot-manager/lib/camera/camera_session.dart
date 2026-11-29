@@ -34,6 +34,9 @@ class CameraSession extends ChangeNotifier {
 
   String? _connectFailure;
 
+  /// The last transport failure was the user refusing USB access.
+  var _refused = false;
+
   /// Why the last [connect] did not reach a camera. Null once another is
   /// tried, or after [dismissConnectFailure].
   String? get connectFailure => _connectFailure;
@@ -71,6 +74,7 @@ class CameraSession extends ChangeNotifier {
       await action();
     } on PtpTransportException catch (e) {
       failure = e.message;
+      _refused = e.refused;
       if (_model case final model?) _lost = (model: model, reason: e.message);
       _model = null;
       // 플랫폼 쪽 세션이 열린 채 남으면 다음 연결이 그 세션을 그대로 돌려받는다.
@@ -115,14 +119,20 @@ class CameraSession extends ChangeNotifier {
 
   /// Connects, then reads C1–C7 so every screen has them without another
   /// step. Does nothing while a job runs or a camera is already connected.
-  Future<void> connect() async {
-    if (_busy || connected) return;
+  Future<void> connect() => _connect();
+
+  /// [quiet] keeps a failure off the screen ([connectFailure]) and returns
+  /// it, for a try that will be repeated. Null when it connected or did not
+  /// try (a job was running, or a camera is connected).
+  Future<String?> _connect({bool quiet = false}) async {
+    if (_busy || connected) return null;
     _connectFailure = null;
+    _refused = false;
     final failure = await run('연결', () async {
       _model = await camera.connect();
       _lost = null;
     });
-    if (failure != null) {
+    if (failure != null && !quiet) {
       _connectFailure = failure;
       notifyListeners();
     }
@@ -130,6 +140,40 @@ class CameraSession extends ChangeNotifier {
     if (connected) await run('읽기', readSlots);
     if ((before, _lastSlots) case (final before?, final now?)) {
       _logRawChanges(before, now);
+    }
+    return failure;
+  }
+
+  var _attaching = false;
+
+  /// Connects to a camera that was just plugged in (or found at launch). A
+  /// camera answers only a moment after it appears on USB, so the first try
+  /// waits [settle]; a failed try is repeated once after [retryAfter].
+  /// Several attach reports at once start one connection; a refused USB
+  /// permission is not asked again.
+  Future<void> connectAfterAttach({
+    Duration settle = const Duration(seconds: 1),
+    Duration retryAfter = const Duration(seconds: 2),
+  }) async {
+    if (_attaching || connected) return;
+    _attaching = true;
+    try {
+      await Future<void>.delayed(settle);
+      // The first failure stays off the screen while a retry is coming.
+      final first = await _connect(quiet: true);
+      if (connected || first == null) return;
+      if (_refused) {
+        // Asking again two seconds after a "no" would only annoy.
+        _connectFailure = first;
+        notifyListeners();
+        return;
+      }
+      await Future<void>.delayed(retryAfter);
+      if (connected || _busy) return;
+      log.add('연결 다시 시도');
+      await connect();
+    } finally {
+      _attaching = false;
     }
   }
 

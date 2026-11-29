@@ -32,6 +32,59 @@ void main() {
     expect(app.session.connected, isTrue);
   });
 
+  test('카메라를 꽂으면 잠깐 기다려 연결하고, 실패하면 화면에 띄우지 않고 한 번 더 시도한다', () async {
+    app.transport.connectFailures.add(
+      const PtpTransportException('카메라가 응답을 거부했습니다'),
+    );
+    final shown = <String?>[];
+    app.session.addListener(() => shown.add(app.session.connectFailure));
+
+    await Future.wait([
+      app.session.connectAfterAttach(
+        settle: Duration.zero,
+        retryAfter: Duration.zero,
+      ),
+      // A second report while the first is under way starts nothing.
+      app.session.connectAfterAttach(settle: Duration.zero),
+    ]);
+
+    expect(app.session.connected, isTrue);
+    expect(shown.whereType<String>(), isEmpty, reason: '다시 시도할 실패는 띄우지 않음');
+    final lines = app.session.log.entries.map((e) => e.$2).toList();
+    expect(lines.where((l) => l.startsWith('연결 실패')), hasLength(1));
+    expect(lines, contains('연결 다시 시도'));
+  });
+
+  test('꽂은 뒤 USB 허용을 거부하면 다시 묻지 않고 실패를 보인다', () async {
+    app.transport.connectFailures.add(
+      const PtpTransportException('USB 사용을 허용하지 않았습니다', refused: true),
+    );
+
+    await app.session.connectAfterAttach(
+      settle: Duration.zero,
+      retryAfter: Duration.zero,
+    );
+
+    expect(app.session.connected, isFalse);
+    expect(app.session.connectFailure, 'USB 사용을 허용하지 않았습니다');
+    final lines = app.session.log.entries.map((e) => e.$2).toList();
+    expect(lines, isNot(contains('연결 다시 시도')));
+  });
+
+  test('다시 시도도 실패하면 그 실패를 화면에 보인다', () async {
+    app.transport.connectFailures.addAll(const [
+      PtpTransportException('첫 실패'),
+      PtpTransportException('둘째 실패'),
+    ]);
+
+    await app.session.connectAfterAttach(
+      settle: Duration.zero,
+      retryAfter: Duration.zero,
+    );
+
+    expect(app.session.connectFailure, '둘째 실패');
+  });
+
   test('다시 연결해 읽으면 지난번과 달라진 원시 값을 기록에 남긴다', () async {
     await app.session.connect();
     app.session.markDisconnected();

@@ -44,6 +44,11 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 
 3. 이제 USB 케이블을 빼고 X-T5 를 꽂는다. 카메라는 `PC 연결 모드 → USB RAW 변환/백업 복원`
 
+카메라를 꽂을 때:
+- 카메라 전원을 끈 채 꽂고 켜면 가장 깔끔하다. 앱은 꽂힌 것을 알아채고 1초 뒤 스스로 연결하며, 실패하면 2초 뒤 한 번 더 한다
+- 휴대폰이 "USB 제어"를 물으면 **이 기기**(휴대폰). "앱으로 열기"가 뜨면 이 앱을 고른다(항상 체크 가능)
+- 삼성 사진 가져오기·내 파일이 카메라를 열면 닫는다. 같은 카메라를 두 앱이 함께 쓰면 응답이 섞인다
+
 무선으로 설치·실행도 된다: `flutter run -d <IP>:<포트> --dart-define-from-file=supabase.json`
 
 ## 4. 로그 명령
@@ -53,6 +58,7 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 | 앱 작업 기록만(카메라 읽기·쓰기, 색인, 동기화) | `adb logcat -v time \| grep RSM` |
 | 앱의 Flutter 출력 전부(오류·예외 포함) | `adb logcat -v time -s flutter` |
 | 이 앱 프로세스의 모든 줄 | `adb logcat -v time --pid=$(adb shell pidof -s dev.supsuphae.recipe_slot_manager)` |
+| 카메라 USB 단계(열기·쓰기·읽기·초기화·꽂힘·빠짐) | `adb logcat -v time -s RSM-USB flutter` |
 | 앱이 꺼졌을 때 원인 | `adb logcat -b crash -v time` |
 | USB 권한·연결 | `adb logcat -v time \| grep -iE "usb\|RSM\|AndroidRuntime"` |
 | 파일로 남기기 | `adb logcat -c` 로 비운 뒤 `adb logcat -v threadtime > log.txt`, 재현하고 Ctrl+C |

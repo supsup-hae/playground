@@ -48,8 +48,12 @@ class FakePtpTransport implements PtpTransport {
   /// When set, [connect] throws it (no camera on the cable).
   PtpTransportException? connectFailure;
 
+  /// Thrown by the next connects, one each, before [connectFailure].
+  final connectFailures = <PtpTransportException>[];
+
   @override
   Future<String> connect() async {
+    if (connectFailures.isNotEmpty) throw connectFailures.removeAt(0);
     if (connectFailure case final error?) throw error;
     return model;
   }
