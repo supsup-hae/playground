@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/library/loadout_camera.dart';
+import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
@@ -657,6 +659,83 @@ void main() {
     final before = loaded.singleWhere((b) => b.reason == '복원 전');
     expect(before.slots[2].props[shadow], u16(77));
     await closePopup(tester);
+  });
+
+  group('카메라 레시피를 보관함으로', () {
+    /// The menu closes first; the library writes (seven recipes, each a
+    /// file write) run after it, until the log says they are done.
+    Future<void> saved(WidgetTester tester) async {
+      for (var i = 0; i < 20; i++) {
+        if (app.session.log.entries.last.$2.startsWith('레시피로 저장')) break;
+        await TestApp.settle(tester);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> menu(WidgetTester tester, Key item) async {
+      await tester.tap(find.byKey(SlotsPage.moreKey));
+      await tester.pumpAndSettle();
+      await tapAndWait(tester, find.byKey(item));
+      await saved(tester);
+    }
+
+    testWidgets('레시피로 모두 저장은 슬롯마다 레시피를 만들고, 다시 해도 늘지 않는다', (tester) async {
+      await connectAndRead(tester);
+
+      await menu(tester, SlotsPage.keepAllKey);
+      final count = app.library.recipes.length;
+      expect(count, greaterThan(0));
+      expect(
+        app.session.log.entries.last.$2,
+        allOf(startsWith('레시피로 저장:'), contains('새 레시피 $count')),
+      );
+
+      await menu(tester, SlotsPage.keepAllKey);
+      expect(app.library.recipes, hasLength(count));
+      expect(app.session.log.entries.last.$2, contains('그대로 $count'));
+    });
+
+    testWidgets('슬롯 하나는 레시피 메뉴 옆 단추로 저장한다', (tester) async {
+      await connectAndRead(tester);
+      await selectSlot(tester, 3);
+
+      await tapAndWait(tester, find.byKey(SlotsPage.keepSlotKey));
+      await saved(tester);
+
+      expect(app.library.recipes, hasLength(1));
+      expect(app.library.recipes.single.name, app.session.lastSlots![2].name);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('세트로 저장은 레시피를 저장하고 이름을 정할 세트 편집 화면을 연다', (tester) async {
+      await connectAndRead(tester);
+
+      await menu(tester, SlotsPage.saveAsSetKey);
+
+      expect(find.byType(LoadoutEditorPage), findsOneWidget);
+      final name = tester.widget<TextField>(
+        find.byKey(LoadoutEditorPage.nameKey),
+      );
+      expect(name.controller!.text, startsWith('카메라 '));
+      expect(app.library.loadouts, isEmpty, reason: '세트는 이름을 정해 저장할 때');
+
+      await tester.enterText(find.byKey(LoadoutEditorPage.nameKey), '도쿄 밤');
+      await TestApp.tapAndWait(tester, find.byKey(ShutterBar.buttonKey));
+      await tester.pumpAndSettle();
+
+      final set = app.library.loadouts.single;
+      expect(set.name, '도쿄 밤');
+      final recipes = app.library.slotRecipes(set);
+      expect(
+        recipes.whereType<Recipe>(),
+        hasLength(app.library.recipes.length),
+      );
+      expect(
+        loadoutOnCamera(recipes, app.session.lastSlots),
+        isTrue,
+        reason: '지금 카메라에 든 세트로 보인다',
+      );
+    });
   });
 
   testWidgets('백업에서 복원하면 C1–C7 점이 모두 켜지는 복원 팝업을 띄운다', (tester) async {

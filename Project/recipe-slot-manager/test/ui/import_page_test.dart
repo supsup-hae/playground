@@ -14,6 +14,7 @@ import 'package:recipe_slot_manager/import/file_pick.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 import 'package:recipe_slot_manager/ui/import_menu.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
 
 import '../support/exif_builder.dart';
@@ -201,6 +202,40 @@ void main() {
         'highlight': 1,
         'grain': 3,
       });
+    });
+
+    testWidgets('같은 값의 레시피가 이미 있으면 새로 만들지 않고 그 레시피라고 알린다', (tester) async {
+      await tester.runAsync(
+        () => app.library.saveRecipe(
+          Recipe(
+            id: 'mine',
+            name: '내 클래식 크롬',
+            values: const {'filmSimulation': 0x0B, 'highlight': 1, 'grain': 3},
+            updatedAt: DateTime.utc(2026),
+          ),
+        ),
+      );
+      picked = (
+        name: 'DSCF0001',
+        bytes: jpegWithExif(
+          makerNote: fujiMakerNote({
+            0x1401: (tiffShort, [0x600]),
+            0x1041: (tiffSLong, [-16]),
+            0x1047: (tiffSLong, [64]),
+          }),
+        ),
+      );
+      await open(tester);
+      await source(tester, '사진 정보');
+      await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
+      await tester.pumpAndSettle();
+      await TestApp.tapAndWait(tester, find.text('레시피로 가져오기'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(app.library.recipes.single.id, 'mine');
+      expect(app.library.versionsOf('mine'), hasLength(1));
+      expect(find.text('이미 있는 레시피'), findsOneWidget);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('JPEG 이 아니면 이유를 알리고 가져오지 않는다', (tester) async {

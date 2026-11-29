@@ -60,7 +60,11 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
       // A slot with another recipe starts at its newest photo.
       key: ValueKey(recipe.id),
       photos:
-          recipeHub(setup.store.photos, widget.library.recipes).recipes
+          recipeHub(
+                setup.store.photos,
+                widget.library.recipes,
+                past: widget.library.pastValuesOf,
+              ).recipes
               .where((u) => u.recipe.id == recipe.id)
               .firstOrNull
               ?.photos ??

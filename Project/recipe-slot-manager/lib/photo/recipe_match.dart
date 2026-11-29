@@ -6,25 +6,46 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 /// 해석기가 0x104A 를 읽기 전에 색인한 사진 값에 없다(사진은 크기·수정 시각이 바뀌어야 다시 읽는다).
 const _ignored = {'dynamicRange', 'smoothSkin'};
 
-/// [recipe] 가 정한 값 중 비교할 것: [_ignored] 가 아니고, 그 레시피의 필름 시뮬레이션·WB 에서
-/// 의미 있는 값.
-Map<String, double> _comparedValues(Recipe recipe) => _compared[recipe] ??= {
-  for (final MapEntry(:key, :value) in recipe.values.entries)
-    if (fieldById[key] case final field?
-        when !_ignored.contains(key) && isApplicable(field, recipe.values))
-      key: value,
-};
+/// The values in [values] that matching compares: not [_ignored], and
+/// meaningful for its film simulation and white balance.
+Map<String, double> _comparedOf(Map<String, double> values) =>
+    _compared[values] ??= {
+      for (final MapEntry(:key, :value) in values.entries)
+        if (fieldById[key] case final field?
+            when !_ignored.contains(key) && isApplicable(field, values))
+          key: value,
+    };
 
-/// [_comparedValues] per recipe: a recipe is matched against every photo,
-/// and [Recipe] never changes once made.
+/// [_comparedOf] per values map: a recipe's values are matched against
+/// every photo, and they never change once made.
 final _compared = Expando<Map<String, double>>('compared values');
 
-/// 사진 값 [photo] 가 [recipe] 로 찍은 값인가. 레시피가 정한 값([_ignored] 제외)이 모두 같아야 하고,
-/// 비교할 값이 없는 레시피는 어떤 사진과도 맞지 않는다.
-bool matchesRecipe(Map<String, double> photo, Recipe recipe) {
-  final compared = _comparedValues(recipe);
+/// Whether photo values [photo] were shot with [values]: every compared value
+/// is the same. Values with nothing to compare match no photo.
+bool matchesValues(Map<String, double> photo, Map<String, double> values) {
+  final compared = _comparedOf(values);
   return compared.isNotEmpty &&
       compared.entries.every((e) => photo[e.key] == e.value);
+}
+
+/// 사진 값 [photo] 가 [recipe] 의 지금 값으로 찍은 값인가.
+bool matchesRecipe(Map<String, double> photo, Recipe recipe) =>
+    matchesValues(photo, recipe.values);
+
+/// A recipe's earlier values, newest first (its saved versions). Photos shot
+/// before the recipe was changed still belong to it.
+typedef PastValues = Iterable<Map<String, double>> Function(Recipe recipe);
+
+/// Which of [versions] (oldest first) [photo] was shot with: the newest one
+/// that matches, numbered from 1. Null when none does.
+int? matchedVersion(
+  Map<String, double> photo,
+  List<Map<String, double>> versions,
+) {
+  for (var i = versions.length - 1; i >= 0; i--) {
+    if (matchesValues(photo, versions[i])) return i + 1;
+  }
+  return null;
 }
 
 /// 레시피 하나와 그 레시피로 찍은 사진(최신순).
@@ -39,26 +60,47 @@ typedef UnnamedSetting = ({
 typedef RecipeHub = ({List<RecipeUsage> recipes, List<UnnamedSetting> unnamed});
 
 /// 사진 값 [photo] 를 찍은 레시피: 맞는 레시피 중 비교할 값이 가장 많은 것, 같으면 이름순 앞.
-/// 삭제한 레시피는 보지 않는다. 맞는 레시피가 없으면 null.
-Recipe? assignRecipe(Map<String, double> photo, List<Recipe> recipes) {
+/// 삭제한 레시피는 보지 않는다. No recipe matching with its current values,
+/// the earlier values from [past] are tried the same way. 맞는 레시피가 없으면 null.
+Recipe? assignRecipe(
+  Map<String, double> photo,
+  List<Recipe> recipes, {
+  PastValues? past,
+}) =>
+    _best(photo, recipes, (recipe) => [recipe.values]) ??
+    (past == null ? null : _best(photo, recipes, past));
+
+Recipe? _best(
+  Map<String, double> photo,
+  List<Recipe> recipes,
+  Iterable<Map<String, double>> Function(Recipe recipe) valuesOf,
+) {
   Recipe? best;
   var bestSize = 0;
   for (final recipe in recipes) {
-    if (recipe.isDeleted || !matchesRecipe(photo, recipe)) continue;
-    final size = _comparedValues(recipe).length;
-    if (best == null ||
-        size > bestSize ||
-        (size == bestSize && recipe.name.compareTo(best.name) < 0)) {
-      (best, bestSize) = (recipe, size);
+    if (recipe.isDeleted) continue;
+    for (final values in valuesOf(recipe)) {
+      if (!matchesValues(photo, values)) continue;
+      final size = _comparedOf(values).length;
+      if (best == null ||
+          size > bestSize ||
+          (size == bestSize && recipe.name.compareTo(best.name) < 0)) {
+        (best, bestSize) = (recipe, size);
+      }
+      break;
     }
   }
   return best;
 }
 
-/// [photos] 를 [recipes] 와 맞댄다. 사진마다 [assignRecipe] 가 고른 레시피에 넣고, 맞는 레시피가
+/// [photos] 를 [recipes] 와 맞댄다(with their [past] values). 사진마다 [assignRecipe] 가 고른 레시피에 넣고, 맞는 레시피가
 /// 없으면 [_ignored] 를 뺀 값이 같은 사진끼리 이름 없는 설정으로 묶는다(사진 많은 순). 레시피 값이 없는
 /// 사진과 삭제한 레시피는 빠진다.
-RecipeHub recipeHub(List<IndexedPhoto> photos, List<Recipe> recipes) {
+RecipeHub recipeHub(
+  List<IndexedPhoto> photos,
+  List<Recipe> recipes, {
+  PastValues? past,
+}) {
   final live = [
     for (final recipe in recipes)
       if (!recipe.isDeleted) recipe,
@@ -68,7 +110,7 @@ RecipeHub recipeHub(List<IndexedPhoto> photos, List<Recipe> recipes) {
   for (final photo in photos) {
     final values = photo.info?.recipe ?? const {};
     if (values.isEmpty) continue;
-    if (assignRecipe(values, live) case final recipe?) {
+    if (assignRecipe(values, live, past: past) case final recipe?) {
       byRecipe[recipe.id]!.add(photo);
       continue;
     }

@@ -307,7 +307,11 @@ class _PhotoViewState extends State<_PhotoView> {
       listenable: library,
       builder: (context, _) {
         final recipe =
-            assignRecipe(info.recipe, library.recipes) ??
+            assignRecipe(
+              info.recipe,
+              library.recipes,
+              past: library.pastValuesOf,
+            ) ??
             library.recipeById(_importedId);
         // No Reveal: a frame winding in on the film strip is already moving.
         return LayoutBuilder(
@@ -377,6 +381,17 @@ class _PhotoViewState extends State<_PhotoView> {
     ),
   );
 
+  /// The version this photo was shot with, `v2  →`, and the recipe's latest
+  /// when the photo is from an earlier one: `v1 · 지금 v3  →`.
+  String _versionText(PhotoInfo info, Recipe recipe) {
+    final versions = [for (final v in library.versionsOf(recipe.id)) v.values];
+    if (versions.isEmpty) return '→';
+    final shot = matchedVersion(info.recipe, versions) ?? versions.length;
+    return shot == versions.length
+        ? 'v$shot  →'
+        : 'v$shot · 지금 v${versions.length}  →';
+  }
+
   /// Everything about the photo on one line, wrapping on narrow screens:
   /// recipe · film · values | time · model · place, then what can be done
   /// with its values.
@@ -422,10 +437,7 @@ class _PhotoViewState extends State<_PhotoView> {
                 spacing: AppSpacing.sm,
                 children: [
                   Text(recipe.name, style: strong),
-                  Text(switch (library.versionsOf(recipe.id).length) {
-                    0 => '→',
-                    final n => 'v$n  →',
-                  }, style: quiet),
+                  Text(_versionText(info, recipe), style: quiet),
                 ],
               ),
             ),

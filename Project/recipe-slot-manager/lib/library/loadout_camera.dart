@@ -1,4 +1,5 @@
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_diff.dart';
@@ -17,7 +18,14 @@ bool loadoutOnCamera(List<Recipe?> recipes, List<SlotSnapshot>? camera) {
   return true;
 }
 
-/// Whether [slot] holds [recipe]: same name and no value differs.
-bool recipeInSlot(Recipe recipe, SlotSnapshot slot) =>
-    slot.name == recipe.name &&
-    diffValues(decodeSlot(slot), recipe.values).isEmpty;
+/// Whether [slot] holds [recipe]: no value the recipe sets differs, and the
+/// name is the same (spaces around it aside) or the recipe sets exactly the
+/// slot's values (a library recipe kept under another name, camera-library
+/// plan). A recipe that sets only a few fields needs its name to match, or
+/// it would be found in every slot with those few values.
+bool recipeInSlot(Recipe recipe, SlotSnapshot slot) {
+  final camera = decodeSlot(slot);
+  if (diffValues(camera, recipe.values).isNotEmpty) return false;
+  return slot.name.trim() == recipe.name.trim() ||
+      sameRecipeValues(camera, recipe.values);
+}

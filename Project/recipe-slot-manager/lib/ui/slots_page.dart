@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
+import 'package:recipe_slot_manager/library/camera_save.dart';
 import 'package:recipe_slot_manager/library/loadout_camera.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -27,6 +28,8 @@ import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/formats.dart';
+import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/restore_dialog.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
@@ -61,6 +64,9 @@ class SlotsPage extends StatefulWidget {
   static const recipeMenuKey = ValueKey('slot-recipe-menu');
   static const rereadKey = ValueKey('slots-reread');
   static const moreKey = ValueKey('slots-more');
+  static const keepAllKey = ValueKey('slots-keep-all');
+  static const saveAsSetKey = ValueKey('slots-save-as-set');
+  static const keepSlotKey = ValueKey('slots-keep-slot');
 
   /// 왼쪽 슬롯 줄을 두는 폭. 좁으면 위쪽 탭으로 바꾼다.
   static const _columnWidth = AppBreakpoints.split;
@@ -473,10 +479,102 @@ class _SlotsPageState extends State<SlotsPage> {
           for (final set in sets) _setItem(set),
           const PopupMenuDivider(),
         ],
+        PopupMenuItem(
+          key: SlotsPage.keepAllKey,
+          value: _keepAll,
+          child: const Text('레시피로 모두 저장'),
+        ),
+        PopupMenuItem(
+          key: SlotsPage.saveAsSetKey,
+          value: _saveAsSet,
+          child: const Text('세트로 저장'),
+        ),
+        const PopupMenuDivider(),
         PopupMenuItem(value: _restore, child: const Text('백업에서 복원')),
       ],
     ),
   ];
+
+  /// Saves [slots] (as read from the camera, not the edits waiting) to the
+  /// library without copies ([saveSlotsAsRecipes]) and logs what it did.
+  /// Null when the library could not be written; the reason is shown.
+  Future<List<SlotSave>?> _keep(List<SlotSnapshot> slots) async {
+    try {
+      final saves = await saveSlotsAsRecipes(widget.library, slots);
+      _session.log.add(
+        '레시피로 저장: ${[for (final s in saves) 'C${s.slot} ${s.recipe.name}'].join(', ')}'
+        ' (${slotSaveSummary(saves)})',
+      );
+      return saves;
+    } on FileSystemException catch (e) {
+      _session.log.add('레시피로 저장 실패: ${e.message}');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('저장하지 못했습니다: ${e.message}')));
+      }
+      return null;
+    }
+  }
+
+  /// One slot to the library (the bookmark beside its recipe menu).
+  Future<void> _keepSlot(SlotSnapshot snapshot) async {
+    final saves = await _keep([snapshot]);
+    final saved = saves?.firstOrNull;
+    if (saved == null || !mounted) return;
+    showSavePopup(
+      context,
+      big: saved.recipe.name,
+      sans: true,
+      slots: [saved.slot],
+      names: [saved.recipe.name],
+      done: _keptText(saved.kind),
+    );
+  }
+
+  static String _keptText(LibrarySaveKind kind) => switch (kind) {
+    LibrarySaveKind.kept => '이미 있는 레시피',
+    LibrarySaveKind.versioned => '새 버전으로 저장',
+    LibrarySaveKind.created => '레시피로 저장',
+  };
+
+  /// C1–C7 to the library at once.
+  Future<void> _keepAll() async {
+    final saves = await _keep(_slots);
+    if (saves == null || saves.isEmpty || !mounted) return;
+    showSavePopup(
+      context,
+      big: 'C1–C7',
+      slots: [for (final s in saves) s.slot],
+      names: [for (final s in saves) s.recipe.name],
+      done: slotSaveSummary(saves),
+    );
+  }
+
+  /// C1–C7 to the library, then a new set holding them, opened in the set
+  /// editor to be named and saved.
+  Future<void> _saveAsSet() async {
+    final saves = await _keep(_slots);
+    if (saves == null || !mounted) return;
+    final now = DateTime.now();
+    final set = Loadout(
+      id: newRecipeId(),
+      name: '카메라 ${formatDate(now)}',
+      slots: [
+        for (var slot = 1; slot <= FujiProp.slotCount; slot++)
+          saves.where((s) => s.slot == slot).firstOrNull?.recipe.id,
+      ],
+      updatedAt: now.toUtc(),
+    );
+    await Navigator.of(context).push(
+      AppPageRoute<void>(
+        builder: (_) => LoadoutEditorPage(
+          library: widget.library,
+          loadout: set,
+          isNew: true,
+        ),
+      ),
+    );
+  }
 
   /// No slots yet: without a camera the blank slots ([WaitingSlots]), while
   /// reading the model's dial, otherwise a prompt to read. On short screens
@@ -764,6 +862,9 @@ class _SlotsPageState extends State<SlotsPage> {
           menuKey: SlotsPage.recipeMenuKey,
           onLoad: (recipe) => _load(snapshot, recipe),
           onSave: save,
+          // The slot as it is on the camera, not the edits waiting.
+          onKeep: () => _keepSlot(snapshot),
+          keepKey: SlotsPage.keepSlotKey,
         ),
         const SizedBox(height: AppSpacing.sm),
         SettingsPlates(
