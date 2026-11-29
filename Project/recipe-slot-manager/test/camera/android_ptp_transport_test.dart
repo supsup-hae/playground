@@ -133,6 +133,25 @@ void main() {
       ]);
     });
 
+    test('다시 열어도 실패하면 두 시도의 오류를 함께 알리고 장치를 닫는다', () async {
+      readErrors.addAll([
+        PlatformException(code: 'stall', message: '카메라가 응답을 거부했습니다 (3ms)'),
+        PlatformException(code: 'timeout', message: 'USB 쓰기 실패 (결과 -1)'),
+      ]);
+
+      await expectLater(
+        AndroidPtpTransport().connect(),
+        throwsA(
+          isA<PtpTransportException>().having(
+            (e) => e.message,
+            'message',
+            '첫 시도: 카메라가 응답을 거부했습니다 (3ms) / 다시 시도: USB 쓰기 실패 (결과 -1)',
+          ),
+        ),
+      );
+      expect(methods.last, 'close');
+    });
+
     test('세션을 여는 중 USB 오류가 나도 장치를 닫는다', () async {
       writeError = PlatformException(code: 'timeout', message: 'USB 응답 시간 초과');
 

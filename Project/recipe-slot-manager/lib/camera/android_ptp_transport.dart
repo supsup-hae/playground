@@ -49,11 +49,18 @@ class AndroidPtpTransport implements PtpTransport {
       PtpReply reply;
       try {
         reply = await openSession();
-      } on PtpTransportException {
+      } on PtpTransportException catch (first) {
         // A camera left mid-transaction (another app, an earlier run) may
-        // refuse the first command: reset its PTP state once and try again.
-        await guardPtpChannel(() => ptpChannel.invokeMethod<void>('reset'));
-        reply = await openSession();
+        // refuse the first command: recover its pipes once and try again.
+        // Both errors are kept, so the log shows what each attempt met.
+        try {
+          await guardPtpChannel(() => ptpChannel.invokeMethod<void>('reset'));
+          reply = await openSession();
+        } on PtpTransportException catch (second) {
+          throw PtpTransportException(
+            '첫 시도: ${first.message} / 다시 시도: ${second.message}',
+          );
+        }
       }
       if (!reply.isOk && reply.code != PtpResponse.sessionAlreadyOpen) {
         throw PtpTransportException(

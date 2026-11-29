@@ -53,6 +53,7 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 | 앱 작업 기록만(카메라 읽기·쓰기, 색인, 동기화) | `adb logcat -v time \| grep RSM` |
 | 앱의 Flutter 출력 전부(오류·예외 포함) | `adb logcat -v time -s flutter` |
 | 이 앱 프로세스의 모든 줄 | `adb logcat -v time --pid=$(adb shell pidof -s dev.supsuphae.recipe_slot_manager)` |
+| 카메라 USB 단계(열기·쓰기·읽기·초기화·꽂힘·빠짐) | `adb logcat -v time -s RSM-USB flutter` |
 | 앱이 꺼졌을 때 원인 | `adb logcat -b crash -v time` |
 | USB 권한·연결 | `adb logcat -v time \| grep -iE "usb\|RSM\|AndroidRuntime"` |
 | 파일로 남기기 | `adb logcat -c` 로 비운 뒤 `adb logcat -v threadtime > log.txt`, 재현하고 Ctrl+C |
