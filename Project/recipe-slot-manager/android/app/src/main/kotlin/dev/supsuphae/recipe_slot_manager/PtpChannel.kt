@@ -54,8 +54,15 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         /** A failed read that ends this much before its timeout was refused, not timed out. */
         private const val EARLY_FAILURE_MARGIN_MS = 200
 
-        /** Large data moves in chunks of this size so each transfer ends within the timeout. */
-        private const val CHUNK_SIZE = 1024 * 1024
+        /**
+         * Most bytes one bulk transfer asks for. The kernel allocates a buffer
+         * of the asked size in one piece for every transfer, and a phone
+         * often cannot find 1 MiB: the read then fails at once (-1) while the
+         * pipe is fine and the camera, holding its reply, reports busy
+         * (2026-11-29, Galaxy S26 Ultra). 16 KiB is the size Android always
+         * allowed; longer data comes in several reads, which Dart joins.
+         */
+        private const val CHUNK_SIZE = 16 * 1024
         private const val ACTION_USB_PERMISSION =
             "dev.supsuphae.recipe_slot_manager.USB_PERMISSION"
     }
