@@ -52,12 +52,16 @@ void main() {
   final readTimeouts = <Object?>[];
   Object? writeError;
 
+  /// Errors thrown by the next `read` calls, before [packets] are used.
+  final readErrors = <Object>[];
+
   setUp(() {
     written.clear();
     packets.clear();
     methods.clear();
     readTimeouts.clear();
     writeError = null;
+    readErrors.clear();
     messenger.setMockMethodCallHandler(channel, (call) async {
       methods.add(call.method);
       switch (call.method) {
@@ -69,8 +73,9 @@ void main() {
           return null;
         case 'read':
           readTimeouts.add(call.arguments);
+          if (readErrors.isNotEmpty) throw readErrors.removeAt(0);
           return packets.removeAt(0);
-        case 'close':
+        case 'close' || 'reset':
           return null;
       }
       throw MissingPluginException();
@@ -112,6 +117,20 @@ void main() {
         throwsA(isA<PtpTransportException>()),
       );
       expect(methods.last, 'close');
+    });
+
+    test('첫 세션 열기를 카메라가 거부하면 PTP 를 초기화하고 한 번 더 연다', () async {
+      readErrors.add(
+        PlatformException(code: 'stall', message: '카메라가 응답을 거부했습니다'),
+      );
+      packets.add(response(PtpResponse.ok, 0));
+
+      expect(await AndroidPtpTransport().connect(), 'X-T5');
+      expect(methods, ['open', 'write', 'read', 'reset', 'write', 'read']);
+      expect(written.map((w) => parse(w).code), [
+        PtpOp.openSession,
+        PtpOp.openSession,
+      ]);
     });
 
     test('세션을 여는 중 USB 오류가 나도 장치를 닫는다', () async {

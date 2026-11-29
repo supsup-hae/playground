@@ -40,12 +40,21 @@ class AndroidPtpTransport implements PtpTransport {
       () => ptpChannel.invokeMapMethod<String, Object?>('open'),
     );
     _lastTransactionId = 0;
+    Future<PtpReply> openSession() => guardPtpChannel(
+      () => _transact(
+        ptpCommand(PtpOp.openSession, transactionId: 0, params: [_sessionId]),
+      ),
+    );
     try {
-      final reply = await guardPtpChannel(
-        () => _transact(
-          ptpCommand(PtpOp.openSession, transactionId: 0, params: [_sessionId]),
-        ),
-      );
+      PtpReply reply;
+      try {
+        reply = await openSession();
+      } on PtpTransportException {
+        // A camera left mid-transaction (another app, an earlier run) may
+        // refuse the first command: reset its PTP state once and try again.
+        await guardPtpChannel(() => ptpChannel.invokeMethod<void>('reset'));
+        reply = await openSession();
+      }
       if (!reply.isOk && reply.code != PtpResponse.sessionAlreadyOpen) {
         throw PtpTransportException(
           '세션 열기 실패 (응답 0x${reply.code.toRadixString(16)})',
