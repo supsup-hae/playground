@@ -41,6 +41,9 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         /** PTP response code Device Busy: the camera is still recovering. */
         private const val PTP_BUSY = 0x2019
 
+        /** How long the USB permission dialog may stay unanswered. */
+        private const val PERMISSION_TIMEOUT_MS = 60_000L
+
         /** How long recovery waits for the camera to stop being busy. */
         private const val SETTLE_MS = 2000L
 
@@ -170,14 +173,27 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         }
     }
 
+    /**
+     * Asks for USB access and answers [onResult] once: with the user's choice,
+     * or with false after [PERMISSION_TIMEOUT_MS] when no answer comes (the
+     * dialog went away without one), so the connection never waits forever.
+     */
     private fun requestPermission(device: UsbDevice, onResult: (Boolean) -> Unit) {
-        val receiver = object : BroadcastReceiver() {
+        var answered = false
+        lateinit var receiver: BroadcastReceiver
+        fun answer(granted: Boolean) {
+            if (answered) return
+            answered = true
+            runCatching { context.unregisterReceiver(receiver) }
+            onResult(granted)
+        }
+        receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                context.unregisterReceiver(this)
-                onResult(intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false))
+                answer(intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false))
             }
         }
         register(receiver, IntentFilter(ACTION_USB_PERMISSION))
+        main.postDelayed({ answer(false) }, PERMISSION_TIMEOUT_MS)
         // 시스템이 결과를 extra 로 넣으므로 mutable 이어야 하고, 그래서 명시적 intent 여야 한다.
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             PendingIntent.FLAG_MUTABLE
@@ -206,6 +222,8 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
             throw PtpError("connect", "다른 앱이 카메라를 쓰고 있습니다. 사진 가져오기 알림을 닫고 다시 연결하세요")
         }
         val opened = Link(device, connection, usbInterface, bulkIn, bulkOut)
+        // Kept at once, so close() releases the claim even if a step below fails.
+        link = opened
         Log.i(
             TAG,
             "connect: ${device.productName} interface ${usbInterface.id}" +
@@ -217,7 +235,6 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
                 ),
         )
         prepare(opened)
-        link = opened
         return mapOf("name" to (device.productName ?: "Fujifilm"))
     }
 
@@ -234,9 +251,16 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         var reads = 0
         val buffer = ByteArray(CHUNK_SIZE)
         while (reads < DRAIN_MAX_READS) {
+            val started = SystemClock.elapsedRealtime()
             val n = current.connection.bulkTransfer(
                 current.bulkIn, buffer, buffer.size, DRAIN_READ_MS,
             )
+            if (n < 0 && SystemClock.elapsedRealtime() - started < DRAIN_READ_MS / 2) {
+                // Refused at once rather than empty: a camera that stalls an
+                // idle read must not be left halted for our first command.
+                val cleared = clearHalt(current, current.bulkIn)
+                Log.i(TAG, "prepare: idle read refused, clear in $cleared")
+            }
             if (n <= 0) break
             drained += n
             reads++
@@ -285,7 +309,9 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         val after = settledStatus(current)
         var deviceReset: Int? = null
         var last = after
-        if (after != PTP_OK) {
+        // Only a camera that says it is in trouble is reset: with no status
+        // (Get Device Status unanswered) a reset could drop a working link.
+        if (after != null && after != PTP_OK && after != PTP_BUSY) {
             deviceReset = current.connection.controlTransfer(
                 0x21, 0x66, 0, current.usbInterface.id, null, 0, CONTROL_TIMEOUT_MS,
             )
@@ -343,7 +369,8 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
                     throw PtpError("disconnected", "카메라 연결이 끊겼습니다")
                 }
                 val status = statusText(deviceStatus(current))
-                Log.w(TAG, "write ${bytes.size}B at $offset: result $sent, status $status")
+                val cleared = clearHalt(current, current.bulkOut)
+                Log.w(TAG, "write ${bytes.size}B at $offset: result $sent, status $status, clear out $cleared")
                 throw PtpError("timeout", "USB 쓰기 실패 (결과 $sent, 상태 $status)")
             }
             offset += sent

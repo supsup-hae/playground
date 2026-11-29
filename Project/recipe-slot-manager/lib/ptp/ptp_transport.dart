@@ -32,9 +32,12 @@ final class PtpReply {
 
 /// 카메라에 닿지 못한 경우(장치 없음, 시간 초과, 연결 끊김).
 final class PtpTransportException implements Exception {
-  const PtpTransportException(this.message);
+  const PtpTransportException(this.message, {this.refused = false});
 
   final String message;
+
+  /// The user did not allow USB access; trying again would only ask again.
+  final bool refused;
 
   @override
   String toString() => 'PtpTransportException: $message';

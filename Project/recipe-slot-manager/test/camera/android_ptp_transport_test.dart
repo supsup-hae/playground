@@ -152,6 +152,26 @@ void main() {
       expect(methods.last, 'close');
     });
 
+    test('USB 허용 거부는 refused 로 알린다', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(
+          code: 'permission',
+          message: 'USB 사용을 허용하지 않았습니다',
+        );
+      });
+
+      await expectLater(
+        AndroidPtpTransport().connect(),
+        throwsA(
+          isA<PtpTransportException>().having(
+            (e) => e.refused,
+            'refused',
+            isTrue,
+          ),
+        ),
+      );
+    });
+
     test('세션을 여는 중 USB 오류가 나도 장치를 닫는다', () async {
       writeError = PlatformException(code: 'timeout', message: 'USB 응답 시간 초과');
 
