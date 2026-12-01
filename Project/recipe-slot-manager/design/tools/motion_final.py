@@ -700,6 +700,182 @@ class Component extends DCLogic {
                 '로그인 H1 을 실제 로고(일자 슬롯과 점 일곱 개)로 다시 그렸다. 로그인이 일어나는 길과, 로고가 쓰이는 다른 곳의 움직임을 한 가지 말로 맞춘다.',
                 body, script, LENS_CSS + PICK_CSS + logo_css(), 1300)
 
+# ================================================================ camera sign-in
+
+CAM_OPTS = [
+    ('A1', '노출계', {
+        'what': '로고의 일자 슬롯이 뷰파인더의 노출 막대가 된다. 열면 빨간 점(바늘)이 왼쪽 끝에서 가운데(0)로 한 번 쓸려 가고 슬롯 위로 눈금이 비친다. 로그인 중엔 바늘이 가운데를 두고 좌우로 흔들리며 빛을 재고, 되면 0 에 딱 멈추며 점 일곱 개가 함께 밝아진다. 틀리면 바늘이 왼쪽 끝(어두움)으로 떨어져 두 번 깜빡인다',
+        'time': '쓸림 440 · 흔들림 900(ease-in-out, 왕복) · 멈춤 300', 'feel': '로고 모양 그대로 카메라 계기가 됨. 가장 로고다움',
+        'why': '로고의 슬롯과 빨간 점을 노출계 막대와 바늘로 · 돌지 않음'}),
+    ('A2', 'AF 초점', {
+        'what': '열면 로고가 흐린 채로 나타나고 네 귀퉁이 초점 괄호가 바깥에서 조여 들어오며 또렷해진다. 로그인 중엔 초점을 찾듯 로고가 살짝 흐려졌다 맑아지기를 되풀이하고 괄호가 숨쉰다. 되면 괄호가 딱 붙으며 초록으로 두 번 깜빡이고(초점 맞음), 틀리면 빨간 괄호가 깜빡인다',
+        'time': '조임 300 · 찾기 1200(왕복) · 맞음 2×120', 'feel': '셔터 반누름 그대로. 성공·실패가 카메라 표시와 같은 색',
+        'why': '카메라의 초점 확인(초록)·실패(빨강) 말을 그대로'}),
+    ('A3', '조리개', {
+        'what': '로고가 육각 조리개 뒤에 있다. 열면 조리개가 열리며 로고가 드러나고, 로그인 중엔 조리개가 조금 조였다 풀리기를 되풀이한다. 되면 활짝 열리고, 틀리면 거의 닫혔다가 다시 열린다',
+        'time': '열림 440 · 조임 1000(왕복) · 활짝 300', 'feel': '렌즈 느낌이 가장 강함. 화려한 편',
+        'why': 'clip-path 육각형만 움직임 · 드문 순간이라 맛을 냄'}),
+    ('A4', '기록등과 셔터', {
+        'what': '로그인 중엔 로고의 첫 빨간 점이 카드 기록등처럼 깜빡인다. 되면 셔터를 누른 듯 로고 위아래로 검은 막이 80ms 에 닫혔다 열리며(뷰파인더 블랙아웃) 점 일곱 개가 켜진다. 틀리면 기록등이 빨갛게 켜진 채 멈추고 칸이 흔들린다',
+        'time': '깜빡임 600 · 닫힘 80 + 열림 160', 'feel': '찍었다는 손맛. 가장 짧고 또렷함',
+        'why': '셔터 블랙아웃은 결과(성공)에만 한 번'}),
+]
+
+
+def cam_css():
+    css = f'''
+.cmark{{align-self:center;width:116px;height:116px;position:relative}}
+.cmark .mk{{position:absolute;left:10px;top:10px;width:96px;height:96px}}
+.cmark .d{{fill:{SILVER}}}.cmark .d0{{fill:{RED}}}
+.cmark .needle{{fill:{RED}}}
+.cmark .ticks{{opacity:0}}
+.A1 .cmark .d0{{opacity:0}}
+.cmark .needle{{display:none}}.A1 .cmark .needle{{display:block}}
+.br{{position:absolute;inset:0;display:none}}.A2 .br{{display:block}}
+.br i{{position:absolute;width:14px;height:14px;border-color:#EDEDEB;border-style:solid;border-width:0}}
+.br i:nth-child(1){{left:0;top:0;border-left-width:2px;border-top-width:2px}}
+.br i:nth-child(2){{right:0;top:0;border-right-width:2px;border-top-width:2px}}
+.br i:nth-child(3){{left:0;bottom:0;border-left-width:2px;border-bottom-width:2px}}
+.br i:nth-child(4){{right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}}
+.iris{{position:absolute;left:10px;top:10px;width:96px;height:96px;border-radius:50%;display:none;background:repeating-conic-gradient(from 15deg,#1E1D1B 0 30deg,#141311 30deg 60deg)}}
+.A3 .iris{{display:block}}
+.A3 .cmark .mk{{z-index:1}}
+.shut{{position:absolute;left:6px;right:6px;height:50%;background:#0B0A09;display:none;z-index:2;transform:scaleY(0)}}
+.shut.t{{top:0;transform-origin:top}}.shut.b{{bottom:0;transform-origin:bottom}}
+.A4 .shut{{display:block}}
+'''
+    hexo = lambda r, a=0: 'polygon(' + ','.join(
+        f'{50 + r * __import__("math").cos(__import__("math").radians(a + 60 * i)):.1f}% {50 + r * __import__("math").sin(__import__("math").radians(a + 60 * i)):.1f}%' for i in range(6)) + ')'
+    for p in (0, 1):
+        s = f'.p{p}'
+        css += kf(p, 'meteropen', 'from{transform:translateX(-48px)}to{transform:none}')
+        css += kf(p, 'meterhunt', '0%{transform:translateX(-22px)}100%{transform:translateX(18px)}')
+        css += kf(p, 'meterset', 'from{transform:translateX(10px)}to{transform:none}')
+        css += kf(p, 'meterfail', '0%{transform:none}35%{transform:translateX(-48px)}100%{transform:translateX(-48px)}')
+        css += kf(p, 'blink2', '0%,100%{opacity:1}20%,60%{opacity:.15}40%,80%{opacity:1}')
+        css += kf(p, 'tickin', 'from{opacity:0}to{opacity:1}')
+        css += kf(p, 'allon', f'0%{{fill:{SILVER}}}40%{{fill:#FFFFFF;transform:scale(1.5)}}100%{{fill:{SILVER};transform:none}}')
+        css += kf(p, 'afopen', 'from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}')
+        css += kf(p, 'afblur', 'from{filter:blur(5px)}to{filter:none}')
+        css += kf(p, 'afhunt', '0%,100%{filter:blur(0)}50%{filter:blur(2.5px)}')
+        css += kf(p, 'afbreath', '0%,100%{transform:none}50%{transform:scale(1.08)}')
+        css += kf(p, 'afok', '0%{transform:scale(1.08)}30%{transform:scale(.94)}100%{transform:none}')
+        css += kf(p, 'green2', '0%,100%{border-color:#3FB27F}25%,75%{border-color:transparent}50%{border-color:#3FB27F}')
+        css += kf(p, 'red2', '0%,100%{border-color:#E85A47}25%,75%{border-color:transparent}50%{border-color:#E85A47}')
+        css += kf(p, 'irisopen', f'from{{clip-path:{hexo(6, 0)}}}to{{clip-path:{hexo(72, 30)}}}')
+        css += kf(p, 'irisbusy', f'0%,100%{{clip-path:{hexo(72, 30)}}}50%{{clip-path:{hexo(36, 10)}}}')
+        css += kf(p, 'irisok', f'from{{clip-path:{hexo(36, 10)}}}to{{clip-path:{hexo(80, 30)}}}')
+        css += kf(p, 'irisfail', f'0%{{clip-path:{hexo(72, 30)}}}40%{{clip-path:{hexo(8, -10)}}}100%{{clip-path:{hexo(72, 30)}}}')
+        css += kf(p, 'lamp', '0%,100%{opacity:1}50%{opacity:.2}')
+        css += kf(p, 'shutter', '0%{transform:scaleY(0)}33%{transform:scaleY(1)}100%{transform:scaleY(0)}')
+        css += f'''
+{s}.A1.opened .cmark .needle{{animation:meteropen{p} calc(440ms * {K}) {EASE} both;animation-delay:calc(200ms * {K})}}
+{s}.A1.opened .cmark .ticks{{animation:tickin{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(200ms * {K})}}
+{s}.A1 .cmark .ticks{{opacity:1}}
+{s}.A1.busy .cmark .needle{{animation:meterhunt{p} calc(450ms * {K}) {INOUT} infinite alternate}}
+{s}.A1.done .cmark .needle{{animation:meterset{p} calc(300ms * {K}) {EASE} both}}
+{s}.A1.fail .cmark .needle{{animation:meterfail{p} calc(300ms * {K}) {EASE} both,blink2{p} calc(600ms * {K}) linear both;animation-delay:0s,calc(300ms * {K})}}
+{s}.A2.opened .br{{animation:afopen{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(120ms * {K})}}
+{s}.A2.opened .cmark .mk{{animation:afblur{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(240ms * {K})}}
+{s}.A2.busy .cmark .mk{{animation:afhunt{p} calc(1200ms * {K}) {INOUT} infinite}}
+{s}.A2.busy .br{{animation:afbreath{p} calc(1200ms * {K}) {INOUT} infinite}}
+{s}.A2.done .br{{animation:afok{p} calc(240ms * {K}) {EASE} both}}
+{s}.A2.done .br i{{animation:green2{p} calc(480ms * {K}) linear both}}
+{s}.A2.fail .br i{{animation:red2{p} calc(480ms * {K}) linear both}}
+{s}.A2.fail .cmark .mk{{filter:blur(2px)}}
+{s}.A3.opened .cmark .mk{{animation:irisopen{p} calc(440ms * {K}) {EASE} both;animation-delay:calc(150ms * {K})}}
+{s}.A3.busy .cmark .mk{{animation:irisbusy{p} calc(1000ms * {K}) {INOUT} infinite}}
+{s}.A3.done .cmark .mk{{animation:irisok{p} calc(300ms * {K}) {EASE} both}}
+{s}.A3.fail .cmark .mk{{animation:irisfail{p} calc(600ms * {K}) {INOUT} both}}
+{s}.A4.busy .cmark .d0{{animation:lamp{p} calc(600ms * {K}) {INOUT} infinite}}
+{s}.A4.done .shut{{animation:shutter{p} calc(240ms * {K}) {EASE} both}}
+{s}.A4.fail .pw,{s}.A1.fail .pw,{s}.A2.fail .pw,{s}.A3.fail .pw{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
+'''
+        for i in range(7):
+            css += f'{s}.A1.done .cmark .d{i},{s}.A4.done .cmark .d{i}{{transform-box:fill-box;transform-origin:center;animation:allon{p} calc(360ms * {K}) {EASE} both;animation-delay:calc({120 + 20 * i}ms * {K})}}\n'
+    return css
+
+
+def cam_mark():
+    ticks = ''.join(f'<rect x="{x - .6}" y="{96 if i % 3 == 0 else 99}" width="1.2" height="{6 if i % 3 == 0 else 3}" fill="#9C9A96"/>'
+                    for i, x in enumerate(range(40, 137, 8)))
+    m = mark_full().replace('class="mk full"', 'class="mk"')
+    m = m.replace('</svg>', f'<g class="ticks">{ticks}</g><circle class="needle" cx="88" cy="112" r="5.5"/></svg>')
+    return (f'<div class="cmark"><div class="iris"></div>{m}<span class="shut t"></span><span class="shut b"></span>'
+            '<div class="br"><i></i><i></i><i></i><i></i></div></div>')
+
+
+def build_cam_signin():
+    rows = ''.join(f'<div class="rw" style="top:{112 + 64 * i}px"></div>' for i in range(4))
+    small = mark_small().replace('class="mk small"', 'class="m28"')
+    dlg = f'''<sc-if value="{{{{open}}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" class="scrim" aria-label="닫기" onClick="{{{{close}}}}"></button>
+<div class="dlg" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button></div>
+<div class="db">{cam_mark()}
+<div class="fld"><span>이메일</span><i>photo@example.com</i></div><div class="fld pw"><span>비밀번호</span><i>••••••••</i></div>
+<sc-if value="{{{{failed}}}}" hint-placeholder-val="{{{{ false }}}}"><p class="msg">이메일이나 비밀번호가 맞지 않습니다</p></sc-if>
+<div class="btns"><span class="ob">계정 만들기</span><button type="button" class="fb" onClick="{{{{submit}}}}">{{{{fbText}}}}</button></div></div></div></sc-if>'''
+    screen = f'''<div class="screen lp {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="bg"><div class="cbar">{small}<i></i>카메라 없음</div><div class="tt">카메라</div>{rows}</div>
+<div class="sbar"><span>{{{{syncText}}}}</span>
+<sc-if value="{{{{signedOut}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="in" onClick="{{{{show}}}}">로그인</button></sc-if>
+<sc-if value="{{{{signedIn}}}}" hint-placeholder-val="{{{{ false }}}}"><span class="ok">로그인됨</span></sc-if></div>
+{dlg}<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div>'''
+    acts = ('<button class="replay" type="button" onClick="{{reopen}}">팝업 다시 열기</button>'
+            '<sc-for list="{{results}}" as="r" hint-placeholder-count="2"><button type="button" class="ghost {{r.cls}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for>' + SPEEDS)
+    chips_html = ('<div class="chips" style="grid-template-columns:repeat(4,minmax(0,1fr))"><sc-for list="{{modes}}" as="o" hint-placeholder-count="4">'
+                  '<button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><i>{{o.k}}</i>{{o.t}}</button></sc-for></div>')
+    spec = ('<dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd>'
+            '<dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl>')
+    body = f'''<div class="lwrap">
+  <div class="stagewrap"><div class="phone">{screen}</div></div>
+  <div class="rail"><div class="plate"><div class="h">CAMERA SIGN IN<span>돌지 않는 로고 · 카메라 동작으로</span></div>{chips_html}{spec}</div>
+    <div class="acts">{acts}</div>
+    <div class="notes"><b>공통</b> · 팝업 자체 움직임은 지금 앱 그대로. 로고는 돌지 않고 96px(지금 44px. 바늘·눈금·괄호가 보이게). 로그인 버튼 안에는 아무것도 돌지 않으며 글자만 "로그인 중". 움직임 줄이기면 로고는 멈춘 채 결과 색만 바뀐다. 
+    <b>로고 다른 곳</b>(시작 K1, 카메라 막대, 기다림 다이얼)은 그대로이고, 로그인만 카메라 동작을 빌린다.</div>
+  </div></div>'''
+    data = json.dumps({'modes': [{'k': k, 't': t} for k, t, _ in CAM_OPTS],
+                       'specs': {k: dict(v, title=f'{k} {t}') for k, t, v in CAM_OPTS}}, ensure_ascii=False)
+    script = f'''const DATA = {data};{SPEED_JS}
+class Component extends DCLogic {{
+  renderVals() {{
+    const st = this.state || {{}};
+    const mode = st.mode || 'A1', tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
+    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
+    const closeNow = (patch) => {{
+      this.setState({{ closing: true, tick: (this.state.tick || 0) + 1 }});
+      later(220, () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }}));
+    }};
+    return {{
+      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      open, failed: phase === 'fail',
+      fbText: phase === 'busy' ? '로그인 중' : '로그인',
+      signedOut: !st.synced, signedIn: !!st.synced,
+      syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: DATA.specs[mode],
+      modes: DATA.modes.map((o) => ({{ ...o, cls: [o.k === mode ? 'on' : '', o.k === 'A1' ? 'rec' : ''].join(' '), pick: () => go({{ mode: o.k }}) }})),
+      speeds: speedChips(k, go),
+      results: [
+        {{ t: '결과: 성공', cls: wrong ? '' : 'on', pick: () => this.setState({{ wrong: false }}) }},
+        {{ t: '결과: 틀린 비밀번호', cls: wrong ? 'on' : '', pick: () => this.setState({{ wrong: true }}) }},
+      ],
+      show: () => go({{}}), reopen: () => go({{}}), close: () => closeNow({{}}),
+      submit: () => {{
+        if (phase === 'busy' || phase === 'done') return;
+        this.setState({{ phase: 'busy', tick: tick + 1 }});
+        later(1800, () => {{
+          if (this.state.wrong) return this.setState({{ phase: 'fail', tick: (this.state.tick || 0) + 1 }});
+          this.setState({{ phase: 'done', tick: (this.state.tick || 0) + 1 }});
+          later(600, () => closeNow({{ synced: true }}));
+        }});
+      }},
+    }};
+  }}
+}}'''
+    return page('카메라 로그인', 'SIGN IN · CAMERA', '로그인 · 카메라 동작',
+                '돌아 들어오는 로고 대신, 카메라를 다룰 때의 동작(노출계·초점·조리개·셔터)으로 로고를 움직이는 네 안. 결과를 골라 휴대폰 안의 <b>로그인</b>을 누른다.',
+                body, script, LENS_CSS + PICK_CSS + logo_css() + cam_css(), 1080)
+
 
 BOARDS = {
     'FinalWait.dc.html': build_wait,
@@ -709,6 +885,7 @@ BOARDS = {
     'FinalWb.dc.html': build_wb,
     'BootLogo.dc.html': build_boot_logo,
     'LogoMotion.dc.html': build_logo_motion,
+    'CameraSignIn.dc.html': build_cam_signin,
 }
 
 if __name__ == '__main__':
