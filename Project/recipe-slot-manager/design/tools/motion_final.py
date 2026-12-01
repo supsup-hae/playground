@@ -1216,8 +1216,8 @@ class Component extends DCLogic {{
 
 SU_OPTS = [
     ('U1', '같은 창에서 바꿈', {
-        'what': '로그인 창의 "계정 만들기"를 누르면 같은 창이 가입 모드로 바뀐다. 머리 글자가 SIGN IN → SIGN UP 으로 굴러 바뀌고, 비밀번호 아래에 "비밀번호 확인" 칸이 아래로 열리며 나타난다. 단추는 [로그인으로] [계정 만들기]',
-        'time': '글자 200 · 칸 열림 300 · 메일 보냄: 셔터 240 뒤 화면 바뀜 200', 'feel': '창이 그대로라 덜 흔들림. 가장 간단',
+        'what': '로그인 창의 "계정 만들기"를 누르면 같은 창이 가입 모드로 바뀐다. 머리 글자가 SIGN IN → SIGN UP 으로 바뀌고(움직임 없이 바로), 비밀번호 아래에 "비밀번호 확인" 칸이 아래로 열리며 나타난다. 단추는 [로그인으로] [계정 만들기]',
+        'time': '칸 열림 300 · 메일 보냄: 셔터 240 뒤 화면 바뀜 200', 'feel': '창이 그대로라 덜 흔들림. 가장 간단',
         'why': '같은 자리에서 바뀌는 것은 같은 물체(창)가 상태만 바꿈'}),
     ('U2', '단계로 나눔', {
         'what': '가입을 세 단계로: 1 이메일 → 2 비밀번호(두 번) → 3 확인 메일. 뷰파인더 위 글자에 1/3·2/3·3/3, 앞으로 가면 내용이 왼쪽으로, 뒤로 가면 오른쪽으로 밀린다. 단계마다 칸이 하나라 휴대폰 자판에 덜 가림',
@@ -1247,12 +1247,10 @@ def su_css():
 '''
     for p in (0, 1):
         s = f'.p{p}'
-        css += kf(p, 'rollup', 'from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}')
         css += kf(p, 'open3', 'from{max-height:0;opacity:0;margin-bottom:0}to{max-height:120px;opacity:1;margin-bottom:12px}')
         css += kf(p, 'fromr', 'from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}')
         css += kf(p, 'froml', 'from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}')
         css += f'''
-{s}.su.vchg .ph .tw span{{animation:rollup{p} calc(200ms * {K}) {EASE} both}}
 {s}.su.vchg.up .fld.cf{{animation:open3{p} calc(300ms * {K}) {EASE} both}}
 {s}.su.vchg .pane.fw{{animation:fromr{p} calc(300ms * {K}) {EASE} both}}
 {s}.su.vchg .pane.bk{{animation:froml{p} calc(300ms * {K}) {EASE} both}}

@@ -3,7 +3,7 @@
 Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크린숏·검사하고 Figma 로 옮기는 도구.
 
 - **원본: Figma 디자인 파일** [Recipe Slot Manager — Screens](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto) 의 "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`) 페이지. 정지 화면과 디자인 값은 이 파일을 따른다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
-- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v111)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
+- 시안의 원본은 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4)이다. `canvas/` 는 2026-12-01 까지 게시본과 맞춰 둔 사본이고, 그 뒤로는 커밋하지 않는다(게시본에만 올림). 시안을 만드는 스크립트(`tools/*.py`)는 커밋한다. 스크립트는 출력 폴더를 받아(예: `python3 tools/motion_final.py <게시본 작업 폴더>`) 그곳에 보드를 만들고, 그 파일을 게시본에 올린다. `canvas/` 에는 쓰지 않는다. 게시본의 화면은 Figma 로 옮긴 2026-10-30 시점과 같고, 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
 
 ## 폴더
 
