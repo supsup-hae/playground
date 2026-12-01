@@ -1043,6 +1043,173 @@ class Component extends DCLogic {{
                 '팝업 안 로고를 빼고, 로그인 창 전체를 카메라로 본 네 안. W1 은 고르신 A4(기록등과 셔터)를 창 크기로 넓힌 것. 결과를 골라 휴대폰 안의 <b>로그인</b>을 누른다.',
                 body, script, LENS_CSS + PICK_CSS + logo_css() + win_css(), 1080)
 
+# ================================================================ sign-in window rebuilt as a viewfinder
+
+VF_OPTS = [
+    ('V2', '상판 + 뷰파인더', {
+        'what': '지금의 실버 판 머리를 카메라 상판으로 쓴다(SIGN IN 각인, 오른쪽 기록등). 그 아래 입력 칸들이 어두운 뷰파인더 칸 안에 들어가고, 칸 위쪽에 뷰파인더 글자처럼 상태(READY · WRITING · SAVED · ERROR)가 뜬다. 단추는 뷰파인더 밖 판 위, 지금처럼 오른쪽 끝',
+        'time': '켜짐 300 · 셔터 80+160 · 날아감 440', 'feel': '앱의 판 카드 그대로라 가장 잘 어울림. 셔터는 뷰파인더 칸에만 걸림',
+        'why': '실버 상판 + 검은 몸체 = 로고와 같은 색 나눔, 로고는 그리지 않음'}),
+    ('V1', '창 전체가 뷰파인더', {
+        'what': '실버 머리 없이 창 전체가 검은 뷰파인더. 위에 흰 각인 글자 줄(SIGN IN · 기록등 · 상태), 아래에 단추 줄이 뷰파인더 표시처럼 얹힌다. 네 귀퉁이 테두리',
+        'time': '켜짐 300 · 셔터 80+160 · 날아감 440', 'feel': '가장 카메라 같지만 다른 팝업과 모양이 다름',
+        'why': '로그인 창만 다른 모양이 되는 것을 감수'}),
+    ('V3', '카메라 메뉴', {
+        'what': '실버 머리 아래, 카메라 메뉴처럼 줄 두 개(이메일 · 비밀번호). 고른 줄은 앱의 값 줄처럼 왼쪽 빨간 막대와 어두운 빨강 바탕. 줄마다 오른쪽에 값. 뷰파인더 칸과 상태 글자는 V2 와 같음',
+        'time': '켜짐 300 · 셔터 80+160 · 날아감 440', 'feel': 'TONE·FILM 판의 값 줄과 같은 모양. 입력 칸 테두리가 없어 가장 조용함',
+        'why': '앱의 "고른 줄" 표현을 입력에 씀'}),
+]
+
+
+def vf_css():
+    css = f'''
+.vdlg{{position:absolute;z-index:6;left:16px;right:16px;top:150px;border-radius:14px;border:1px solid #3B3936;background:#1A1917;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}}
+.vdlg .ph{{height:32px;display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em}}
+.vdlg .ph .lamp{{width:8px;height:8px;border-radius:50%;background:#9C9A96;margin-left:auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}}
+.vdlg .ph button{{appearance:none;border:0;background:transparent;width:28px;height:28px;font-size:18px;color:#5C5954;cursor:pointer}}
+.busy .vdlg .lamp{{background:#E85A47}}.done .vdlg .lamp{{background:#3FB27F}}.fail .vdlg .lamp{{background:#E85A47}}
+.vbody{{padding:12px}}
+.vf2{{position:relative;border-radius:10px;background:#0B0A09;padding:22px 20px 20px;overflow:hidden}}
+.vf2 .cn{{position:absolute;inset:0;pointer-events:none}}
+.vf2 .cn i{{position:absolute;width:12px;height:12px;border-color:rgba(237,237,235,.45);border-style:solid;border-width:0}}
+.vf2 .cn i:nth-child(1){{left:6px;top:6px;border-left-width:1.5px;border-top-width:1.5px}}
+.vf2 .cn i:nth-child(2){{right:6px;top:6px;border-right-width:1.5px;border-top-width:1.5px}}
+.vf2 .cn i:nth-child(3){{left:6px;bottom:6px;border-left-width:1.5px;border-bottom-width:1.5px}}
+.vf2 .cn i:nth-child(4){{right:6px;bottom:6px;border-right-width:1.5px;border-bottom-width:1.5px}}
+.fail .vf2 .cn i{{border-color:#E85A47}}
+.ro{{display:flex;justify-content:space-between;align-items:center;font:600 11px 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#9C9A96;margin:0 4px 10px}}
+.ro b{{font-weight:700;color:#EDEDEB}}
+.busy .ro b{{color:#E85A47}}.done .ro b{{color:#3FB27F}}.fail .ro b{{color:#E85A47}}
+.vf2 .fld{{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9C9A96;margin-bottom:10px}}
+.vf2 .fld i{{font-style:normal;height:40px;border:1px solid #2F2D2B;border-radius:8px;background:#131210;display:flex;align-items:center;padding:0 12px;font-size:14px;color:#EDEDEB}}
+.fail .vf2 .pw i{{border-color:#E85A47}}
+.mrow{{display:none;height:44px;align-items:center;justify-content:space-between;padding:0 12px;border-radius:6px;font:600 13px 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:#9C9A96}}
+.mrow span{{font:500 13px -apple-system,'Noto Sans KR',sans-serif;letter-spacing:0;color:#EDEDEB}}
+.mrow.on{{background:#3B1E1A;color:#EDEDEB;box-shadow:inset 3px 0 #E85A47}}
+.V3 .mrow{{display:flex}}.V3 .vf2 .fld{{display:none}}
+.msg2{{margin:6px 4px 0;font-size:12px;color:#E85A47}}
+.vfoot{{display:flex;justify-content:flex-end;gap:8px;padding:12px 0 0}}
+.vfoot .ob{{height:40px;padding:0 14px;border:1px solid #3B3936;border-radius:8px;display:flex;align-items:center;font-size:13px;color:#C9C7C2}}
+.vfoot .fb{{appearance:none;border:0;height:40px;padding:0 16px;border-radius:8px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}}
+.cur2{{position:absolute;left:0;right:0;height:50%;background:#000;z-index:3;transform:scaleY(0);pointer-events:none}}
+.cur2.t{{top:0;transform-origin:top}}.cur2.b{{bottom:0;transform-origin:bottom}}
+.flash2{{position:absolute;inset:0;background:#fff;opacity:0;z-index:3;pointer-events:none}}
+.scan2{{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(237,237,235,.45);opacity:0;z-index:3;pointer-events:none}}
+/* V1: no silver head; the whole window is the viewfinder */
+.V1 .vdlg{{background:#0B0A09}}
+.V1 .vdlg .ph{{background:transparent;color:#EDEDEB;border-bottom:1px solid #262523}}
+.V1 .vdlg .ph button{{color:#9C9A96}}
+.V1 .vbody{{padding:0}}
+.V1 .vf2{{border-radius:0;padding:22px 20px 14px}}
+.V1 .vfoot{{padding:0 16px 16px;background:#0B0A09}}
+'''
+    for p in (0, 1):
+        s = f'.p{p}'
+        css += common_kf(p)
+        css += kf(p, 'grow9', 'from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}')
+        css += kf(p, 'pwr', 'from{filter:brightness(.12)}to{filter:none}')
+        css += kf(p, 'scanl', '0%{opacity:1;top:0}100%{opacity:0;top:100%}')
+        css += kf(p, 'blink', '0%,100%{opacity:1}50%{opacity:.15}')
+        css += kf(p, 'bo', '0%{transform:scaleY(0)}33%{transform:scaleY(1)}100%{transform:scaleY(0)}')
+        css += kf(p, 'fl', '0%{opacity:.6}100%{opacity:0}')
+        css += kf(p, 'thumb', 'from{transform:none;opacity:1}to{transform:translate(118px,350px) scale(.12);opacity:.5}')
+        css += kf(p, 'cnin', 'from{transform:scale(1.06);opacity:0}to{transform:none;opacity:1}')
+        css += f'''
+{s}.opened .vdlg{{animation:grow9{p} calc(300ms * {K}) {SPRING} both}}
+{s}.opened .vf2{{animation:pwr{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(120ms * {K})}}
+{s}.opened .scan2{{animation:scanl{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(160ms * {K})}}
+{s}.opened .vf2 .cn{{animation:cnin{p} calc(200ms * {K}) {EASE} both;animation-delay:calc(260ms * {K})}}
+{s}.busy .vdlg .lamp{{animation:blink{p} calc(600ms * {K}) {INOUT} infinite}}
+{s}.done .cur2{{animation:bo{p} calc(240ms * {K}) {EASE} both}}
+{s}.done .flash2{{animation:fl{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(160ms * {K})}}
+{s}.closing .vdlg{{animation:thumb{p} calc(440ms * {K}) {INOUT} both}}
+{s}.closing .scrim{{animation:fadeout{p} calc(300ms * {K}) linear both}}
+{s}.fail .pw,{s}.fail .mrow.pwr{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
+{s}.synced .sbar .ok{{animation:mat{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(120ms * {K})}}
+'''
+    return css
+
+
+def build_vf_signin():
+    rows = ''.join(f'<div class="rw" style="top:{112 + 64 * i}px"></div>' for i in range(4))
+    small = mark_small().replace('class="mk small"', 'class="m28"')
+    dlg = f'''<sc-if value="{{{{open}}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" class="scrim" aria-label="닫기" onClick="{{{{close}}}}"></button>
+<div class="vdlg" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<span class="lamp"></span><button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button></div>
+<div class="vbody"><div class="vf2"><div class="cn"><i></i><i></i><i></i><i></i></div>
+<div class="ro"><span>ACCOUNT</span><b>{{{{state}}}}</b></div>
+<div class="fld"><span>이메일</span><i>photo@example.com</i></div><div class="fld pw"><span>비밀번호</span><i>••••••••</i></div>
+<div class="mrow"><b>이메일</b><span>photo@example.com</span></div><div class="mrow pwr on"><b>비밀번호</b><span>••••••••</span></div>
+<sc-if value="{{{{failed}}}}" hint-placeholder-val="{{{{ false }}}}"><p class="msg2">이메일이나 비밀번호가 맞지 않습니다</p></sc-if>
+<span class="cur2 t"></span><span class="cur2 b"></span><span class="flash2"></span><span class="scan2"></span></div>
+<div class="vfoot"><span class="ob">계정 만들기</span><button type="button" class="fb" onClick="{{{{submit}}}}">{{{{fbText}}}}</button></div></div></div></sc-if>'''
+    screen = f'''<div class="screen lp {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="bg"><div class="cbar">{small}<i></i>카메라 없음</div><div class="tt">카메라</div>{rows}</div>
+<div class="sbar"><span>{{{{syncText}}}}</span>
+<sc-if value="{{{{signedOut}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="in" onClick="{{{{show}}}}">로그인</button></sc-if>
+<sc-if value="{{{{signedIn}}}}" hint-placeholder-val="{{{{ false }}}}"><span class="ok">로그인됨</span></sc-if></div>
+{dlg}<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div>'''
+    acts = ('<button class="replay" type="button" onClick="{{reopen}}">팝업 다시 열기</button>'
+            '<sc-for list="{{results}}" as="r" hint-placeholder-count="2"><button type="button" class="ghost {{r.cls}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for>' + SPEEDS)
+    chips_html = ('<div class="chips" style="grid-template-columns:repeat(3,minmax(0,1fr))"><sc-for list="{{modes}}" as="o" hint-placeholder-count="3">'
+                  '<button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><i>{{o.k}}</i>{{o.t}}</button></sc-for></div>')
+    spec = ('<dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd>'
+            '<dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl>')
+    flow = picked('', '움직임 (W1 + W3)', [
+        ('열 때', '팝업은 지금 앱처럼 뜬다. 안의 뷰파인더 칸만 꺼진 화면이 켜지듯 어둡게 시작해 밝아지고, 가는 선이 한 번 지나간 뒤 귀퉁이 테두리가 조여 든다'),
+        ('로그인 중', '상판의 기록등이 빨갛게 깜빡이고, 뷰파인더 글자가 WRITING'),
+        ('되면', '뷰파인더 칸만 셔터처럼 검게 닫혔다 열리고(80+160ms) 흰 빛이 살짝, 기록등 초록·SAVED. 이어서 창이 작은 사진처럼 아래 동기화 막대로 날아가 들어가며 "로그인됨"이 뜬다'),
+        ('틀리면', '기록등이 빨갛게 멈추고 뷰파인더 귀퉁이가 빨개지며 ERROR. 비밀번호 칸이 흔들린다'),
+        ('움직임 줄이기', '켜짐·셔터·날아감 없이 기록등과 글자만 바뀌고 흐려져 닫힘'),
+    ])
+    body = f'''<div class="lwrap">
+  <div class="stagewrap"><div class="phone">{screen}</div></div>
+  <div class="rail"><div class="plate"><div class="h">SIGN IN · VIEWFINDER<span>로그인 창만 새로 구성</span></div>{chips_html}{spec}</div>
+    <div class="acts">{acts}</div>{flow}
+  </div></div>'''
+    data = json.dumps({'modes': [{'k': k, 't': t} for k, t, _ in VF_OPTS],
+                       'specs': {k: dict(v, title=f'{k} {t}') for k, t, v in VF_OPTS}}, ensure_ascii=False)
+    script = f'''const DATA = {data};{SPEED_JS}
+class Component extends DCLogic {{
+  renderVals() {{
+    const st = this.state || {{}};
+    const mode = st.mode || 'V2', tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
+    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
+    const closeNow = (patch) => {{
+      this.setState({{ closing: true, tick: (this.state.tick || 0) + 1 }});
+      later(460, () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }}));
+    }};
+    return {{
+      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      open, failed: phase === 'fail',
+      state: {{ idle: 'READY', busy: 'WRITING', done: 'SAVED', fail: 'ERROR' }}[phase] || 'READY',
+      fbText: phase === 'busy' ? '로그인 중' : phase === 'done' ? '로그인됨' : '로그인',
+      signedOut: !st.synced, signedIn: !!st.synced,
+      syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: DATA.specs[mode],
+      modes: DATA.modes.map((o) => ({{ ...o, cls: [o.k === mode ? 'on' : '', o.k === 'V2' ? 'rec' : ''].join(' '), pick: () => go({{ mode: o.k }}) }})),
+      speeds: speedChips(k, go),
+      results: [
+        {{ t: '결과: 성공', cls: wrong ? '' : 'on', pick: () => this.setState({{ wrong: false }}) }},
+        {{ t: '결과: 틀린 비밀번호', cls: wrong ? 'on' : '', pick: () => this.setState({{ wrong: true }}) }},
+      ],
+      show: () => go({{}}), reopen: () => go({{}}), close: () => closeNow({{}}),
+      submit: () => {{
+        if (phase === 'busy' || phase === 'done') return;
+        this.setState({{ phase: 'busy', tick: tick + 1 }});
+        later(1800, () => {{
+          if (this.state.wrong) return this.setState({{ phase: 'fail', tick: (this.state.tick || 0) + 1 }});
+          this.setState({{ phase: 'done', tick: (this.state.tick || 0) + 1 }});
+          later(520, () => closeNow({{ synced: true }}));
+        }});
+      }},
+    }};
+  }}
+}}'''
+    return page('뷰파인더 로그인', 'SIGN IN · VIEWFINDER WINDOW', '로그인 창 다시 구성',
+                'W1(뷰파인더·셔터)이 지금 UI 와 어울리도록 로그인 창 구성을 새로 짠 세 안. 움직임은 W3 의 켜짐·촬영·날아감을 합쳤다. V2 를 권한다.',
+                body, script, LENS_CSS + PICK_CSS + logo_css() + vf_css(), 1080)
+
 
 BOARDS = {
     'FinalWait.dc.html': build_wait,
@@ -1054,6 +1221,7 @@ BOARDS = {
     'LogoMotion.dc.html': build_logo_motion,
     'CameraSignIn.dc.html': build_cam_signin,
     'WindowCamera.dc.html': build_window_camera,
+    'SignInViewfinder.dc.html': build_vf_signin,
 }
 
 if __name__ == '__main__':
