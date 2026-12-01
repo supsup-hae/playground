@@ -878,6 +878,171 @@ class Component extends DCLogic {{
                 '돌아 들어오는 로고 대신, 카메라를 다룰 때의 동작(노출계·초점·조리개·셔터)으로 로고를 움직이는 네 안. 결과를 골라 휴대폰 안의 <b>로그인</b>을 누른다.',
                 body, script, LENS_CSS + PICK_CSS + logo_css() + cam_css(), 1080)
 
+# ================================================================ the popup as a camera
+
+WIN_OPTS = [
+    ('W1', '뷰파인더와 셔터', {
+        'what': 'A4 를 창 전체로 넓힌 안. 팝업이 뜨면 안쪽 네 귀퉁이에 뷰파인더 테두리가 조여 들어온다. 로그인 중엔 머리의 기록등이 빨갛게 깜빡이고, 되면 창 전체가 셔터처럼 위아래 검은 막으로 80ms 닫혔다 열린 뒤 기록등이 초록이 되고 닫힌다. 틀리면 기록등이 빨갛게 켜진 채 멈추고 칸이 흔들린다',
+        'time': '테두리 200 · 깜빡임 600 · 블랙아웃 80+160 · 닫힘 지금 앱', 'feel': 'A4 의 손맛을 창 크기로. 팝업 열림은 지금 그대로라 앱과 어긋나지 않음',
+        'why': '로고 없음 · 셔터는 결과(성공)에만 한 번'}),
+    ('W2', '셔터막', {
+        'what': '팝업이 닫힌 셔터막으로 뜬다. 위는 실버, 아래는 검정(로고의 두 색) 막이 가운데서 만나 있다가 위아래로 갈라지며 입력 칸이 드러난다. 되면 막이 찰칵 닫히고(120ms) 그대로 사라진다. 틀리면 막이 반쯤 닫혔다 다시 열린다(헛셔터)',
+        'time': '열림 440(ease-in-out) · 닫힘 120 · 사라짐 200', 'feel': '로고를 그리지 않고 로고의 색 나눔만 씀. 가장 카메라 같음',
+        'why': '열고 닫는 길이 같음(셔터막이 갈라진 길로 닫힘)'}),
+    ('W3', '뷰파인더 켜짐과 촬영', {
+        'what': '팝업이 꺼진 화면에서 켜지듯 어둡게 시작해 밝아지고 가는 선이 위에서 아래로 한 번 지나간다. 되면 흰 빛이 한 번 번쩍이고(찍힘), 창이 작은 사진처럼 줄어들며 아래 동기화 막대 쪽으로 날아가 들어간다. 틀리면 테두리가 빨갛게 한 번 번쩍인다',
+        'time': '켜짐 300 · 번쩍 300 · 날아감 440(ease-in-out)', 'feel': '찍은 사진이 보관되는 이야기. 끝이 가장 분명함',
+        'why': '어디로 갔는지(동기화 막대) 보여 주는 공간 연결'}),
+    ('W4', '필름 한 칸', {
+        'what': '팝업 위아래 가장자리에 필름 구멍 줄이 생기고, 창이 오른쪽에서 한 칸 감겨 들어와 멈춘다. 되면 다음 칸으로 감기듯 왼쪽으로 빠져나간다. 틀리면 반 칸쯤 갔다가 되돌아온다',
+        'time': '감겨 들어옴 440 · 빠져나감 440(ease-in-out)', 'feel': '필름 통·사진 띠와 같은 말. 앱 전체 비유와 이어짐',
+        'why': '들어온 반대쪽으로 나감(다음 칸)'}),
+]
+
+
+def win_css():
+    css = f'''
+.dlg{{top:170px}}
+.ph .lamp{{width:8px;height:8px;border-radius:50%;background:#5E5C59;margin-left:auto;margin-right:8px}}
+.busy .ph .lamp{{background:#E85A47}}
+.done .ph .lamp{{background:#3FB27F}}
+.fail .ph .lamp{{background:#E85A47}}
+.vf{{position:absolute;inset:40px 8px 8px;pointer-events:none;display:none}}
+.W1 .vf{{display:block}}
+.vf i{{position:absolute;width:16px;height:16px;border-color:rgba(237,237,235,.55);border-style:solid;border-width:0}}
+.vf i:nth-child(1){{left:0;top:0;border-left-width:1.5px;border-top-width:1.5px}}
+.vf i:nth-child(2){{right:0;top:0;border-right-width:1.5px;border-top-width:1.5px}}
+.vf i:nth-child(3){{left:0;bottom:0;border-left-width:1.5px;border-bottom-width:1.5px}}
+.vf i:nth-child(4){{right:0;bottom:0;border-right-width:1.5px;border-bottom-width:1.5px}}
+.cur{{position:absolute;left:0;right:0;height:50%;z-index:4;pointer-events:none;transform:scaleY(0)}}
+.cur.t{{top:0;transform-origin:top;background:#0B0A09}}
+.cur.b{{bottom:0;transform-origin:bottom;background:#0B0A09}}
+.W2 .cur.t{{background:linear-gradient(180deg,#F1EFEA,#DCD9D2)}}
+.W2 .cur.b{{background:#34373C}}
+.flash{{position:absolute;inset:0;background:#fff;opacity:0;z-index:4;pointer-events:none}}
+.scan{{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(237,237,235,.5);opacity:0;z-index:4;pointer-events:none}}
+.spr{{position:absolute;left:0;right:0;height:10px;z-index:3;display:none;background-image:radial-gradient(circle,#0B0A09 2.6px,transparent 3px);background-size:16px 10px;background-position:4px 0}}
+.spr.t{{top:32px}}.spr.b{{bottom:0}}
+.W4 .spr{{display:block}}
+.W4 .db{{padding-top:22px;padding-bottom:22px}}
+'''
+    for p in (0, 1):
+        s = f'.p{p}'
+        css += kf(p, 'vfin', 'from{transform:scale(1.06);opacity:0}to{transform:none;opacity:1}')
+        css += kf(p, 'lampblink', '0%,100%{opacity:1}50%{opacity:.15}')
+        css += kf(p, 'blackout', '0%{transform:scaleY(0)}33%{transform:scaleY(1)}100%{transform:scaleY(0)}')
+        css += kf(p, 'curopen', 'from{transform:scaleY(1)}to{transform:scaleY(0)}')
+        css += kf(p, 'curclose', 'from{transform:scaleY(0)}to{transform:scaleY(1)}')
+        css += kf(p, 'curmiss', '0%{transform:scaleY(0)}40%{transform:scaleY(.55)}100%{transform:scaleY(0)}')
+        css += kf(p, 'evfon', 'from{filter:brightness(.15)}to{filter:none}')
+        css += kf(p, 'scanline', '0%{opacity:1;top:0}100%{opacity:0;top:100%}')
+        css += kf(p, 'flashk', '0%{opacity:.85}100%{opacity:0}')
+        css += kf(p, 'tothumb', 'from{transform:none;opacity:1}to{transform:translate(110px,330px) scale(.12);opacity:.6}')
+        css += kf(p, 'redrim', '0%,100%{box-shadow:0 24px 60px rgba(0,0,0,.5)}30%{box-shadow:0 0 0 2px #E85A47,0 24px 60px rgba(0,0,0,.5)}')
+        css += kf(p, 'windin', 'from{transform:translateX(70%);opacity:0}25%{opacity:1}to{transform:none;opacity:1}')
+        css += kf(p, 'windout', 'from{transform:none;opacity:1}75%{opacity:1}to{transform:translateX(-80%);opacity:0}')
+        css += kf(p, 'windmiss', '0%,100%{transform:none}45%{transform:translateX(-24%)}')
+        css += kf(p, 'grow9', 'from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}')
+        css += f'''
+{s}.W1.opened .dlg{{animation:grow9{p} calc(300ms * {K}) {SPRING} both}}
+{s}.W1.opened .vf{{animation:vfin{p} calc(200ms * {K}) {EASE} both;animation-delay:calc(180ms * {K})}}
+{s}.busy .ph .lamp{{animation:lampblink{p} calc(600ms * {K}) {INOUT} infinite}}
+{s}.W1.done .cur{{animation:blackout{p} calc(240ms * {K}) {EASE} both}}
+{s}.W1.closing .dlg{{animation:fadeout{p} calc(200ms * {K}) linear both}}
+{s}.W2.opened .dlg{{animation:fadein{p} calc(120ms * {K}) linear both}}
+{s}.W2.opened .cur{{animation:curopen{p} calc(440ms * {K}) {INOUT} both;animation-delay:calc(160ms * {K})}}
+{s}.W2.done .cur{{animation:curclose{p} calc(120ms * {K}) {EASE} both}}
+{s}.W2.fail .cur{{animation:curmiss{p} calc(360ms * {K}) {INOUT} both}}
+{s}.W2.closing .dlg{{animation:fadeout{p} calc(200ms * {K}) linear both}}
+{s}.W2.closing .cur{{transform:scaleY(1)}}
+{s}.W3.opened .dlg{{animation:fadein{p} calc(120ms * {K}) linear both,evfon{p} calc(300ms * {K}) {EASE} both}}
+{s}.W3.opened .scan{{animation:scanline{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(60ms * {K})}}
+{s}.W3.done .flash{{animation:flashk{p} calc(300ms * {K}) {EASE} both}}
+{s}.W3.fail .dlg{{animation:redrim{p} calc(400ms * {K}) {EASE} both}}
+{s}.W3.closing .dlg{{transform-origin:center;animation:tothumb{p} calc(440ms * {K}) {INOUT} both}}
+{s}.W4.opened .dlg{{animation:windin{p} calc(440ms * {K}) {EASE} both}}
+{s}.W4.fail .dlg{{animation:windmiss{p} calc(440ms * {K}) {INOUT} both}}
+{s}.W4.closing .dlg{{animation:windout{p} calc(440ms * {K}) {INOUT} both}}
+{s}.closing .scrim{{animation:fadeout{p} calc(200ms * {K}) linear both}}
+{s}.fail .pw{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
+'''
+    return css
+
+
+def build_window_camera():
+    rows = ''.join(f'<div class="rw" style="top:{112 + 64 * i}px"></div>' for i in range(4))
+    small = mark_small().replace('class="mk small"', 'class="m28"')
+    dlg = f'''<sc-if value="{{{{open}}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" class="scrim" aria-label="닫기" onClick="{{{{close}}}}"></button>
+<div class="dlg" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<span class="lamp"></span><button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button></div>
+<span class="spr t"></span>
+<div class="db"><div class="fld"><span>이메일</span><i>photo@example.com</i></div><div class="fld pw"><span>비밀번호</span><i>••••••••</i></div>
+<sc-if value="{{{{failed}}}}" hint-placeholder-val="{{{{ false }}}}"><p class="msg">이메일이나 비밀번호가 맞지 않습니다</p></sc-if>
+<div class="btns"><span class="ob">계정 만들기</span><button type="button" class="fb" onClick="{{{{submit}}}}">{{{{fbText}}}}</button></div></div>
+<span class="spr b"></span><div class="vf"><i></i><i></i><i></i><i></i></div><span class="cur t"></span><span class="cur b"></span><span class="flash"></span><span class="scan"></span></div></sc-if>'''
+    screen = f'''<div class="screen lp {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="bg"><div class="cbar">{small}<i></i>카메라 없음</div><div class="tt">카메라</div>{rows}</div>
+<div class="sbar"><span>{{{{syncText}}}}</span>
+<sc-if value="{{{{signedOut}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="in" onClick="{{{{show}}}}">로그인</button></sc-if>
+<sc-if value="{{{{signedIn}}}}" hint-placeholder-val="{{{{ false }}}}"><span class="ok">로그인됨</span></sc-if></div>
+{dlg}<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div>'''
+    acts = ('<button class="replay" type="button" onClick="{{reopen}}">팝업 다시 열기</button>'
+            '<sc-for list="{{results}}" as="r" hint-placeholder-count="2"><button type="button" class="ghost {{r.cls}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for>' + SPEEDS)
+    chips_html = ('<div class="chips" style="grid-template-columns:repeat(4,minmax(0,1fr))"><sc-for list="{{modes}}" as="o" hint-placeholder-count="4">'
+                  '<button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><i>{{o.k}}</i>{{o.t}}</button></sc-for></div>')
+    spec = ('<dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd>'
+            '<dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl>')
+    body = f'''<div class="lwrap">
+  <div class="stagewrap"><div class="phone">{screen}</div></div>
+  <div class="rail"><div class="plate"><div class="h">WINDOW AS CAMERA<span>로고 없이 · 팝업 창이 카메라</span></div>{chips_html}{spec}</div>
+    <div class="acts">{acts}</div>
+    <div class="notes"><b>공통</b> · 팝업 안의 로고(지금 44px)를 뺀다. 로고는 앱 위 카메라 막대 왼쪽에 늘 있다. 머리(SIGN IN) 오른쪽의 작은 점이 카메라 기록등: 쉴 때 회색, 로그인 중 빨강 깜빡임, 되면 초록. 
+    로그인 단추 안에서는 아무것도 돌지 않고 글자만 "로그인 중". 움직임 줄이기면 막·빛·이동 없이 기록등 색만 바뀐다. W1 은 팝업 열고 닫는 움직임이 지금 앱 그대로, W2–W4 는 팝업 열고 닫는 길까지 바꾼다(로그인 팝업에만).</div>
+  </div></div>'''
+    data = json.dumps({'modes': [{'k': k, 't': t} for k, t, _ in WIN_OPTS],
+                       'specs': {k: dict(v, title=f'{k} {t}') for k, t, v in WIN_OPTS}}, ensure_ascii=False)
+    script = f'''const DATA = {data};{SPEED_JS}
+class Component extends DCLogic {{
+  renderVals() {{
+    const st = this.state || {{}};
+    const mode = st.mode || 'W1', tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
+    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
+    const OUT = {{ W1: 220, W2: 220, W3: 460, W4: 460 }};
+    const closeNow = (patch) => {{
+      this.setState({{ closing: true, tick: (this.state.tick || 0) + 1 }});
+      later(OUT[this.state.mode || 'W1'], () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }}));
+    }};
+    return {{
+      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      open, failed: phase === 'fail',
+      fbText: phase === 'busy' ? '로그인 중' : phase === 'done' ? '로그인됨' : '로그인',
+      signedOut: !st.synced, signedIn: !!st.synced,
+      syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: DATA.specs[mode],
+      modes: DATA.modes.map((o) => ({{ ...o, cls: [o.k === mode ? 'on' : '', o.k === 'W1' ? 'rec' : ''].join(' '), pick: () => go({{ mode: o.k }}) }})),
+      speeds: speedChips(k, go),
+      results: [
+        {{ t: '결과: 성공', cls: wrong ? '' : 'on', pick: () => this.setState({{ wrong: false }}) }},
+        {{ t: '결과: 틀린 비밀번호', cls: wrong ? 'on' : '', pick: () => this.setState({{ wrong: true }}) }},
+      ],
+      show: () => go({{}}), reopen: () => go({{}}), close: () => closeNow({{}}),
+      submit: () => {{
+        if (phase === 'busy' || phase === 'done') return;
+        this.setState({{ phase: 'busy', tick: tick + 1 }});
+        later(1800, () => {{
+          if (this.state.wrong) return this.setState({{ phase: 'fail', tick: (this.state.tick || 0) + 1 }});
+          this.setState({{ phase: 'done', tick: (this.state.tick || 0) + 1 }});
+          const m = this.state.mode || 'W1';
+          later(m === 'W2' ? 260 : m === 'W3' ? 320 : m === 'W4' ? 200 : 520, () => closeNow({{ synced: true }}));
+        }});
+      }},
+    }};
+  }}
+}}'''
+    return page('창이 카메라', 'SIGN IN · WINDOW AS CAMERA', '로그인 · 창이 카메라',
+                '팝업 안 로고를 빼고, 로그인 창 전체를 카메라로 본 네 안. W1 은 고르신 A4(기록등과 셔터)를 창 크기로 넓힌 것. 결과를 골라 휴대폰 안의 <b>로그인</b>을 누른다.',
+                body, script, LENS_CSS + PICK_CSS + logo_css() + win_css(), 1080)
+
 
 BOARDS = {
     'FinalWait.dc.html': build_wait,
@@ -888,6 +1053,7 @@ BOARDS = {
     'BootLogo.dc.html': build_boot_logo,
     'LogoMotion.dc.html': build_logo_motion,
     'CameraSignIn.dc.html': build_cam_signin,
+    'WindowCamera.dc.html': build_window_camera,
 }
 
 if __name__ == '__main__':
