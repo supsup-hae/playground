@@ -22,6 +22,7 @@ from motion_lens import (  # noqa: E402
     INOUT, K, LENS_CSS, NONUNI, PHOTOS, PLUG, SPRING, common_kf, kf, lens_tag, rest_css, rest_mini)
 
 SPEEDS = motion_lens.SPEEDS
+SOFT = 'cubic-bezier(.32,.72,0,1)'  # Emil's drawer curve: long, soft deceleration
 SPEED_JS = '''
 const speedChips = (k, go) => [1, 4].map((v) => ({ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({ k: v }) }));
 '''
@@ -181,7 +182,8 @@ FINAL_REST = [
     ('thumb', 'J', '사진 칸', '첫 불러오기만 흐림', '처음 불러올 때만 흐림 6px→0 과 투명이 200ms. 다시 본 사진은 바로', None),
     ('empty', 'J', '빈 상태', '한 번 또렷하게', '처음 보일 때 아이콘·글·단추가 흐림에서 또렷해지며 30ms 씩 이어진다(300ms)', None),
     ('fail', 'J', '연결 실패 카드', '커지며 한 번 흔들림', '카드가 96% 에서 흐림과 함께 커지고(300ms), 바로 한 번 짧게 흔들린다(300ms)', None),
-    ('strip', 'H', '레시피 사진 띠', '필름 감김', '구멍 난 필름이 왼쪽에서 감겨 들어오며 사진이 칸에 맞춰 멈춘다(ease-in-out 440ms)', None),
+    ('strip', 'H', '레시피 사진 띠', '필름 감김 (부드럽게)', '필름이 흐리게 시작해 왼쪽에서 길게 미끄러져 들어오고(620ms, 끝으로 갈수록 천천히), 사진이 필름보다 살짝 늦게 칸에 내려앉는다(24ms 씩)',
+     '빠르게 출발해 천천히 멈추는 한 번의 미끄러짐으로(ease-in-out 440ms → 서랍 곡선 620ms), 시작은 흐리게, 사진은 살짝 뒤따라옴'),
 ]
 
 
@@ -205,12 +207,19 @@ def final_rest_css():
     for p in (0, 1):
         css += kf(p, 'flyto', 'from{left:50%;top:50%}to{left:17px;top:19px}')
         css += kf(p, 'shrinkdial', 'from{transform:scale(1)}to{transform:scale(.24)}')
+        css += kf(p, 'filmin', 'from{transform:translateX(-70%);opacity:0}30%{opacity:1}to{transform:none;opacity:1}')
+        css += kf(p, 'framein', 'from{transform:translateX(-10px)}to{transform:none}')
         css += kf(p, 'headin', 'from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}')
         css += f'''
 .p{p} .bootH .fly{{animation:flyto{p} calc(440ms * {K}) {INOUT} both;animation-delay:calc(500ms * {K})}}
 .p{p} .bootH .fly .m-dial{{animation:shrinkdial{p} calc(440ms * {K}) {INOUT} both;animation-delay:calc(500ms * {K})}}
 .p{p} .bootH .headrow .m-head{{animation:headin{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(880ms * {K})}}
 .p{p} .bootH .rest{{animation:matscale{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(900ms * {K})}}
+/* Strip, softer (2026-12-01): one long decelerating glide instead of an
+   ease-in-out swing; the film fades in as it starts, and each frame trails a
+   little behind the film so they settle into place one after another. */
+.p{p} .ftile .strip.H .m-strip{{animation:filmin{p} calc(620ms * {K}) {SOFT} both;animation-delay:calc(400ms * {K})}}
+.p{p} .ftile .strip.H .m-strip i{{animation:framein{p} calc(620ms * {K}) {SOFT} both;animation-delay:calc((420ms + var(--i) * 24ms) * {K})}}
 '''
     return css
 
@@ -228,7 +237,7 @@ def build_rest():
         if kind == 'boot':
             inner = boot_final()
         elif kind == 'strip':
-            inner = f'<div class="{kind} {lens}" style="position:absolute;inset:0"><div class="m-strip">' + ''.join('<i></i>' for _ in range(7)) + '</div></div>'
+            inner = f'<div class="{kind} {lens}" style="position:absolute;inset:0"><div class="m-strip">' + ''.join(f'<i style="--i:{i}"></i>' for i in range(7)) + '</div></div>'
         else:
             inner = f'<div class="{kind} {lens}" style="position:absolute;inset:0">{rest_mini(kind)}</div>'
         chg = f'<p class="chg">바꾼 점 · {change}</p>' if change else ''
@@ -320,8 +329,8 @@ def wb_css():
 .mphone{{width:390px;height:900px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;position:relative}}
 .mphone .sc{{position:absolute;inset:0;overflow:auto;padding:24px 14px}}
 .mphone .pl{{margin-top:10px}}
-.mphone .mlist{{padding:8px 12px 12px;display:flex;flex-direction:column;gap:2px}}
-.mphone .md{{height:40px;font-size:13px}}
+.mphone .mlist{{padding:6px 12px 10px;display:flex;flex-direction:column;gap:1px}}
+.mphone .md{{height:30px;font-size:12.5px}}
 .pshift{{border-top:1px solid #2F2D2B;padding:10px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:8px}}
 .pshift .top{{width:100%;display:flex;justify-content:space-between;font:600 12px 'Barlow Condensed',sans-serif;color:#9C9A96}}
 .pshift .top b{{font-size:18px;color:#EDEDEB}}
@@ -356,9 +365,9 @@ def build_wb():
 </div></div></div>'''
     card = picked('', 'WB B1 · 맥은 격자 직접, 휴대폰은 축 단추', [
         ('맥', 'WB 판 높이를 TONE 에 맞춘다. 모드 목록은 판 안에서 굴러가고(아래 끝 흐림), FL 1–3 은 목록 아래 고정. 상하좌우 단추를 없애고 격자가 남은 높이를 다 쓴다(칸 11px, 격자 211px). 왼쪽에 값만'),
-        ('휴대폰', '위아래로 쌓는 지금 배치 그대로. 격자 왼쪽 B ▲▼, 아래 R ◀▶ 단추(44px), 칸 14px'),
+        ('휴대폰', '위아래로 쌓는 지금 배치. 모드 목록 줄 높이를 30px 로 낮춤(목록 전체 약 340px). 격자 왼쪽 B ▲▼, 아래 R ◀▶ 단추(44px), 칸 14px'),
         ('둘 다', '격자를 누르거나 끌면 점이 300ms 에 미끄러져 간다(지금과 같음)'),
-    ], '맥에서 상하좌우 단추를 뺌(사용자 지시)')
+    ], '맥에서 상하좌우 단추를 뺌 · 휴대폰 모드 목록 줄 높이 44 → 30px(사용자 지시)')
     body = f'''<div class="wbwrap"><div style="display:flex;flex-direction:column;gap:16px">{mac}{card}
 <div class="notes"><b>정할 것</b> · 색온도(K)를 고르면 K 칸을 판 아래에 둘지(판이 92px 길어짐) 목록 칸 아래에 둘지. 맥에서 단추가 없어지므로 키보드 화살표로 격자를 한 칸씩 옮기게 한다(접근성).</div></div>{phone}</div>'''
     script = f'''const MODES = {json.dumps(MODES_WB)};

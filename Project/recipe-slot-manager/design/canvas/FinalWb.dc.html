@@ -105,8 +105,8 @@ body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-w
 .mphone{width:390px;height:900px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;position:relative}
 .mphone .sc{position:absolute;inset:0;overflow:auto;padding:24px 14px}
 .mphone .pl{margin-top:10px}
-.mphone .mlist{padding:8px 12px 12px;display:flex;flex-direction:column;gap:2px}
-.mphone .md{height:40px;font-size:13px}
+.mphone .mlist{padding:6px 12px 10px;display:flex;flex-direction:column;gap:1px}
+.mphone .md{height:30px;font-size:12.5px}
 .pshift{border-top:1px solid #2F2D2B;padding:10px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .pshift .top{width:100%;display:flex;justify-content:space-between;font:600 12px 'Barlow Condensed',sans-serif;color:#9C9A96}
 .pshift .top b{font-size:18px;color:#EDEDEB}
@@ -131,7 +131,7 @@ body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-w
   <div class="shift"><div class="val"><small>WB SHIFT</small><b>{{shownR}}</b><b>{{shownB}}</b><span>격자를 눌러 고름<br>끌면 따라감</span></div>
    <div class="gridbox" style="width:211px;height:211px;--c:11px" onClick="{{pointMac}}"><span class="mk" style="left:{{mxMac}};top:{{myMac}}"></span></div></div>
  </div></div>
-</div></div><div class="picked"><div class="t">WB B1 · 맥은 격자 직접, 휴대폰은 축 단추</div><dl><dt>맥</dt><dd>WB 판 높이를 TONE 에 맞춘다. 모드 목록은 판 안에서 굴러가고(아래 끝 흐림), FL 1–3 은 목록 아래 고정. 상하좌우 단추를 없애고 격자가 남은 높이를 다 쓴다(칸 11px, 격자 211px). 왼쪽에 값만</dd><dt>휴대폰</dt><dd>위아래로 쌓는 지금 배치 그대로. 격자 왼쪽 B ▲▼, 아래 R ◀▶ 단추(44px), 칸 14px</dd><dt>둘 다</dt><dd>격자를 누르거나 끌면 점이 300ms 에 미끄러져 간다(지금과 같음)</dd></dl><div class="chg">바꾼 점 · 맥에서 상하좌우 단추를 뺌(사용자 지시)</div></div>
+</div></div><div class="picked"><div class="t">WB B1 · 맥은 격자 직접, 휴대폰은 축 단추</div><dl><dt>맥</dt><dd>WB 판 높이를 TONE 에 맞춘다. 모드 목록은 판 안에서 굴러가고(아래 끝 흐림), FL 1–3 은 목록 아래 고정. 상하좌우 단추를 없애고 격자가 남은 높이를 다 쓴다(칸 11px, 격자 211px). 왼쪽에 값만</dd><dt>휴대폰</dt><dd>위아래로 쌓는 지금 배치. 모드 목록 줄 높이를 30px 로 낮춤(목록 전체 약 340px). 격자 왼쪽 B ▲▼, 아래 R ◀▶ 단추(44px), 칸 14px</dd><dt>둘 다</dt><dd>격자를 누르거나 끌면 점이 300ms 에 미끄러져 간다(지금과 같음)</dd></dl><div class="chg">바꾼 점 · 맥에서 상하좌우 단추를 뺌 · 휴대폰 모드 목록 줄 높이 44 → 30px(사용자 지시)</div></div>
 <div class="notes"><b>정할 것</b> · 색온도(K)를 고르면 K 칸을 판 아래에 둘지(판이 92px 길어짐) 목록 칸 아래에 둘지. 맥에서 단추가 없어지므로 키보드 화살표로 격자를 한 칸씩 옮기게 한다(접근성).</div></div><div class="phonewrap"><div class="mphone"><div class="sc">
 <div class="pl"><div class="h">WHITE BALANCE</div>
  <div class="mlist"><sc-for list="{{wbModes}}" as="m" hint-placeholder-count="11"><button type="button" class="md {{m.cls}}" onClick="{{m.pick}}">{{m.t}}</button></sc-for></div>
