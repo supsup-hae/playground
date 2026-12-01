@@ -18,6 +18,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/audit.js` | 1280·390 폭에서 글자 대비, 누르는 영역, 이름 없는 버튼, 애니메이션 목록을 JSON 으로 |
 | `tools/export_static.js` | 보드를 움직임이 끝난 모습의 정적 HTML 로 저장(Figma 로 옮길 때) |
 | `tools/film_boards.py`·`film_studio.py`·`film_phone.py` | 필름 통 보드(`FilmLetters`·`FilmColors`·`FilmSelect`, `FilmStudio`, `FilmPhone`)를 만든다. `python3 tools/film_studio.py canvas` 처럼 실행 |
+| `tools/motion_gaps.py` | 움직임 빈 곳·WB 판 높이 보드(`MotionWait`·`MotionSignIn`·`MotionRest`·`WbFit`)를 만든다. `python3 tools/motion_gaps.py canvas` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
 
@@ -60,6 +61,10 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `FilmLetters` | 필름 통 S1 글자 각인 후보 T1 숫자만·T2 세로쓰기 이름·T3 실버 라벨 띠·T4 음각. 2026-11-27, 게시본 ⓪ 페이지에만 | — |
 | `FilmColors` | 필름 통 S1 색 후보 C1 일곱 칸에만·C2 몸체 어두운 톤·C3 뚜껑만 색·C4 세로 일곱 줄, 레시피 색 톤 단계와 대비 계산값. 2026-11-27, 게시본 ⓪ 페이지에만 | — |
 | `FilmSelect` | 필름 통 S1 고를 때 후보 A1 들어 올림·A2 뚜껑 점등·A3 필름 당김·A4 휴대폰 펼침, 시간·곡선은 AppMotion 값. 2026-11-27, 게시본 ⓪ 페이지에만 | — |
+| `MotionWait` | 연결 대기 C1–C7 움직임 W1 지금 앱·W2 훑는 빛·W3 차례로 떠오름·W4 케이블 선·W5 다이얼 눈금, "카메라 꽂아 보기"로 채워지는 순간까지. 2026-11-29, 게시본 ⓪ 움직임 페이지에만(`docs/plans/motion-gaps.plan.md`) | — |
+| `MotionSignIn` | 로그인 팝업 움직임 L1 지금 앱·L2 차례로 + 완료 표시·L3 휴대폰 아래 판·L4 마크 눈금 맞춤, 결과(성공·틀린 비밀번호) 골라 재생. 2026-11-29, 게시본에만 | — |
+| `MotionRest` | 나머지 움직임 빈 곳 여섯(앱 시작, 읽기 끝 슬롯 카드, 사진 칸, 빈 상태, 연결 실패, 레시피 사진 띠) A 지금·B 후보와 전수조사 표. 2026-11-29, 게시본에만 | — |
+| `WbFit` | 레시피 편집 WB 판을 TONE 높이에 맞춤 B0 지금·B1 높이 맞춤 + 십자 단추·B2 높이 맞춤 + 격자 줄임, 색온도 칸 자리. 2026-11-29, 게시본에만 | — |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |

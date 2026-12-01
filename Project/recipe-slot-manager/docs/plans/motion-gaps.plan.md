@@ -1,0 +1,87 @@
+# 움직임 빈 곳 · WB 판 높이 맞춤 (2026-11-29)
+
+휴대폰·맥에 설치해 본 뒤 사용자가 요청한 것:
+
+1. 움직임이 없는 곳을 모두 찾아, 로그인·연결 대기 등의 움직임 후보를 게시본에 올린다. 연결 대기 C1–C7 은 더 역동적으로
+2. 레시피 편집에서 WHITE BALANCE 모드 목록을 왼쪽 TONE 판 높이에 맞추고 스크롤로 고르게 한다. WB 시프트 격자도 그에 맞춰 크기를 바꾼다
+
+시안은 게시본 ⓪ "움직임 빈 곳 · WB 판 높이" 페이지에만 그렸다(`design/tools/motion_gaps.py`). Figma 에는 고른 뒤 옮긴다.
+
+## 1. 움직임 빈 곳 (조사 2026-11-29)
+
+조사 방법: `lib/ui`·`lib/design` 각 파일의 움직임 부품 수(Reveal·PressScale·RollSwitcher·AnimatedSwitcher·AnimatedSize·AnimatedOpacity·AnimatedContainer·AnimationController·showAppDialog·showAppSheet)를 세고, 0–3곳인 화면은 코드를 읽었다. 실기기 화면 녹화로 본 것은 아니다.
+
+| 화면·상태 | 코드 | 지금 | 보드 |
+|---|---|---|---|
+| 연결 대기 C1–C7 | `waiting_slots.dart` | 번호 색만 350ms 마다 딱 바뀜, 연결되면 바로 바뀜 | `MotionWait` W1–W5 |
+| 로그인 팝업 안 | `sign_in_page.dart` | 열기·단추 글자·흔들림만. 성공 표시 없음 | `MotionSignIn` L1–L4 |
+| 앱 시작 → 첫 화면 | `boot_screen.dart`, `main.dart` | `runApp` 이 화면을 통째로 바꿈 | `MotionRest` |
+| 읽기 끝 → 슬롯 카드 | `slots_page.dart` | 카드가 한 번에 나타남 | `MotionRest` |
+| 사진 칸 | `photo_thumbnail.dart` | 썸네일이 툭 나타남 | `MotionRest` |
+| 빈 상태 | `EmptyState`(5곳) | 멈춤 | `MotionRest` |
+| 연결 실패 카드 | `ConnectingVeil` | 200ms 서로 바뀜만 | `MotionRest` |
+| 레시피 사진 판·띠 | `recipe_photos_plate.dart`, `recipe_photo_strip.dart` | 한 번에 나타남 | `MotionRest` |
+| 사진 목록·지도·장소 기록 | `photo_list_view` 0곳, `photo_map_view`·`place_log_list_view` 1곳 | 차례로 나타남 없음 | 표에만 |
+| 대표 색 고르기·세트 저장 창 | `recipe_color_picker`, `save_loadout` | 팝업 열기만 | 표에만(작아서 뺌) |
+| 복원·가져오기 단계 | `restore_dialog`, `import_page` | 서로 바뀜만 | 표에만 |
+
+움직임이 있는 곳(탭, 화면 열기·닫기, 팝업·아래 판, 레시피·세트 목록, 값 판·값 글자, 셔터·저장 팝업·동기화 표시, 연결 중 다이얼)은 그대로 둔다.
+
+후보는 모두 앱 움직임 값(`AppMotion`: press 120 · fade 200 · move 300 · slide 440 · 간격 40, ease 곡선)만 쓴다. 권장: W3, L2, 나머지는 B.
+
+### 고르면 고칠 곳
+
+- W2–W5: `WaitingSlots._run` 하나로 시간을 재고 카드마다 구간을 나눈다(W3 는 `_blankCard` 를 `Transform.translate` + 테두리 색으로). 채움은 `SlotsPage` 가 처음 카드를 그릴 때 `Reveal(index: slot)` 로 감싼다. `WaitingSlots` 와 `SlotsPage` 는 서로 다른 위젯이라 "같은 카드가 채워진다"는 느낌은 카드 위치를 같게 두는 것으로 낸다
+- L2: `SignInDialog` 안 마크·칸·단추를 `Reveal` 로, 로그인 중 줄은 `PlateCard` 머리 아래 2px `LinearProgressIndicator` 대신 새로 그린 흐르는 줄(색 accent), 성공은 `_submit` 에서 결과를 받은 뒤 상태 `done` 으로 500ms 남기고 `pop(true)`
+- L3: 휴대폰(`AppBreakpoints.isCompact`)에서만 `showAppSheet` 로 띄운다. 자판이 올라올 때 판이 함께 올라가는지 기기에서 봐야 함
+- 나머지 B: 앱 시작은 `main.dart` 가 `BootScreen` 다음 `runApp` 하는 대신 한 `MaterialApp` 안에서 `AnimatedSwitcher` 로 넘긴다(가장 큰 손질). 사진 칸은 `Image.memory(frameBuilder:)` 로 처음 받은 프레임에만 fade. 빈 상태는 `EmptyState` 안을 `Reveal`. 연결 실패는 `_Veil` 에 기존 흔들림(`sign_in_page` 의 shake)을 같이 쓴다. 사진 띠는 `FilmStrip` 을 쓴다
+
+## 2. WB 판 TONE 높이 맞춤
+
+### 잰 값
+
+`SettingsPlates` 를 1000·1280·1600 폭으로 그려 쟀다(flutter test, 2026-11-29):
+
+| | 폭 | 높이 |
+|---|---|---|
+| TONE | 442 | 274 (머리 32 + 몸 242) |
+| WHITE BALANCE | 550·830·1150 | 494, 색온도를 고르면 586 |
+| WB 시프트 격자 | 192 | 192 (칸 10) |
+
+- WB 몸 높이는 모드 목록이 정한다: 11줄(30px, 데스크톱) + FL 1–3 줄 + 여백. 시프트 칸은 위 값 줄 + 격자 192 + 아래 R 단추 줄로 290 정도
+- 흑백 필름이면 TONE 에서 COLOR 줄이 빠져 더 낮아진다(재지 않음)
+- 나란히 두는 것은 900 폭 이상(`SettingsPlates._sideBySide`). 그 밑에서는 TONE 위, WB 아래로 쌓이므로 이번 변경과 상관없다
+
+### 안 (게시본 `WbFit`)
+
+- **B0 지금**: WB 판이 TONE 보다 220px 길다
+- **B1 높이 맞춤 + 십자 단추 (권장)**: WB 판 높이 = TONE 높이. 목록은 그 안에서 스크롤, FL 1–3 은 목록 아래 고정. 시프트는 [WB SHIFT 값 + 십자 단추(▲B ◀R ▶R ▼B)] 칸 옆에 격자가 남은 높이를 다 쓴다. 칸 = ⌊(몸 높이 − 24 − 2) ÷ 19⌋ = 11px → 격자 211px(지금보다 큼)
+- **B2 높이 맞춤 + 격자 줄임**: 시프트 칸 모양은 그대로 두고 격자만 줄인다. 칸 7px, 격자 135px. 한 칸 누르기 어려워 권하지 않음
+
+### B1 구조
+
+1. 높이 맞춤: `settings_plates.dart` 의 나란한 `Row` 를 새 배치 위젯으로 바꾼다. 첫째 아이(TONE)를 먼저 재고, 둘째 아이(WB)를 그 높이로 꽉 채워 잰다. `IntrinsicHeight` 는 더 큰 쪽(WB)에 맞추므로 쓸 수 없다. 작은 `RenderBox`(아이 둘, 약 60줄) 또는 `CustomMultiChildLayout` 이 아닌 직접 만든 배치가 필요하다(`CustomMultiChildLayout` 은 자기 크기를 아이로 정하지 못함)
+2. WB 판 최소 높이: 격자 칸 10px(격자 192) + 여백 + 머리 = 248. TONE 이 그보다 낮으면 WB 판은 248 로 두고 두 판 아래 끝이 어긋나는 것을 받아들인다
+3. 모드 목록: `KnobSelector` 에 세로 목록을 틀(well) 안에서 굴리는 설정(예: `scroll: true`)을 더한다. 틀은 그대로 두고 안의 `Column` 만 `SingleChildScrollView` + `Scrollbar` 로. 처음 그릴 때와 값이 바뀔 때 고른 줄이 보이게 굴린다(줄 높이 × 순서로 바로 계산, 키보드 위아래로 옮길 때도). 아래 끝 24px 흐림으로 더 있음을 알림
+4. 시프트: `_WbShift` 에 받은 높이로 칸을 정하는 길을 더한다(`_cellOf` 가 지금은 폭만 봄). 칸 = 폭과 높이 중 작은 쪽으로 계산, 10–14px. 위 값 줄과 아래 R 단추 줄을 빼고 왼쪽 칸 [WB SHIFT, 값, 십자 단추 3×36 + 간격]으로 옮긴다. 폭이 모자라면(창 1000 에서 WB 판 550) 칸 10px 로 줄이고, 그래도 모자라면 지금처럼 위아래로 쌓는다
+5. 색온도(K) 칸: 정해야 함(아래). 기본은 지금처럼 판 아래(판이 92px 길어짐)
+
+### 정할 것
+
+1. B1 / B2 / 그대로
+2. 색온도를 골랐을 때 K 칸: 판 아래(높이 어긋남) / 목록 칸 아래(높이 유지, 목록이 그만큼 짧아짐)
+3. 바깥 페이지 스크롤과 목록 스크롤이 겹친다. 맥에서 마우스 휠로 목록 끝까지 가면 휠이 바깥으로 넘어가지 않는다(Flutter 기본). 목록 끝에서 바깥으로 넘기는 처리를 넣을지
+
+### 시험 (구현할 때)
+
+- 넓은 폭(1000·1280·1600)에서 TONE·WB 높이 같음, 격자 칸 10–14
+- 흑백 필름(TONE 이 낮을 때) WB 최소 높이
+- 목록 끝(UNDERWATER)을 골랐을 때 그 줄이 보임, 키보드 위아래
+- 격자 누르기·끌기 위치(`settings_plates_test.dart` 의 격자 가운데 누르기는 그대로 통과해야 함)
+- 500 폭 쌓임은 지금과 같음
+
+## 할 일
+
+- [x] 움직임 빈 곳 조사와 후보 보드 `MotionWait`·`MotionSignIn`·`MotionRest`, WB 보드 `WbFit` (게시본 ⓪, 2026-11-29)
+- [ ] 사용자 답: W·L·나머지 A/B, WB B 안과 정할 것 1–3
+- [ ] 고른 것 앱 반영, 시험, `design/README.md`·Figma(확정분만), `unverified.md`

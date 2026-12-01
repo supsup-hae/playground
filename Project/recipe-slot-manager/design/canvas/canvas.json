@@ -392,6 +392,46 @@
       "is_interactive": true,
       "expand": "fill",
       "page": "film"
+    },
+    "MotionWait.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "연결 대기 C1–C7 움직임 W1–W5 (카메라 꽂아 보기로 채워지는 순간까지)",
+      "w": 1920,
+      "x": 0,
+      "y": 260,
+      "page": "motion"
+    },
+    "MotionSignIn.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "로그인 팝업 움직임 L1–L4 (휴대폰 안에서 눌러 보기)",
+      "w": 1920,
+      "x": 2080,
+      "y": 260,
+      "page": "motion"
+    },
+    "MotionRest.dc.html": {
+      "expand": "fill",
+      "h": 1860,
+      "is_interactive": true,
+      "title": "나머지 움직임 빈 곳 · A 지금 / B 후보 + 전수조사 표",
+      "w": 1920,
+      "x": 0,
+      "y": 1460,
+      "page": "motion"
+    },
+    "WbFit.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "레시피 편집 WB 판을 TONE 높이에 맞춤 B0–B2",
+      "w": 1920,
+      "x": 2080,
+      "y": 1460,
+      "page": "motion"
     }
   },
   "createdOnFiles": {
@@ -401,9 +441,10 @@
   "designSystems": [],
   "launch": {
     "view": "canvas",
-    "page": "film"
+    "page": "motion"
   },
   "noteOrder": [
+    "motion-1",
     "film-1",
     "review-1",
     "review-2",
@@ -485,9 +526,22 @@
       "x": 0,
       "y": 20,
       "page": "film"
+    },
+    "motion-1": {
+      "kind": "title1",
+      "maxW": 4000,
+      "text": "움직임 빈 곳 (2026-11-29 전수조사) · 고를 것: W1–W5 · L1–L4 · 나머지 A/B · WB B0–B2",
+      "w": 240,
+      "x": 0,
+      "y": 20,
+      "page": "motion"
     }
   },
   "order": [
+    "MotionWait.dc.html",
+    "MotionSignIn.dc.html",
+    "MotionRest.dc.html",
+    "WbFit.dc.html",
     "Main.dc.html",
     "FilmStudio.dc.html",
     "FilmPhone.dc.html",
@@ -530,6 +584,10 @@
     "Phone.dc.html"
   ],
   "pages": [
+    {
+      "id": "motion",
+      "name": "⓪ 움직임 빈 곳 · WB 판 높이"
+    },
     {
       "id": "film",
       "name": "⓪ 필름 통 S1 · 각인 · 색 · 고를 때"
