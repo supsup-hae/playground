@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>연결 대기 2차</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.lens{display:inline-block;padding:0 7px;border-radius:999px;font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.08em;vertical-align:1px;margin-right:6px}
+.lens.le{background:#26323A;color:#9CC3DA}.lens.lj{background:#2F2A1E;color:#F2C46B}.lens.lh{background:#3B1E1A;color:#F08F80}.lens.ln{background:#262523;color:#9C9A96}
+.opt > .lens{align-self:flex-start}
+.lensgrid .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip .lens{margin-right:0}
+.spec .why{grid-column:1/-1;font-size:12px;color:#9C9A96;border-top:1px solid #262523;padding-top:8px}
+.weights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.weights div{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.weights b{display:block;font-size:13px;color:#EDEDEB;margin-bottom:4px}
+
+.th{padding:28px 20px 6px}.th b{display:block;font-size:24px;font-weight:700}.th span{font-size:13px;color:#9C9A96}
+.note{display:flex;align-items:center;gap:8px;padding:6px 20px 0;font-size:13px;color:#9C9A96}
+.note .plug{flex:none;display:block}
+.help{padding:6px 20px 10px;font-size:13px;color:#9C9A96}
+.counter{display:none;margin:0 20px 8px;height:34px;border:1px solid #2F2D2B;border-radius:8px;background:#0E0D0C;overflow:hidden;position:relative;width:76px}
+.H2 .counter{display:block}
+.counter .roll{position:absolute;left:0;right:0;top:0}
+.counter .roll i{display:block;height:34px;line-height:34px;text-align:center;font:700 22px 'Barlow Condensed',sans-serif;font-style:normal;color:#E85A47}
+.list{position:relative;margin:0 20px;padding-left:12px}
+.wire{position:absolute;left:2px;top:0;width:2px;bottom:8px;background:#262523;border-radius:1px;display:none}
+.wire .fill{display:block;position:absolute;inset:0;background:#E85A47;clip-path:inset(0 0 100% 0)}
+.wire .dot{display:block;position:absolute;left:-3px;top:0;width:8px;height:8px;border-radius:50%;background:#E85A47;box-shadow:0 0 10px #E85A47;opacity:0}
+.H1 .wire{display:block}
+.card{position:relative;height:56px;margin-bottom:8px;border:1px solid #262523;border-radius:8px;display:flex;align-items:center;gap:12px;padding:0 12px;box-sizing:border-box;background:#131210}
+.card .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;width:34px;color:#8A8781}
+.card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.card .bar{display:block;height:8px;border-radius:4px;background:#1A1917}
+.card .bar.s{width:28%}
+.card b{font-size:14px}
+.card small{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:.04em;color:#9C9A96}
+.filled .card{border-color:#2F2D2B;background:#1A1917}
+.filled .card .n{color:#9C9A96}
+.filled .card:first-of-type{border-color:#E85A47;background:#201F1D}
+.filled .card:first-of-type .n{color:#E85A47}
+.J1.wait .card .bar{background:linear-gradient(90deg,#1A1917 0%,#1A1917 35%,#2A2826 50%,#1A1917 65%,#1A1917 100%);background-size:300% 100%}
+.veil{position:absolute;inset:0;z-index:8;background:rgba(19,18,16,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-weight:700}
+.spin{width:96px;height:96px;border-radius:50%;border:2px solid #3B3936;position:relative}
+.spin i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#5E5C59}
+.spin i:nth-child(1){transform:rotate(0.00deg) translateY(-40px)}
+.spin i:nth-child(2){transform:rotate(51.43deg) translateY(-40px)}
+.spin i:nth-child(3){transform:rotate(102.86deg) translateY(-40px)}
+.spin i:nth-child(4){transform:rotate(154.29deg) translateY(-40px)}
+.spin i:nth-child(5){transform:rotate(205.71deg) translateY(-40px)}
+.spin i:nth-child(6){transform:rotate(257.14deg) translateY(-40px)}
+.spin i:nth-child(7){transform:rotate(308.57deg) translateY(-40px)}
+@keyframes fadein0{from{opacity:0}to{opacity:1}}
+@keyframes fadeout0{from{opacity:1}to{opacity:0}}
+@keyframes mat0{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale0{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow960{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink960{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink980{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise80{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down0{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake0{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow0{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes n0_00{0%,12.40%{color:#8A8781}12.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p0.N0.wait .card:nth-of-type(1) .n{animation:n0_00 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_10{0%,24.90%{color:#8A8781}25.00%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p0.N0.wait .card:nth-of-type(2) .n{animation:n0_10 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_20{0%,37.40%{color:#8A8781}37.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p0.N0.wait .card:nth-of-type(3) .n{animation:n0_20 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_30{0%,49.90%{color:#8A8781}50.00%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p0.N0.wait .card:nth-of-type(4) .n{animation:n0_30 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_40{0%,62.40%{color:#8A8781}62.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p0.N0.wait .card:nth-of-type(5) .n{animation:n0_40 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_50{0%,74.90%{color:#8A8781}75.00%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p0.N0.wait .card:nth-of-type(6) .n{animation:n0_50 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_60{0%,87.40%{color:#8A8781}87.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p0.N0.wait .card:nth-of-type(7) .n{animation:n0_60 calc(2800ms * var(--k)) linear infinite}
+@keyframes pulse0{0%,70%{opacity:1}80%{opacity:.35}90%,100%{opacity:1}}
+.p0.E1.wait .plug{animation:pulse0 calc(6000ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite;animation-delay:calc(2500ms * var(--k))}
+@keyframes shim0{from{background-position:100% 0}to{background-position:0 0}}
+.p0.J1.wait .card .bar{animation:shim0 calc(1600ms * var(--k)) linear infinite}
+@keyframes j2_00{0%,4.88%{color:#8A8781;border-color:#262523}9.76%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.J2.wait .card:nth-of-type(1),.p0.J2.wait .card:nth-of-type(1) .n{animation:j2_00 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_10{0%,12.05%{color:#8A8781;border-color:#262523}16.93%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.J2.wait .card:nth-of-type(2),.p0.J2.wait .card:nth-of-type(2) .n{animation:j2_10 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_20{0%,18.20%{color:#8A8781;border-color:#262523}23.07%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.J2.wait .card:nth-of-type(3),.p0.J2.wait .card:nth-of-type(3) .n{animation:j2_20 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_30{0%,23.32%{color:#8A8781;border-color:#262523}28.20%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.J2.wait .card:nth-of-type(4),.p0.J2.wait .card:nth-of-type(4) .n{animation:j2_30 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_40{0%,27.41%{color:#8A8781;border-color:#262523}32.29%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.J2.wait .card:nth-of-type(5),.p0.J2.wait .card:nth-of-type(5) .n{animation:j2_40 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_50{0%,30.49%{color:#8A8781;border-color:#262523}35.37%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.J2.wait .card:nth-of-type(6),.p0.J2.wait .card:nth-of-type(6) .n{animation:j2_50 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_60{0%,32.54%{color:#8A8781;border-color:#262523}37.41%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.J2.wait .card:nth-of-type(7),.p0.J2.wait .card:nth-of-type(7) .n{animation:j2_60 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes dot0{0%{opacity:1;top:0}70.59%{opacity:1;top:calc(100% - 8px)}79.41%,100%{opacity:0;top:calc(100% - 8px)}}
+.p0.H1.wait .wire .dot{animation:dot0 calc(3400ms * var(--k)) cubic-bezier(.77,0,.175,1) infinite}
+@keyframes h1_00{0%,0.00%{border-color:#262523;color:#8A8781}3.31%{border-color:#E85A47;color:#E85A47}15.07%,100%{border-color:#262523;color:#8A8781}}
+.p0.H1.wait .card:nth-of-type(1),.p0.H1.wait .card:nth-of-type(1) .n{animation:h1_00 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_10{0%,18.87%{border-color:#262523;color:#8A8781}22.40%{border-color:#E85A47;color:#E85A47}34.16%,100%{border-color:#262523;color:#8A8781}}
+.p0.H1.wait .card:nth-of-type(2),.p0.H1.wait .card:nth-of-type(2) .n{animation:h1_10 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_20{0%,25.12%{border-color:#262523;color:#8A8781}28.65%{border-color:#E85A47;color:#E85A47}40.42%,100%{border-color:#262523;color:#8A8781}}
+.p0.H1.wait .card:nth-of-type(3),.p0.H1.wait .card:nth-of-type(3) .n{animation:h1_20 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_30{0%,31.37%{border-color:#262523;color:#8A8781}34.90%{border-color:#E85A47;color:#E85A47}46.67%,100%{border-color:#262523;color:#8A8781}}
+.p0.H1.wait .card:nth-of-type(4),.p0.H1.wait .card:nth-of-type(4) .n{animation:h1_30 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_40{0%,37.63%{border-color:#262523;color:#8A8781}41.16%{border-color:#E85A47;color:#E85A47}52.92%,100%{border-color:#262523;color:#8A8781}}
+.p0.H1.wait .card:nth-of-type(5),.p0.H1.wait .card:nth-of-type(5) .n{animation:h1_40 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_50{0%,43.88%{border-color:#262523;color:#8A8781}47.41%{border-color:#E85A47;color:#E85A47}59.17%,100%{border-color:#262523;color:#8A8781}}
+.p0.H1.wait .card:nth-of-type(6),.p0.H1.wait .card:nth-of-type(6) .n{animation:h1_50 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_60{0%,62.80%{border-color:#262523;color:#8A8781}66.33%{border-color:#E85A47;color:#E85A47}78.10%,100%{border-color:#262523;color:#8A8781}}
+.p0.H1.wait .card:nth-of-type(7),.p0.H1.wait .card:nth-of-type(7) .n{animation:h1_60 calc(3400ms * var(--k)) linear infinite}
+@keyframes roll0{0.00%,10.00%{transform:translateY(0px)}14.29%,24.29%{transform:translateY(-34px)}28.57%,38.57%{transform:translateY(-68px)}42.86%,52.86%{transform:translateY(-102px)}57.14%,67.14%{transform:translateY(-136px)}71.43%,81.43%{transform:translateY(-170px)}85.71%,95.71%{transform:translateY(-204px)}100%{transform:translateY(-238px)}}
+.p0.H2.wait .counter .roll{animation:roll0 calc(3150ms * var(--k)) cubic-bezier(.77,0,.175,1) infinite}
+@keyframes h2_00{0%,14.28%{color:#E85A47;border-color:rgba(232,90,71,.55)}14.29%,100%{color:#8A8781;border-color:#262523}}
+.p0.H2.wait .card:nth-of-type(1),.p0.H2.wait .card:nth-of-type(1) .n{animation:h2_00 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_10{0%,14.28%{color:#8A8781;border-color:#262523}14.29%,28.56%{color:#E85A47;border-color:rgba(232,90,71,.55)}28.57%,100%{color:#8A8781;border-color:#262523}}
+.p0.H2.wait .card:nth-of-type(2),.p0.H2.wait .card:nth-of-type(2) .n{animation:h2_10 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_20{0%,28.56%{color:#8A8781;border-color:#262523}28.57%,42.85%{color:#E85A47;border-color:rgba(232,90,71,.55)}42.86%,100%{color:#8A8781;border-color:#262523}}
+.p0.H2.wait .card:nth-of-type(3),.p0.H2.wait .card:nth-of-type(3) .n{animation:h2_20 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_30{0%,42.85%{color:#8A8781;border-color:#262523}42.86%,57.13%{color:#E85A47;border-color:rgba(232,90,71,.55)}57.14%,100%{color:#8A8781;border-color:#262523}}
+.p0.H2.wait .card:nth-of-type(4),.p0.H2.wait .card:nth-of-type(4) .n{animation:h2_30 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_40{0%,57.13%{color:#8A8781;border-color:#262523}57.14%,71.42%{color:#E85A47;border-color:rgba(232,90,71,.55)}71.43%,100%{color:#8A8781;border-color:#262523}}
+.p0.H2.wait .card:nth-of-type(5),.p0.H2.wait .card:nth-of-type(5) .n{animation:h2_40 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_50{0%,71.42%{color:#8A8781;border-color:#262523}71.43%,85.70%{color:#E85A47;border-color:rgba(232,90,71,.55)}85.71%,100%{color:#8A8781;border-color:#262523}}
+.p0.H2.wait .card:nth-of-type(6),.p0.H2.wait .card:nth-of-type(6) .n{animation:h2_50 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_60{0%,85.70%{color:#8A8781;border-color:#262523}85.71%,99.99%{color:#E85A47;border-color:rgba(232,90,71,.55)}100.00%,100%{color:#8A8781;border-color:#262523}}
+.p0.H2.wait .card:nth-of-type(7),.p0.H2.wait .card:nth-of-type(7) .n{animation:h2_60 calc(3150ms * var(--k)) linear infinite}
+.p0 .spin i:nth-child(1){animation:chase0 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(0ms * var(--k))}
+.p0 .spin i:nth-child(2){animation:chase0 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(200ms * var(--k))}
+.p0 .spin i:nth-child(3){animation:chase0 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(400ms * var(--k))}
+.p0 .spin i:nth-child(4){animation:chase0 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(600ms * var(--k))}
+.p0 .spin i:nth-child(5){animation:chase0 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(800ms * var(--k))}
+.p0 .spin i:nth-child(6){animation:chase0 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(1000ms * var(--k))}
+.p0 .spin i:nth-child(7){animation:chase0 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(1200ms * var(--k))}
+@keyframes chase0{0%,14%{background:#E85A47}28%,100%{background:#5E5C59}}
+.p0 .veil{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.E1.filled .card .body{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.J1.filled .card:nth-of-type(1),.p0.J2.filled .card:nth-of-type(1){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms * var(--k))}
+.p0.H1.filled .card:nth-of-type(1) .body{animation:wipe0 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(31ms * var(--k))}
+.p0.J1.filled .card:nth-of-type(2),.p0.J2.filled .card:nth-of-type(2){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(30ms * var(--k))}
+.p0.H1.filled .card:nth-of-type(2) .body{animation:wipe0 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(94ms * var(--k))}
+.p0.J1.filled .card:nth-of-type(3),.p0.J2.filled .card:nth-of-type(3){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(55ms * var(--k))}
+.p0.H1.filled .card:nth-of-type(3) .body{animation:wipe0 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(157ms * var(--k))}
+.p0.J1.filled .card:nth-of-type(4),.p0.J2.filled .card:nth-of-type(4){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(75ms * var(--k))}
+.p0.H1.filled .card:nth-of-type(4) .body{animation:wipe0 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(220ms * var(--k))}
+.p0.J1.filled .card:nth-of-type(5),.p0.J2.filled .card:nth-of-type(5){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(90ms * var(--k))}
+.p0.H1.filled .card:nth-of-type(5) .body{animation:wipe0 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(282ms * var(--k))}
+.p0.J1.filled .card:nth-of-type(6),.p0.J2.filled .card:nth-of-type(6){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(100ms * var(--k))}
+.p0.H1.filled .card:nth-of-type(6) .body{animation:wipe0 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(345ms * var(--k))}
+.p0.J1.filled .card:nth-of-type(7),.p0.J2.filled .card:nth-of-type(7){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(110ms * var(--k))}
+.p0.H1.filled .card:nth-of-type(7) .body{animation:wipe0 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(408ms * var(--k))}
+@keyframes fill0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.p0.H1.filled .wire .fill{animation:fill0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both}
+@keyframes wind0{from{transform:translateY(64px)}to{transform:none}}
+.p0.H2.filled .list{animation:wind0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both}
+.p0.H2.filled .card .body{animation:fadein0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(200ms * var(--k))}
+@keyframes fadein1{from{opacity:0}to{opacity:1}}
+@keyframes fadeout1{from{opacity:1}to{opacity:0}}
+@keyframes mat1{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale1{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow961{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink961{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink981{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise81{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down1{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake1{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow1{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes n0_01{0%,12.40%{color:#8A8781}12.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p1.N0.wait .card:nth-of-type(1) .n{animation:n0_01 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_11{0%,24.90%{color:#8A8781}25.00%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p1.N0.wait .card:nth-of-type(2) .n{animation:n0_11 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_21{0%,37.40%{color:#8A8781}37.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p1.N0.wait .card:nth-of-type(3) .n{animation:n0_21 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_31{0%,49.90%{color:#8A8781}50.00%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p1.N0.wait .card:nth-of-type(4) .n{animation:n0_31 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_41{0%,62.40%{color:#8A8781}62.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p1.N0.wait .card:nth-of-type(5) .n{animation:n0_41 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_51{0%,74.90%{color:#8A8781}75.00%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p1.N0.wait .card:nth-of-type(6) .n{animation:n0_51 calc(2800ms * var(--k)) linear infinite}
+@keyframes n0_61{0%,87.40%{color:#8A8781}87.50%,99.9%{color:#E85A47}100%{color:#8A8781}}
+.p1.N0.wait .card:nth-of-type(7) .n{animation:n0_61 calc(2800ms * var(--k)) linear infinite}
+@keyframes pulse1{0%,70%{opacity:1}80%{opacity:.35}90%,100%{opacity:1}}
+.p1.E1.wait .plug{animation:pulse1 calc(6000ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite;animation-delay:calc(2500ms * var(--k))}
+@keyframes shim1{from{background-position:100% 0}to{background-position:0 0}}
+.p1.J1.wait .card .bar{animation:shim1 calc(1600ms * var(--k)) linear infinite}
+@keyframes j2_01{0%,4.88%{color:#8A8781;border-color:#262523}9.76%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.J2.wait .card:nth-of-type(1),.p1.J2.wait .card:nth-of-type(1) .n{animation:j2_01 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_11{0%,12.05%{color:#8A8781;border-color:#262523}16.93%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.J2.wait .card:nth-of-type(2),.p1.J2.wait .card:nth-of-type(2) .n{animation:j2_11 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_21{0%,18.20%{color:#8A8781;border-color:#262523}23.07%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.J2.wait .card:nth-of-type(3),.p1.J2.wait .card:nth-of-type(3) .n{animation:j2_21 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_31{0%,23.32%{color:#8A8781;border-color:#262523}28.20%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.J2.wait .card:nth-of-type(4),.p1.J2.wait .card:nth-of-type(4) .n{animation:j2_31 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_41{0%,27.41%{color:#8A8781;border-color:#262523}32.29%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.J2.wait .card:nth-of-type(5),.p1.J2.wait .card:nth-of-type(5) .n{animation:j2_41 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_51{0%,30.49%{color:#8A8781;border-color:#262523}35.37%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.J2.wait .card:nth-of-type(6),.p1.J2.wait .card:nth-of-type(6) .n{animation:j2_51 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes j2_61{0%,32.54%{color:#8A8781;border-color:#262523}37.41%,63.41%{color:#E85A47;border-color:rgba(232,90,71,.55)}68.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.J2.wait .card:nth-of-type(7),.p1.J2.wait .card:nth-of-type(7) .n{animation:j2_61 calc(4100ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+@keyframes dot1{0%{opacity:1;top:0}70.59%{opacity:1;top:calc(100% - 8px)}79.41%,100%{opacity:0;top:calc(100% - 8px)}}
+.p1.H1.wait .wire .dot{animation:dot1 calc(3400ms * var(--k)) cubic-bezier(.77,0,.175,1) infinite}
+@keyframes h1_01{0%,0.00%{border-color:#262523;color:#8A8781}3.31%{border-color:#E85A47;color:#E85A47}15.07%,100%{border-color:#262523;color:#8A8781}}
+.p1.H1.wait .card:nth-of-type(1),.p1.H1.wait .card:nth-of-type(1) .n{animation:h1_01 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_11{0%,18.87%{border-color:#262523;color:#8A8781}22.40%{border-color:#E85A47;color:#E85A47}34.16%,100%{border-color:#262523;color:#8A8781}}
+.p1.H1.wait .card:nth-of-type(2),.p1.H1.wait .card:nth-of-type(2) .n{animation:h1_11 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_21{0%,25.12%{border-color:#262523;color:#8A8781}28.65%{border-color:#E85A47;color:#E85A47}40.42%,100%{border-color:#262523;color:#8A8781}}
+.p1.H1.wait .card:nth-of-type(3),.p1.H1.wait .card:nth-of-type(3) .n{animation:h1_21 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_31{0%,31.37%{border-color:#262523;color:#8A8781}34.90%{border-color:#E85A47;color:#E85A47}46.67%,100%{border-color:#262523;color:#8A8781}}
+.p1.H1.wait .card:nth-of-type(4),.p1.H1.wait .card:nth-of-type(4) .n{animation:h1_31 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_41{0%,37.63%{border-color:#262523;color:#8A8781}41.16%{border-color:#E85A47;color:#E85A47}52.92%,100%{border-color:#262523;color:#8A8781}}
+.p1.H1.wait .card:nth-of-type(5),.p1.H1.wait .card:nth-of-type(5) .n{animation:h1_41 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_51{0%,43.88%{border-color:#262523;color:#8A8781}47.41%{border-color:#E85A47;color:#E85A47}59.17%,100%{border-color:#262523;color:#8A8781}}
+.p1.H1.wait .card:nth-of-type(6),.p1.H1.wait .card:nth-of-type(6) .n{animation:h1_51 calc(3400ms * var(--k)) linear infinite}
+@keyframes h1_61{0%,62.80%{border-color:#262523;color:#8A8781}66.33%{border-color:#E85A47;color:#E85A47}78.10%,100%{border-color:#262523;color:#8A8781}}
+.p1.H1.wait .card:nth-of-type(7),.p1.H1.wait .card:nth-of-type(7) .n{animation:h1_61 calc(3400ms * var(--k)) linear infinite}
+@keyframes roll1{0.00%,10.00%{transform:translateY(0px)}14.29%,24.29%{transform:translateY(-34px)}28.57%,38.57%{transform:translateY(-68px)}42.86%,52.86%{transform:translateY(-102px)}57.14%,67.14%{transform:translateY(-136px)}71.43%,81.43%{transform:translateY(-170px)}85.71%,95.71%{transform:translateY(-204px)}100%{transform:translateY(-238px)}}
+.p1.H2.wait .counter .roll{animation:roll1 calc(3150ms * var(--k)) cubic-bezier(.77,0,.175,1) infinite}
+@keyframes h2_01{0%,14.28%{color:#E85A47;border-color:rgba(232,90,71,.55)}14.29%,100%{color:#8A8781;border-color:#262523}}
+.p1.H2.wait .card:nth-of-type(1),.p1.H2.wait .card:nth-of-type(1) .n{animation:h2_01 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_11{0%,14.28%{color:#8A8781;border-color:#262523}14.29%,28.56%{color:#E85A47;border-color:rgba(232,90,71,.55)}28.57%,100%{color:#8A8781;border-color:#262523}}
+.p1.H2.wait .card:nth-of-type(2),.p1.H2.wait .card:nth-of-type(2) .n{animation:h2_11 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_21{0%,28.56%{color:#8A8781;border-color:#262523}28.57%,42.85%{color:#E85A47;border-color:rgba(232,90,71,.55)}42.86%,100%{color:#8A8781;border-color:#262523}}
+.p1.H2.wait .card:nth-of-type(3),.p1.H2.wait .card:nth-of-type(3) .n{animation:h2_21 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_31{0%,42.85%{color:#8A8781;border-color:#262523}42.86%,57.13%{color:#E85A47;border-color:rgba(232,90,71,.55)}57.14%,100%{color:#8A8781;border-color:#262523}}
+.p1.H2.wait .card:nth-of-type(4),.p1.H2.wait .card:nth-of-type(4) .n{animation:h2_31 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_41{0%,57.13%{color:#8A8781;border-color:#262523}57.14%,71.42%{color:#E85A47;border-color:rgba(232,90,71,.55)}71.43%,100%{color:#8A8781;border-color:#262523}}
+.p1.H2.wait .card:nth-of-type(5),.p1.H2.wait .card:nth-of-type(5) .n{animation:h2_41 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_51{0%,71.42%{color:#8A8781;border-color:#262523}71.43%,85.70%{color:#E85A47;border-color:rgba(232,90,71,.55)}85.71%,100%{color:#8A8781;border-color:#262523}}
+.p1.H2.wait .card:nth-of-type(6),.p1.H2.wait .card:nth-of-type(6) .n{animation:h2_51 calc(3150ms * var(--k)) linear infinite}
+@keyframes h2_61{0%,85.70%{color:#8A8781;border-color:#262523}85.71%,99.99%{color:#E85A47;border-color:rgba(232,90,71,.55)}100.00%,100%{color:#8A8781;border-color:#262523}}
+.p1.H2.wait .card:nth-of-type(7),.p1.H2.wait .card:nth-of-type(7) .n{animation:h2_61 calc(3150ms * var(--k)) linear infinite}
+.p1 .spin i:nth-child(1){animation:chase1 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(0ms * var(--k))}
+.p1 .spin i:nth-child(2){animation:chase1 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(200ms * var(--k))}
+.p1 .spin i:nth-child(3){animation:chase1 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(400ms * var(--k))}
+.p1 .spin i:nth-child(4){animation:chase1 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(600ms * var(--k))}
+.p1 .spin i:nth-child(5){animation:chase1 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(800ms * var(--k))}
+.p1 .spin i:nth-child(6){animation:chase1 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(1000ms * var(--k))}
+.p1 .spin i:nth-child(7){animation:chase1 calc(1400ms * var(--k)) linear infinite;animation-delay:calc(1200ms * var(--k))}
+@keyframes chase1{0%,14%{background:#E85A47}28%,100%{background:#5E5C59}}
+.p1 .veil{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.E1.filled .card .body{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.J1.filled .card:nth-of-type(1),.p1.J2.filled .card:nth-of-type(1){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms * var(--k))}
+.p1.H1.filled .card:nth-of-type(1) .body{animation:wipe1 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(31ms * var(--k))}
+.p1.J1.filled .card:nth-of-type(2),.p1.J2.filled .card:nth-of-type(2){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(30ms * var(--k))}
+.p1.H1.filled .card:nth-of-type(2) .body{animation:wipe1 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(94ms * var(--k))}
+.p1.J1.filled .card:nth-of-type(3),.p1.J2.filled .card:nth-of-type(3){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(55ms * var(--k))}
+.p1.H1.filled .card:nth-of-type(3) .body{animation:wipe1 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(157ms * var(--k))}
+.p1.J1.filled .card:nth-of-type(4),.p1.J2.filled .card:nth-of-type(4){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(75ms * var(--k))}
+.p1.H1.filled .card:nth-of-type(4) .body{animation:wipe1 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(220ms * var(--k))}
+.p1.J1.filled .card:nth-of-type(5),.p1.J2.filled .card:nth-of-type(5){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(90ms * var(--k))}
+.p1.H1.filled .card:nth-of-type(5) .body{animation:wipe1 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(282ms * var(--k))}
+.p1.J1.filled .card:nth-of-type(6),.p1.J2.filled .card:nth-of-type(6){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(100ms * var(--k))}
+.p1.H1.filled .card:nth-of-type(6) .body{animation:wipe1 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(345ms * var(--k))}
+.p1.J1.filled .card:nth-of-type(7),.p1.J2.filled .card:nth-of-type(7){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(110ms * var(--k))}
+.p1.H1.filled .card:nth-of-type(7) .body{animation:wipe1 calc(220ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(408ms * var(--k))}
+@keyframes fill1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.p1.H1.filled .wire .fill{animation:fill1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both}
+@keyframes wind1{from{transform:translateY(64px)}to{transform:none}}
+.p1.H2.filled .list{animation:wind1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both}
+.p1.H2.filled .card .body{animation:fadein1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(200ms * var(--k))}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">CAMERA WAITING · LENSES</div><h1 class="title">연결 대기 2차<small>{{spec.title}}</small></h1></div>
+    <p class="lede">스킬 기준 새 시안 다섯 개(지금 앱 포함 여섯). 칩 앞의 <b>EMIL · JAKUB · JHEY</b> 는 어느 관점의 안인지다. 기다리는 움직임과 <b>연결되는 순간</b>을 함께 본다.</p>
+  </div>
+  <div class="grid lensgrid">
+    <div class="stagewrap"><div class="phone"><div class="screen {{stageCls}}" style="--k:{{k}}">
+<div class="th"><b>카메라</b><span>{{sub}}</span></div>
+<div class="note"><svg class="plug" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1v4M11 1v4M3 5h10v3a5 5 0 0 1-10 0zM8 13v2" stroke="#9C9A96" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><span>{{noteText}}</span></div>
+<div class="help">› 연결이 안 될 때</div>
+<div class="counter"><div class="roll"><i>C1</i><i>C2</i><i>C3</i><i>C4</i><i>C5</i><i>C6</i><i>C7</i><i>C1</i></div></div>
+<div class="list"><span class="wire"><span class="fill"></span><span class="dot"></span></span><sc-for list="{{cards}}" as="c" hint-placeholder-count="7"><div class="card"><span class="n">{{c.n}}</span><div class="body">
+<sc-if value="{{c.blank}}" hint-placeholder-val="{{ true }}"><i class="bar" style="width:{{c.w}}"></i><i class="bar s"></i></sc-if>
+<sc-if value="{{c.full}}" hint-placeholder-val="{{ false }}"><b>{{c.name}}</b><small>{{c.film}} · {{c.vals}}</small></sc-if></div></div></sc-for></div>
+<sc-if value="{{veil}}" hint-placeholder-val="{{ false }}"><div class="veil"><div class="spin"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>카메라 연결 중</span></div></sc-if>
+<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div></div></div>
+    <div class="rail">
+      <div class="plate"><div class="h">WAITING · 2차<span>카메라가 없을 때 · 연결될 때</span></div><div class="chips"><sc-for list="{{modes}}" as="o" hint-placeholder-count="6"><button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><span class="lens {{o.lc}}">{{o.ln}}</span><i>{{o.k}}</i>{{o.t}}</button></sc-for></div><dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd><dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl></div>
+      <div class="acts"><button class="replay" type="button" onClick="{{connect}}">카메라 꽂아 보기</button><button class="ghost" type="button" onClick="{{unplug}}">카메라 빼기</button><sc-for list="{{speeds}}" as="s" hint-placeholder-count="2"><button type="button" class="ghost {{s.cls}}" onClick="{{s.pick}}">{{s.t}}</button></sc-for></div>
+      <div class="notes"><b>보는 법</b> · 시안을 고르면 기다리는 움직임이 돈다. <b>카메라 꽂아 보기</b>는 연결 중 다이얼(0.9초) 뒤 C1–C7 이 채워지는 순간까지. <b>4배 느리게</b>로 물결과 겹침을 본다.<br><b>모두 같은 규칙</b> · transform·opacity·blur·clip 만, 움직임 줄이기면 반복은 멈추고 채움은 흐림만. 1차 W1–W5 는 ⓪-1 페이지에 기록으로 남겨 둔다.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1040}}'>
+const DATA = {"modes": [{"k": "N0", "t": "지금 앱", "lens": "N"}, {"k": "E1", "t": "조용한 신호", "lens": "E"}, {"k": "J1", "t": "은은한 빛", "lens": "J"}, {"k": "J2", "t": "차례로 밝아짐", "lens": "J"}, {"k": "H1", "t": "케이블 신호", "lens": "H"}, {"k": "H2", "t": "필름 계수기", "lens": "H"}], "specs": {"N0": {"what": "번호 색만 350ms 마다 딱 켜져 남고, 일곱 개가 다 켜지면 한꺼번에 꺼진다. 연결되면 카드가 바로 바뀐다", "time": "한 바퀴 2.8초", "feel": "멈춘 화면처럼 보임", "why": "판정: 상태가 바뀌는 순간(색)에 다리가 없음. 연결 순간도 끊김", "title": "N0 지금 앱"}, "E1": {"what": "카드는 멈춰 있고, 안내 줄의 플러그 아이콘만 6초에 한 번 살짝 흐려졌다 돌아온다(처음은 2.5초 뒤). 연결되면 일곱 카드의 내용이 함께 200ms 에 바뀐다", "time": "신호 6초 간격 · 바뀜 200ms(ease-out)", "feel": "가장 차분함. 기다리는 화면이 시끄럽지 않음", "why": "Emil: 주의 끌기 반복은 2.5초 뒤 시작, 드물게 반복 · 같은 순간 바뀌는 것은 함께(차례 없음)", "title": "E1 조용한 신호"}, "J1": {"what": "빈 줄 위로 부드러운 빛이 일곱 카드에 동시에 지나간다(불러오는 중의 익숙한 신호). 연결되면 내용이 흐림에서 또렷하게 4px 떠오르며 나타나고, 앞 카드부터 간격이 줄어들며 이어진다", "time": "빛 1.6초 · 채움 300ms, 간격 0·30·55·75·90·100·110", "feel": "제품다운 마감. 눈치채지 못할 만큼", "why": "Jakub: 흐림+투명+작은 이동으로 나타남 · choreograph: 줄어드는 간격", "title": "J1 은은한 빛"}, "J2": {"what": "W3 을 다듬은 안. 카드가 떠오르지 않고 테두리와 번호만 200ms 에 밝아진다. 간격이 줄어들며 C7 까지 한 물결로 가고, 함께 꺼진 뒤 1.5초 쉰다. 연결되면 J1 처럼 채워진다", "time": "물결 1.4초 + 남김 1.2초 + 쉼 1.5초 · 채움 300ms", "feel": "1차에서 고른 W3 의 느낌을 살리되 덜 들썩임", "why": "Jakub: 들썩이는 4px 대신 빛만 · Emil: 반복 사이 쉼", "title": "J2 차례로 밝아짐"}, "H1": {"what": "카드 왼쪽 선을 따라 빨간 점이 플러그에서 C7 까지 미끄러져 내려가고, 점이 지나는 카드가 잠깐 빛난다. 연결되면 선이 위에서 아래로 차오르며 점이 지난 카드부터 내용이 나타난다", "time": "점 2.4초(ease-in-out) + 쉼 1초 · 채움: 선 440ms, 카드는 점을 따라", "feel": "USB 로 잇는다는 뜻이 보임. 놀이에 가장 가까움", "why": "Jhey: 드문 순간의 놀이 · choreograph: 원인(선)→결과(카드)를 이어 붙임", "title": "H1 케이블 신호"}, "H2": {"what": "위에 필름 계수기처럼 C1→C7 숫자가 굴러 넘어가고, 그 번호의 카드만 켜진다. 연결되면 카드 묶음이 필름 한 칸만큼 감겨 올라가며 내용이 나타난다", "time": "숫자 450ms 마다(ease-in-out) · 감김 440ms", "feel": "필름 비유. 켜진 것이 하나라 덜 번잡", "why": "Jhey: 비유를 움직임으로 · Emil 강한 ease-in-out 은 화면 안 이동에", "title": "H2 필름 계수기"}}, "rec": "J2"};
+const SLOTS = [{"n": "C1", "i": 0, "w": "62%", "name": "도쿄 밤", "film": "CLASSIC CHROME", "vals": "DR400 · WB AUTO R+2 B−3"}, {"n": "C2", "i": 1, "w": "48%", "name": "여름 필름", "film": "PROVIA", "vals": "DR200 · DAYLIGHT"}, {"n": "C3", "i": 2, "w": "70%", "name": "흑백 거리", "film": "ACROS+R", "vals": "DR400 · 그레인 약하게"}, {"n": "C4", "i": 3, "w": "40%", "name": "부드러운 인물", "film": "ASTIA", "vals": "DR100 · 피부 약하게"}, {"n": "C5", "i": 4, "w": "56%", "name": "네거티브", "film": "CLASSIC Neg.", "vals": "DR400 · SHADE"}, {"n": "C6", "i": 5, "w": "52%", "name": "영화", "film": "ETERNA", "vals": "DR400 · 5500K"}, {"n": "C7", "i": 6, "w": "44%", "name": "리얼라 에이스", "film": "REALA ACE", "vals": "DR200 · AUTO"}];
+const LENS = { E: ['le', 'EMIL'], J: ['lj', 'JAKUB'], H: ['lh', 'JHEY'], M: ['le', 'EMIL'], N: ['ln', '지금'] };
+const modeChips = (cur, go) => DATA.modes.map((o) => ({ ...o, lc: LENS[o.lens][0], ln: LENS[o.lens][1],
+  cls: [o.k === cur ? 'on' : '', o.k === DATA.rec ? 'rec' : ''].join(' '), pick: () => go({ mode: o.k }) }));
+const speedChips = (k, go) => [1, 4].map((v) => ({ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({ k: v }) }));
+
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const mode = st.mode || 'J2', tick = st.tick || 0, phase = st.phase || 'wait', k = st.k || 1;
+    const go = (patch) => { clearTimeout(this._t); this.setState({ phase: 'wait', ...patch, tick: (this.state && this.state.tick || 0) + 1 }); };
+    const full = phase === 'filled';
+    return {
+      k, stageCls: ['p' + (tick % 2), mode, phase].join(' '),
+      sub: full ? 'X-T5 · 연결됨' : '연결 안 됨',
+      noteText: full ? '사용자 설정 7개를 불러왔습니다' : '카메라를 USB로 연결하면 사용자 설정을 바로 불러옵니다',
+      veil: phase === 'connect',
+      cards: SLOTS.map((s) => ({ ...s, blank: !full, full })),
+      spec: DATA.specs[mode],
+      modes: modeChips(mode, go), speeds: speedChips(k, (p) => go({ ...p, phase })),
+      connect: () => {
+        go({ phase: 'connect' });
+        this._t = setTimeout(() => this.setState({ phase: 'filled', tick: (this.state.tick || 0) + 1 }), 1100 * k);
+      },
+      unplug: () => go({ phase: 'wait' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

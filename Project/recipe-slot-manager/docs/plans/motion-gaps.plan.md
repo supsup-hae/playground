@@ -103,11 +103,21 @@
 
 앱 코드로 먼저 만들어 본 것(팝업 새 안, 로그인 L2 고친 안, W3)은 결정 전이라 커밋하지 않고 `git stash` 에 "팝업 움직임·W3 앱 반영 시도 (2026-12-01, 결정 전 보관)" 로 두었다(시험 1,018개 통과, W3 시험 하나는 고치던 중).
 
+## 2차: 스킬 기준 전역 검수와 시안 (2026-12-01)
+
+1차 후보(W·L·A/B)는 스킬을 쓰기 전에 그린 것이라, 전체를 다시 검수하고 곳마다 새 시안을 여러 개 그렸다. 게시본 ⓪ "움직임 2차" 페이지(1차는 ⓪-1 로 옮겨 기록으로 둠).
+
+- 기준: `emilkowalski/skills`(find-animation-opportunities, review-animations, improve-animations AUDIT, choreograph, animate)와 `design-motion-principles`(Emil·Jakub·Jhey). 이 앱은 휴대폰 도구라 Jakub 주, Emil 다음, Jhey 는 드문 순간(기다림·빈 상태·성공)만
+- `MotionAudit`: 20곳 판정(유지 8, 고침 5, 줄임 2, 더함·새로 7, 팝업은 묶어 한 줄), 거절 5곳. 새로 찾은 고칠 곳: 하단 탭 막대 홈의 되튐(spring 440), 탭 회전 440ms, Reveal 같은 간격, 앱 시작 다이얼을 끝까지 기다림(약 1.8초)
+- `WaitLens` 6안, `SignInLens` 6안, `RestLens` 6곳 × 3안, `PopupMotion` 은 그대로 같은 페이지로 옮김
+- 시안에만 쓴 곡선 두 개(Emil 의 강한 ease-in-out `0.77, 0, 0.175, 1`, 서랍 `0.32, 0.72, 0, 1`)는 앱 토큰에 없다. 고르면 `design/README.md` 단계와 `tokens.dart` 에 더해야 한다
+
 ## 할 일
 
 - [x] 움직임 빈 곳 조사와 후보 보드 `MotionWait`·`MotionSignIn`·`MotionRest`, WB 보드 `WbFit` (게시본 ⓪, 2026-11-29)
 - [x] 사용자 답: W3·L2·나머지 B·WB B1(맥 격자 직접, 휴대폰 축 단추) (2026-12-01)
 - [x] 팝업 움직임 새 안 보드 `PopupMotion` (2026-12-01)
-- [ ] 팝업 새 안 확인, 앱 반영 여부 결정
+- [x] 2차 전역 검수와 시안 보드 (2026-12-01)
+- [ ] 2차에서 곳마다 고르기(연결 대기·로그인·나머지 여섯 곳·팝업·검수의 고침/줄임), 앱 반영 여부 결정
 - [ ] WB 정할 것 2(색온도 칸 자리)·3(휠 넘김)
 - [ ] 고른 것 앱 반영, 시험, `design/README.md`·Figma(확정분만), `unverified.md`
