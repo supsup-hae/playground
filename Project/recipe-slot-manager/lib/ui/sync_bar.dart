@@ -44,7 +44,14 @@ class SyncBar extends StatelessWidget {
             color: AppColors.textMuted,
             label: '로그인',
             onPressed: () async {
-              if (await showSignIn(context, auth)) await sync.sync();
+              // A sign-in shrinks into this control (motion W3).
+              final box = context.findRenderObject() as RenderBox?;
+              final at = box == null
+                  ? null
+                  : box.localToGlobal(Offset.zero) & box.size;
+              if (await showSignIn(context, auth, flyTo: at)) {
+                await sync.sync();
+              }
             },
           );
         }

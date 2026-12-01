@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/brand_mark.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Sign-in that stays pending until [reply] completes.
+/// Sign-in and sign-up that stay pending until [reply] completes.
 class _PendingAuth extends Fake implements GoTrueClient {
-  final reply = Completer<AuthResponse>();
+  var reply = Completer<AuthResponse>();
   var signIns = 0;
+  var signUps = 0;
+  var resends = 0;
 
   @override
   Future<AuthResponse> signInWithPassword({
@@ -20,33 +24,92 @@ class _PendingAuth extends Fake implements GoTrueClient {
     signIns++;
     return reply.future;
   }
+
+  @override
+  Future<AuthResponse> signUp({
+    String? email,
+    String? phone,
+    required String password,
+    String? emailRedirectTo,
+    Map<String, dynamic>? data,
+    String? captchaToken,
+    OtpChannel channel = OtpChannel.sms,
+  }) {
+    signUps++;
+    return reply.future;
+  }
+
+  @override
+  Future<ResendResponse> resend({
+    String? email,
+    String? phone,
+    required OtpType type,
+    String? emailRedirectTo,
+    String? captchaToken,
+  }) async {
+    resends++;
+    return ResendResponse();
+  }
 }
 
+AuthResponse _signedIn() => AuthResponse(
+  session: Session(
+    accessToken: 'token',
+    tokenType: 'bearer',
+    user: const User(
+      id: 'u',
+      appMetadata: {},
+      userMetadata: {},
+      aud: '',
+      createdAt: '',
+    ),
+  ),
+);
+
 void main() {
-  testWidgets('로그인 중에 Enter 를 다시 눌러도 한 번만 보낸다', (tester) async {
+  Future<_PendingAuth> pumpDialog(WidgetTester tester) async {
     final auth = _PendingAuth();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: SignInDialog(auth: auth)),
       ),
     );
+    await tester.pumpAndSettle();
+    return auth;
+  }
 
-    expect(find.text('로그인'), findsWidgets);
-    await tester.enterText(find.byType(TextField).first, 'a@example.com');
-    await tester.enterText(find.byType(TextField).last, 'secret');
+  Color? edgeOf(WidgetTester tester, Key key) => tester
+      .widget<TextField>(find.byKey(key))
+      .decoration
+      ?.enabledBorder
+      ?.borderSide
+      .color;
+
+  Color lamp(WidgetTester tester) =>
+      (tester
+                  .widget<AnimatedContainer>(find.byKey(SignInDialog.lampKey))
+                  .decoration!
+              as BoxDecoration)
+          .color!;
+
+  FilledButton primary(WidgetTester tester) =>
+      tester.widget<FilledButton>(find.byType(FilledButton));
+
+  testWidgets('로그인 중에 Enter 를 다시 눌러도 한 번만 보낸다', (tester) async {
+    final auth = await pumpDialog(tester);
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'a@example.com');
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'secret');
     for (var i = 0; i < 2; i++) {
-      // Done drops the focus, so focus the field again as a user would.
-      await tester.showKeyboard(find.byType(TextField).last);
+      await tester.showKeyboard(find.byKey(SignInDialog.passwordKey));
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
     }
-
     expect(auth.signIns, 1);
     auth.reply.complete(AuthResponse());
-    await tester.pump();
+    await tester.pumpAndSettle();
   });
 
-  testWidgets('화면을 바꾸지 않고 SIGN IN 판 팝업으로 뜨고, 서비스 이름을 내보이지 않는다', (tester) async {
+  testWidgets('V1: 창 전체가 뷰파인더, 로고 없이 SIGN IN 과 기록등, 단추는 오른쪽 끝', (tester) async {
     bool? result;
     await tester.pumpWidget(
       MaterialApp(
@@ -62,11 +125,10 @@ void main() {
     await tester.tap(find.text('열기'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('SIGN IN'), findsOneWidget);
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.text('열기'), findsOneWidget, reason: '뒤 화면은 그대로');
-    // [계정 만들기] [로그인] at the right edge at their own width.
+    expect(find.text('READY'), findsOneWidget);
+    expect(find.byType(BrandMark), findsNothing, reason: '팝업 안 로고는 뺐다');
+    expect(lamp(tester), AppColors.textMuted);
     final dialog = tester.getRect(find.byType(Dialog));
     final signIn = tester.getRect(find.widgetWithText(FilledButton, '로그인'));
     final create = tester.getRect(
@@ -78,24 +140,21 @@ void main() {
 
     await tester.tap(find.byTooltip('닫기'));
     await tester.pumpAndSettle();
-    expect(find.byType(Dialog), findsNothing);
     expect(result, isFalse);
   });
 
-  testWidgets('로그인하는 동안 칸은 쉬고 단추 글자가 "로그인 중" 으로 바뀐다(도는 마크 없음)', (tester) async {
-    final auth = _PendingAuth();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: SignInDialog(auth: auth)),
-      ),
-    );
-    await tester.enterText(find.byType(TextField).first, 'a@example.com');
-    await tester.enterText(find.byType(TextField).last, 'secret');
+  testWidgets('로그인하는 동안 칸은 쉬고 기록등이 빨갛게, 단추 글자는 "로그인 중"', (tester) async {
+    final auth = await pumpDialog(tester);
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'a@example.com');
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'secret');
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, '로그인'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.widgetWithText(FilledButton, '로그인 중'), findsOneWidget);
+    expect(find.text('WRITING'), findsOneWidget);
+    expect(lamp(tester), AppColors.accent);
     expect(
       tester
           .widgetList<TextField>(find.byType(TextField))
@@ -104,38 +163,172 @@ void main() {
     );
     expect(find.byType(CircularProgressIndicator), findsNothing);
     auth.reply.complete(AuthResponse());
-    await tester.pump();
+    await tester.pumpAndSettle();
   });
 
-  testWidgets('로그인이 거부되면 한국어로 알리고 다시 누를 수 있다', (tester) async {
-    final auth = _PendingAuth();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: SignInDialog(auth: auth)),
-      ),
-    );
-    await tester.pump(const Duration(seconds: 1));
-    await tester.enterText(find.byType(TextField).first, 'a@example.com');
-    await tester.enterText(find.byType(TextField).last, 'wrong');
+  testWidgets('로그인이 거부되면 한국어로, 비밀번호 칸이 빨갛게, 다시 쓰면 풀린다', (tester) async {
+    final auth = await pumpDialog(tester);
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'a@example.com');
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'wrong');
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, '로그인'));
     await tester.pump();
-
     auth.reply.completeError(
       const AuthException(
         'Invalid login credentials',
         code: 'invalid_credentials',
       ),
     );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
 
     expect(find.text('이메일 또는 비밀번호가 맞지 않습니다'), findsOneWidget);
     expect(find.text('Invalid login credentials'), findsNothing);
+    expect(find.text('ERROR'), findsOneWidget);
+    expect(edgeOf(tester, SignInDialog.passwordKey), AppColors.chip);
+    expect(primary(tester).onPressed, isNotNull);
+
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'again');
+    await tester.pump();
+    expect(find.text('이메일 또는 비밀번호가 맞지 않습니다'), findsNothing);
+  });
+
+  testWidgets('로그인되면 SAVED 를 보이고 셔터가 한 번 찰칵한 뒤 true 로 닫힌다', (tester) async {
+    final auth = _PendingAuth();
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await showSignIn(
+              context,
+              auth,
+              flyTo: const Rect.fromLTWH(700, 560, 40, 40),
+            ),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'a@example.com');
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'secret');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '로그인'));
+    await tester.pump();
+    auth.reply.complete(_signedIn());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.text('SAVED'), findsOneWidget);
+    expect(lamp(tester), AppColors.success);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(result, isTrue);
+  });
+
+  testWidgets('계정 만들기: 같은 창이 SIGN UP 이 되고 확인 칸이 열리며, 쓰는 동안 바로 알려 준다', (
+    tester,
+  ) async {
+    final auth = await pumpDialog(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, '계정 만들기'));
+    await tester.pumpAndSettle();
+    expect(find.text('SIGN UP'), findsOneWidget);
+    expect(find.byKey(SignInDialog.confirmKey), findsOneWidget);
+    expect(primary(tester).onPressed, isNull, reason: '맞을 때만 눌린다');
+
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'photo@exa');
+    await tester.pump();
+    expect(find.textContaining('이메일 형식이 아닙니다'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(SignInDialog.emailKey),
+      'photo@example.com',
+    );
+    await tester.pump();
+    expect(find.text('사용할 수 있는 형식입니다'), findsOneWidget);
+    expect(edgeOf(tester, SignInDialog.emailKey), AppColors.success);
+
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'abcd1234');
+    await tester.enterText(find.byKey(SignInDialog.confirmKey), 'abcd12');
+    await tester.pump();
+    expect(find.text('두 비밀번호가 다릅니다'), findsOneWidget);
+    expect(primary(tester).onPressed, isNull);
+    await tester.enterText(find.byKey(SignInDialog.confirmKey), 'abcd1234');
+    await tester.pumpAndSettle();
+    expect(find.text('두 비밀번호가 같습니다'), findsOneWidget);
+    expect(primary(tester).onPressed, isNotNull);
+
+    // The eye shows both passwords.
+    await tester.tap(find.byTooltip('비밀번호 보기'));
+    await tester.pump();
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '로그인'))
-          .onPressed,
-      isNotNull,
+          .widgetList<TextField>(find.byType(TextField))
+          .where((f) => f.obscureText),
+      isEmpty,
     );
+    expect(find.byTooltip('비밀번호 숨기기'), findsOneWidget);
+    expect(auth.signUps, 0);
+  });
+
+  testWidgets('확인 메일을 보내면 CHECK MAIL 이 셔터 뒤에 나타나고, 로그인으로 돌아갈 수 있다', (
+    tester,
+  ) async {
+    final auth = await pumpDialog(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, '계정 만들기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(SignInDialog.emailKey),
+      'photo@example.com',
+    );
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'abcd1234');
+    await tester.enterText(find.byKey(SignInDialog.confirmKey), 'abcd1234');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '계정 만들기'));
+    await tester.pump();
+    expect(auth.signUps, 1);
+    auth.reply.complete(AuthResponse());
+    await tester.pumpAndSettle();
+
+    expect(find.text('CHECK MAIL'), findsOneWidget);
+    expect(find.text('MAIL SENT'), findsOneWidget);
+    expect(find.textContaining('photo@example.com'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '메일 다시 보내기'));
+    await tester.pumpAndSettle();
+    expect(auth.resends, 1);
+
+    await tester.tap(find.widgetWithText(FilledButton, '로그인으로'));
+    await tester.pumpAndSettle();
+    expect(find.text('SIGN IN'), findsOneWidget);
+    expect(find.byKey(SignInDialog.confirmKey), findsNothing);
+  });
+
+  testWidgets('이미 가입한 이메일이면 이메일 칸이 빨갛고 한국어로 알린다(옆으로 밀리지 않음)', (tester) async {
+    final auth = await pumpDialog(tester);
+    await tester.tap(find.widgetWithText(OutlinedButton, '계정 만들기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(SignInDialog.emailKey),
+      'photo@example.com',
+    );
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'abcd1234');
+    await tester.enterText(find.byKey(SignInDialog.confirmKey), 'abcd1234');
+    await tester.pump();
+    final before = tester.getTopLeft(find.byKey(SignInDialog.emailKey)).dx;
+    await tester.tap(find.widgetWithText(FilledButton, '계정 만들기'));
+    await tester.pump();
+    auth.reply.completeError(
+      const AuthException(
+        'User already registered',
+        code: 'user_already_exists',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('이미 가입한 이메일입니다'), findsOneWidget);
+    expect(find.text('User already registered'), findsNothing);
+    expect(edgeOf(tester, SignInDialog.emailKey), AppColors.chip);
+    expect(tester.getTopLeft(find.byKey(SignInDialog.emailKey)).dx, before);
   });
 }

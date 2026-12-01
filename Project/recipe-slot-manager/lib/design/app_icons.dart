@@ -26,6 +26,8 @@ abstract final class AppIcons {
   static const devices = IconData(0xeba4, fontFamily: _family);
   static const dotsThree = IconData(0xe1fe, fontFamily: _family);
   static const downloadSimple = IconData(0xe20c, fontFamily: _family);
+  static const eye = IconData(0xe220, fontFamily: _family);
+  static const eyeSlash = IconData(0xe224, fontFamily: _family);
   static const filmStrip = IconData(0xe792, fontFamily: _family);
   static const folderOpen = IconData(0xe256, fontFamily: _family);
   static const folderSimple = IconData(0xe25a, fontFamily: _family);
