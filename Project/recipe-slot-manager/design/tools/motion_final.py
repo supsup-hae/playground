@@ -1220,9 +1220,9 @@ SU_OPTS = [
         'time': '칸 열림 300 · 메일 보냄: 셔터 240 뒤 화면 바뀜 200', 'feel': '창이 그대로라 덜 흔들림. 가장 간단',
         'why': '같은 자리에서 바뀌는 것은 같은 물체(창)가 상태만 바꿈'}),
     ('U2', '단계로 나눔', {
-        'what': '가입을 세 단계로: 1 이메일 → 2 비밀번호(두 번) → 3 확인 메일. 뷰파인더 위 글자에 1/3·2/3·3/3, 앞으로 가면 내용이 왼쪽으로, 뒤로 가면 오른쪽으로 밀린다. 단계마다 칸이 하나라 휴대폰 자판에 덜 가림',
-        'time': '단계 넘김 300(앞뒤 방향) · 메일 보냄 셔터 240', 'feel': '처음 쓰는 사람에게 친절. 한 번 더 누름',
-        'why': '앞으로/뒤로 방향이 맞는 이동(choreograph)'}),
+        'what': '가입을 세 단계로: 1 이메일 → 2 비밀번호(두 번) → 3 확인 메일. 뷰파인더 위 글자에 1/3·2/3·3/3, 단계가 바뀌면 내용이 제자리에서 초점이 맞듯 흐림에서 또렷해진다(옆으로 밀리지 않음). 단계마다 칸이 하나라 휴대폰 자판에 덜 가림',
+        'time': '단계 넘김 200(초점 맞추듯) · 메일 보냄 셔터 240', 'feel': '처음 쓰는 사람에게 친절. 한 번 더 누름',
+        'why': '창 안의 화면 바뀜은 모두 같은 초점 맞춤으로'}),
 ]
 
 
@@ -1248,12 +1248,12 @@ def su_css():
     for p in (0, 1):
         s = f'.p{p}'
         css += kf(p, 'open3', 'from{max-height:0;opacity:0;margin-bottom:0}to{max-height:120px;opacity:1;margin-bottom:12px}')
-        css += kf(p, 'fromr', 'from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}')
-        css += kf(p, 'froml', 'from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}')
+        # Every change of screen inside the window refocuses in place, like
+        # a viewfinder pulling focus: no sideways slides.
+        css += kf(p, 'refocus', 'from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}')
         css += f'''
 {s}.su.vchg.up .fld.cf{{animation:open3{p} calc(300ms * {K}) {EASE} both}}
-{s}.su.vchg .pane.fw{{animation:fromr{p} calc(300ms * {K}) {EASE} both}}
-{s}.su.vchg .pane.bk{{animation:froml{p} calc(300ms * {K}) {EASE} both}}
+{s}.su.vchg .pane.fw,{s}.su.vchg .pane.bk{{animation:refocus{p} calc(200ms * {K}) {EASE} both}}
 {s}.su.vchg.sentv .sent{{animation:mat{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(240ms * {K})}}
 {s}.su.vchg.sentv .cur2{{animation:bo{p} calc(240ms * {K}) {EASE} both}}
 {s}.su.sentv .vdlg .lamp{{background:#3FB27F}}
@@ -1474,7 +1474,8 @@ def build_signup2():
             '<dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl>')
     changes = picked('', '이번에 고친 것 (2026-12-01)', [
         ('메일 보냄', '셔터가 먼저 닫히고(80ms, 기록등 초록), 닫힌 사이에 화면이 CHECK MAIL 로 바뀐 뒤 셔터가 열리며 드러난다(200ms). 앞 시안은 화면이 바뀌는 순간 셔터가 같이 돌아 묻혔음'),
-        ('실패', '칸이 옆에서 밀려 들어오지 않는다. 그 칸만 빨간 테두리와 흔들림, 아래 문장. 앞 시안은 실패를 "화면 바뀜"으로 잘못 다뤄 이전 방향의 밀림이 다시 재생됐음. 단계형(U2)에서 이메일 문제로 1단계로 돌아갈 때만 뒤로(오른쪽으로) 밀림'),
+        ('실패', '칸이 옆에서 밀려 들어오지 않는다. 그 칸만 빨간 테두리와 흔들림, 아래 문장. 앞 시안은 실패를 "화면 바뀜"으로 잘못 다뤄 이전 방향의 밀림이 다시 재생됐음. 단계형(U2)에서 이메일 문제로 1단계로 돌아갈 때는 다른 화면 바뀜과 같이 초점 맞춤'),
+        ('화면 바뀜', '로그인 ↔ 가입, 메일 보냄 뒤 로그인으로, 가입 단계 넘김: 모두 옆으로 밀리지 않고 제자리에서 흐림 4px → 또렷하게(200ms). 메일 보냄만 셔터(닫힘 → 화면 바뀜 → 열림)'),
         ('비밀번호 보기', '"보기" 글자 대신 눈 아이콘. 누르면 눈에 사선(숨기기), 두 칸이 함께 보임'),
         ('바로 안내', '쓰는 동안 칸 아래에 바로 알림. 이메일: 형식이 아니면 빨강, 맞으면 초록 "사용할 수 있는 형식". 비밀번호: 규칙 두 개가 맞을 때마다 초록 체크. 확인: 같으면 초록, 다르면 빨강. 모두 맞을 때만 [계정 만들기] 가 눌림. 안내는 흐림에서 또렷하게 200ms'),
         ('비밀번호 규칙', '시안의 "8자 이상 · 글자와 숫자 섞기"는 예시. 서버(Supabase) 설정과 맞춰 정해야 함'),
