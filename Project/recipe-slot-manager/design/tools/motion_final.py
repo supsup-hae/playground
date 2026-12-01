@@ -176,7 +176,7 @@ def build_sign():
 
 FINAL_REST = [
     ('boot', 'H', '앱 시작 → 첫 화면', '로고가 왼쪽 위로 (K1)',
-     '돌아 들어와 점 일곱 개가 켜진 로고가 왼쪽 위 제목 앞으로 날아가며 작아지고, 32px 아래에서 점 하나 판으로 바뀐다. 제목과 화면이 그 뒤에 또렷해진다. 자세히는 BootLogo 보드',
+     '돌아 들어와 점 일곱 개가 켜진 로고가 왼쪽 위 카메라 막대의 마크 자리로 날아가며 작아지고, 32px 아래에서 점 하나 판으로 바뀐다. 막대와 화면이 그 뒤에 또렷해진다. 자세히는 BootLogo 보드',
      '아래 탭 자리 대신 왼쪽 위 제목 자리로 · 둥근 점 대신 실제 로고(일자 슬롯과 점 일곱 개)'),
     ('slots', 'J', '읽기 끝 → 슬롯 카드', '물결', '흐림에서 4px 떠오르며, 간격이 줄어드는 물결(0·30·55·75·90·100·110ms, 300ms)', None),
     ('thumb', 'J', '사진 칸', '첫 불러오기만 흐림', '처음 불러올 때만 흐림 6px→0 과 투명이 200ms. 다시 본 사진은 바로', None),
@@ -244,7 +244,7 @@ def build_rest():
                   f'<div class="mini">{inner}</div><p>{desc}</p>{chg}</div></div>')
     body = f'''<div class="acts" style="margin-bottom:18px"><button class="replay" type="button" onClick="{{{{replay}}}}">모두 다시 재생</button>{SPEEDS}</div>
 <div class="tiles3 {{{{stageCls}}}}" style="--k:{{{{k}}}}">{tiles}</div>
-<div class="notes" style="margin-top:16px"><b>앱에 넣을 때</b> · 첫 화면의 왼쪽 위에는 지금 마크가 없다(탭 제목만 있음). 다이얼이 앉을 작은 마크를 제목 앞에 두거나, 앉은 뒤 200ms 에 흐려지게 할지 정해야 한다. 시안의 곡선 ease-in-out(0.77, 0, 0.175, 1)은 앱 디자인 값에 아직 없다.</div>'''
+<div class="notes" style="margin-top:16px"><b>앱에 넣을 때</b> · 앱 시작 로고는 위 카메라 막대에 이미 있는 28px 마크 자리로 앉는다(새 마크 없음). 시안의 곡선 ease-in-out(0.77, 0, 0.175, 1)과 서랍 곡선(0.32, 0.72, 0, 1)은 앱 디자인 값에 아직 없다.</div>'''
     script = SPEED_JS + '''
 class Component extends DCLogic {
   renderVals() {
@@ -422,32 +422,35 @@ def mark_small():
 
 def boot_stage(kind):
     cards = ''.join(f'<div class="bc" style="--i:{i}"><b>C{i + 1}</b><span></span></div>' for i in range(6))
-    return f'''<div class="bstage {kind}"><div class="bhead"><span class="spot"></span><span class="ttl">카메라</span><span class="line"></span></div>
-<div class="bbody">{cards}</div>
+    return f'''<div class="bstage {kind}"><div class="bhead"><span class="spot"></span><span class="ttl"><i></i>카메라 없음</span><span class="line"></span></div>
+<div class="bbody"><div class="tabt">카메라</div>{cards}</div>
 <div class="fly"><div class="spin">{mark_full()}{mark_small()}</div></div><div class="model">X-T5</div></div>'''
 
 
 BOOT_KINDS = [
-    ('K1', 'J', '마크가 그대로 날아가 작아짐', '다이얼이 다 돌고 점 일곱 개가 켜진 그 마크가 왼쪽 위 제목 앞으로 날아가며 작아진다. 32px 아래로 작아지는 순간 점 일곱 개 줄이 빨간 점 하나로 바뀐다. 로고의 작은 크기 규칙(점 하나 판)을 그대로 쓴다'),
+    ('K1', 'J', '마크가 그대로 날아가 작아짐', '다이얼이 다 돌고 점 일곱 개가 켜진 그 마크가 왼쪽 위 카메라 막대의 28px 마크 자리(앱에 이미 있음)로 날아가며 작아진다. 32px 아래로 작아지는 순간 점 일곱 개 줄이 빨간 점 하나로 바뀐다. 로고의 작은 크기 규칙(점 하나 판)을 그대로 쓴다'),
     ('K2', 'H', '슬롯이 제목을 끌어냄', 'K1 처럼 날아가 앉은 뒤, 마크의 가로 슬롯에서 선이 오른쪽으로 뻗으며 그 뒤로 제목 글자가 슬롯에서 빠져나오듯 드러난다. 로고의 일자 슬롯을 화면 제목과 잇는다'),
     ('K3', 'E', '제자리에서 흐려짐', '마크는 움직이지 않고, 점이 다 켜지면 200ms 에 흐려지며 같은 시간에 첫 화면이 나타난다. 왼쪽 위에 마크를 새로 두지 않아도 된다'),
 ]
 
 
 def boot_css(scale=1.0, tag='bb'):
-    # Stage is 380x640; the mark starts 120px in the middle and lands 22px at
-    # the title's left (24, 38).
+    # Stage is 380x640; the mark starts 120px in the middle and lands as the
+    # camera bar's 28px mark (centre 30, 26), which the app already has.
     css = f'''
 .bstage{{position:relative;width:380px;height:640px;border-radius:28px;border:1px solid #3B3936;background:#131210;overflow:hidden;flex:none}}
-.bhead{{position:absolute;left:24px;top:27px;right:24px;height:22px;display:flex;align-items:center;gap:8px}}
-.bhead .spot{{width:22px;height:22px;flex:none}}
-.bhead .ttl{{font-size:22px;font-weight:700;color:#EDEDEB;opacity:0}}
-.bhead .line{{position:absolute;left:22px;top:10px;height:2px;width:120px;background:{SILVER};transform-origin:left;transform:scaleX(0);opacity:0}}
-.bbody{{position:absolute;left:20px;right:20px;top:78px;display:flex;flex-direction:column;gap:8px;opacity:0}}
+.bhead{{position:absolute;left:16px;top:12px;right:16px;height:28px;display:flex;align-items:center;gap:10px}}
+.bhead::after{{content:'';position:absolute;left:-16px;right:-16px;top:40px;border-top:1px solid #262523}}
+.bhead .spot{{width:28px;height:28px;flex:none}}
+.bhead .ttl{{font-size:12px;color:#9C9A96;opacity:0;display:flex;align-items:center;gap:8px}}
+.bhead .ttl i{{width:8px;height:8px;border-radius:50%;background:#5E5C59}}
+.bhead .line{{position:absolute;left:28px;top:13px;height:2px;width:90px;background:{SILVER};transform-origin:left;transform:scaleX(0);opacity:0}}
+.bbody{{position:absolute;left:20px;right:20px;top:66px;display:flex;flex-direction:column;gap:8px;opacity:0}}
+.tabt{{font-size:24px;font-weight:700;color:#EDEDEB;margin-bottom:6px}}
 .bc{{height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;display:flex;align-items:center;gap:12px;padding:0 12px}}
 .bc b{{font:700 22px 'Barlow Condensed',sans-serif;color:#9C9A96;width:34px}}
 .bc span{{height:8px;width:50%;border-radius:4px;background:#2A2826}}
-.bc:first-child{{border-color:#E85A47}}.bc:first-child b{{color:#E85A47}}
+.tabt + .bc{{border-color:#E85A47}}.tabt + .bc b{{color:#E85A47}}
 .fly{{position:absolute;left:190px;top:300px;width:0;height:0}}
 .spin{{position:absolute;left:-60px;top:-60px;width:120px;height:120px}}
 .mk{{position:absolute;inset:0;width:100%;height:100%}}
@@ -461,8 +464,8 @@ def boot_css(scale=1.0, tag='bb'):
         css += kf(p, 'spinin', 'from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}')
         css += kf(p, 'litw', f'from{{fill:#4A4844;transform:scale(.6)}}to{{fill:{SILVER};transform:none}}')
         css += kf(p, 'litr', f'from{{fill:#4A4844;transform:scale(.6)}}to{{fill:{RED};transform:none}}')
-        css += kf(p, 'land', 'from{left:190px;top:300px}to{left:35px;top:38px}')
-        css += kf(p, 'shrink', 'from{left:-60px;top:-60px;width:120px;height:120px}to{left:-11px;top:-11px;width:22px;height:22px}')
+        css += kf(p, 'land', 'from{left:190px;top:300px}to{left:30px;top:26px}')
+        css += kf(p, 'shrink', 'from{left:-60px;top:-60px;width:120px;height:120px}to{left:-14px;top:-14px;width:28px;height:28px}')
         css += kf(p, 'swapout', 'from{opacity:1}to{opacity:0}')
         css += kf(p, 'swapin', 'from{opacity:0}to{opacity:1}')
         css += kf(p, 'ttlin', 'from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}')
@@ -517,7 +520,7 @@ def build_boot_logo():
     body = f'''{ref}<div class="acts" style="margin-bottom:16px"><button class="replay" type="button" onClick="{{{{replay}}}}">다시 재생</button>{SPEEDS}</div>
 <div class="bwrap {{{{stageCls}}}}" style="--k:{{{{k}}}}">{cols}</div>
 <div class="notes" style="margin-top:16px"><b>시간</b> · 0–860ms 마크가 돌아 들어옴(지금 앱), 900–1620ms 점 일곱 개가 켜짐(지금 앱), 1620ms 기종 이름. 1900ms 부터 첫 화면으로 넘어감(K1·K2 날아감 440ms ease-in-out). 
-앱에서는 저장소를 다 읽은 뒤에만 넘어가므로, 읽기가 늦으면 점이 다 켜진 채 기다린다(지금과 같음). <b>K1·K2 를 고르면</b> 첫 화면 제목 앞에 작은 마크(빨간 점 하나 판, 22px)가 늘 남는다.</div>'''
+앱에서는 저장소를 다 읽은 뒤에만 넘어가므로, 읽기가 늦으면 점이 다 켜진 채 기다린다(지금과 같음). <b>앉는 곳</b>은 앱 위 카메라 막대 왼쪽의 28px 마크(`CameraBar`, 휴대폰·맥 모두 있음)라 새로 둘 것이 없다.</div>'''
     script = SPEED_JS + '''
 class Component extends DCLogic {
   renderVals() {
@@ -531,6 +534,172 @@ class Component extends DCLogic {
                 '시작 다이얼은 우리 로고 그 자체다. 다 돈 로고가 첫 화면으로 어떻게 넘어갈지 세 안. K1 을 권한다.',
                 body, script, LENS_CSS + PICK_CSS + BOOT_LOGO_CSS + boot_css(), 1180)
 
+# ================================================================ logo motion
+
+def logo_css():
+    css = f'''
+.lwrap{{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}}
+.lp .bg{{position:absolute;inset:0}}
+.cbar{{position:absolute;left:0;right:0;top:0;height:52px;border-bottom:1px solid #262523;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:12px;color:#9C9A96}}
+.cbar .m28{{width:28px;height:28px}}
+.cbar i{{width:8px;height:8px;border-radius:50%;background:#5E5C59}}
+.lp .tt{{position:absolute;left:20px;top:70px;font-size:24px;font-weight:700}}
+.lp .rw{{position:absolute;left:16px;right:16px;height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917}}
+.sbar{{position:absolute;left:0;right:0;bottom:64px;height:48px;border-top:1px solid #262523;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:13px;color:#9C9A96;background:#131210}}
+.sbar .in{{appearance:none;margin-left:auto;border:1px solid #3B3936;background:transparent;color:#EDEDEB;height:32px;padding:0 14px;border-radius:8px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}}
+.sbar .ok{{margin-left:auto;color:#3FB27F;font-weight:600}}
+.scrim{{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;border:0;padding:0;cursor:pointer}}
+.dlg{{position:absolute;z-index:6;left:20px;right:20px;top:150px;border-radius:14px;border:1px solid #3B3936;background:#1A1917;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}}
+.ph{{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.08em}}
+.ph button{{appearance:none;border:0;background:transparent;width:28px;height:28px;font-size:18px;color:#5C5954;cursor:pointer}}
+.db{{padding:16px;display:flex;flex-direction:column;gap:12px}}
+.lmark{{align-self:center;width:64px;height:64px;position:relative}}
+.lmark .mk{{position:absolute;inset:0;width:100%;height:100%}}
+.fld{{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9C9A96}}
+.fld i{{font-style:normal;height:40px;border:1px solid #3B3936;border-radius:8px;background:#131210;display:flex;align-items:center;padding:0 12px;font-size:14px;color:#EDEDEB;transition:opacity 200ms}}
+.busy .fld i{{opacity:.5}}
+.fail .pw i{{border-color:#E85A47}}
+.msg{{margin:0;font-size:12px;color:#E85A47}}
+.btns{{display:flex;justify-content:flex-end;gap:8px}}
+.ob{{height:40px;padding:0 14px;border:1px solid #3B3936;border-radius:8px;display:flex;align-items:center;font-size:13px;color:#C9C7C2}}
+.fb{{appearance:none;border:0;height:40px;padding:0 16px;border-radius:8px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}}
+.flow2{{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}}
+.flow2 .h{{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.08em}}
+.flow2 .h span{{font:600 11px -apple-system,'Noto Sans KR',sans-serif;letter-spacing:0;color:#5C5954}}
+.steps{{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}}
+.steps div{{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2;background:#141311}}
+.steps b{{display:block;color:#EDEDEB;font-size:13px;margin-bottom:4px}}
+.tbl{{padding:4px 0 8px}}
+.tr{{display:grid;grid-template-columns:190px 160px 1fr 1fr;gap:12px;padding:9px 14px;border-top:1px solid #262523;font-size:12.5px;line-height:19px;color:#C9C7C2;align-items:center}}
+.tr.h2{{color:#6E6C68;font-size:11.5px;font-weight:600;border-top:0}}
+.tr > span:first-child{{color:#EDEDEB;font-weight:600}}
+.tr code{{font-size:11.5px;color:#9C9A96}}
+.cmp2{{display:flex;gap:18px;padding:12px;align-items:center}}
+.cmp2 .box{{flex:1;display:flex;align-items:center;gap:14px;border:1px solid #2F2D2B;border-radius:10px;padding:12px 14px;background:#141311;font-size:12.5px;line-height:19px;color:#C9C7C2}}
+.cmp2 .box em{{font-style:normal;font:600 11px 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:#9C9A96;display:block}}
+.cmp2 .box.b em{{color:#E85A47}}
+.sp{{width:56px;height:56px;flex:none;position:relative}}
+.sp .mk{{position:absolute;inset:0;width:100%;height:100%}}
+'''
+    for p in (0, 1):
+        s = f'.p{p}'
+        css += common_kf(p)
+        css += kf(p, 'grow9', 'from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}')
+        css += kf(p, 'spinin', 'from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}')
+        css += kf(p, 'sweep', f'0%{{fill:{SILVER};transform:none}}40%{{fill:{RED};transform:scale(1.8)}}100%{{fill:{SILVER};transform:none}}')
+        css += kf(p, 'sweepr', f'0%{{transform:none}}40%{{transform:scale(1.8)}}100%{{transform:none}}')
+        css += kf(p, 'wait', f'0%{{fill:{SILVER};transform:none}}10%{{fill:{RED};transform:scale(1.8)}}26%{{transform:none}}100%{{fill:{SILVER};transform:none}}')
+        css += kf(p, 'waitr', '0%{transform:none}10%{transform:scale(1.8)}26%,100%{transform:none}')
+        css += kf(p, 'dim', '0%,100%{opacity:1}15%,70%{opacity:.25}')
+        css += kf(p, 'turn', 'from{transform:rotate(0)}to{transform:rotate(360deg)}')
+        css += kf(p, 'breathe', '0%,100%{transform:none;opacity:1}45%{transform:scale(1.35);opacity:.8}')
+        css += f'''
+{s}.opened .dlg{{animation:grow9{p} calc(300ms * {K}) {SPRING} both}}
+{s} .scrim{{animation:fadein{p} calc(300ms * {K}) linear both}}
+{s}.closing .dlg,{s}.closing .scrim{{animation:fadeout{p} calc(200ms * {K}) linear both}}
+{s}.opened .lmark .mk{{animation:spinin{p} calc(440ms * {K}) {SPIN} both;animation-delay:calc(120ms * {K})}}
+{s} .lmark .d{{transform-box:fill-box;transform-origin:center}}
+{s}.fail .pw{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
+{s}.fail .lmark .d:not(.d0){{animation:dim{p} calc(700ms * {K}) {EASE} both}}
+{s} .now .sp .mk{{animation:turn{p} calc(1600ms * {K}) linear infinite}}
+{s} .new .sp .mk circle{{transform-box:fill-box;transform-origin:center;animation:breathe{p} calc(1600ms * {K}) {EASE} infinite}}
+{s}.synced .sbar .ok{{animation:mat{p} calc(300ms * {K}) {EASE} both}}
+'''
+        for i in range(7):
+            sw = 'sweepr' if i == 0 else 'sweep'
+            wt = 'waitr' if i == 0 else 'wait'
+            css += f'{s}.opened .lmark .d{i}{{animation:{sw}{p} calc(300ms * {K}) {EASE} both;animation-delay:calc({460 + 40 * i}ms * {K})}}\n'
+            css += f'{s}.busy .lmark .d{i}{{animation:{wt}{p} calc(1600ms * {K}) linear infinite;animation-delay:calc({200 * i}ms * {K})}}\n'
+            css += f'{s}.done .lmark .d{i}{{animation:{sw}{p} calc(360ms * {K}) {EASE} both}}\n'
+    return css
+
+
+def build_logo_motion():
+    rows = ''.join(f'<div class="rw" style="top:{112 + 64 * i}px"></div>' for i in range(4))
+    small = mark_small().replace('class="mk small"', 'class="m28"')
+    dlg = f'''<sc-if value="{{{{open}}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" class="scrim" aria-label="닫기" onClick="{{{{close}}}}"></button>
+<div class="dlg" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button></div>
+<div class="db"><div class="lmark">{mark_full().replace('class="mk full"', 'class="mk"')}</div>
+<div class="fld"><span>이메일</span><i>photo@example.com</i></div><div class="fld pw"><span>비밀번호</span><i>••••••••</i></div>
+<sc-if value="{{{{failed}}}}" hint-placeholder-val="{{{{ false }}}}"><p class="msg">이메일이나 비밀번호가 맞지 않습니다</p></sc-if>
+<div class="btns"><span class="ob">계정 만들기</span><button type="button" class="fb" onClick="{{{{submit}}}}">{{{{fbText}}}}</button></div></div></div></sc-if>'''
+    screen = f'''<div class="screen lp {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="bg"><div class="cbar">{small}<i></i>카메라 없음</div><div class="tt">카메라</div>{rows}</div>
+<div class="sbar"><span>{{{{syncText}}}}</span>
+<sc-if value="{{{{signedOut}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="in" onClick="{{{{show}}}}">로그인</button></sc-if>
+<sc-if value="{{{{signedIn}}}}" hint-placeholder-val="{{{{ false }}}}"><span class="ok">로그인됨</span></sc-if></div>
+{dlg}<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div>'''
+    card = picked('H', 'H1 로그인 · 실제 로고로', [
+        ('열 때', '팝업은 지금 앱 그대로(90% 에서 되튀며 커짐). 안의 로고만 시작 화면처럼 −150° 에서 돌아 들어오고(440ms), 이어서 점이 C1→C7 로 한 번 빨갛게 커졌다 돌아온다(40ms 간격)'),
+        ('로그인 중', '로고는 돌지 않는다. 슬롯 위 점이 C1 부터 차례로 빨갛게 커졌다 돌아오기를 되풀이한다(연결 대기 다이얼과 같은 1.6초 주기)'),
+        ('되면', '점 일곱 개가 함께 한 번 빨갛게 커졌다 돌아오고, 0.44초 뒤 팝업이 닫힌다(지금처럼 흐려짐). 아래 막대가 "로그인됨" 으로 바뀌고 동기화가 시작된다'),
+        ('틀리면', '빨간 첫 점만 남고 나머지 점이 잠깐 꺼졌다 돌아온다. 비밀번호 칸이 흔들리고 빨간 테두리'),
+        ('크기', '점이 보이도록 팝업 로고를 44 → 64px. 44px 에서는 점 반지름이 1px 아래라 움직임이 안 보인다'),
+    ], '둥근 눈금 점 대신 로고의 일자 슬롯 점이 움직인다')
+    flow = '''<div class="flow2"><div class="h">SIGN-IN FLOW<span>로그인이 일어나는 곳 (코드 확인)</span></div><div class="steps">
+<div><b>1 · 들어가는 곳은 하나</b>아래 동기화 막대의 로그인 아이콘(`sync_bar.dart`). 맥·휴대폰 모두 같은 팝업(`showSignIn`)</div>
+<div><b>2 · 팝업</b>왼쪽 휴대폰의 H1. 화면은 바뀌지 않고 그 위에 뜬다</div>
+<div><b>3 · 된 뒤</b>팝업이 닫히면 바로 동기화. 막대 아이콘이 일하는 동안 돈다(지금 앱 StateIcon)</div>
+<div><b>4 · 이미 로그인돼 있을 때</b>앱을 열면 저장된 로그인으로 팝업 없이 시작. 시작 로고(K1)가 위 막대 마크로 앉은 뒤 동기화 아이콘만 바뀐다</div></div></div>'''
+    logo_rows = [
+        ('앱 시작', 'dial_spin_loader · main', '로고가 돌아 들어오고 점 일곱 개가 켜진 뒤 화면이 통째로 바뀜', 'K1: 그 로고가 위 카메라 막대의 28px 마크 자리로 날아가 앉음(그 자리에 마크가 이미 있어 새로 둘 것 없음)'),
+        ('위 카메라 막대 마크', 'app_shell CameraBar', '28px 작은 로고(점 하나), 멈춤', '그대로. 앱 시작이 여기서 끝난다'),
+        ('로그인 팝업 마크', 'sign_in_page', '44px 로고, 멈춤', 'H1(왼쪽): 64px, 돌아 들어옴 · 점이 슬롯을 따라 움직임'),
+        ('카메라 기다림·읽기 다이얼', 'DialSpinLoader.waiting · (model)', '점이 슬롯을 따라 차례로 빨갛게 커짐', '그대로(로고 움직임의 기준)'),
+        ('작업 중 표시 BrandSpinner', 'brand_spinner · 3곳', '작은 로고가 통째로 계속 돎', '아래 비교: 돌지 않고 빨간 점만 숨쉬듯(정할 것)'),
+    ]
+    tbl = '<div class="tbl"><div class="tr h2"><span>로고가 쓰이는 곳</span><span>코드</span><span>지금</span><span>확정·제안</span></div>' + ''.join(
+        f'<div class="tr"><span>{a}</span><code>{b}</code><span>{c}</span><span>{d}</span></div>' for a, b, c, d in logo_rows) + '</div>'
+    cmp = (f'<div class="cmp2 {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="box now"><div class="sp">{mark_small()}</div><div><em>지금 · 통째로 돎</em>사진 상세·복원·카메라 막대에서 일하는 동안. 로그인 단추에서 어색하다고 했던 "도는 마크"와 같은 움직임</div></div>'
+           f'<div class="box new b"><div class="sp">{mark_small()}</div><div><em>제안 · 빨간 점만 숨쉼</em>로고는 서 있고, 작은 로고의 빨간 점 하나가 1.6초에 한 번 커졌다 돌아온다. 큰 로고의 점 움직임과 같은 말</div></div></div>')
+    cmp = cmp.replace('class="mk small"', 'class="mk"')
+    body = f'''<div class="lwrap">
+  <div class="stagewrap"><div class="phone">{screen}</div></div>
+  <div class="rail">{card}
+    <div class="acts"><button class="replay" type="button" onClick="{{{{reopen}}}}">팝업 다시 열기</button><sc-for list="{{{{results}}}}" as="r" hint-placeholder-count="2"><button type="button" class="ghost {{{{r.cls}}}}" onClick="{{{{r.pick}}}}">{{{{r.t}}}}</button></sc-for>{SPEEDS}</div>
+    {flow}
+    <div class="flow2"><div class="h">LOGO IN THE APP<span>로고 움직임 한 가지 말로</span></div>{tbl}{cmp}</div>
+  </div></div>'''
+    script = SPEED_JS + '''
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
+    const go = (patch) => { clearTimeout(this._t); this.setState({ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }); };
+    const later = (ms, fn) => { clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); };
+    const closeNow = (patch) => {
+      this.setState({ closing: true, tick: (this.state.tick || 0) + 1 });
+      later(220, () => this.setState({ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }));
+    };
+    return {
+      k, stageCls: ['p' + (tick % 2), phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      open, failed: phase === 'fail',
+      fbText: phase === 'busy' ? '로그인 중' : '로그인',
+      signedOut: !st.synced, signedIn: !!st.synced,
+      syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: { title: 'H1 · 실제 로고' },
+      speeds: speedChips(k, go),
+      results: [
+        { t: '결과: 성공', cls: wrong ? '' : 'on', pick: () => this.setState({ wrong: false }) },
+        { t: '결과: 틀린 비밀번호', cls: wrong ? 'on' : '', pick: () => this.setState({ wrong: true }) },
+      ],
+      show: () => go({}), reopen: () => go({}), close: () => closeNow({}),
+      submit: () => {
+        if (phase === 'busy' || phase === 'done') return;
+        this.setState({ phase: 'busy', tick: tick + 1 });
+        later(1800, () => {
+          if (this.state.wrong) return this.setState({ phase: 'fail', tick: (this.state.tick || 0) + 1 });
+          this.setState({ phase: 'done', tick: (this.state.tick || 0) + 1 });
+          later(440, () => closeNow({ synced: true }));
+        });
+      },
+    };
+  }
+}'''
+    return page('로고 움직임과 로그인', 'FINAL · LOGO & SIGN IN', '로그인 · 로고 움직임',
+                '로그인 H1 을 실제 로고(일자 슬롯과 점 일곱 개)로 다시 그렸다. 로그인이 일어나는 길과, 로고가 쓰이는 다른 곳의 움직임을 한 가지 말로 맞춘다.',
+                body, script, LENS_CSS + PICK_CSS + logo_css(), 1300)
+
 
 BOARDS = {
     'FinalWait.dc.html': build_wait,
@@ -539,6 +708,7 @@ BOARDS = {
     'FinalPopup.dc.html': build_popup,
     'FinalWb.dc.html': build_wb,
     'BootLogo.dc.html': build_boot_logo,
+    'LogoMotion.dc.html': build_logo_motion,
 }
 
 if __name__ == '__main__':
