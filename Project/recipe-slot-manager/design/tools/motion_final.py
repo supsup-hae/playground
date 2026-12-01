@@ -1210,6 +1210,180 @@ class Component extends DCLogic {{
                 'W1(뷰파인더·셔터)이 지금 UI 와 어울리도록 로그인 창 구성을 새로 짠 세 안. 움직임은 W3 의 켜짐·촬영·날아감을 합쳤다. V2 를 권한다.',
                 body, script, LENS_CSS + PICK_CSS + logo_css() + vf_css(), 1080)
 
+# ================================================================ sign up (V1 window)
+
+SU_OPTS = [
+    ('U1', '같은 창에서 바꿈', {
+        'what': '로그인 창의 "계정 만들기"를 누르면 같은 창이 가입 모드로 바뀐다. 머리 글자가 SIGN IN → SIGN UP 으로 굴러 바뀌고, 비밀번호 아래에 "비밀번호 확인" 칸이 아래로 열리며 나타난다. 단추는 [로그인으로] [계정 만들기]',
+        'time': '글자 200 · 칸 열림 300 · 메일 보냄: 셔터 240 뒤 화면 바뀜 200', 'feel': '창이 그대로라 덜 흔들림. 가장 간단',
+        'why': '같은 자리에서 바뀌는 것은 같은 물체(창)가 상태만 바꿈'}),
+    ('U2', '단계로 나눔', {
+        'what': '가입을 세 단계로: 1 이메일 → 2 비밀번호(두 번) → 3 확인 메일. 뷰파인더 위 글자에 1/3·2/3·3/3, 앞으로 가면 내용이 왼쪽으로, 뒤로 가면 오른쪽으로 밀린다. 단계마다 칸이 하나라 휴대폰 자판에 덜 가림',
+        'time': '단계 넘김 300(앞뒤 방향) · 메일 보냄 셔터 240', 'feel': '처음 쓰는 사람에게 친절. 한 번 더 누름',
+        'why': '앞으로/뒤로 방향이 맞는 이동(choreograph)'}),
+]
+
+
+def su_css():
+    css = '''
+.su .vdlg{top:140px}
+.su .ph .tw{display:inline-block;overflow:hidden;height:16px;vertical-align:-3px}
+.su .ph .tw span{display:block}
+.su .fld.cf{overflow:hidden}
+.su .eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:600 11px -apple-system,'Noto Sans KR',sans-serif;color:#9C9A96}
+.su .vf2 .fld i{position:relative}
+.su .sent{display:flex;flex-direction:column;gap:10px;padding:2px 4px 6px;font-size:13.5px;line-height:21px;color:#C9C7C2}
+.su .sent b{color:#EDEDEB}
+.su .sent .mail{font:700 30px 'Barlow Condensed',sans-serif;color:#3FB27F;letter-spacing:.06em}
+.su .step{display:flex;gap:6px;align-items:center}
+.su .step i{width:18px;height:3px;border-radius:2px;background:#3B3936}
+.su .step i.on{background:#EDEDEB}
+.su .pane{will-change:transform}
+.f-dup .vf2 .pw i{border-color:#2F2D2B}
+.f-dup .vf2 .em i{border-color:#E85A47}
+.su .link{appearance:none;border:0;background:transparent;color:#9C9A96;font:600 12px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer;padding:0;margin-right:auto;text-decoration:underline;text-underline-offset:3px}
+'''
+    for p in (0, 1):
+        s = f'.p{p}'
+        css += kf(p, 'rollup', 'from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}')
+        css += kf(p, 'open3', 'from{max-height:0;opacity:0;margin-bottom:0}to{max-height:70px;opacity:1;margin-bottom:10px}')
+        css += kf(p, 'fromr', 'from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}')
+        css += kf(p, 'froml', 'from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}')
+        css += f'''
+{s}.su .ph .tw span{{animation:rollup{p} calc(200ms * {K}) {EASE} both}}
+{s}.su.up .fld.cf{{animation:open3{p} calc(300ms * {K}) {EASE} both}}
+{s}.su .pane.fw{{animation:fromr{p} calc(300ms * {K}) {EASE} both}}
+{s}.su .pane.bk{{animation:froml{p} calc(300ms * {K}) {EASE} both}}
+{s}.su.sentv .sent{{animation:mat{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(240ms * {K})}}
+{s}.su.sentv .cur2{{animation:bo{p} calc(240ms * {K}) {EASE} both}}
+{s}.su.sentv .vdlg .lamp{{background:#3FB27F}}
+{s}.f-dup .pw{{animation:none}}
+{s}.f-dup .em{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
+{s}.su.sentv .ro b{{color:#3FB27F}}
+'''
+    return css
+
+
+def build_signup():
+    rows = ''.join(f'<div class="rw" style="top:{112 + 64 * i}px"></div>' for i in range(4))
+    small = mark_small().replace('class="mk small"', 'class="m28"')
+    form = '''<sc-if value="{{showForm}}" hint-placeholder-val="{{ true }}"><div class="pane {{paneCls}}">
+<sc-if value="{{showEmail}}" hint-placeholder-val="{{ true }}"><div class="fld em"><span>이메일</span><i>photo@example.com</i></div></sc-if>
+<sc-if value="{{showPw}}" hint-placeholder-val="{{ true }}"><div class="fld pw"><span>비밀번호</span><i>••••••••<em class="eye">보기</em></i></div></sc-if>
+<sc-if value="{{showConfirm}}" hint-placeholder-val="{{ false }}"><div class="fld cf"><span>비밀번호 확인</span><i>••••••••</i></div></sc-if>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}"><p class="msg2">{{failText}}</p></sc-if>
+</div></sc-if>
+<sc-if value="{{showSent}}" hint-placeholder-val="{{ false }}"><div class="sent"><span class="mail">CHECK MAIL</span>
+<span><b>photo@example.com</b> 로 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.</span></div></sc-if>'''
+    dlg = f'''<sc-if value="{{{{open}}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" class="scrim" aria-label="닫기" onClick="{{{{close}}}}"></button>
+<div class="vdlg" role="dialog" aria-label="{{{{headText}}}}"><div class="ph"><span class="tw"><sc-for list="{{{{heads}}}}" as="h" hint-placeholder-count="1"><span>{{{{h.t}}}}</span></sc-for></span><span class="lamp"></span><button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button></div>
+<div class="vbody"><div class="vf2"><div class="cn"><i></i><i></i><i></i><i></i></div>
+<div class="ro"><span>{{{{roLeft}}}}</span><b>{{{{state}}}}</b></div>
+<sc-if value="{{{{showSteps}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="step" style="margin:0 4px 10px"><sc-for list="{{{{steps}}}}" as="st" hint-placeholder-count="3"><i class="{{{{st.cls}}}}"></i></sc-for></div></sc-if>
+{form}
+<span class="cur2 t"></span><span class="cur2 b"></span><span class="flash2"></span><span class="scan2"></span></div>
+<div class="vfoot"><sc-if value="{{{{showForgot}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="link">비밀번호를 잊었을 때</button></sc-if>
+<button type="button" class="ob" style="appearance:none;background:transparent;cursor:pointer;font:600 13px -apple-system,'Noto Sans KR',sans-serif;color:#C9C7C2" onClick="{{{{secondary}}}}">{{{{secText}}}}</button>
+<button type="button" class="fb" onClick="{{{{primary}}}}">{{{{priText}}}}</button></div></div></div></sc-if>'''
+    screen = f'''<div class="screen lp su V1 {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="bg"><div class="cbar">{small}<i></i>카메라 없음</div><div class="tt">카메라</div>{rows}</div>
+<div class="sbar"><span>{{{{syncText}}}}</span>
+<sc-if value="{{{{signedOut}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="in" onClick="{{{{show}}}}">로그인</button></sc-if>
+<sc-if value="{{{{signedIn}}}}" hint-placeholder-val="{{{{ false }}}}"><span class="ok">로그인됨</span></sc-if></div>
+{dlg}<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div>'''
+    acts = ('<button class="replay" type="button" onClick="{{reopen}}">처음부터</button>'
+            '<sc-for list="{{results}}" as="r" hint-placeholder-count="3"><button type="button" class="ghost {{r.cls}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for>' + SPEEDS)
+    chips_html = ('<div class="chips" style="grid-template-columns:repeat(2,minmax(0,1fr))"><sc-for list="{{modes}}" as="o" hint-placeholder-count="2">'
+                  '<button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><i>{{o.k}}</i>{{o.t}}</button></sc-for></div>')
+    spec = ('<dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd>'
+            '<dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl>')
+    now = picked('', '지금 앱의 회원가입 (sign_in_page.dart 확인)', [
+        ('칸', '로그인과 같은 이메일·비밀번호 두 칸에서 "계정 만들기"를 누르면 바로 가입. 비밀번호 확인 칸이 없어 오타를 못 막음. 비밀번호 보기 없음'),
+        ('오류', '"이메일 또는 비밀번호가 맞지 않습니다" 하나만 한국어. 이미 가입한 이메일·짧은 비밀번호 같은 나머지는 서버의 영어 문장이 그대로 나옴'),
+        ('메일', '확인 메일을 보내면 창 아래 작은 회색 글 한 줄만 바뀜. 창은 그대로 열려 있음'),
+        ('없는 것', '비밀번호를 잊었을 때(재설정)'),
+    ])
+    fix = picked('', '새 안에서 바꾸는 것 (두 안 공통)', [
+        ('칸', '가입할 때만 "비밀번호 확인" 칸. 비밀번호 칸 오른쪽 "보기"'),
+        ('오류', '서버 오류를 쉬운 한국어로: 이미 가입한 이메일입니다 · 비밀번호가 너무 짧습니다 · 서버에 연결하지 못했습니다 · 두 비밀번호가 다릅니다(앱이 먼저 확인)'),
+        ('메일 보냄', '뷰파인더에 셔터가 한 번 걸린 뒤 화면이 CHECK MAIL 로 바뀌고, 보낸 주소와 할 일이 크게. 단추는 [메일 다시 보내기] [로그인으로]'),
+        ('바로 로그인', '서버가 메일 확인 없이 바로 로그인시키면(서버 설정) 로그인과 같이 동기화 막대로 날아감'),
+        ('비밀번호 찾기', '로그인 모드 왼쪽 아래 글자 단추(재설정 메일). 이번 시안은 자리만'),
+    ])
+    body = f'''<div class="lwrap">
+  <div class="stagewrap"><div class="phone">{screen}</div></div>
+  <div class="rail"><div class="plate"><div class="h">SIGN UP · V1<span>창 전체가 뷰파인더</span></div>{chips_html}{spec}</div>
+    <div class="acts">{acts}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">{now}{fix}</div>
+  </div></div>'''
+    data = json.dumps({'modes': [{'k': k, 't': t} for k, t, _ in SU_OPTS],
+                       'specs': {k: dict(v, title=f'{k} {t}') for k, t, v in SU_OPTS}}, ensure_ascii=False)
+    script = f'''const DATA = {data};{SPEED_JS}
+const FAIL = {{ dup: '이미 가입한 이메일입니다', short: '비밀번호가 너무 짧습니다' }};
+class Component extends DCLogic {{
+  renderVals() {{
+    const st = this.state || {{}};
+    const mode = st.mode || 'U1', tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, view = st.view || 'in', phase = st.phase || 'idle';
+    const step = st.step || 1, dir = st.dir || '', result = st.result || 'mail';
+    const set = (patch) => {{ clearTimeout(this._t); this.setState({{ ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const go = (patch) => set({{ open: true, view: 'in', phase: 'idle', step: 1, dir: '', closing: false, synced: false, ...patch }});
+    const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
+    const closeNow = (patch) => {{
+      this.setState({{ closing: true, tick: (this.state.tick || 0) + 1 }});
+      later(460, () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }}));
+    }};
+    const up = view === 'up', sent = view === 'sent';
+    const send = () => {{
+      if (phase === 'busy') return;
+      set({{ phase: 'busy' }});
+      later(1500, () => {{
+        const r = this.state.result || 'mail';
+        if (r === 'dup' || r === 'short') return set({{ phase: 'fail', fail: r, step: this.state.mode === 'U2' ? (r === 'dup' ? 1 : 2) : this.state.step }});
+        if (r === 'session') {{ set({{ phase: 'done' }}); return later(520, () => closeNow({{ synced: true }})); }}
+        set({{ view: 'sent', phase: 'sent' }});
+      }});
+    }};
+    const signIn = () => {{
+      if (phase === 'busy') return;
+      set({{ phase: 'busy' }});
+      later(1500, () => {{ set({{ phase: 'done' }}); later(520, () => closeNow({{ synced: true }})); }});
+    }};
+    const u2 = mode === 'U2' && up;
+    let primary, priText, secondary, secText;
+    if (sent) {{ priText = '로그인으로'; primary = () => set({{ view: 'in', phase: 'idle', dir: 'bk' }}); secText = '메일 다시 보내기'; secondary = () => set({{ phase: 'sent' }}); }}
+    else if (!up) {{ priText = phase === 'busy' ? '로그인 중' : '로그인'; primary = signIn; secText = '계정 만들기'; secondary = () => set({{ view: 'up', phase: 'idle', step: 1, dir: 'fw' }}); }}
+    else if (u2 && step < 2) {{ priText = '다음'; primary = () => set({{ step: step + 1, dir: 'fw', phase: 'idle' }}); secText = '로그인으로'; secondary = () => set({{ view: 'in', dir: 'bk', phase: 'idle' }}); }}
+    else {{ priText = phase === 'busy' ? '보내는 중' : '계정 만들기'; primary = send; secText = u2 ? '이전' : '로그인으로'; secondary = u2 ? () => set({{ step: step - 1, dir: 'bk', phase: 'idle' }}) : () => set({{ view: 'in', dir: 'bk', phase: 'idle' }}); }}
+    const head = up || sent ? 'SIGN UP' : 'SIGN IN';
+    const stateText = sent ? 'MAIL SENT' : {{ idle: 'READY', busy: 'WRITING', done: 'SAVED', fail: 'ERROR', sent: 'MAIL SENT' }}[phase];
+    return {{
+      k, stageCls: ['p' + (tick % 2), mode, up ? 'up' : '', sent ? 'sentv' : '', phase === 'busy' ? 'busy' : '', phase === 'done' ? 'done' : '', phase === 'fail' ? 'fail' : '', phase === 'fail' ? 'f-' + st.fail : '', open ? 'opened' : '', st.closing ? 'closing' : ''].join(' '),
+      open, headText: head, heads: [{{ t: head }}],
+      roLeft: sent ? (mode === 'U2' ? 'CHECK MAIL · 3/3' : 'NEW ACCOUNT') : up ? (u2 ? (step === 1 ? 'EMAIL · 1/3' : 'PASSWORD · 2/3') : 'NEW ACCOUNT') : 'ACCOUNT',
+      state: stateText,
+      showSteps: false, steps: [],
+      showForm: !sent, showSent: sent, paneCls: dir,
+      showEmail: !u2 || step === 1, showPw: !u2 || step === 2, showConfirm: up && (!u2 || step === 2),
+      failed: phase === 'fail', failText: FAIL[st.fail] || '',
+      showForgot: !up && !sent,
+      primary, priText, secondary, secText,
+      signedOut: !st.synced, signedIn: !!st.synced, syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: DATA.specs[mode],
+      modes: DATA.modes.map((o) => ({{ ...o, cls: [o.k === mode ? 'on' : '', o.k === 'U1' ? 'rec' : ''].join(' '), pick: () => go({{ mode: o.k, view: 'up', dir: 'fw' }}) }})),
+      speeds: speedChips(k, (p) => set(p)),
+      results: [
+        {{ t: '가입 결과: 확인 메일', cls: result === 'mail' ? 'on' : '', pick: () => this.setState({{ result: 'mail' }}) }},
+        {{ t: '이미 가입한 이메일', cls: result === 'dup' ? 'on' : '', pick: () => this.setState({{ result: 'dup' }}) }},
+        {{ t: '비밀번호가 짧음', cls: result === 'short' ? 'on' : '', pick: () => this.setState({{ result: 'short' }}) }},
+      ],
+      show: () => go({{}}), reopen: () => go({{}}), close: () => closeNow({{}}),
+    }};
+  }}
+}}'''
+    return page('회원가입', 'SIGN UP · V1', '회원가입',
+                'V1(창 전체가 뷰파인더)으로 정한 로그인 창에서 회원가입까지. 휴대폰 안의 <b>계정 만들기</b>를 누르고, 오른쪽에서 가입 결과를 골라 본다.',
+                body, script, LENS_CSS + PICK_CSS + logo_css() + vf_css() + su_css(), 1180)
+
 
 BOARDS = {
     'FinalWait.dc.html': build_wait,
@@ -1222,6 +1396,7 @@ BOARDS = {
     'CameraSignIn.dc.html': build_cam_signin,
     'WindowCamera.dc.html': build_window_camera,
     'SignInViewfinder.dc.html': build_vf_signin,
+    'SignUp.dc.html': build_signup,
 }
 
 if __name__ == '__main__':
