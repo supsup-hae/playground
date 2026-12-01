@@ -124,6 +124,7 @@ class TestApp {
     int index = 0,
     Size size = largeWindow,
     List<Widget> headerActions = const [],
+    bool landFromBoot = false,
   }) async {
     useWindow(tester, size);
     await tester.pumpWidget(
@@ -136,6 +137,7 @@ class TestApp {
           placeLogger: placeLogger,
           initialIndex: index,
           headerActions: headerActions,
+          landFromBoot: landFromBoot,
         ),
       ),
     );

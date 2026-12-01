@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
+import 'package:recipe_slot_manager/design/motion/feedback.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// 슬롯 칸 하나: 레시피가 들었는지와 칸에 보일 내용.
@@ -16,6 +17,7 @@ class SlotColumn extends StatelessWidget {
     required this.slots,
     this.selected,
     this.onSelect,
+    this.reveal = false,
   });
 
   static const rowHeight = 52.0;
@@ -44,6 +46,13 @@ class SlotColumn extends StatelessWidget {
   /// 고른 슬롯 번호(1부터). null 이면 고른 칸이 없다.
   final int? selected;
   final ValueChanged<int>? onSelect;
+
+  /// The rows come in as one wave when first shown (the camera tab, once
+  /// the slots are read). The dot track stands still.
+  final bool reveal;
+
+  Widget _maybeReveal(int index, Widget row) =>
+      reveal ? Reveal(index: index, child: row) : row;
 
   @override
   Widget build(BuildContext context) {
@@ -79,12 +88,15 @@ class SlotColumn extends StatelessWidget {
           child: Column(
             children: [
               for (var i = 0; i < slots.length; i++)
-                _SlotRow(
-                  slot: i + 1,
-                  selected: selected == i + 1,
-                  first: i == 0,
-                  onTap: onSelect == null ? null : () => onSelect!(i + 1),
-                  child: slots[i].child,
+                _maybeReveal(
+                  i,
+                  _SlotRow(
+                    slot: i + 1,
+                    selected: selected == i + 1,
+                    first: i == 0,
+                    onTap: onSelect == null ? null : () => onSelect!(i + 1),
+                    child: slots[i].child,
+                  ),
                 ),
             ],
           ),

@@ -5,8 +5,10 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 
 /// The camera tab with no camera (board `WaitScreen`, plan B): the tab's own
-/// title and seven blank custom setting slot cards whose numbers light in
-/// turn, so connecting fills the same cards in place. The guidance is a dim
+/// title and seven blank custom setting slot cards, so connecting fills the
+/// same cards in place. While it waits (motion J1 + J2, board `FinalWait`)
+/// a soft light runs over the blank lines of all cards at once, and one card
+/// at a time pops up like a picked card, going round C1–C7. The guidance is a dim
 /// note, not boxed blocks; what to check opens only when asked.
 class WaitingSlots extends StatefulWidget {
   const WaitingSlots({super.key});
@@ -14,8 +16,17 @@ class WaitingSlots extends StatefulWidget {
   /// Opens and closes the "if it does not connect" steps.
   static const helpKey = ValueKey('waiting-slots-help');
 
-  /// How long each slot number stays lit.
-  static const step = Duration(milliseconds: 350);
+  /// How long each card stays picked before the next one pops up.
+  static const step = Duration(milliseconds: 450);
+
+  /// One round: the seven cards, then a short rest.
+  static const lap = Duration(milliseconds: 450 * 7 + 300);
+
+  /// One pass of the light over the blank lines.
+  static const shimmer = Duration(milliseconds: 1600);
+
+  /// How far the picked card lifts.
+  static const lift = 6.0;
 
   static const steps = [
     (AppIcons.plugs, 'USB 케이블 연결', '휴대폰은 USB-C, Mac은 USB 포트에 연결합니다'),
@@ -32,7 +43,7 @@ class WaitingSlots extends StatefulWidget {
 }
 
 class _WaitingSlotsState extends State<WaitingSlots>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _slots = 7;
   static const _maxWidth = 560.0;
   static const _numberWidth = 34.0;
@@ -42,26 +53,46 @@ class _WaitingSlotsState extends State<WaitingSlots>
 
   late final _run = AnimationController(
     vsync: this,
-    // One step all dark, then C1–C7 light one by one and stay lit.
-    duration: WaitingSlots.step * (_slots + 1),
+    duration: WaitingSlots.lap,
+  );
+  late final _light = AnimationController(
+    vsync: this,
+    duration: WaitingSlots.shimmer,
   );
   var _help = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Less motion: the numbers stay dim; the note still says it waits.
+    // Less motion: the cards stand still; the note still says it waits.
     if (AppMotion.of(context, WaitingSlots.step) == Duration.zero) {
       _run.stop();
+      _light.stop();
     } else if (!_run.isAnimating) {
       _run.repeat();
+      _light.repeat();
     }
   }
 
   @override
   void dispose() {
     _run.dispose();
+    _light.dispose();
     super.dispose();
+  }
+
+  /// 0 at rest, 1 picked: [slot] pops up over 260ms (a little past, the
+  /// waiting screen being a rare moment), stays for its step, and settles
+  /// back over 180ms while the next card pops up.
+  double _picked(int slot) {
+    if (!_run.isAnimating) return 0;
+    const up = 260.0, down = 180.0;
+    final step = WaitingSlots.step.inMilliseconds;
+    final t = _run.value * WaitingSlots.lap.inMilliseconds - slot * step;
+    if (t < 0 || t > step + down) return 0;
+    if (t < up) return AppMotion.spring.transform(t / up);
+    if (t < step) return 1;
+    return 1 - AppMotion.ease.transform((t - step) / down);
   }
 
   @override
@@ -226,59 +257,102 @@ class _WaitingSlotsState extends State<WaitingSlots>
   );
 
   Widget _blankCard(int slot) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Row(
-        spacing: AppSpacing.md,
-        children: [
-          SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(_numberWidth),
-            child: AnimatedBuilder(
-              animation: _run,
-              builder: (context, _) {
-                final lit =
-                    _run.isAnimating &&
-                    slot < (_run.value * (_slots + 1)).floor();
-                return Text(
-                  'C${slot + 1}',
-                  style: TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: lit ? AppColors.accent : AppColors.textDim,
-                  ),
-                );
-              },
-            ),
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: AppSpacing.xs,
-                children: [
-                  _bar(constraints.maxWidth * _nameWidths[slot]),
-                  _bar(constraints.maxWidth * 0.28),
-                ],
+    final body = Row(
+      spacing: AppSpacing.md,
+      children: [
+        SizedBox(
+          width: MediaQuery.textScalerOf(context).scale(_numberWidth),
+          child: AnimatedBuilder(
+            animation: _run,
+            builder: (context, _) => Text(
+              'C${slot + 1}',
+              style: TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: Color.lerp(
+                  AppColors.textDim,
+                  AppColors.accent,
+                  _picked(slot).clamp(0.0, 1.0),
+                ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.xs,
+              children: [
+                _bar(constraints.maxWidth * _nameWidths[slot]),
+                _bar(constraints.maxWidth * 0.28),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+    return AnimatedBuilder(
+      animation: _run,
+      child: body,
+      builder: (context, body) {
+        final picked = _picked(slot);
+        final on = picked.clamp(0.0, 1.0);
+        return Transform.translate(
+          offset: Offset(0, -WaitingSlots.lift * picked),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: Color.lerp(
+                AppColors.background,
+                AppColors.surfaceRaised,
+                on,
+              ),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: Color.lerp(AppColors.divider, AppColors.accent, on)!,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45 * on),
+                  blurRadius: 22,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: body,
+          ),
+        );
+      },
     );
   }
 
-  Widget _bar(double width) => Container(
-    width: width,
-    height: 8,
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-    ),
+  /// A blank line. A soft light runs over all of them at once (J1).
+  Widget _bar(double width) => AnimatedBuilder(
+    animation: _light,
+    builder: (context, _) {
+      final x = _light.isAnimating ? -0.3 + 1.6 * _light.value : -1.0;
+      return Container(
+        width: width,
+        height: 8,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          gradient: LinearGradient(
+            colors: const [
+              AppColors.surface,
+              AppColors.surfaceRaised,
+              AppColors.surface,
+            ],
+            stops: [
+              (x - 0.15).clamp(0.0, 1.0),
+              x.clamp(0.0, 1.0),
+              (x + 0.15).clamp(0.0, 1.0),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 

@@ -1,4 +1,4 @@
-import 'dart:ui' show lerpDouble;
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
@@ -9,17 +9,30 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 // files of this folder.
 
 /// Brings [child] in when it first appears: it fades in while rising, and
-/// items with a higher [index] follow a beat later, the way the dots light
-/// up one after another on the dial. With animations turned off it is just
-/// there.
+/// items with a higher [index] follow, each a little sooner after the one
+/// before ([AppMotion.waveMs]), so a group arrives as one wave. With
+/// animations turned off it is just there.
 class Reveal extends StatefulWidget {
-  const Reveal({super.key, this.index = 0, required this.child});
+  const Reveal({
+    super.key,
+    this.index = 0,
+    this.blur = false,
+    required this.child,
+  });
 
-  /// Place in the run. Late items do not wait longer than [_maxSteps] beats.
+  /// Place in the run. Items past the wave start with its last one.
   final int index;
+
+  /// Also comes into focus from a 4px blur, rising only 4px: for rare,
+  /// small groups (an empty screen), not long lists.
+  final bool blur;
   final Widget child;
 
-  static const _maxSteps = 8;
+  /// How long the item at [index] waits before it starts.
+  static Duration delayOf(int index) => Duration(
+    milliseconds:
+        AppMotion.waveMs[index.clamp(0, AppMotion.waveMs.length - 1).toInt()],
+  );
 
   @override
   State<Reveal> createState() => _RevealState();
@@ -36,8 +49,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     if (_started) return;
     _started = true;
     if (AppMotion.of(context, AppMotion.move) == Duration.zero) return;
-    final wait =
-        AppMotion.stagger * widget.index.clamp(0, Reveal._maxSteps).toInt();
+    final wait = Reveal.delayOf(widget.index);
     final total = wait + AppMotion.move;
     // One controller covers the wait too, so no timer is left pending.
     _in = CurvedAnimation(
@@ -67,10 +79,18 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
       alwaysIncludeSemantics: true,
       child: AnimatedBuilder(
         animation: _in,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(0, AppMotion.rise * (1 - _in.value)),
-          child: child,
-        ),
+        builder: (context, child) {
+          final left = 1 - _in.value;
+          final moved = Transform.translate(
+            offset: Offset(0, (widget.blur ? 4 : AppMotion.waveRise) * left),
+            child: child,
+          );
+          if (!widget.blur || left == 0) return moved;
+          return ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 2 * left, sigmaY: 2 * left),
+            child: moved,
+          );
+        },
         child: widget.child,
       ),
     );
@@ -188,6 +208,78 @@ Widget pressGiveForeground(
   pressed: states.contains(WidgetState.pressed),
   child: pressGive(context, states, child),
 );
+
+/// One card arriving where it stands: it grows from
+/// [AppMotion.dialogScale] while coming into focus from a 6px blur (300ms),
+/// then, with [shake], shakes once ([shakeOffset], 300ms): a refusal, such
+/// as the camera connection failing. With animations turned off it is just
+/// there.
+class Arrive extends StatefulWidget {
+  const Arrive({super.key, this.shake = false, required this.child});
+
+  final bool shake;
+  final Widget child;
+
+  static const _grow = 300, _shake = 300;
+
+  @override
+  State<Arrive> createState() => _ArriveState();
+}
+
+class _ArriveState extends State<Arrive> with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(vsync: this);
+  var _started = false;
+
+  int get _total => Arrive._grow + (widget.shake ? Arrive._shake : 0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (AppMotion.of(context, AppMotion.move) == Duration.zero) {
+      _controller.value = 1;
+      return;
+    }
+    _controller
+      ..duration = Duration(milliseconds: _total)
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) {
+      final t = _controller.value * _total;
+      final grow = AppMotion.ease.transform((t / Arrive._grow).clamp(0.0, 1.0));
+      final shake = widget.shake && t > Arrive._grow
+          ? shakeOffset(((t - Arrive._grow) / Arrive._shake).clamp(0.0, 1.0))
+          : 0.0;
+      final left = 1 - grow;
+      Widget out = Transform.translate(
+        offset: Offset(shake, 0),
+        child: Transform.scale(
+          scale: AppMotion.dialogScale + (1 - AppMotion.dialogScale) * grow,
+          child: child,
+        ),
+      );
+      if (left > 0) {
+        out = ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 3 * left, sigmaY: 3 * left),
+          child: out,
+        );
+      }
+      return Opacity(opacity: grow, child: out);
+    },
+  );
+}
 
 /// A refusal's shake at [t] (0–1): 0, −4, 4, −3, 2, 0 px sideways. The save
 /// popup and the sign-in password field use it.

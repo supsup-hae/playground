@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/motion/feedback.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// C1–C7 in a dark groove: lit dots for slots that held a recipe.
@@ -55,38 +56,45 @@ class EmptyState extends StatelessWidget {
 
   static const tileSize = 56.0;
 
+  /// Shown the first time: the tile, the words and the action come into
+  /// focus one after another (Reveal with blur), once.
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     spacing: AppSpacing.md,
     children: [
-      ExcludeSemantics(
-        child: Container(
-          width: tileSize,
-          height: tileSize,
-          decoration: BoxDecoration(
-            color: AppColors.recess,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: CustomPaint(
-            foregroundPainter: const NoneSlash(),
-            child: Icon(icon, size: 24, color: AppColors.textMuted),
-          ),
-        ),
-      ),
-      Text(
-        label,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: AppColors.text,
-        ),
-      ),
-      ?action,
+      for (final (i, part) in _parts.indexed)
+        Reveal(index: i, blur: true, child: part),
     ],
   );
+
+  List<Widget> get _parts => [
+    ExcludeSemantics(
+      child: Container(
+        width: tileSize,
+        height: tileSize,
+        decoration: BoxDecoration(
+          color: AppColors.recess,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: CustomPaint(
+          foregroundPainter: const NoneSlash(),
+          child: Icon(icon, size: 24, color: AppColors.textMuted),
+        ),
+      ),
+    ),
+    Text(
+      label,
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: AppColors.text,
+      ),
+    ),
+    ?action,
+  ];
 }
 
 /// The red stroke across an empty screen's icon.

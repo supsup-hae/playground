@@ -70,7 +70,12 @@ class AppShell extends StatefulWidget {
     this.placeLogger,
     this.headerActions = const [],
     this.initialIndex = 0,
+    this.landFromBoot = false,
   });
+
+  /// The start screen's mark is still in the middle: it flies into the
+  /// camera bar's mark and the screens come out from behind it (motion K1).
+  final bool landFromBoot;
 
   final CameraSession session;
   final LibraryStore library;
@@ -87,9 +92,34 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell>
-    with SingleTickerProviderStateMixin {
+class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   late var _index = widget.initialIndex;
+
+  /// Motion K1: the start mark landing in the camera bar.
+  late final _land =
+      AnimationController(vsync: this, duration: _BootLanding.length)
+        ..addStatusListener((status) {
+          if (status.isCompleted) setState(() => _landing = false);
+        });
+  late var _landing = widget.landFromBoot;
+  final _markKey = GlobalKey();
+  Rect? _markRect;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_landing) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = _markKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || AppMotion.reduced(context)) {
+        setState(() => _landing = false);
+        return;
+      }
+      setState(() => _markRect = box.localToGlobal(Offset.zero) & box.size);
+      _land.forward();
+    });
+  }
 
   /// The tab change in progress: the screen being left swings out while
   /// the picked one swings in ([ScreenTurn]).
@@ -105,6 +135,7 @@ class _AppShellState extends State<AppShell>
   @override
   void dispose() {
     _turn.dispose();
+    _land.dispose();
     super.dispose();
   }
 
@@ -141,7 +172,7 @@ class _AppShellState extends State<AppShell>
     });
     // With reduce motion the turn is a short dissolve (ScreenTurn).
     _turn
-      ..duration = AppMotion.change(context, AppMotion.open)
+      ..duration = AppMotion.change(context, AppMotion.tabTurn)
       ..forward(from: 0);
   }
 
@@ -192,6 +223,8 @@ class _AppShellState extends State<AppShell>
           session: widget.session,
           actions: widget.headerActions,
           showMark: true,
+          markKey: _markKey,
+          hideMark: _landing,
           onStateTap: compact
               ? () => setState(() => _logShown = !_logShown)
               : null,
@@ -305,9 +338,75 @@ class _AppShellState extends State<AppShell>
                 _select(i),
       },
       // Exclude the shortcut listener node from Tab traversal.
-      child: Focus(autofocus: true, skipTraversal: true, child: scaffold),
+      child: Focus(
+        autofocus: true,
+        skipTraversal: true,
+        child: !_landing
+            ? scaffold
+            : Stack(
+                children: [
+                  scaffold,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: _BootLanding(progress: _land, target: _markRect),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
+}
+
+/// Motion K1 (board `BootLogo`): the start screen's mark, in the middle at
+/// the start dial's size, flies into the camera bar's mark ([target]) on
+/// [AppMotion.swing], getting smaller; under 32px it becomes the one-dot
+/// mark by itself ([BrandMarkPlate.forSize]). The start screen's dark
+/// fades away behind it, so the screens come out as it lands.
+class _BootLanding extends StatelessWidget {
+  const _BootLanding({required this.progress, required this.target});
+
+  final Animation<double> progress;
+
+  /// Where the camera bar's mark is; null until measured.
+  final Rect? target;
+
+  static const _fly = 440, _fade = 300, _fadeFrom = 340;
+  static const length = Duration(milliseconds: _fadeFrom + _fade);
+
+  /// The start dial's mark size ([DialSpinLoader.intro]).
+  static const _from = 144.0;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: progress,
+    builder: (context, _) {
+      final ms = progress.value * length.inMilliseconds;
+      final fly = AppMotion.swing.transform((ms / _fly).clamp(0.0, 1.0));
+      final fade = AppMotion.ease.transform(
+        ((ms - _fadeFrom) / _fade).clamp(0.0, 1.0),
+      );
+      final screen = MediaQuery.sizeOf(context);
+      final to = target;
+      final from = screen.center(Offset.zero);
+      final centre = to == null ? from : Offset.lerp(from, to.center, fly)!;
+      final size = to == null ? _from : _from + (to.width - _from) * fly;
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: ColoredBox(
+              color: AppColors.background.withValues(alpha: 1 - fade),
+            ),
+          ),
+          Positioned(
+            left: centre.dx - size / 2,
+            top: centre.dy - size / 2,
+            child: BrandMark(size: size),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// The top bar: a state dot, the camera, a note (connecting, or why the
@@ -321,8 +420,16 @@ class CameraBar extends StatelessWidget {
     required this.session,
     this.actions = const [],
     this.showMark = false,
+    this.markKey,
+    this.hideMark = false,
     this.onStateTap,
   });
+
+  /// On the brand mark, so the start mark can land on it (motion K1).
+  final Key? markKey;
+
+  /// While the start mark is flying in, the bar's own mark waits unseen.
+  final bool hideMark;
 
   /// Phones: tapping the state shows or hides the log line.
   final VoidCallback? onStateTap;
@@ -357,7 +464,10 @@ class CameraBar extends StatelessWidget {
           child: Row(
             children: [
               if (showMark) ...[
-                const BrandMark(size: 28),
+                Opacity(
+                  opacity: hideMark ? 0 : 1,
+                  child: BrandMark(key: markKey, size: 28),
+                ),
                 const SizedBox(width: AppSpacing.md),
               ],
               // The dot keeps its own size; the tap area around it is a full
@@ -677,10 +787,14 @@ class _ConnectingVeilState extends State<ConnectingVeil>
             behavior: HitTestBehavior.opaque,
             onTap: _session.dismissConnectFailure,
             child: _Veil(
-              child: _ConnectFailed(
-                reason: reason,
-                onClose: _session.dismissConnectFailure,
-                onRetry: _session.connect,
+              // The card grows into focus and shakes once: a refusal.
+              child: Arrive(
+                shake: true,
+                child: _ConnectFailed(
+                  reason: reason,
+                  onClose: _session.dismissConnectFailure,
+                  onRetry: _session.connect,
+                ),
               ),
             ),
           ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
@@ -151,5 +152,44 @@ void main() {
 
     expect(find.byKey(ConnectingVeil.failedKey), findsNothing);
     expect(app.session.connectFailure, isNull);
+  });
+
+  testWidgets('K1: 시작 로고가 가운데에서 카메라 막대의 마크 자리로 날아가 앉는다', (tester) async {
+    await app.pumpShell(tester, landFromBoot: true);
+    Iterable<Size> marks() =>
+        find.byType(BrandMark).evaluate().map((e) => e.size!);
+
+    // The flying mark starts at the start dial's size, over the screens.
+    expect(marks().any((s) => s.width > 100), isTrue);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    final mid = marks().map((s) => s.width).reduce((a, b) => a > b ? a : b);
+    expect(mid, lessThan(144));
+    expect(mid, greaterThan(28));
+
+    await tester.pumpAndSettle();
+    expect(marks().map((s) => s.width), [28], reason: '막대 마크만 남는다');
+    expect(
+      tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.byType(BrandMark),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity,
+      1,
+    );
+  });
+
+  testWidgets('K1: 움직임 줄이기면 날아가지 않고 바로 막대 마크', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        FakeAccessibilityFeatures.allOn;
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await app.pumpShell(tester, landFromBoot: true);
+    await tester.pump();
+    expect(find.byType(BrandMark).evaluate().map((e) => e.size!.width), [28]);
   });
 }
