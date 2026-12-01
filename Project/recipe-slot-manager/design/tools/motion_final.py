@@ -175,9 +175,9 @@ def build_sign():
 # ================================================================ the rest
 
 FINAL_REST = [
-    ('boot', 'H', '앱 시작 → 첫 화면', '다이얼이 왼쪽 위로',
-     '다이얼이 작아지며 왼쪽 위로 날아가 첫 화면 제목 앞의 작은 마크로 앉고, 제목과 화면이 그 뒤에 또렷해진다(이동 440ms ease-in-out, 화면 300ms)',
-     '아래 탭 자리 대신 왼쪽 위 제목 자리로'),
+    ('boot', 'H', '앱 시작 → 첫 화면', '로고가 왼쪽 위로 (K1)',
+     '돌아 들어와 점 일곱 개가 켜진 로고가 왼쪽 위 제목 앞으로 날아가며 작아지고, 32px 아래에서 점 하나 판으로 바뀐다. 제목과 화면이 그 뒤에 또렷해진다. 자세히는 BootLogo 보드',
+     '아래 탭 자리 대신 왼쪽 위 제목 자리로 · 둥근 점 대신 실제 로고(일자 슬롯과 점 일곱 개)'),
     ('slots', 'J', '읽기 끝 → 슬롯 카드', '물결', '흐림에서 4px 떠오르며, 간격이 줄어드는 물결(0·30·55·75·90·100·110ms, 300ms)', None),
     ('thumb', 'J', '사진 칸', '첫 불러오기만 흐림', '처음 불러올 때만 흐림 6px→0 과 투명이 200ms. 다시 본 사진은 바로', None),
     ('empty', 'J', '빈 상태', '한 번 또렷하게', '처음 보일 때 아이콘·글·단추가 흐림에서 또렷해지며 30ms 씩 이어진다(300ms)', None),
@@ -225,10 +225,9 @@ def final_rest_css():
 
 
 def boot_final():
-    rows = ''.join('<div class="m-row"></div>' for _ in range(5))
-    dial = '<div class="m-dial">' + '<i></i>' * 7 + '</div>'
-    return (f'<div class="bootH" style="position:absolute;inset:0"><div class="headrow"><span class="slotmark"></span><div class="m-head"></div></div>'
-            f'<div class="rest">{rows}<div class="m-tab"></div></div><div class="fly">{dial}</div></div>')
+    # The real mark (K1 on the BootLogo board), scaled into the tile.
+    return ('<div style="position:absolute;left:50%;top:8px;width:380px;height:640px;'
+            'transform:translateX(-50%) scale(.38);transform-origin:top center">' + boot_stage('K1') + '</div>')
 
 
 def build_rest():
@@ -257,7 +256,7 @@ class Component extends DCLogic {
 }'''
     return page('나머지 빈 곳 확정', 'FINAL · MOTION GAPS', '나머지 빈 곳',
                 '확정안. 앱 시작과 레시피 사진 띠는 JHEY, 나머지 넷은 JAKUB.',
-                body, script, LENS_CSS + PICK_CSS + final_rest_css(), 1060)
+                body, script, LENS_CSS + PICK_CSS + final_rest_css() + boot_css(), 1060)
 
 
 # ================================================================ popups (kept)
@@ -400,12 +399,146 @@ class Component extends DCLogic {{
                 body, script, LENS_CSS + PICK_CSS + wb_css(), 1120)
 
 
+# ================================================================ boot logo
+
+SILVER, BODY, RED = '#ECE9E4', '#34373C', '#EA4A35'
+SPIN = 'cubic-bezier(.2,.85,.25,1.12)'  # DialSpinLoader._spinCurve
+DOTS_X = [40, 56, 72, 88, 104, 120, 136]
+
+
+def mark_full():
+    dots = ''.join(f'<circle class="d d{i}" cx="{x}" cy="112" r="4.5"/>' for i, x in enumerate(DOTS_X))
+    return (f'<svg class="mk full" viewBox="24 24 208 208" aria-hidden="true">'
+            f'<path fill="{SILVER}" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"/>'
+            f'<path fill="{BODY}" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"/>{dots}</svg>')
+
+
+def mark_small():
+    return (f'<svg class="mk small" viewBox="24 24 208 208" aria-hidden="true">'
+            f'<path fill="{SILVER}" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/>'
+            f'<path fill="{BODY}" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/>'
+            f'<circle cx="50" cy="112" r="12" fill="{RED}"/></svg>')
+
+
+def boot_stage(kind):
+    cards = ''.join(f'<div class="bc" style="--i:{i}"><b>C{i + 1}</b><span></span></div>' for i in range(6))
+    return f'''<div class="bstage {kind}"><div class="bhead"><span class="spot"></span><span class="ttl">카메라</span><span class="line"></span></div>
+<div class="bbody">{cards}</div>
+<div class="fly"><div class="spin">{mark_full()}{mark_small()}</div></div><div class="model">X-T5</div></div>'''
+
+
+BOOT_KINDS = [
+    ('K1', 'J', '마크가 그대로 날아가 작아짐', '다이얼이 다 돌고 점 일곱 개가 켜진 그 마크가 왼쪽 위 제목 앞으로 날아가며 작아진다. 32px 아래로 작아지는 순간 점 일곱 개 줄이 빨간 점 하나로 바뀐다. 로고의 작은 크기 규칙(점 하나 판)을 그대로 쓴다'),
+    ('K2', 'H', '슬롯이 제목을 끌어냄', 'K1 처럼 날아가 앉은 뒤, 마크의 가로 슬롯에서 선이 오른쪽으로 뻗으며 그 뒤로 제목 글자가 슬롯에서 빠져나오듯 드러난다. 로고의 일자 슬롯을 화면 제목과 잇는다'),
+    ('K3', 'E', '제자리에서 흐려짐', '마크는 움직이지 않고, 점이 다 켜지면 200ms 에 흐려지며 같은 시간에 첫 화면이 나타난다. 왼쪽 위에 마크를 새로 두지 않아도 된다'),
+]
+
+
+def boot_css(scale=1.0, tag='bb'):
+    # Stage is 380x640; the mark starts 120px in the middle and lands 22px at
+    # the title's left (24, 38).
+    css = f'''
+.bstage{{position:relative;width:380px;height:640px;border-radius:28px;border:1px solid #3B3936;background:#131210;overflow:hidden;flex:none}}
+.bhead{{position:absolute;left:24px;top:27px;right:24px;height:22px;display:flex;align-items:center;gap:8px}}
+.bhead .spot{{width:22px;height:22px;flex:none}}
+.bhead .ttl{{font-size:22px;font-weight:700;color:#EDEDEB;opacity:0}}
+.bhead .line{{position:absolute;left:22px;top:10px;height:2px;width:120px;background:{SILVER};transform-origin:left;transform:scaleX(0);opacity:0}}
+.bbody{{position:absolute;left:20px;right:20px;top:78px;display:flex;flex-direction:column;gap:8px;opacity:0}}
+.bc{{height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;display:flex;align-items:center;gap:12px;padding:0 12px}}
+.bc b{{font:700 22px 'Barlow Condensed',sans-serif;color:#9C9A96;width:34px}}
+.bc span{{height:8px;width:50%;border-radius:4px;background:#2A2826}}
+.bc:first-child{{border-color:#E85A47}}.bc:first-child b{{color:#E85A47}}
+.fly{{position:absolute;left:190px;top:300px;width:0;height:0}}
+.spin{{position:absolute;left:-60px;top:-60px;width:120px;height:120px}}
+.mk{{position:absolute;inset:0;width:100%;height:100%}}
+.mk.small{{opacity:0}}
+.mk .d{{fill:#4A4844}}
+.model{{position:absolute;left:0;right:0;top:384px;text-align:center;font:600 18px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:#9C9A96;opacity:0}}
+'''
+    for p in (0, 1):
+        s = f'.p{p}'
+        css += common_kf(p)
+        css += kf(p, 'spinin', 'from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}')
+        css += kf(p, 'litw', f'from{{fill:#4A4844;transform:scale(.6)}}to{{fill:{SILVER};transform:none}}')
+        css += kf(p, 'litr', f'from{{fill:#4A4844;transform:scale(.6)}}to{{fill:{RED};transform:none}}')
+        css += kf(p, 'land', 'from{left:190px;top:300px}to{left:35px;top:38px}')
+        css += kf(p, 'shrink', 'from{left:-60px;top:-60px;width:120px;height:120px}to{left:-11px;top:-11px;width:22px;height:22px}')
+        css += kf(p, 'swapout', 'from{opacity:1}to{opacity:0}')
+        css += kf(p, 'swapin', 'from{opacity:0}to{opacity:1}')
+        css += kf(p, 'ttlin', 'from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}')
+        css += kf(p, 'pull', 'from{clip-path:inset(0 100% 0 0);opacity:1}to{clip-path:inset(0 0 0 0);opacity:1}')
+        css += kf(p, 'lineout', '0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}')
+        css += kf(p, 'markaway', 'from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}')
+        css += f'''
+{s} .bstage .spin{{transform-origin:center;animation:spinin{p} calc(860ms * {K}) {SPIN} both}}
+{s} .bstage .model{{animation:swapin{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(1620ms * {K})}}
+{s} .bstage .mk .d{{transform-box:fill-box;transform-origin:center}}
+{s} .K1 .fly,{s} .K2 .fly{{animation:land{p} calc(440ms * {K}) {INOUT} both;animation-delay:calc(1900ms * {K})}}
+{s} .K1 .spin,{s} .K2 .spin{{animation:spinin{p} calc(860ms * {K}) {SPIN} both,shrink{p} calc(440ms * {K}) {INOUT} forwards;animation-delay:0s,calc(1900ms * {K})}}
+{s} .K1 .model,{s} .K2 .model,{s} .K3 .model{{animation:swapin{p} calc(300ms * {K}) {EASE} both,swapout{p} calc(150ms * {K}) {EASE} forwards;animation-delay:calc(1620ms * {K}),calc(1900ms * {K})}}
+{s} .K1 .mk.full,{s} .K2 .mk.full{{animation:swapout{p} calc(120ms * {K}) linear forwards;animation-delay:calc(2200ms * {K})}}
+{s} .K1 .mk.small,{s} .K2 .mk.small{{animation:swapin{p} calc(120ms * {K}) linear both;animation-delay:calc(2200ms * {K})}}
+{s} .K1 .ttl{{animation:ttlin{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(2280ms * {K})}}
+{s} .K1 .bbody{{animation:matscale{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(2320ms * {K})}}
+{s} .K2 .line{{animation:lineout{p} calc(420ms * {K}) {EASE} both;animation-delay:calc(2340ms * {K})}}
+{s} .K2 .ttl{{animation:pull{p} calc(260ms * {K}) {EASE} both;animation-delay:calc(2360ms * {K})}}
+{s} .K2 .bbody{{animation:matscale{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(2560ms * {K})}}
+{s} .K3 .fly{{animation:markaway{p} calc(200ms * {K}) {EASE} forwards;animation-delay:calc(1900ms * {K})}}
+{s} .K3 .ttl{{animation:swapin{p} calc(200ms * {K}) {EASE} both;animation-delay:calc(1900ms * {K})}}
+{s} .K3 .bbody{{animation:swapin{p} calc(200ms * {K}) {EASE} both;animation-delay:calc(1900ms * {K})}}
+'''
+        for i in range(7):
+            css += f'{s} .bstage .mk .d{i}{{animation:{"litr" if i == 0 else "litw"}{p} calc(260ms * {K}) {EASE} both;animation-delay:calc({900 + 120 * i}ms * {K})}}\n'
+    return css
+
+
+BOOT_LOGO_CSS = '''
+.bwrap{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.bcol{display:flex;flex-direction:column;gap:12px;align-items:center}
+.bcol .picked{align-self:stretch}
+.stagebg{align-self:stretch;border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:22px 0;display:flex;justify-content:center}
+.rec2{font-size:11px;color:#E85A47;font-weight:700}
+.logoref{display:flex;align-items:center;gap:22px;border:1px solid #2F2D2B;border-radius:14px;padding:14px 18px;background:#1A1917;margin-bottom:20px;font-size:13px;line-height:20px;color:#C9C7C2}
+.logoref svg{width:72px;height:72px;flex:none}
+.logoref .sm{width:28px;height:28px}
+'''
+
+
+def build_boot_logo():
+    cols = ''
+    for k, lens, title, desc in BOOT_KINDS:
+        rec = '<span class="rec2">권장</span>' if k == 'K1' else ''
+        cols += (f'<div class="bcol"><div class="stagebg">{boot_stage(k)}</div>'
+                 f'<div class="picked"><div class="t">{lens_tag(lens)}{k} {title} {rec}</div><div>{desc}</div></div></div>')
+    ref = (f'<div class="logoref">{mark_full().replace("class=\"mk full\"", "")}{mark_small().replace("class=\"mk small\"", "class=\"sm\"")}'
+           '<div><b style="color:#EDEDEB">우리 로고</b> · 실버 위판과 검은 몸체로 나뉜 다이얼, 그 경계를 가로지르는 <b>일자 슬롯</b>과 슬롯 위 <b>점 일곱 개(C1–C7, 첫 점 빨강)</b>. '
+           '32px 이하에서는 점이 뭉개져 <b>빨간 점 하나 판</b>으로 바뀐다(`brand_mark.dart`). 시작 화면(`DialSpinLoader.intro`)은 이 마크가 −150° 에서 살짝 지나쳤다 멈추며 돌아 들어오고(860ms), 점이 C1 부터 120ms 간격으로 켜진다. '
+           '앞 시안의 "둥글게 놓인 점"은 이 로고와 달라 버렸다.</div></div>')
+    body = f'''{ref}<div class="acts" style="margin-bottom:16px"><button class="replay" type="button" onClick="{{{{replay}}}}">다시 재생</button>{SPEEDS}</div>
+<div class="bwrap {{{{stageCls}}}}" style="--k:{{{{k}}}}">{cols}</div>
+<div class="notes" style="margin-top:16px"><b>시간</b> · 0–860ms 마크가 돌아 들어옴(지금 앱), 900–1620ms 점 일곱 개가 켜짐(지금 앱), 1620ms 기종 이름. 1900ms 부터 첫 화면으로 넘어감(K1·K2 날아감 440ms ease-in-out). 
+앱에서는 저장소를 다 읽은 뒤에만 넘어가므로, 읽기가 늦으면 점이 다 켜진 채 기다린다(지금과 같음). <b>K1·K2 를 고르면</b> 첫 화면 제목 앞에 작은 마크(빨간 점 하나 판, 22px)가 늘 남는다.</div>'''
+    script = SPEED_JS + '''
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tick = st.tick || 0, k = st.k || 1;
+    const go = (patch) => this.setState({ ...patch, tick: tick + 1 });
+    return { k, stageCls: 'p' + (tick % 2), spec: { title: 'K1 · K2 · K3' }, speeds: speedChips(k, go), replay: () => go({}) };
+  }
+}'''
+    return page('시작 로고 연결', 'FINAL · BOOT → LOGO', '시작 화면 → 로고',
+                '시작 다이얼은 우리 로고 그 자체다. 다 돈 로고가 첫 화면으로 어떻게 넘어갈지 세 안. K1 을 권한다.',
+                body, script, LENS_CSS + PICK_CSS + BOOT_LOGO_CSS + boot_css(), 1180)
+
+
 BOARDS = {
     'FinalWait.dc.html': build_wait,
     'FinalSignIn.dc.html': build_sign,
     'FinalRest.dc.html': build_rest,
     'FinalPopup.dc.html': build_popup,
     'FinalWb.dc.html': build_wb,
+    'BootLogo.dc.html': build_boot_logo,
 }
 
 if __name__ == '__main__':
