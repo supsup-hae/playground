@@ -4,6 +4,7 @@
 - MotionSignIn.dc.html sign-in popup L1-L4
 - MotionRest.dc.html   the other gaps, now (A) beside a candidate (B)
 - WbFit.dc.html        WHITE BALANCE plate fitted to TONE's height B0-B2
+- PopupMotion.dc.html  every popup now vs. a cleaner rule (2026-12-01)
 
 Times and curves are the app's (AppMotion): press 120, fade 200, move 300,
 slide 440, stagger 40, ease cubic-bezier(.22,1,.36,1). Usage:
@@ -795,11 +796,251 @@ class Component extends DCLogic {{
                 body, script, wb_css(), 1000)
 
 
+# ---------------------------------------------------------------- popups
+
+POP_KINDS = [
+    ('dialog', '확인 창', '7곳 · showAppDialog',
+     '90% 에서 되튀는 곡선(spring)으로 커짐 300ms, 닫을 때는 흐려지기만 200ms',
+     '96% 에서 커지며 흐려짐 300ms(ease), 닫을 때는 같은 길을 거꾸로 200ms. 뒤 어둠도 같은 곡선·같은 시간',
+     '되튐 없음 · 0.9 보다 0.96 · 닫힘은 열림을 거꾸로, 더 빠르게'),
+    ('menu', '메뉴', '5곳 · PopupMenuButton·showMenu',
+     'Material 메뉴: 판이 위에서 아래로 펼쳐지며 줄이 하나씩 차례로 흐려져 나타남 300ms',
+     '눌린 단추의 모서리에서 96% 로 커지며 흐려짐 200ms, 줄은 처음부터 다 있음. 닫힘 120ms',
+     '자주 여는 메뉴는 줄을 차례로 띄우지 않음 · 팝오버는 누른 곳에서 커짐'),
+    ('sheet', '아래 판', '5곳 · showAppSheet·대표 색',
+     '아래에서 300ms 에 올라오고 200ms 에 내려감',
+     '아래에서 440ms 에 올라오고(화면 열기와 같은 길이) 300ms 에 내려감',
+     '서랍·판은 200–500ms · 들어온 쪽으로 나감'),
+    ('save', '저장 팝업', '9곳 · showSavePopup',
+     '배경 흐림 200 + 카드 90% 되튐 460 + 위 판·아래 몸 18px 벌어짐 420. 세 겹이 서로 다른 곡선',
+     '카드 96% 와 판·몸 벌어짐을 한 곡선 300ms 로 함께. 점이 켜지는 것은 그대로(결과를 알리는 내용)',
+     '한 물체의 움직임은 한 곡선·한 길이 · 축하는 드물 때만'),
+    ('picker', '슬롯 고르기', '1곳 · SAVE TO',
+     '창이 되튀며 커지는 동안 C1–C7 번호가 60ms 간격으로 하나씩 튀어나옴',
+     '창만 커지고 번호 줄은 처음부터 있음',
+     '덮개 하나에 등장 하나: 판이 움직이면 안의 것은 이미 있음'),
+    ('signin', '로그인', '1곳 · L2 고친 안',
+     '(먼저 올린 L2) 창이 커진 뒤 마크·칸·단추가 40ms 간격으로 떠오름',
+     '창만 96% 에서 커짐. 로그인 중엔 머리 아래 빨간 줄이 흐름, 되면 "로그인됨 ✓" 440ms 뒤 거꾸로 닫힘',
+     '덮개 하나에 등장 하나 · 결과는 분명하게'),
+]
+
+POP_EASE_OUT = EASE
+POP_SPRING = 'cubic-bezier(.34,1.56,.64,1)'
+
+
+def popup_css():
+    k = 'var(--k)'
+    css = f'''
+.app{{position:absolute;inset:0;padding:26px 16px 0}}
+.app .hd{{display:flex;align-items:center;justify-content:space-between;padding:0 4px 12px}}
+.app .hd b{{font-size:24px}}
+.app .more{{appearance:none;border:0;background:transparent;color:#EDEDEB;width:40px;height:40px;border-radius:8px;font-size:20px;cursor:pointer}}
+.app .row{{height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;margin-bottom:8px;display:flex;align-items:center;gap:12px;padding:0 12px}}
+.app .row i{{font-style:normal;font:700 22px 'Barlow Condensed',sans-serif;color:#9C9A96;width:30px}}
+.app .row span{{font-size:14px;font-weight:600}}
+.app .filter{{position:absolute;left:16px;bottom:78px;appearance:none;border:1px solid #3B3936;background:#131210;color:#EDEDEB;height:36px;padding:0 14px;border-radius:8px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}}
+.pscrim{{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.5);border:0;padding:0;cursor:pointer}}
+.pscrim.clear{{background:transparent}}
+.card{{position:absolute;z-index:6;left:24px;right:24px;top:50%;translate:0 -50%;border-radius:16px;border:1px solid #2F2D2B;background:#201F1D;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden}}
+.card .ph{{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.08em;position:relative}}
+.card .ph button{{appearance:none;border:0;background:transparent;width:28px;height:28px;font-size:18px;color:#5C5954;cursor:pointer}}
+.card .bd{{padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:21px}}
+.btns{{display:flex;justify-content:flex-end;gap:8px}}
+.ob,.fb{{appearance:none;height:40px;padding:0 14px;border-radius:8px;font:700 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}}
+.ob{{border:1px solid #3B3936;background:transparent;color:#C9C7C2}}
+.fb{{border:0;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210}}
+.fb.done{{background:#3FB27F;color:#fff}}
+.fld{{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9C9A96}}
+.fld i{{font-style:normal;height:40px;border:1px solid #3B3936;border-radius:8px;background:#131210;display:flex;align-items:center;padding:0 12px;font-size:14px;color:#EDEDEB}}
+.busy .fld i{{opacity:.5}}
+.mark{{align-self:center;width:44px;height:44px;border-radius:50%;border:2px solid #3B3936;position:relative;box-sizing:border-box}}
+.mark::after{{content:'';position:absolute;left:50%;top:4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#E85A47}}
+.flow{{position:absolute;left:0;bottom:-2px;height:2px;width:30%;background:#E85A47;opacity:0}}
+.menu{{position:absolute;z-index:6;right:16px;top:70px;width:220px;border-radius:8px;border:1px solid #2F2D2B;background:#201F1D;padding:8px 0;box-shadow:0 18px 40px rgba(0,0,0,.5)}}
+.menu .mi{{height:44px;display:flex;align-items:center;padding:0 16px;font-size:14px}}
+.menu .mi.dim{{color:#6E6C68;font-size:12px;height:32px}}
+.menu hr{{border:0;border-top:1px solid #2F2D2B;margin:6px 0}}
+.sheet{{position:absolute;z-index:6;left:0;right:0;bottom:0;border-radius:16px 16px 0 0;background:#1A1917;border-top:1px solid #3B3936;padding:10px 16px 28px}}
+.sheet .grab{{width:40px;height:4px;border-radius:2px;background:#3B3936;margin:0 auto 14px}}
+.sheet b{{display:block;font-size:16px;margin-bottom:12px}}
+.sheet .chips2{{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}}
+.sheet .chips2 span{{height:32px;padding:0 12px;border:1px solid #3B3936;border-radius:999px;display:flex;align-items:center;font-size:13px;color:#C9C7C2}}
+.sheet .chips2 span.on{{background:#B8331F;border-color:#B8331F;color:#fff}}
+.save{{position:absolute;z-index:6;left:45px;right:45px;top:50%;translate:0 -50%;border-radius:16px;border:1px solid #2F2D2B;background:#201F1D;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:hidden}}
+.save .pl{{height:96px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;display:flex;align-items:center;justify-content:center;font:700 44px 'Barlow Condensed',sans-serif}}
+.save .gr{{height:18px;margin:-9px 16px 0;position:relative;border-radius:9px;background:#131210;display:flex;justify-content:space-around;align-items:center;padding:0 10px}}
+.save .gr i{{width:7px;height:7px;border-radius:50%;background:#3B3936}}
+.save .sb{{padding:18px 16px 20px;text-align:center;font-size:14px;line-height:22px}}
+.save .sb small{{display:block;color:#3FB27F;font-weight:700}}
+.pick .rw{{height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:14px}}
+.badge{{width:30px;height:24px;border-radius:6px;background:#131210;border:1px solid #3B3936;display:flex;align-items:center;justify-content:center;font:700 13px 'Barlow Condensed',sans-serif;color:#C9C7C2}}
+.slowbar{{display:flex;gap:8px;align-items:center}}
+.cmp{{font-size:13px;line-height:20px}}
+.cr{{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px;padding:8px 12px;border-bottom:1px solid #262523;color:#C9C7C2}}
+.cr.ch{{color:#6E6C68;font-size:12px;font-weight:600;border-bottom-color:#2F2D2B}}
+.cr span:first-child{{color:#EDEDEB;font-weight:600}}
+.cr.ch span:first-child{{color:#6E6C68}}
+.cr small{{display:block;color:#6E6C68;font-size:11px;font-weight:400}}
+.cr.on{{background:#1E1C1A}}
+.rules{{margin:0;padding:12px 16px 14px 32px;font-size:13px;line-height:21px;color:#C9C7C2}}
+.rules b{{color:#EDEDEB}}
+'''
+    for p in (0, 1):
+        css += f'''
+@keyframes fadein{p}{{from{{opacity:0}}to{{opacity:1}}}}
+@keyframes fadeout{p}{{from{{opacity:1}}to{{opacity:0}}}}
+@keyframes grow9{p}{{from{{opacity:0;transform:scale(.9)}}to{{opacity:1;transform:none}}}}
+@keyframes grow96{p}{{from{{opacity:0;transform:scale(.96)}}to{{opacity:1;transform:none}}}}
+@keyframes shrink96{p}{{from{{opacity:1;transform:none}}to{{opacity:0;transform:scale(.96)}}}}
+@keyframes unfold{p}{{from{{clip-path:inset(0 0 100% 0)}}to{{clip-path:inset(0 0 0 0)}}}}
+@keyframes up{p}{{from{{transform:translateY(100%)}}to{{transform:none}}}}
+@keyframes down{p}{{from{{transform:none}}to{{transform:translateY(100%)}}}}
+@keyframes rise{p}{{from{{opacity:0;transform:translateY(12px)}}to{{opacity:1;transform:none}}}}
+@keyframes pop{p}{{from{{transform:scale(0)}}to{{transform:none}}}}
+@keyframes partup{p}{{from{{transform:translateY(-18px)}}to{{transform:none}}}}
+@keyframes partdown{p}{{from{{transform:translateY(18px)}}to{{transform:none}}}}
+@keyframes dot{p}{{from{{background:#3B3936;transform:scale(.6)}}to{{background:#E85A47;transform:none}}}}
+@keyframes flow{p}{{0%{{opacity:1;transform:translateX(-100%)}}100%{{opacity:1;transform:translateX(340%)}}}}
+/* scrim */
+.p{p}.in .pscrim{{animation:fadein{p} calc(300ms * {k}) linear both}}
+.p{p}.B.in .pscrim{{animation-timing-function:{POP_EASE_OUT}}}
+.p{p}.out .pscrim{{animation:fadeout{p} calc(200ms * {k}) linear both}}
+.p{p}.B.out .pscrim{{animation-timing-function:{POP_EASE_OUT}}}
+.p{p}.menuk.in .pscrim{{animation:none}}
+/* dialog-like cards */
+.p{p}.A.in .card{{animation:grow9{p} calc(300ms * {k}) {POP_SPRING} both}}
+.p{p}.A.out .card,.p{p}.A.out .save{{animation:fadeout{p} calc(200ms * {k}) linear both}}
+.p{p}.B.in .card{{animation:grow96{p} calc(300ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.B.out .card,.p{p}.B.out .save{{animation:shrink96{p} calc(200ms * {k}) {POP_EASE_OUT} both}}
+/* sign in, now: items rise after the card */
+.p{p}.A.in .it{{animation:rise{p} calc(300ms * {k}) {POP_EASE_OUT} both;animation-delay:calc((var(--i) * 40ms + 120ms) * {k})}}
+.p{p}.B.busy .flow{{animation:flow{p} calc(1000ms * {k}) linear infinite}}
+/* picker, now: badges pop in turn */
+.p{p}.A.in .pick .badge{{animation:pop{p} calc(300ms * {k}) {POP_SPRING} both;animation-delay:calc(var(--i) * 60ms * {k})}}
+/* menu */
+.p{p}.A.in .menu{{transform-origin:top right;animation:fadein{p} calc(100ms * {k}) linear both,unfold{p} calc(250ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.A.in .menu .mi,.p{p}.A.in .menu hr{{animation:fadein{p} calc(90ms * {k}) linear both;animation-delay:calc((var(--i) * 40ms + 40ms) * {k})}}
+.p{p}.A.out .menu{{animation:fadeout{p} calc(200ms * {k}) linear both}}
+.p{p}.B.in .menu{{transform-origin:top right;animation:grow96{p} calc(200ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.B.out .menu{{transform-origin:top right;animation:shrink96{p} calc(120ms * {k}) {POP_EASE_OUT} both}}
+/* sheet */
+.p{p}.A.in .sheet{{animation:up{p} calc(300ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.A.out .sheet{{animation:down{p} calc(200ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.B.in .sheet{{animation:up{p} calc(440ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.B.out .sheet{{animation:down{p} calc(300ms * {k}) {POP_EASE_OUT} both}}
+/* save popup */
+.p{p}.A.in .save{{animation:grow9{p} calc(460ms * {k}) {POP_SPRING} both}}
+.p{p}.A.in .save .pl{{animation:partup{p} calc(420ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.A.in .save .sb{{animation:partdown{p} calc(420ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.B.in .save{{animation:grow96{p} calc(300ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.B.in .save .pl{{animation:partup{p} calc(300ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.B.in .save .sb{{animation:partdown{p} calc(300ms * {k}) {POP_EASE_OUT} both}}
+.p{p}.in .save .gr i.lit{{animation:dot{p} calc(200ms * {k}) {POP_EASE_OUT} both;animation-delay:calc(520ms * {k})}}
+.p{p}.in .save .sb small{{animation:fadein{p} calc(200ms * {k}) linear both;animation-delay:calc(700ms * {k})}}
+'''
+    return css
+
+
+def build_popup():
+    data = json.dumps({
+        'kinds': [{'k': k, 't': t, 'where': w, 'now': a, 'new': b, 'rule': r} for k, t, w, a, b, r in POP_KINDS],
+    }, ensure_ascii=False)
+    rows = ''.join(f'<div class="row"><i>C{i + 1}</i><span>{n}</span></div>' for i, (n, _, _) in enumerate(SLOTS[:5]))
+    menu_items = [('세트 적용', True), ('도쿄 여름', False), ('흑백 산책', False), (None, None),
+                  ('레시피로 모두 저장', False), ('세트로 저장', False), (None, None), ('백업에서 복원', False)]
+    menu = ''.join('<hr style="--i:%d">' % i if t is None else f'<div class="mi{" dim" if d else ""}" style="--i:{i}">{t}</div>'
+                   for i, (t, d) in enumerate(menu_items))
+    dots = ''.join(f'<i class="{"lit" if k == 2 else ""}"></i>' for k in range(7))
+    picks = ''.join(f'<div class="rw"><span class="badge" style="--i:{i}">C{i + 1}</span>{n}</div>' for i, (n, _, _) in enumerate(SLOTS))
+    screen = f'''<div class="screen {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="app">
+<div class="hd"><b>카메라</b><button type="button" class="more" aria-label="더 보기" onClick="{{{{openMenu}}}}">⋯</button></div>{rows}
+<button type="button" class="filter" onClick="{{{{openSheet}}}}">필터</button></div>
+<sc-if value="{{{{showScrim}}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" class="pscrim {{{{scrimCls}}}}" aria-label="닫기" onClick="{{{{close}}}}"></button></sc-if>
+<sc-if value="{{{{isDialog}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="card" role="dialog" aria-label="확인"><div class="bd">C3 에서 바꾼 값을 버릴까요?<div class="btns"><button type="button" class="ob" onClick="{{{{close}}}}">취소</button><button type="button" class="fb" onClick="{{{{close}}}}">버리기</button></div></div></div></sc-if>
+<sc-if value="{{{{isMenu}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="menu" role="menu">{menu}</div></sc-if>
+<sc-if value="{{{{isSheet}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="sheet" role="dialog" aria-label="필터"><div class="grab"></div><b>필터</b><div class="chips2"><span class="on">모든 레시피</span><span>도쿄 밤</span><span>여름 필름</span><span>흑백 거리</span></div><div class="chips2"><span class="on">이번 달</span><span>지난달</span><span>올해</span></div></div></sc-if>
+<sc-if value="{{{{isSave}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="save" role="status" onClick="{{{{close}}}}"><div class="pl">C3</div><div class="gr">{dots}</div><div class="sb">도쿄 밤<small>저장 완료</small></div></div></sc-if>
+<sc-if value="{{{{isPicker}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="card pick" role="dialog" aria-label="저장할 곳"><div class="ph">SAVE TO<button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button></div>{picks}</div></sc-if>
+<sc-if value="{{{{isSignin}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="card" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button><span class="flow"></span></div>
+<div class="bd"><span class="mark it" style="--i:0"></span><div class="fld it" style="--i:1"><span>이메일</span><i>photo@example.com</i></div><div class="fld it" style="--i:2"><span>비밀번호</span><i>••••••••</i></div>
+<div class="btns it" style="--i:3"><span class="ob">계정 만들기</span><button type="button" class="fb {{{{fbCls}}}}" onClick="{{{{submit}}}}">{{{{fbText}}}}</button></div></div></div></sc-if>
+<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div>'''
+    table = '''<div class="cmp"><div class="cr ch"><span>팝업</span><span>지금 앱</span><span>새 안</span></div>
+<sc-for list="{{kinds}}" as="r" hint-placeholder-count="6"><div class="cr {{r.cls}}"><span>{{r.t}}<small>{{r.where}}</small></span><span>{{r.now}}</span><span>{{r.new}}<small>{{r.rule}}</small></span></div></sc-for></div>'''
+    body = f'''<div class="grid">
+    <div class="stagewrap"><div class="phone">{screen}</div></div>
+    <div class="rail">
+      <div class="plate"><div class="h">POPUP MOTION<span>지금 앱 / 새 안</span></div>{chips()}
+        <div class="chips" style="padding-top:0"><sc-for list="{{{{kindChips}}}}" as="o" hint-placeholder-count="6"><button type="button" class="chip {{{{o.cls}}}}" onClick="{{{{o.pick}}}}">{{{{o.t}}}}</button></sc-for></div>
+        <div class="acts" style="padding:0 10px 12px"><button class="replay" type="button" onClick="{{{{replay}}}}">다시 열기</button><sc-for list="{{{{speeds}}}}" as="s" hint-placeholder-count="2"><button type="button" class="ghost {{{{s.cls}}}}" onClick="{{{{s.pick}}}}">{{{{s.t}}}}</button></sc-for></div></div>
+      <div class="plate"><div class="h">NOW · NEW<span>팝업마다</span></div>{table}</div>
+      <div class="plate"><div class="h">RULES<span>emilkowalski/skills 의 review-animations · choreograph · animate</span></div>
+        <ol class="rules"><li><b>덮개 하나에 등장 하나</b>: 판이 움직이면 안의 줄·칸·번호는 이미 있다(판이 커진 뒤 안을 또 차례로 띄우지 않음)</li>
+        <li><b>되튐 없음</b>: 팝업은 감속 곡선 하나(앱 ease = 0.22, 1, 0.36, 1). 되튀는 곡선은 작은 점에만</li>
+        <li><b>96% 에서</b>: 90% 는 툭 튀어 보인다. 메뉴는 누른 단추 쪽 모서리에서 커진다(가운데 창은 가운데에서)</li>
+        <li><b>닫힘은 열림을 거꾸로, 더 빠르게</b>: 흐려지기만 하지 않는다. 뒤 어둠은 카드와 같은 곡선·같은 시간</li>
+        <li><b>자주 여는 것일수록 짧게</b>: 메뉴 200/120, 확인 창 300/200, 아래 판 440/300(서랍은 200–500)</li></ol></div>
+    </div>
+  </div>'''
+    script = f'''const DATA = {data};
+const MODES = [{{ k: 'A', t: '지금 앱' }}, {{ k: 'B', t: '새 안 (Emil 기준)' }}];
+const OUT = {{ A: {{ dialog: 200, menu: 200, sheet: 200, save: 200, picker: 200, signin: 200 }}, B: {{ dialog: 200, menu: 120, sheet: 300, save: 200, picker: 200, signin: 200 }} }};
+class Component extends DCLogic {{
+  renderVals() {{
+    const st = this.state || {{}};
+    const mode = st.mode || 'B', tick = st.tick || 0, k = st.k || 1;
+    const kind = st.kind === undefined ? 'dialog' : st.kind, phase = st.phase || 'in', sign = st.sign || 'idle';
+    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ phase: 'in', sign: 'idle', ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const close = () => {{
+      if (!this.state || !this.state.kind || this.state.phase === 'out') return;
+      const m = this.state.mode || 'B', kk = this.state.k || 1;
+      clearTimeout(this._t);
+      this.setState({{ phase: 'out', tick: (this.state.tick || 0) + 1 }});
+      this._t = setTimeout(() => this.setState({{ kind: null, phase: 'in' }}), OUT[m][this.state.kind] * kk + 30);
+    }};
+    const open = (kd) => () => go({{ kind: kd }});
+    const cur = DATA.kinds.find((x) => x.k === kind) || DATA.kinds[0];
+    return {{
+      k, stageCls: ['p' + (tick % 2), mode, kind ? phase : '', kind === 'menu' ? 'menuk' : '', kind === 'signin' && sign === 'busy' ? 'busy' : ''].join(' '),
+      showScrim: !!kind, scrimCls: kind === 'menu' ? 'clear' : '',
+      isDialog: kind === 'dialog', isMenu: kind === 'menu', isSheet: kind === 'sheet', isSave: kind === 'save', isPicker: kind === 'picker', isSignin: kind === 'signin',
+      fbText: sign === 'busy' ? '로그인 중' : sign === 'done' ? '로그인됨 ✓' : '로그인',
+      fbCls: sign === 'done' ? 'done' : '',
+      submit: () => {{
+        if (sign !== 'idle') return;
+        this.setState({{ sign: 'busy' }});
+        clearTimeout(this._t);
+        this._t = setTimeout(() => {{
+          this.setState({{ sign: 'done' }});
+          this._t = setTimeout(close, (mode === 'B' ? 440 : 0) * k);
+        }}, 1200 * k);
+      }},
+      close, openMenu: open('menu'), openSheet: open('sheet'),
+      spec: {{ title: (mode === 'A' ? '지금 앱 · ' : '새 안 · ') + cur.t }},
+      modes: MODES.map((o) => ({{ ...o, cls: [o.k === mode ? 'on' : '', o.k === 'B' ? 'rec' : ''].join(' '), pick: () => go({{ mode: o.k, kind: kind || 'dialog' }}) }})),
+      kindChips: DATA.kinds.map((x) => ({{ t: x.t, cls: x.k === kind ? 'on' : '', pick: open(x.k) }})),
+      kinds: DATA.kinds.map((x) => ({{ ...x, cls: x.k === kind ? 'on' : '' }})),
+      speeds: [1, 4].map((v) => ({{ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({{ k: v, kind: kind || 'dialog' }}) }})),
+      replay: () => go({{ kind: kind || 'dialog' }}),
+    }};
+  }}
+}}'''
+    return page('팝업 움직임', 'POPUP MOTION · EMIL KOWALSKI', '팝업 움직임',
+                '확인 창·메뉴·아래 판·저장 팝업·슬롯 고르기·로그인을 <b>지금 앱</b>과 <b>새 안</b>으로 번갈아 연다. 4배 느리게로 겹침과 되튐을 본다. 앱에는 아직 넣지 않았다.',
+                body, script, css_join(), 1180)
+
+
+def css_join():
+    return popup_css()
+
+
 BOARDS = {
     'MotionWait.dc.html': build_wait,
     'MotionSignIn.dc.html': build_sign,
     'MotionRest.dc.html': build_rest,
     'WbFit.dc.html': build_wb,
+    'PopupMotion.dc.html': build_popup,
 }
 
 if __name__ == '__main__':
