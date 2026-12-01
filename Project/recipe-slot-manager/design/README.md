@@ -20,6 +20,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/film_boards.py`·`film_studio.py`·`film_phone.py` | 필름 통 보드(`FilmLetters`·`FilmColors`·`FilmSelect`, `FilmStudio`, `FilmPhone`)를 만든다. `python3 tools/film_studio.py canvas` 처럼 실행 |
 | `tools/motion_gaps.py` | 움직임 빈 곳·WB 판 높이·팝업 움직임 보드(`MotionWait`·`MotionSignIn`·`MotionRest`·`WbFit`·`PopupMotion`)를 만든다. `python3 tools/motion_gaps.py canvas` |
 | `tools/motion_lens.py` | 움직임 2차 보드(`MotionAudit`·`WaitLens`·`SignInLens`·`RestLens`): 스킬 기준 전역 검수와 EMIL·JAKUB·JHEY 관점별 시안. `python3 tools/motion_lens.py canvas` |
+| `tools/motion_final.py` | 움직임 확정안 보드(`FinalWait`·`FinalSignIn`·`FinalRest`·`FinalPopup`·`FinalWb`). `python3 tools/motion_final.py canvas` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
 
@@ -71,6 +72,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `WaitLens` | 연결 대기 2차: N0 지금, E1 조용한 신호, J1 은은한 빛, J2 차례로 밝아짐, H1 케이블 신호, H2 필름 계수기. 카메라 꽂아 보기·4배 느리게. 2026-12-01, 게시본에만 | — |
 | `SignInLens` | 로그인 팝업 2차: N0 지금, E1 최소, J1 흐림으로 또렷하게, J2 단추가 변함, H1 마크 눈금, M1 휴대폰 아래 판. 결과 골라 재생. 2026-12-01, 게시본에만 | — |
 | `RestLens` | 나머지 빈 곳 2차: 앱 시작·슬롯 카드·사진 칸·빈 상태·연결 실패·사진 띠 × EMIL·JAKUB·JHEY. 2026-12-01, 게시본에만 | — |
+| `FinalWait`·`FinalSignIn`·`FinalRest`·`FinalPopup`·`FinalWb` | 움직임 확정안(2026-12-01): 연결 대기 J1+J2, 로그인 H1, 앱 시작 H(왼쪽 위)·사진 띠 H·나머지 JAKUB, 팝업 지금 유지, WB B1(맥 격자 직접·휴대폰 축 단추). 게시본 ⓪ 확정안 페이지에만, 앱 반영 전 | — |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |

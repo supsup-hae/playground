@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>로그인 확정</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.lens{display:inline-block;padding:0 7px;border-radius:999px;font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.08em;vertical-align:1px;margin-right:6px}
+.lens.le{background:#26323A;color:#9CC3DA}.lens.lj{background:#2F2A1E;color:#F2C46B}.lens.lh{background:#3B1E1A;color:#F08F80}.lens.ln{background:#262523;color:#9C9A96}
+.opt > .lens{align-self:flex-start}
+.lensgrid .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip .lens{margin-right:0}
+.spec .why{grid-column:1/-1;font-size:12px;color:#9C9A96;border-top:1px solid #262523;padding-top:8px}
+.weights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.weights div{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.weights b{display:block;font-size:13px;color:#EDEDEB;margin-bottom:4px}
+
+.bg{position:absolute;inset:0;padding:28px 20px}
+.bg .th{font-size:24px;font-weight:700;margin-bottom:16px}
+.bg .row{height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;margin-bottom:8px}
+.sync{position:absolute;left:0;right:0;bottom:64px;height:48px;border-top:1px solid #262523;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:13px;color:#9C9A96;background:#131210}
+.sync .ic{width:18px;height:18px;border-radius:50%;border:2px solid #6E6C68;border-top-color:transparent;box-sizing:border-box}
+.sync .in{appearance:none;margin-left:auto;border:1px solid #3B3936;background:transparent;color:#EDEDEB;height:32px;padding:0 14px;border-radius:8px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.sync .done{margin-left:auto;color:#3FB27F;font-weight:600}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;border:0;padding:0;cursor:pointer}
+.dlg{position:absolute;z-index:6;left:20px;right:20px;top:170px;border-radius:14px;border:1px solid #3B3936;background:#1A1917;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.M1 .dlg{left:0;right:0;top:auto;bottom:0;border-radius:24px 24px 0 0;padding-bottom:18px}
+.ph{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;letter-spacing:.08em;position:relative}
+.M1 .ph{border-radius:24px 24px 0 0}
+.ph .x{appearance:none;border:0;background:transparent;width:28px;height:28px;font-size:18px;color:#5C5954;cursor:pointer}
+.flow{position:absolute;left:0;bottom:-2px;height:2px;width:30%;background:#E85A47;opacity:0}
+.db{padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.mark{align-self:center}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9C9A96}
+.fld i{font-style:normal;height:40px;border:1px solid #3B3936;border-radius:8px;background:#131210;display:flex;align-items:center;padding:0 12px;font-size:14px;color:#EDEDEB;transition:opacity 200ms}
+.busy .fld i{opacity:.5}
+.fail .pw i{border-color:#E85A47}
+.msg{margin:0;font-size:12px;color:#E85A47}
+.btns{display:flex;justify-content:flex-end;gap:8px}
+.ob{height:40px;padding:0 14px;border:1px solid #3B3936;border-radius:8px;display:flex;align-items:center;font-size:13px;color:#C9C7C2}
+.fb{appearance:none;border:0;height:40px;min-width:76px;padding:0 16px;border-radius:8px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer;overflow:hidden;position:relative;transition:min-width 300ms cubic-bezier(.77,0,.175,1),padding 300ms cubic-bezier(.77,0,.175,1),border-radius 300ms cubic-bezier(.77,0,.175,1),background-color 200ms}
+.fb .lb{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px}
+.fb .fillb{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(232,90,71,.35)}
+.J2.done .fb{min-width:40px;padding:0;border-radius:20px;background:#3FB27F;color:#fff}
+.J1.done .fb{background:#3FB27F;color:#fff}
+.M1.done .fb{background:#3FB27F;color:#fff}
+@keyframes fadein0{from{opacity:0}to{opacity:1}}
+@keyframes fadeout0{from{opacity:1}to{opacity:0}}
+@keyframes mat0{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale0{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow960{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink960{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink980{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise80{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down0{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake0{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow0{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes turnin0{from{transform:rotate(-120deg)}to{transform:rotate(0)}}
+@keyframes tick0{0.00%,7.86%{transform:rotate(0.00deg)}14.29%,22.14%{transform:rotate(51.43deg)}28.57%,36.43%{transform:rotate(102.86deg)}42.86%,50.71%{transform:rotate(154.29deg)}57.14%,65.00%{transform:rotate(205.71deg)}71.43%,79.29%{transform:rotate(257.14deg)}85.71%,93.57%{transform:rotate(308.57deg)}100%{transform:rotate(360deg)}}
+@keyframes home0{from{transform:rotate(200deg)}to{transform:rotate(360deg)}}
+@keyframes flash0{0%{stroke:#3B3936}30%{stroke:#E85A47}100%{stroke:#3B3936}}
+@keyframes spin10{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes fillto0{from{width:0}to{width:80%}}
+@keyframes fillend0{from{width:80%}to{width:100%}}
+@keyframes drain0{from{width:80%}to{width:0}}
+@keyframes blurswap0{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+@keyframes grow90{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+
+.p0 .scrim{animation:fadein0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.closing .scrim{animation:fadeout0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.N0.opened .dlg{animation:grow90 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p0.N0.closing .dlg{animation:fadeout0 calc(200ms * var(--k)) linear both}
+.p0.E1.opened .dlg,.p0.H1.opened .dlg{animation:grow960 calc(250ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.E1.closing .dlg,.p0.H1.closing .dlg,.p0.J2.closing .dlg{animation:shrink960 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.J1.opened .dlg{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.J1.closing .dlg{animation:shrink980 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.J2.opened .dlg{animation:grow960 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.M1.opened .dlg{animation:up0 calc(500ms * var(--k)) cubic-bezier(.32,.72,0,1) both}
+.p0.M1.closing .dlg{animation:down0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.busy.J1 .flow,.p0.busy.M1 .flow{animation:flow0 calc(1000ms * var(--k)) linear infinite}
+.p0.J1 .fb .lb{animation:blurswap0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.busy.J2 .fb .fillb{animation:fillto0 calc(1200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.done.J2 .fb .fillb{animation:fillend0 calc(150ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.fail.J2 .fb .fillb{animation:drain0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.fail .pw{animation:shake0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.E1 .msg,.p0.N0 .msg{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.J1 .msg,.p0.J2 .msg,.p0.H1 .msg,.p0.M1 .msg{animation:mat0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.H1.opened .mark .dot{animation:turnin0 calc(440ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.H1.busy .mark .dot{animation:tick0 calc(2100ms * var(--k)) cubic-bezier(.77,0,.175,1) infinite}
+.p0.H1.done .mark .dot{animation:home0 calc(440ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p0.H1.done .mark .ring{animation:flash0 calc(440ms * var(--k)) linear both}
+.p0.synced .sync .ic{animation:spin10 calc(1200ms * var(--k)) linear 1 both}
+.p0.synced .sync .done{animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+@keyframes fadein1{from{opacity:0}to{opacity:1}}
+@keyframes fadeout1{from{opacity:1}to{opacity:0}}
+@keyframes mat1{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale1{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow961{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink961{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink981{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise81{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down1{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake1{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow1{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes turnin1{from{transform:rotate(-120deg)}to{transform:rotate(0)}}
+@keyframes tick1{0.00%,7.86%{transform:rotate(0.00deg)}14.29%,22.14%{transform:rotate(51.43deg)}28.57%,36.43%{transform:rotate(102.86deg)}42.86%,50.71%{transform:rotate(154.29deg)}57.14%,65.00%{transform:rotate(205.71deg)}71.43%,79.29%{transform:rotate(257.14deg)}85.71%,93.57%{transform:rotate(308.57deg)}100%{transform:rotate(360deg)}}
+@keyframes home1{from{transform:rotate(200deg)}to{transform:rotate(360deg)}}
+@keyframes flash1{0%{stroke:#3B3936}30%{stroke:#E85A47}100%{stroke:#3B3936}}
+@keyframes spin11{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes fillto1{from{width:0}to{width:80%}}
+@keyframes fillend1{from{width:80%}to{width:100%}}
+@keyframes drain1{from{width:80%}to{width:0}}
+@keyframes blurswap1{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+@keyframes grow91{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+
+.p1 .scrim{animation:fadein1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.closing .scrim{animation:fadeout1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.N0.opened .dlg{animation:grow91 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p1.N0.closing .dlg{animation:fadeout1 calc(200ms * var(--k)) linear both}
+.p1.E1.opened .dlg,.p1.H1.opened .dlg{animation:grow961 calc(250ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.E1.closing .dlg,.p1.H1.closing .dlg,.p1.J2.closing .dlg{animation:shrink961 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.J1.opened .dlg{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.J1.closing .dlg{animation:shrink981 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.J2.opened .dlg{animation:grow961 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.M1.opened .dlg{animation:up1 calc(500ms * var(--k)) cubic-bezier(.32,.72,0,1) both}
+.p1.M1.closing .dlg{animation:down1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.busy.J1 .flow,.p1.busy.M1 .flow{animation:flow1 calc(1000ms * var(--k)) linear infinite}
+.p1.J1 .fb .lb{animation:blurswap1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.busy.J2 .fb .fillb{animation:fillto1 calc(1200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.done.J2 .fb .fillb{animation:fillend1 calc(150ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.fail.J2 .fb .fillb{animation:drain1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.fail .pw{animation:shake1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.E1 .msg,.p1.N0 .msg{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.J1 .msg,.p1.J2 .msg,.p1.H1 .msg,.p1.M1 .msg{animation:mat1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.H1.opened .mark .dot{animation:turnin1 calc(440ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.H1.busy .mark .dot{animation:tick1 calc(2100ms * var(--k)) cubic-bezier(.77,0,.175,1) infinite}
+.p1.H1.done .mark .dot{animation:home1 calc(440ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p1.H1.done .mark .ring{animation:flash1 calc(440ms * var(--k)) linear both}
+.p1.synced .sync .ic{animation:spin11 calc(1200ms * var(--k)) linear 1 both}
+.p1.synced .sync .done{animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">FINAL · SIGN IN</div><h1 class="title">로그인 팝업<small>{{spec.title}}</small></h1></div>
+    <p class="lede">확정안 H1 마크 눈금. 결과(성공·틀린 비밀번호)를 골라 휴대폰 안의 <b>로그인</b>을 누른다.</p>
+  </div>
+  <div class="grid lensgrid">
+    <div class="stagewrap"><div class="phone"><div class="screen {{stageCls}}" style="--k:{{k}}"><div class="bg"><div class="th">카메라</div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div></div>
+<div class="sync"><span class="ic"></span><span>{{syncText}}</span>
+<sc-if value="{{signedOut}}" hint-placeholder-val="{{ true }}"><button type="button" class="in" onClick="{{show}}">로그인</button></sc-if>
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{ false }}"><span class="done">로그인됨</span></sc-if></div>
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><button type="button" class="scrim" aria-label="닫기" onClick="{{close}}"></button>
+<div class="dlg" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<button type="button" class="x" aria-label="닫기" onClick="{{close}}">×</button><span class="flow"></span></div>
+<div class="db"><svg class="mark" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle class="ring" cx="22" cy="22" r="20" fill="#131210" stroke="#3B3936" stroke-width="2"/><circle cx="22.00" cy="8.00" r="1.6" fill="#6E6C68"/><circle cx="32.95" cy="13.27" r="1.6" fill="#6E6C68"/><circle cx="35.65" cy="25.12" r="1.6" fill="#6E6C68"/><circle cx="28.07" cy="34.61" r="1.6" fill="#6E6C68"/><circle cx="15.93" cy="34.61" r="1.6" fill="#6E6C68"/><circle cx="8.35" cy="25.12" r="1.6" fill="#6E6C68"/><circle cx="11.05" cy="13.27" r="1.6" fill="#6E6C68"/><g class="dot" style="transform-origin:22px 22px"><circle cx="22" cy="8" r="3.4" fill="#E85A47"/></g></svg>
+<div class="fld"><span>이메일</span><i>photo@example.com</i></div>
+<div class="fld pw"><span>비밀번호</span><i>••••••••</i></div>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}"><p class="msg">이메일이나 비밀번호가 맞지 않습니다</p></sc-if>
+<div class="btns"><span class="ob">계정 만들기</span><button type="button" class="fb" onClick="{{submit}}"><span class="fillb"></span><sc-for list="{{labels}}" as="l" hint-placeholder-count="1"><span class="lb">{{l.t}}</span></sc-for></button></div>
+</div></div></sc-if><div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div></div></div>
+    <div class="rail">
+      <div class="plate"><div class="h">SIGN IN · 확정<span>H1 마크 눈금</span></div><div class="chips"><sc-for list="{{modes}}" as="o" hint-placeholder-count="6"><button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><span class="lens {{o.lc}}">{{o.ln}}</span><i>{{o.k}}</i>{{o.t}}</button></sc-for></div><dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd><dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl></div>
+      <div class="acts"><button class="replay" type="button" onClick="{{reopen}}">팝업 다시 열기</button><sc-for list="{{results}}" as="r" hint-placeholder-count="2"><button type="button" class="ghost {{r.cls}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for><sc-for list="{{speeds}}" as="s" hint-placeholder-count="2"><button type="button" class="ghost {{s.cls}}" onClick="{{s.pick}}">{{s.t}}</button></sc-for></div>
+      <div class="notes"><b>보는 법</b> · 팝업의 <b>로그인</b>을 누르면 1.2초 뒤 고른 결과로 끝난다. 아래 막대의 로그인으로 다시 연다.<br><b>모두 지킨 것</b> · 단추 안에서 도는 것 없음, 단추는 글자 폭, [계정 만들기] [로그인] 오른쪽 끝, 틀리면 흔들림 + 빨간 테두리, 움직임 줄이기면 흐림만.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1040}}'>
+const DATA = {"modes": [{"k": "H1", "t": "마크 눈금", "lens": "H"}], "specs": {"H1": {"what": "창이 뜰 때 마크의 빨간 점이 다이얼을 돌려 맞추듯 들어온다. 로그인 중엔 점이 눈금을 한 칸씩 딸깍 옮긴다(계속 돌지 않음). 되면 점이 맨 위로 튀듯 돌아오고 테두리가 한 번 빨개진다", "time": "들어옴 440 · 눈금 300 · 완료 440(되튐)", "feel": "시작 화면 다이얼과 이어짐. 로그인은 드물어 되튐 허용", "why": "Jhey: 드문 순간의 맛 · 단추 안이 아니라 머리 마크에서만", "title": "H1 마크 눈금"}}, "rec": "J1"};
+const LENS = { E: ['le', 'EMIL'], J: ['lj', 'JAKUB'], H: ['lh', 'JHEY'], M: ['le', 'EMIL'], N: ['ln', '지금'] };
+const modeChips = (cur, go) => DATA.modes.map((o) => ({ ...o, lc: LENS[o.lens][0], ln: LENS[o.lens][1],
+  cls: [o.k === cur ? 'on' : '', o.k === DATA.rec ? 'rec' : ''].join(' '), pick: () => go({ mode: o.k }) }));
+const speedChips = (k, go) => [1, 4].map((v) => ({ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({ k: v }) }));
+
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const mode = st.mode || 'H1', tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
+    const go = (patch) => { clearTimeout(this._t); this.setState({ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }); };
+    const later = (ms, fn) => { clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); };
+    const closeNow = (patch) => {
+      this.setState({ closing: true, tick: (this.state.tick || 0) + 1 });
+      later(300, () => this.setState({ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }));
+    };
+    const label = phase === 'busy' ? '로그인 중' : phase === 'done' ? (mode === 'J2' ? '✓' : mode === 'E1' || mode === 'N0' ? '로그인' : '✓ 로그인됨') : '로그인';
+    return {
+      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      open, failed: phase === 'fail',
+      labels: [{ t: label }],
+      signedOut: !st.synced, signedIn: !!st.synced,
+      syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: DATA.specs[mode],
+      modes: modeChips(mode, go), speeds: speedChips(k, go),
+      results: [
+        { t: '결과: 성공', cls: wrong ? '' : 'on', pick: () => this.setState({ wrong: false }) },
+        { t: '결과: 틀린 비밀번호', cls: wrong ? 'on' : '', pick: () => this.setState({ wrong: true }) },
+      ],
+      show: () => go({ synced: false }), reopen: () => go({}),
+      close: () => closeNow({}),
+      submit: () => {
+        if (phase === 'busy' || phase === 'done') return;
+        this.setState({ phase: 'busy', tick: tick + 1 });
+        later(1200, () => {
+          if (this.state.wrong) return this.setState({ phase: 'fail', tick: (this.state.tick || 0) + 1 });
+          this.setState({ phase: 'done', tick: (this.state.tick || 0) + 1 });
+          const m = this.state.mode;
+          const hold = m === 'E1' || m === 'N0' ? 0 : m === 'J2' ? 600 : 440;
+          later(hold, () => closeNow({ synced: true }));
+        });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>
