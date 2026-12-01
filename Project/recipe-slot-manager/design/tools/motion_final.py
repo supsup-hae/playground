@@ -1248,7 +1248,7 @@ def su_css():
     for p in (0, 1):
         s = f'.p{p}'
         css += kf(p, 'rollup', 'from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}')
-        css += kf(p, 'open3', 'from{max-height:0;opacity:0;margin-bottom:0}to{max-height:70px;opacity:1;margin-bottom:10px}')
+        css += kf(p, 'open3', 'from{max-height:0;opacity:0;margin-bottom:0}to{max-height:120px;opacity:1;margin-bottom:12px}')
         css += kf(p, 'fromr', 'from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}')
         css += kf(p, 'froml', 'from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}')
         css += f'''
@@ -1386,6 +1386,195 @@ class Component extends DCLogic {{
                 'V1(창 전체가 뷰파인더)으로 정한 로그인 창에서 회원가입까지. 휴대폰 안의 <b>계정 만들기</b>를 누르고, 오른쪽에서 가입 결과를 골라 본다.',
                 body, script, LENS_CSS + PICK_CSS + logo_css() + vf_css() + su_css(), 1180)
 
+# ================================================================ sign up, second pass (real inputs, live hints)
+
+EYE = ('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+       '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>')
+EYE_OFF = ('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+           '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2"/><path d="M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>')
+CHECK = ('<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>')
+
+
+def su2_css():
+    css = '''
+.su2 .vf2 .fld{margin-bottom:12px}
+.su2 .inwrap{position:relative}
+.su2 .vf2 input{box-sizing:border-box;width:100%;height:40px;border:1px solid #2F2D2B;border-radius:8px;background:#131210;color:#EDEDEB;font:400 14px -apple-system,'Noto Sans KR',sans-serif;padding:0 44px 0 12px;outline:none;transition:border-color 200ms}
+.su2 .vf2 input:focus{border-color:#6E6C68}
+.su2 .vf2 input.ok{border-color:#2E6B50}
+.su2 .vf2 input.bad{border-color:#E85A47}
+.su2 .eye2{position:absolute;right:4px;top:4px;width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:#9C9A96;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.su2 .eye2:hover{color:#EDEDEB}
+.su2 .eye2:focus-visible{outline:2px solid #E85A47;outline-offset:1px}
+.su2 .eye2 svg{display:block}
+.su2 .hint{display:flex;align-items:center;gap:6px;min-height:18px;margin-top:6px;font-size:12px;line-height:18px;color:#9C9A96}
+.su2 .hint.ok{color:#3FB27F}.su2 .hint.bad{color:#E85A47}
+.su2 .rules{display:flex;gap:12px;margin-top:6px;font-size:12px;color:#6E6C68}
+.su2 .rules span{display:flex;align-items:center;gap:4px;transition:color 200ms}
+.su2 .rules span.ok{color:#3FB27F}
+.su2 .vf2 .rules span i{width:12px;height:12px;min-height:0;padding:0;border-radius:50%;border:1.5px solid currentColor;background:none;box-sizing:border-box;display:inline-block;flex:none}
+.su2 .vf2 .rules span.ok i{display:none}
+.su2 .rules span svg{display:none}
+.su2 .rules span.ok svg{display:block}
+.su2 .fb.off{opacity:.45;cursor:default}
+.su2 .sent{display:flex;flex-direction:column;gap:10px;padding:2px 4px 6px;font-size:13.5px;line-height:21px;color:#C9C7C2}
+.su2 .sent b{color:#EDEDEB}
+.su2 .sent .mail{font:700 30px 'Barlow Condensed',sans-serif;color:#3FB27F;letter-spacing:.06em}
+'''
+    for p in (0, 1):
+        s = f'.p{p}'
+        css += kf(p, 'shutclose', 'from{transform:scaleY(0)}to{transform:scaleY(1)}')
+        css += kf(p, 'shutopen', 'from{transform:scaleY(1)}to{transform:scaleY(0)}')
+        css += kf(p, 'hintin', 'from{opacity:0;transform:translateY(-3px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}')
+        css += f'''
+{s}.su2.shot .cur2{{animation:shutclose{p} calc(80ms * {K}) {EASE} forwards}}
+{s}.su2.shot .vdlg .lamp{{background:#3FB27F}}
+{s}.su2.vchg.sentv .cur2{{animation:shutopen{p} calc(200ms * {K}) {EASE} both}}
+{s}.su2.vchg.sentv .sent{{animation:fadein{p} calc(120ms * {K}) linear both}}
+{s}.su2 .hint .tx{{display:inline-block}}
+{s}.su2 .hint.fresh .tx{{animation:hintin{p} calc(200ms * {K}) {EASE} both}}
+'''
+    return css
+
+
+def build_signup2():
+    rows = ''.join(f'<div class="rw" style="top:{112 + 64 * i}px"></div>' for i in range(4))
+    small = mark_small().replace('class="mk small"', 'class="m28"')
+    eye = (f'<button type="button" class="eye2" aria-label="{{{{eyeLabel}}}}" onClick="{{{{toggleEye}}}}">'
+           f'<sc-if value="{{{{eyeOpen}}}}" hint-placeholder-val="{{{{ false }}}}">{EYE_OFF}</sc-if><sc-if value="{{{{eyeShut}}}}" hint-placeholder-val="{{{{ true }}}}">{EYE}</sc-if></button>')
+    rule = lambda key, text: f'<span class="{{{{{key}}}}}"><i></i>{CHECK}{text}</span>'
+    form = f'''<sc-if value="{{{{showForm}}}}" hint-placeholder-val="{{{{ true }}}}"><div class="pane {{{{paneCls}}}}">
+<sc-if value="{{{{showEmail}}}}" hint-placeholder-val="{{{{ true }}}}"><div class="fld em"><span>이메일</span><div class="inwrap"><input type="email" aria-label="이메일" autocomplete="email" value="{{{{email}}}}" class="{{{{emailCls}}}}" onInput="{{{{onEmail}}}}" placeholder="name@example.com"></div>
+<sc-if value="{{{{emailHintOn}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="hint {{{{emailHintCls}}}}"><span class="tx">{{{{emailHint}}}}</span></div></sc-if></div></sc-if>
+<sc-if value="{{{{showPw}}}}" hint-placeholder-val="{{{{ true }}}}"><div class="fld pw"><span>비밀번호</span><div class="inwrap"><input type="{{{{pwType}}}}" aria-label="비밀번호" autocomplete="{{{{pwAuto}}}}" value="{{{{pw}}}}" class="{{{{pwCls}}}}" onInput="{{{{onPw}}}}">{eye}</div>
+<sc-if value="{{{{showRules}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="rules">{rule('r1', '8자 이상')}{rule('r2', '글자와 숫자 섞기')}</div></sc-if></div></sc-if>
+<sc-if value="{{{{showConfirm}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="fld cf"><span>비밀번호 확인</span><div class="inwrap"><input type="{{{{pwType}}}}" aria-label="비밀번호 확인" autocomplete="new-password" value="{{{{pw2}}}}" class="{{{{pw2Cls}}}}" onInput="{{{{onPw2}}}}"></div>
+<sc-if value="{{{{pw2HintOn}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="hint {{{{pw2HintCls}}}}"><span class="tx">{{{{pw2Hint}}}}</span></div></sc-if></div></sc-if>
+<sc-if value="{{{{failed}}}}" hint-placeholder-val="{{{{ false }}}}"><p class="msg2">{{{{failText}}}}</p></sc-if>
+</div></sc-if>
+<sc-if value="{{{{showSent}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="sent"><span class="mail">CHECK MAIL</span>
+<span><b>{{{{email}}}}</b> 로 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.</span></div></sc-if>'''
+    dlg = f'''<sc-if value="{{{{open}}}}" hint-placeholder-val="{{{{ false }}}}"><button type="button" class="scrim" aria-label="닫기" onClick="{{{{close}}}}"></button>
+<div class="vdlg" role="dialog" aria-label="{{{{headText}}}}"><div class="ph"><span class="tw"><sc-for list="{{{{heads}}}}" as="h" hint-placeholder-count="1"><span>{{{{h.t}}}}</span></sc-for></span><span class="lamp"></span><button type="button" aria-label="닫기" onClick="{{{{close}}}}">×</button></div>
+<div class="vbody"><div class="vf2"><div class="cn"><i></i><i></i><i></i><i></i></div>
+<div class="ro"><span>{{{{roLeft}}}}</span><b>{{{{state}}}}</b></div>
+{form}
+<span class="cur2 t"></span><span class="cur2 b"></span><span class="scan2"></span></div>
+<div class="vfoot"><sc-if value="{{{{showForgot}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="link">비밀번호를 잊었을 때</button></sc-if>
+<button type="button" class="ob" style="appearance:none;background:transparent;cursor:pointer;font:600 13px -apple-system,'Noto Sans KR',sans-serif;color:#C9C7C2" onClick="{{{{secondary}}}}">{{{{secText}}}}</button>
+<button type="button" class="fb {{{{priCls}}}}" aria-disabled="{{{{priAria}}}}" onClick="{{{{primary}}}}">{{{{priText}}}}</button></div></div></div></sc-if>'''
+    screen = f'''<div class="screen lp su su2 V1 {{{{stageCls}}}}" style="--k:{{{{k}}}}"><div class="bg"><div class="cbar">{small}<i></i>카메라 없음</div><div class="tt">카메라</div>{rows}</div>
+<div class="sbar"><span>{{{{syncText}}}}</span>
+<sc-if value="{{{{signedOut}}}}" hint-placeholder-val="{{{{ true }}}}"><button type="button" class="in" onClick="{{{{show}}}}">로그인</button></sc-if>
+<sc-if value="{{{{signedIn}}}}" hint-placeholder-val="{{{{ false }}}}"><span class="ok">로그인됨</span></sc-if></div>
+{dlg}<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div>'''
+    acts = ('<button class="replay" type="button" onClick="{{reopen}}">처음부터</button>'
+            '<sc-for list="{{results}}" as="r" hint-placeholder-count="2"><button type="button" class="ghost {{r.cls}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for>' + SPEEDS)
+    chips_html = ('<div class="chips" style="grid-template-columns:repeat(2,minmax(0,1fr))"><sc-for list="{{modes}}" as="o" hint-placeholder-count="2">'
+                  '<button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><i>{{o.k}}</i>{{o.t}}</button></sc-for></div>')
+    spec = ('<dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd>'
+            '<dt>느낌</dt><dd>{{spec.feel}}</dd><dd class="why">{{spec.why}}</dd></dl>')
+    changes = picked('', '이번에 고친 것 (2026-12-01)', [
+        ('메일 보냄', '셔터가 먼저 닫히고(80ms, 기록등 초록), 닫힌 사이에 화면이 CHECK MAIL 로 바뀐 뒤 셔터가 열리며 드러난다(200ms). 앞 시안은 화면이 바뀌는 순간 셔터가 같이 돌아 묻혔음'),
+        ('실패', '칸이 옆에서 밀려 들어오지 않는다. 그 칸만 빨간 테두리와 흔들림, 아래 문장. 앞 시안은 실패를 "화면 바뀜"으로 잘못 다뤄 이전 방향의 밀림이 다시 재생됐음. 단계형(U2)에서 이메일 문제로 1단계로 돌아갈 때만 뒤로(오른쪽으로) 밀림'),
+        ('비밀번호 보기', '"보기" 글자 대신 눈 아이콘. 누르면 눈에 사선(숨기기), 두 칸이 함께 보임'),
+        ('바로 안내', '쓰는 동안 칸 아래에 바로 알림. 이메일: 형식이 아니면 빨강, 맞으면 초록 "사용할 수 있는 형식". 비밀번호: 규칙 두 개가 맞을 때마다 초록 체크. 확인: 같으면 초록, 다르면 빨강. 모두 맞을 때만 [계정 만들기] 가 눌림. 안내는 흐림에서 또렷하게 200ms'),
+        ('비밀번호 규칙', '시안의 "8자 이상 · 글자와 숫자 섞기"는 예시. 서버(Supabase) 설정과 맞춰 정해야 함'),
+    ])
+    body = f'''<div class="lwrap">
+  <div class="stagewrap"><div class="phone">{screen}</div></div>
+  <div class="rail"><div class="plate"><div class="h">SIGN UP · V1<span>칸에 직접 입력해 보기</span></div>{chips_html}{spec}</div>
+    <div class="acts">{acts}</div>{changes}
+  </div></div>'''
+    data = json.dumps({'modes': [{'k': k, 't': t} for k, t, _ in SU_OPTS],
+                       'specs': {k: dict(v, title=f'{k} {t}') for k, t, v in SU_OPTS}}, ensure_ascii=False)
+    script = f'''const DATA = {data};{SPEED_JS}
+const okEmail = (v) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v);
+class Component extends DCLogic {{
+  renderVals() {{
+    const st = this.state || {{}};
+    const mode = st.mode || 'U1', tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, view = st.view || 'in', phase = st.phase || 'idle';
+    const step = st.step || 1, dir = st.dir || '', result = st.result || 'mail';
+    const email = st.email ?? 'photo@example.com', pw = st.pw ?? '', pw2 = st.pw2 ?? '';
+    const nt = () => (this.state && this.state.tick || 0) + 1;
+    const set = (patch) => {{ clearTimeout(this._t); this.setState({{ ...patch, tick: nt() }}); }};
+    const go = (patch) => set({{ open: true, view: 'in', phase: 'idle', step: 1, dir: '', closing: false, synced: false, pw: '', pw2: '', show: false, ...patch, openTick: nt(), viewTick: nt() }});
+    const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
+    const closeNow = (patch) => {{
+      this.setState({{ closing: true, tick: nt() }});
+      later(460, () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: nt() }}));
+    }};
+    const up = view === 'up', sent = view === 'sent', u2 = mode === 'U2' && up;
+    const r1 = pw.length >= 8, r2 = /[A-Za-z가-힣]/.test(pw) && /[0-9]/.test(pw);
+    const eOk = okEmail(email), pOk = r1 && r2, cOk = pw2.length > 0 && pw2 === pw;
+    const ready = up ? (u2 ? (step === 1 ? eOk : pOk && cOk) : eOk && pOk && cOk) : (email.length > 0 && pw.length > 0);
+    const send = () => {{
+      if (phase === 'busy' || !ready) return;
+      set({{ phase: 'busy' }});
+      later(1500, () => {{
+        if ((this.state.result || 'mail') === 'dup') {{
+          const back = this.state.mode === 'U2' && (this.state.step || 1) !== 1;
+          return set(back ? {{ phase: 'fail', fail: 'dup', step: 1, dir: 'bk', viewTick: nt() }} : {{ phase: 'fail', fail: 'dup' }});
+        }}
+        set({{ phase: 'shot' }});
+        later(120, () => set({{ view: 'sent', phase: 'sent', viewTick: nt() }}));
+      }});
+    }};
+    const signIn = () => {{
+      if (phase === 'busy' || !ready) return;
+      set({{ phase: 'busy' }});
+      later(1500, () => {{ set({{ phase: 'done' }}); later(520, () => closeNow({{ synced: true }})); }});
+    }};
+    let primary, priText, secondary, secText;
+    if (sent) {{ priText = '로그인으로'; primary = () => set({{ view: 'in', phase: 'idle', dir: 'bk', viewTick: nt(), pw: '', pw2: '' }}); secText = '메일 다시 보내기'; secondary = () => {{ set({{ phase: 'shot' }}); later(120, () => set({{ phase: 'sent', viewTick: nt() }})); }}; }}
+    else if (!up) {{ priText = phase === 'busy' ? '로그인 중' : '로그인'; primary = signIn; secText = '계정 만들기'; secondary = () => set({{ view: 'up', phase: 'idle', step: 1, dir: 'fw', viewTick: nt(), pw: '', pw2: '' }}); }}
+    else if (u2 && step < 2) {{ priText = '다음'; primary = () => ready && set({{ step: 2, dir: 'fw', phase: 'idle', viewTick: nt() }}); secText = '로그인으로'; secondary = () => set({{ view: 'in', dir: 'bk', phase: 'idle', viewTick: nt() }}); }}
+    else {{ priText = phase === 'busy' ? '보내는 중' : '계정 만들기'; primary = send; secText = u2 ? '이전' : '로그인으로'; secondary = u2 ? () => set({{ step: 1, dir: 'bk', phase: 'idle', viewTick: nt() }}) : () => set({{ view: 'in', dir: 'bk', phase: 'idle', viewTick: nt() }}); }}
+    const head = up || sent ? 'SIGN UP' : 'SIGN IN';
+    const stateText = phase === 'shot' || sent ? 'MAIL SENT' : {{ idle: 'READY', busy: 'WRITING', done: 'SAVED', fail: 'ERROR' }}[phase];
+    const dup = phase === 'fail' && st.fail === 'dup';
+    const emailHint = !up ? '' : dup ? '이미 가입한 이메일입니다' : email.length === 0 ? '' : eOk ? '사용할 수 있는 형식입니다' : '이메일 형식이 아닙니다 (예: name@example.com)';
+    const pw2Hint = pw2.length === 0 ? '' : cOk ? '두 비밀번호가 같습니다' : '두 비밀번호가 다릅니다';
+    const hintFresh = (key, v) => {{ const was = (this._hints || {{}})[key]; this._hints = {{ ...(this._hints || {{}}), [key]: v }}; return was !== v ? 'fresh' : ''; }};
+    return {{
+      k, stageCls: ['p' + (tick % 2), mode, tick === (st.viewTick ?? 0) ? 'vchg' : '', up ? 'up' : '', sent ? 'sentv' : '', phase === 'busy' ? 'busy' : '', phase === 'done' ? 'done' : '', phase === 'shot' ? 'shot' : '', phase === 'fail' ? 'fail' : '', dup ? 'f-dup' : '', open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : ''].join(' '),
+      open, headText: head, heads: [{{ t: head }}],
+      roLeft: sent ? (mode === 'U2' ? 'CHECK MAIL · 3/3' : 'NEW ACCOUNT') : up ? (u2 ? (step === 1 ? 'EMAIL · 1/3' : 'PASSWORD · 2/3') : 'NEW ACCOUNT') : 'ACCOUNT',
+      state: stateText,
+      showForm: !sent, showSent: sent, paneCls: dir,
+      showEmail: !u2 || step === 1, showPw: !u2 || step === 2, showConfirm: up && (!u2 || step === 2), showRules: up,
+      email, pw, pw2,
+      onEmail: (e) => this.setState({{ email: e.target.value, phase: phase === 'fail' ? 'idle' : phase }}),
+      onPw: (e) => this.setState({{ pw: e.target.value }}), onPw2: (e) => this.setState({{ pw2: e.target.value }}),
+      pwType: st.show ? 'text' : 'password', pwAuto: up ? 'new-password' : 'current-password',
+      eyeOpen: !!st.show, eyeShut: !st.show, eyeLabel: st.show ? '비밀번호 숨기기' : '비밀번호 보기',
+      toggleEye: () => this.setState({{ show: !st.show }}),
+      emailCls: !up || email.length === 0 ? '' : dup || !eOk ? 'bad' : 'ok',
+      pwCls: !up || pw.length === 0 ? '' : pOk ? 'ok' : '',
+      pw2Cls: pw2.length === 0 ? '' : cOk ? 'ok' : 'bad',
+      emailHintOn: !!emailHint, emailHint, emailHintCls: [dup || (!eOk && email.length) ? 'bad' : 'ok', hintFresh('e', emailHint)].join(' '),
+      pw2HintOn: up && !!pw2Hint, pw2Hint, pw2HintCls: [cOk ? 'ok' : 'bad', hintFresh('c', pw2Hint)].join(' '),
+      r1: r1 ? 'ok' : '', r2: r2 ? 'ok' : '',
+      failed: dup && false, failText: '',
+      showForgot: !up && !sent,
+      primary, priText, secondary, secText, priCls: !sent && !ready ? 'off' : '', priAria: !sent && !ready ? 'true' : 'false',
+      signedOut: !st.synced, signedIn: !!st.synced, syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: DATA.specs[mode],
+      modes: DATA.modes.map((o) => ({{ ...o, cls: [o.k === mode ? 'on' : '', o.k === 'U1' ? 'rec' : ''].join(' '), pick: () => go({{ mode: o.k, view: 'up', dir: 'fw' }}) }})),
+      speeds: speedChips(k, (p) => set(p)),
+      results: [
+        {{ t: '가입 결과: 확인 메일', cls: result === 'mail' ? 'on' : '', pick: () => this.setState({{ result: 'mail' }}) }},
+        {{ t: '이미 가입한 이메일', cls: result === 'dup' ? 'on' : '', pick: () => this.setState({{ result: 'dup' }}) }},
+      ],
+      show: () => go({{}}), reopen: () => go({{}}), close: () => closeNow({{}}),
+    }};
+  }}
+}}'''
+    return page('회원가입', 'SIGN UP · V1', '회원가입',
+                'V1 로그인 창의 회원가입. 휴대폰 안의 <b>계정 만들기</b>를 누르고 칸에 직접 써 본다. 규칙에 맞으면 초록, 아니면 빨강으로 바로 알려 준다.',
+                body, script, LENS_CSS + PICK_CSS + logo_css() + vf_css() + su_css() + su2_css(), 1240)
+
 
 BOARDS = {
     'FinalWait.dc.html': build_wait,
@@ -1398,7 +1587,7 @@ BOARDS = {
     'CameraSignIn.dc.html': build_cam_signin,
     'WindowCamera.dc.html': build_window_camera,
     'SignInViewfinder.dc.html': build_vf_signin,
-    'SignUp.dc.html': build_signup,
+    'SignUp.dc.html': build_signup2,
 }
 
 if __name__ == '__main__':
