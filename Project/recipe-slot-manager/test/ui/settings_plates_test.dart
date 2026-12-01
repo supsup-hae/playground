@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/dial_knob.dart';
+import 'package:recipe_slot_manager/design/motion/feedback.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
@@ -48,6 +50,14 @@ void main() {
     );
   }
 
+  // Beside TONE the mode list scrolls: bring a mode into view, then press it.
+  Future<void> pick(WidgetTester tester, String mode) async {
+    await tester.ensureVisible(find.text(mode));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(mode));
+    await tester.pump();
+  }
+
   setUp(() {
     values = {...camera};
     picked = const {};
@@ -91,18 +101,15 @@ void main() {
     await tester.pump();
     expect(values['whiteBalance'], 2, reason: '형광등이 아니면 FL 은 눌리지 않는다');
 
-    await tester.tap(find.text('FLUORESCENT LIGHT'));
-    await tester.pump();
+    await pick(tester, 'FLUORESCENT LIGHT');
     expect(values['whiteBalance'], 0x8001);
     await tester.tap(find.text('FL 2'));
     await tester.pump();
     expect(values['whiteBalance'], 0x8002);
-    await tester.tap(find.text('FLUORESCENT LIGHT'));
-    await tester.pump();
+    await pick(tester, 'FLUORESCENT LIGHT');
     expect(values['whiteBalance'], 0x8002, reason: '형광등을 다시 눌러도 FL 2 그대로');
 
-    await tester.tap(find.text('DAYLIGHT'));
-    await tester.pump();
+    await pick(tester, 'DAYLIGHT');
     expect(values['whiteBalance'], 0x0004);
   });
 
@@ -112,8 +119,7 @@ void main() {
     // only shows once the mode is picked.
     expect(find.text('COLOR TEMPERATURE'), findsOneWidget);
 
-    await tester.tap(find.text('COLOR TEMPERATURE'));
-    await tester.pump();
+    await pick(tester, 'COLOR TEMPERATURE');
 
     expect(values['whiteBalance'], wbColorTemperature);
     values = {...values, 'colorTemperature': 5500};
@@ -140,6 +146,53 @@ void main() {
     expect(values['wbShiftBlue'], 4);
     expect(find.text('R −3  B +4'), findsOneWidget);
   });
+
+  testWidgets('맥에서는 WB 시프트 화살표 없이 격자를 누르고 방향 키로 옮긴다', (tester) async {
+    await pump(tester);
+    expect(find.byTooltip('B 높이기'), findsNothing);
+    expect(find.text('R 0'), findsOneWidget);
+    expect(find.text('B −2'), findsOneWidget);
+
+    await tester.tap(find.byKey(SettingsPlates.wbShiftKey));
+    await tester.pump();
+    expect(values['wbShiftRed'], 0);
+    expect(values['wbShiftBlue'], 0);
+
+    for (final key in [
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowUp,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+    expect(values['wbShiftRed'], 1);
+    expect(values['wbShiftBlue'], 2);
+    expect(find.text('R +1'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('넓으면 WB 판이 TONE 높이에 맞고 모드 목록이 스크롤된다', (tester) async {
+    values = {...camera, 'whiteBalance': 0x8001};
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    Rect plate(String title) => tester.getRect(
+      find.ancestor(of: find.text(title), matching: find.byType(Reveal)).first,
+    );
+    expect(plate('WHITE BALANCE').height, plate('TONE').height);
+    // The picked mode near the end of the list is scrolled into view.
+    final list = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('FLUORESCENT LIGHT'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final picked = tester.getRect(find.text('FLUORESCENT LIGHT'));
+    expect(picked.top, greaterThanOrEqualTo(list.top));
+    expect(picked.bottom, lessThanOrEqualTo(list.bottom));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('TONE 은 고른 줄의 다이얼을 옆에 둔다', (tester) async {
     await pump(tester);
@@ -231,8 +284,7 @@ void main() {
     );
 
     expect(find.text('인식할 수 없는 설정값 (0x8020)'), findsOneWidget);
-    await tester.tap(find.text('DAYLIGHT'));
-    await tester.pump();
+    await pick(tester, 'DAYLIGHT');
     expect(find.text('인식할 수 없는 설정값 (0x8020)'), findsNothing);
   });
 

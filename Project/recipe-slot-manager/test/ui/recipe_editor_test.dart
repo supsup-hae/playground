@@ -155,6 +155,9 @@ void main() {
     await seed(tester);
     await open(tester);
 
+    // The mode list beside TONE scrolls.
+    await tester.ensureVisible(find.text('DAYLIGHT'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('DAYLIGHT'));
     await tester.pumpAndSettle();
 
