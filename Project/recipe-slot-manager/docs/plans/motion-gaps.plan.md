@@ -108,7 +108,7 @@
 1차 후보(W·L·A/B)는 스킬을 쓰기 전에 그린 것이라, 전체를 다시 검수하고 곳마다 새 시안을 여러 개 그렸다. 게시본 ⓪ "움직임 2차" 페이지(1차는 ⓪-1 로 옮겨 기록으로 둠).
 
 - 기준: `emilkowalski/skills`(find-animation-opportunities, review-animations, improve-animations AUDIT, choreograph, animate)와 `design-motion-principles`(Emil·Jakub·Jhey). 이 앱은 휴대폰 도구라 Jakub 주, Emil 다음, Jhey 는 드문 순간(기다림·빈 상태·성공)만
-- `MotionAudit`: 20곳 판정(유지 8, 고침 5, 줄임 2, 더함·새로 7, 팝업은 묶어 한 줄), 거절 5곳. 새로 찾은 고칠 곳: 하단 탭 막대 홈의 되튐(spring 440), 탭 회전 440ms, Reveal 같은 간격, 앱 시작 다이얼을 끝까지 기다림(약 1.8초)
+- `MotionAudit`: 20곳 판정(유지 7, 고침 4, 줄임 2, 더함·새로 7. 팝업 다섯 가지는 한 줄로 묶음), 거절 5곳. 새로 찾은 고칠 곳: 하단 탭 막대 홈의 되튐(spring 440), 탭 회전 440ms, Reveal 같은 간격, 앱 시작 다이얼을 끝까지 기다림(약 1.8초)
 - `WaitLens` 6안, `SignInLens` 6안, `RestLens` 6곳 × 3안, `PopupMotion` 은 그대로 같은 페이지로 옮김
 - 시안에만 쓴 곡선 두 개(Emil 의 강한 ease-in-out `0.77, 0, 0.175, 1`, 서랍 `0.32, 0.72, 0, 1`)는 앱 토큰에 없다. 고르면 `design/README.md` 단계와 `tokens.dart` 에 더해야 한다
 
