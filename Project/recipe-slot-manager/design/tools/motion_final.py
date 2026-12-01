@@ -704,9 +704,9 @@ class Component extends DCLogic {
 
 CAM_OPTS = [
     ('A1', '노출계', {
-        'what': '로고의 일자 슬롯이 뷰파인더의 노출 막대가 된다. 열면 빨간 점(바늘)이 왼쪽 끝에서 가운데(0)로 한 번 쓸려 가고 슬롯 위로 눈금이 비친다. 로그인 중엔 바늘이 가운데를 두고 좌우로 흔들리며 빛을 재고, 되면 0 에 딱 멈추며 점 일곱 개가 함께 밝아진다. 틀리면 바늘이 왼쪽 끝(어두움)으로 떨어져 두 번 깜빡인다',
+        'what': '로고의 일자 슬롯이 뷰파인더의 노출 막대가 된다. 빨간 첫 점(로고의 상징)은 제자리에 두고, 슬롯 위에 눈금과 작은 빨간 삼각 바늘이 비친다. 열면 바늘이 왼쪽 끝에서 가운데(0)로 한 번 쓸려 가고, 로그인 중엔 가운데를 두고 좌우로 흔들리며 빛을 잰다. 되면 0 에 딱 멈추며 점 일곱 개가 함께 밝아지고, 틀리면 바늘이 왼쪽 끝(어두움)으로 떨어져 두 번 깜빡인다',
         'time': '쓸림 440 · 흔들림 900(ease-in-out, 왕복) · 멈춤 300', 'feel': '로고 모양 그대로 카메라 계기가 됨. 가장 로고다움',
-        'why': '로고의 슬롯과 빨간 점을 노출계 막대와 바늘로 · 돌지 않음'}),
+        'why': '로고의 슬롯을 노출계 막대로, 빨간 첫 점은 그대로 · 돌지 않음'}),
     ('A2', 'AF 초점', {
         'what': '열면 로고가 흐린 채로 나타나고 네 귀퉁이 초점 괄호가 바깥에서 조여 들어오며 또렷해진다. 로그인 중엔 초점을 찾듯 로고가 살짝 흐려졌다 맑아지기를 되풀이하고 괄호가 숨쉰다. 되면 괄호가 딱 붙으며 초록으로 두 번 깜빡이고(초점 맞음), 틀리면 빨간 괄호가 깜빡인다',
         'time': '조임 300 · 찾기 1200(왕복) · 맞음 2×120', 'feel': '셔터 반누름 그대로. 성공·실패가 카메라 표시와 같은 색',
@@ -729,7 +729,6 @@ def cam_css():
 .cmark .d{{fill:{SILVER}}}.cmark .d0{{fill:{RED}}}
 .cmark .needle{{fill:{RED}}}
 .cmark .ticks{{opacity:0}}
-.A1 .cmark .d0{{opacity:0}}
 .cmark .needle{{display:none}}.A1 .cmark .needle{{display:block}}
 .br{{position:absolute;inset:0;display:none}}.A2 .br{{display:block}}
 .br i{{position:absolute;width:14px;height:14px;border-color:#EDEDEB;border-style:solid;border-width:0}}
@@ -755,6 +754,7 @@ def cam_css():
         css += kf(p, 'blink2', '0%,100%{opacity:1}20%,60%{opacity:.15}40%,80%{opacity:1}')
         css += kf(p, 'tickin', 'from{opacity:0}to{opacity:1}')
         css += kf(p, 'allon', f'0%{{fill:{SILVER}}}40%{{fill:#FFFFFF;transform:scale(1.5)}}100%{{fill:{SILVER};transform:none}}')
+        css += kf(p, 'allonr', f'0%{{fill:{RED}}}40%{{fill:{RED};transform:scale(1.5)}}100%{{fill:{RED};transform:none}}')
         css += kf(p, 'afopen', 'from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}')
         css += kf(p, 'afblur', 'from{filter:blur(5px)}to{filter:none}')
         css += kf(p, 'afhunt', '0%,100%{filter:blur(0)}50%{filter:blur(2.5px)}')
@@ -792,7 +792,9 @@ def cam_css():
 {s}.A4.fail .pw,{s}.A1.fail .pw,{s}.A2.fail .pw,{s}.A3.fail .pw{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
 '''
         for i in range(7):
-            css += f'{s}.A1.done .cmark .d{i},{s}.A4.done .cmark .d{i}{{transform-box:fill-box;transform-origin:center;animation:allon{p} calc(360ms * {K}) {EASE} both;animation-delay:calc({120 + 20 * i}ms * {K})}}\n'
+            # The red first dot keeps its colour (the logo's mark); it only grows.
+            name = 'allonr' if i == 0 else 'allon'
+            css += f'{s}.A1.done .cmark .d{i},{s}.A4.done .cmark .d{i}{{transform-box:fill-box;transform-origin:center;animation:{name}{p} calc(360ms * {K}) {EASE} both;animation-delay:calc({120 + 20 * i}ms * {K})}}\n'
     return css
 
 
@@ -800,7 +802,7 @@ def cam_mark():
     ticks = ''.join(f'<rect x="{x - .6}" y="{96 if i % 3 == 0 else 99}" width="1.2" height="{6 if i % 3 == 0 else 3}" fill="#9C9A96"/>'
                     for i, x in enumerate(range(40, 137, 8)))
     m = mark_full().replace('class="mk full"', 'class="mk"')
-    m = m.replace('</svg>', f'<g class="ticks">{ticks}</g><circle class="needle" cx="88" cy="112" r="5.5"/></svg>')
+    m = m.replace('</svg>', f'<g class="ticks">{ticks}</g><path class="needle" d="M82.5 84H93.5L88 93Z"/></svg>')
     return (f'<div class="cmark"><div class="iris"></div>{m}<span class="shut t"></span><span class="shut b"></span>'
             '<div class="br"><i></i><i></i><i></i><i></i></div></div>')
 
