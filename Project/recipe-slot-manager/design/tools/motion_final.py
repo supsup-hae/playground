@@ -597,6 +597,7 @@ def logo_css():
 {s}.opened .dlg{{animation:grow9{p} calc(300ms * {K}) {SPRING} both}}
 {s} .scrim{{animation:fadein{p} calc(300ms * {K}) linear both}}
 {s}.closing .dlg,{s}.closing .scrim{{animation:fadeout{p} calc(200ms * {K}) linear both}}
+{s}.closing .lmark .d,{s}.closing .lmark .mk,{s}.closing .cmark .d,{s}.closing .cmark .mk,{s}.closing .cmark .needle,{s}.closing .shut,{s}.closing .br,{s}.closing .br i{{animation:none!important}}
 {s}.opened .lmark .mk{{animation:spinin{p} calc(440ms * {K}) {SPIN} both;animation-delay:calc(120ms * {K})}}
 {s} .lmark .d{{transform-box:fill-box;transform-origin:center}}
 {s}.fail .pw{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
@@ -665,14 +666,14 @@ class Component extends DCLogic {
     const st = this.state || {};
     const tick = st.tick || 0, k = st.k || 1;
     const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
-    const go = (patch) => { clearTimeout(this._t); this.setState({ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }); };
+    const go = (patch) => { clearTimeout(this._t); this.setState({ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1, openTick: (this.state && this.state.tick || 0) + 1 }); };
     const later = (ms, fn) => { clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); };
     const closeNow = (patch) => {
       this.setState({ closing: true, tick: (this.state.tick || 0) + 1 });
       later(220, () => this.setState({ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }));
     };
     return {
-      k, stageCls: ['p' + (tick % 2), phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      k, stageCls: ['p' + (tick % 2), phase, open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
       open, failed: phase === 'fail',
       fbText: phase === 'busy' ? '로그인 중' : '로그인',
       signedOut: !st.synced, signedIn: !!st.synced,
@@ -842,14 +843,14 @@ class Component extends DCLogic {{
     const st = this.state || {{}};
     const mode = st.mode || 'A1', tick = st.tick || 0, k = st.k || 1;
     const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
-    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1, openTick: (this.state && this.state.tick || 0) + 1 }}); }};
     const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
     const closeNow = (patch) => {{
       this.setState({{ closing: true, tick: (this.state.tick || 0) + 1 }});
       later(220, () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }}));
     }};
     return {{
-      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      k, stageCls: ['p' + (tick % 2), mode, phase, open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
       open, failed: phase === 'fail',
       fbText: phase === 'busy' ? '로그인 중' : '로그인',
       signedOut: !st.synced, signedIn: !!st.synced,
@@ -964,6 +965,7 @@ def win_css():
 {s}.W4.fail .dlg{{animation:windmiss{p} calc(440ms * {K}) {INOUT} both}}
 {s}.W4.closing .dlg{{animation:windout{p} calc(440ms * {K}) {INOUT} both}}
 {s}.closing .scrim{{animation:fadeout{p} calc(200ms * {K}) linear both}}
+{s}.closing .cur,{s}.closing .flash,{s}.closing .scan,{s}.closing .vf{{animation:none!important}}
 {s}.fail .pw{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
 '''
     return css
@@ -1005,7 +1007,7 @@ class Component extends DCLogic {{
     const st = this.state || {{}};
     const mode = st.mode || 'W1', tick = st.tick || 0, k = st.k || 1;
     const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
-    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1, openTick: (this.state && this.state.tick || 0) + 1 }}); }};
     const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
     const OUT = {{ W1: 220, W2: 220, W3: 460, W4: 460 }};
     const closeNow = (patch) => {{
@@ -1013,7 +1015,7 @@ class Component extends DCLogic {{
       later(OUT[this.state.mode || 'W1'], () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }}));
     }};
     return {{
-      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      k, stageCls: ['p' + (tick % 2), mode, phase, open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
       open, failed: phase === 'fail',
       fbText: phase === 'busy' ? '로그인 중' : phase === 'done' ? '로그인됨' : '로그인',
       signedOut: !st.synced, signedIn: !!st.synced,
@@ -1109,7 +1111,7 @@ def vf_css():
         css += kf(p, 'grow9', 'from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}')
         css += kf(p, 'pwr', 'from{filter:brightness(.12)}to{filter:none}')
         css += kf(p, 'scanl', '0%{opacity:1;top:0}100%{opacity:0;top:100%}')
-        css += kf(p, 'blink', '0%,100%{opacity:1}50%{opacity:.15}')
+        css += kf(p, 'blink', '0%,100%{opacity:1}50%{opacity:.35}')
         css += kf(p, 'bo', '0%{transform:scaleY(0)}33%{transform:scaleY(1)}100%{transform:scaleY(0)}')
         css += kf(p, 'fl', '0%{opacity:.6}100%{opacity:0}')
         css += kf(p, 'thumb', 'from{transform:none;opacity:1}to{transform:translate(118px,350px) scale(.12);opacity:.5}')
@@ -1119,9 +1121,9 @@ def vf_css():
 {s}.opened .vf2{{animation:pwr{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(120ms * {K})}}
 {s}.opened .scan2{{animation:scanl{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(160ms * {K})}}
 {s}.opened .vf2 .cn{{animation:cnin{p} calc(200ms * {K}) {EASE} both;animation-delay:calc(260ms * {K})}}
-{s}.busy .vdlg .lamp{{animation:blink{p} calc(600ms * {K}) {INOUT} infinite}}
+{s}.busy .vdlg .lamp{{animation:blink{p} calc(900ms * {K}) {INOUT} infinite}}
 {s}.done .cur2{{animation:bo{p} calc(240ms * {K}) {EASE} both}}
-{s}.done .flash2{{animation:fl{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(160ms * {K})}}
+{s}.closing .cur2,{s}.closing .flash2,{s}.closing .scan2,{s}.closing .vf2,{s}.closing .vf2 .cn,{s}.closing .cur,{s}.closing .shut,{s}.closing .flash,{s}.closing .lmark .d,{s}.closing .cmark .d{{animation:none!important}}
 {s}.closing .vdlg{{animation:thumb{p} calc(440ms * {K}) {INOUT} both}}
 {s}.closing .scrim{{animation:fadeout{p} calc(300ms * {K}) linear both}}
 {s}.fail .pw,{s}.fail .mrow.pwr{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
@@ -1173,14 +1175,14 @@ class Component extends DCLogic {{
     const st = this.state || {{}};
     const mode = st.mode || 'V2', tick = st.tick || 0, k = st.k || 1;
     const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
-    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
+    const go = (patch) => {{ clearTimeout(this._t); this.setState({{ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1, openTick: (this.state && this.state.tick || 0) + 1 }}); }};
     const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
     const closeNow = (patch) => {{
       this.setState({{ closing: true, tick: (this.state.tick || 0) + 1 }});
       later(460, () => this.setState({{ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }}));
     }};
     return {{
-      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      k, stageCls: ['p' + (tick % 2), mode, phase, open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
       open, failed: phase === 'fail',
       state: {{ idle: 'READY', busy: 'WRITING', done: 'SAVED', fail: 'ERROR' }}[phase] || 'READY',
       fbText: phase === 'busy' ? '로그인 중' : phase === 'done' ? '로그인됨' : '로그인',
@@ -1250,12 +1252,12 @@ def su_css():
         css += kf(p, 'fromr', 'from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}')
         css += kf(p, 'froml', 'from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}')
         css += f'''
-{s}.su .ph .tw span{{animation:rollup{p} calc(200ms * {K}) {EASE} both}}
-{s}.su.up .fld.cf{{animation:open3{p} calc(300ms * {K}) {EASE} both}}
-{s}.su .pane.fw{{animation:fromr{p} calc(300ms * {K}) {EASE} both}}
-{s}.su .pane.bk{{animation:froml{p} calc(300ms * {K}) {EASE} both}}
-{s}.su.sentv .sent{{animation:mat{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(240ms * {K})}}
-{s}.su.sentv .cur2{{animation:bo{p} calc(240ms * {K}) {EASE} both}}
+{s}.su.vchg .ph .tw span{{animation:rollup{p} calc(200ms * {K}) {EASE} both}}
+{s}.su.vchg.up .fld.cf{{animation:open3{p} calc(300ms * {K}) {EASE} both}}
+{s}.su.vchg .pane.fw{{animation:fromr{p} calc(300ms * {K}) {EASE} both}}
+{s}.su.vchg .pane.bk{{animation:froml{p} calc(300ms * {K}) {EASE} both}}
+{s}.su.vchg.sentv .sent{{animation:mat{p} calc(300ms * {K}) {EASE} both;animation-delay:calc(240ms * {K})}}
+{s}.su.vchg.sentv .cur2{{animation:bo{p} calc(240ms * {K}) {EASE} both}}
 {s}.su.sentv .vdlg .lamp{{background:#3FB27F}}
 {s}.f-dup .pw{{animation:none}}
 {s}.f-dup .em{{animation:shake{p} calc(300ms * {K}) {EASE} both}}
@@ -1326,7 +1328,7 @@ class Component extends DCLogic {{
     const open = st.open ?? true, view = st.view || 'in', phase = st.phase || 'idle';
     const step = st.step || 1, dir = st.dir || '', result = st.result || 'mail';
     const set = (patch) => {{ clearTimeout(this._t); this.setState({{ ...patch, tick: (this.state && this.state.tick || 0) + 1 }}); }};
-    const go = (patch) => set({{ open: true, view: 'in', phase: 'idle', step: 1, dir: '', closing: false, synced: false, ...patch }});
+    const go = (patch) => set({{ open: true, view: 'in', phase: 'idle', step: 1, dir: '', closing: false, synced: false, ...patch, openTick: (this.state && this.state.tick || 0) + 1, viewTick: (this.state && this.state.tick || 0) + 1 }});
     const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); }};
     const closeNow = (patch) => {{
       this.setState({{ closing: true, tick: (this.state.tick || 0) + 1 }});
@@ -1338,9 +1340,9 @@ class Component extends DCLogic {{
       set({{ phase: 'busy' }});
       later(1500, () => {{
         const r = this.state.result || 'mail';
-        if (r === 'dup' || r === 'short') return set({{ phase: 'fail', fail: r, step: this.state.mode === 'U2' ? (r === 'dup' ? 1 : 2) : this.state.step }});
+        if (r === 'dup' || r === 'short') return set({{ phase: 'fail', fail: r, viewTick: (this.state.tick || 0) + 1, step: this.state.mode === 'U2' ? (r === 'dup' ? 1 : 2) : this.state.step }});
         if (r === 'session') {{ set({{ phase: 'done' }}); return later(520, () => closeNow({{ synced: true }})); }}
-        set({{ view: 'sent', phase: 'sent' }});
+        set({{ viewTick: (this.state.tick || 0) + 1, view: 'sent', phase: 'sent' }});
       }});
     }};
     const signIn = () => {{
@@ -1350,14 +1352,14 @@ class Component extends DCLogic {{
     }};
     const u2 = mode === 'U2' && up;
     let primary, priText, secondary, secText;
-    if (sent) {{ priText = '로그인으로'; primary = () => set({{ view: 'in', phase: 'idle', dir: 'bk' }}); secText = '메일 다시 보내기'; secondary = () => set({{ phase: 'sent' }}); }}
-    else if (!up) {{ priText = phase === 'busy' ? '로그인 중' : '로그인'; primary = signIn; secText = '계정 만들기'; secondary = () => set({{ view: 'up', phase: 'idle', step: 1, dir: 'fw' }}); }}
-    else if (u2 && step < 2) {{ priText = '다음'; primary = () => set({{ step: step + 1, dir: 'fw', phase: 'idle' }}); secText = '로그인으로'; secondary = () => set({{ view: 'in', dir: 'bk', phase: 'idle' }}); }}
-    else {{ priText = phase === 'busy' ? '보내는 중' : '계정 만들기'; primary = send; secText = u2 ? '이전' : '로그인으로'; secondary = u2 ? () => set({{ step: step - 1, dir: 'bk', phase: 'idle' }}) : () => set({{ view: 'in', dir: 'bk', phase: 'idle' }}); }}
+    if (sent) {{ priText = '로그인으로'; primary = () => set({{ viewTick: (this.state.tick || 0) + 1, view: 'in', phase: 'idle', dir: 'bk' }}); secText = '메일 다시 보내기'; secondary = () => set({{ phase: 'sent' }}); }}
+    else if (!up) {{ priText = phase === 'busy' ? '로그인 중' : '로그인'; primary = signIn; secText = '계정 만들기'; secondary = () => set({{ viewTick: (this.state.tick || 0) + 1, view: 'up', phase: 'idle', step: 1, dir: 'fw' }}); }}
+    else if (u2 && step < 2) {{ priText = '다음'; primary = () => set({{ viewTick: (this.state.tick || 0) + 1, step: step + 1, dir: 'fw', phase: 'idle' }}); secText = '로그인으로'; secondary = () => set({{ viewTick: (this.state.tick || 0) + 1, view: 'in', dir: 'bk', phase: 'idle' }}); }}
+    else {{ priText = phase === 'busy' ? '보내는 중' : '계정 만들기'; primary = send; secText = u2 ? '이전' : '로그인으로'; secondary = u2 ? () => set({{ viewTick: (this.state.tick || 0) + 1, step: step - 1, dir: 'bk', phase: 'idle' }}) : () => set({{ viewTick: (this.state.tick || 0) + 1, view: 'in', dir: 'bk', phase: 'idle' }}); }}
     const head = up || sent ? 'SIGN UP' : 'SIGN IN';
     const stateText = sent ? 'MAIL SENT' : {{ idle: 'READY', busy: 'WRITING', done: 'SAVED', fail: 'ERROR', sent: 'MAIL SENT' }}[phase];
     return {{
-      k, stageCls: ['p' + (tick % 2), mode, up ? 'up' : '', sent ? 'sentv' : '', phase === 'busy' ? 'busy' : '', phase === 'done' ? 'done' : '', phase === 'fail' ? 'fail' : '', phase === 'fail' ? 'f-' + st.fail : '', open ? 'opened' : '', st.closing ? 'closing' : ''].join(' '),
+      k, stageCls: ['p' + (tick % 2), mode, tick === (st.viewTick ?? 0) ? 'vchg' : '', up ? 'up' : '', sent ? 'sentv' : '', phase === 'busy' ? 'busy' : '', phase === 'done' ? 'done' : '', phase === 'fail' ? 'fail' : '', phase === 'fail' ? 'f-' + st.fail : '', open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : ''].join(' '),
       open, headText: head, heads: [{{ t: head }}],
       roLeft: sent ? (mode === 'U2' ? 'CHECK MAIL · 3/3' : 'NEW ACCOUNT') : up ? (u2 ? (step === 1 ? 'EMAIL · 1/3' : 'PASSWORD · 2/3') : 'NEW ACCOUNT') : 'ACCOUNT',
       state: stateText,

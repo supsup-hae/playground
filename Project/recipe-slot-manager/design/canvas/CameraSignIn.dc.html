@@ -135,6 +135,7 @@ body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-w
 .p0.opened .dlg{animation:grow90 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
 .p0 .scrim{animation:fadein0 calc(300ms * var(--k)) linear both}
 .p0.closing .dlg,.p0.closing .scrim{animation:fadeout0 calc(200ms * var(--k)) linear both}
+.p0.closing .lmark .d,.p0.closing .lmark .mk,.p0.closing .cmark .d,.p0.closing .cmark .mk,.p0.closing .cmark .needle,.p0.closing .shut,.p0.closing .br,.p0.closing .br i{animation:none!important}
 .p0.opened .lmark .mk{animation:spinin0 calc(440ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both;animation-delay:calc(120ms * var(--k))}
 .p0 .lmark .d{transform-box:fill-box;transform-origin:center}
 .p0.fail .pw{animation:shake0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
@@ -189,6 +190,7 @@ body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-w
 .p1.opened .dlg{animation:grow91 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
 .p1 .scrim{animation:fadein1 calc(300ms * var(--k)) linear both}
 .p1.closing .dlg,.p1.closing .scrim{animation:fadeout1 calc(200ms * var(--k)) linear both}
+.p1.closing .lmark .d,.p1.closing .lmark .mk,.p1.closing .cmark .d,.p1.closing .cmark .mk,.p1.closing .cmark .needle,.p1.closing .shut,.p1.closing .br,.p1.closing .br i{animation:none!important}
 .p1.opened .lmark .mk{animation:spinin1 calc(440ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both;animation-delay:calc(120ms * var(--k))}
 .p1 .lmark .d{transform-box:fill-box;transform-origin:center}
 .p1.fail .pw{animation:shake1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
@@ -370,14 +372,14 @@ class Component extends DCLogic {
     const st = this.state || {};
     const mode = st.mode || 'A1', tick = st.tick || 0, k = st.k || 1;
     const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
-    const go = (patch) => { clearTimeout(this._t); this.setState({ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1 }); };
+    const go = (patch) => { clearTimeout(this._t); this.setState({ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1, openTick: (this.state && this.state.tick || 0) + 1 }); };
     const later = (ms, fn) => { clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); };
     const closeNow = (patch) => {
       this.setState({ closing: true, tick: (this.state.tick || 0) + 1 });
       later(220, () => this.setState({ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }));
     };
     return {
-      k, stageCls: ['p' + (tick % 2), mode, phase, open ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      k, stageCls: ['p' + (tick % 2), mode, phase, open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
       open, failed: phase === 'fail',
       fbText: phase === 'busy' ? '로그인 중' : '로그인',
       signedOut: !st.synced, signedIn: !!st.synced,
