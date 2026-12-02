@@ -111,6 +111,49 @@ void main() {
     });
   });
 
+  group('readOrientedExifThumbnail', () {
+    final thumbnail = Uint8List.fromList([0xFF, 0xD8, 1, 0xFF, 0xD9]);
+
+    test('썸네일과 함께 사진의 방향(0x0112)을 읽는다', () {
+      for (final bigEndian in [false, true]) {
+        final read = readOrientedExifThumbnail(
+          jpegWithExif(
+            thumbnail: thumbnail,
+            bigEndian: bigEndian,
+            ifd0Tags: {
+              0x0112: (tiffShort, [6]),
+            },
+          ),
+        );
+        expect(read?.bytes, thumbnail);
+        expect(read?.orientation, 6);
+      }
+    });
+
+    test('방향이 없거나 1–8 밖이면 1', () {
+      expect(
+        readOrientedExifThumbnail(jpegWithExif(thumbnail: thumbnail))
+            ?.orientation,
+        1,
+      );
+      expect(
+        readOrientedExifThumbnail(
+          jpegWithExif(
+            thumbnail: thumbnail,
+            ifd0Tags: {
+              0x0112: (tiffShort, [9]),
+            },
+          ),
+        )?.orientation,
+        1,
+      );
+    });
+
+    test('썸네일이 없으면 null', () {
+      expect(readOrientedExifThumbnail(jpegWithExif()), isNull);
+    });
+  });
+
   group('readExifThumbnail', () {
     test('IFD1 의 JPEG 썸네일을 꺼낸다', () {
       final thumbnail = Uint8List.fromList([0xFF, 0xD8, 1, 2, 3, 0xFF, 0xD9]);

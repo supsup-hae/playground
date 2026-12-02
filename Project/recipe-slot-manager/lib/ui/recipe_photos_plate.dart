@@ -161,10 +161,12 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
                 child: GestureDetector(
                   key: RecipePhotosPlate.viewerKey,
                   onTap: _openDetail,
-                  // Displays the indexed EXIF thumbnail; tap opens PhotoDetailPage.
+                  // The EXIF thumbnail at once, then the whole photo read at
+                  // this size over it; tap opens PhotoDetailPage.
                   child: PhotoThumbnail(
                     photo: photo,
                     thumbnails: widget.setup.thumbnails,
+                    sharp: true,
                   ),
                 ),
               ),

@@ -32,9 +32,6 @@ import 'package:recipe_slot_manager/ui/put_in_slot.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
-/// 사진을 원본 전체로 읽을 때의 상한.
-const _wholeFile = 64 * 1024 * 1024;
-
 /// One photo, and with [siblings] the photos around it on a film strip:
 /// the head stays still while the strip winds to the next or previous photo
 /// under a finger or the arrows, and only the file name and the position
@@ -248,20 +245,7 @@ class _PhotoViewState extends State<_PhotoView> {
   static const _minPhoto = 240.0;
   static const _mapHeight = 280.0;
 
-  Future<Uint8List?> _loadImage() async {
-    final photo = entry.photo;
-    final source = setup.store.sourceById(photo.sourceId);
-    final reader = source == null ? null : setup.indexer.readers[source.kind];
-    if (source == null || reader == null) return null;
-    // Only as much as the file holds, not the whole cap.
-    final size = photo.file.size;
-    final head = await reader.readHead(
-      source,
-      photo.file,
-      length: size > 0 && size < _wholeFile ? size : _wholeFile,
-    );
-    return head.bytes;
-  }
+  Future<Uint8List?> _loadImage() => setup.thumbnails.whole(entry.photo);
 
   Future<void> _importRecipe(PhotoInfo info) async {
     if (_importing) return;

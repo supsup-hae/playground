@@ -7,6 +7,7 @@ import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 
 import '../support/exif_builder.dart';
 import '../support/test_app.dart';
+import '../support/tiny_jpeg.dart';
 
 void main() {
   late TestApp app;
@@ -87,6 +88,93 @@ void main() {
       tester.getSemantics(find.byType(PhotoThumbnail)),
       isSemantics(label: 'a.jpg', isButton: true),
     );
+  });
+
+  for (final (orientation, turns, mirrored) in [
+    (1, null, false),
+    (3, 2, false),
+    (6, 1, false),
+    (8, 3, false),
+    (2, null, true),
+  ]) {
+    testWidgets('방향 $orientation 인 사진의 썸네일은 바로 서게 돌린다', (tester) async {
+      app.photoReader.put(
+        'a.jpg',
+        bytes: jpegWithExif(
+          thumbnail: tinyJpeg,
+          ifd0Tags: {
+            0x0112: (tiffShort, [orientation]),
+          },
+        ),
+      );
+      final thumbnails = PhotoThumbnails(app.photoIndexer);
+      await tester.runAsync(() => thumbnails.oriented(photo()));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox.square(
+              dimension: 100,
+              child: PhotoThumbnail(photo: photo(), thumbnails: thumbnails),
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Image), findsOneWidget);
+      final rotated = find.descendant(
+        of: find.byType(Image),
+        matching: find.byType(RotatedBox),
+      );
+      if (turns == null) {
+        expect(rotated, findsNothing);
+      } else {
+        expect(tester.widget<RotatedBox>(rotated).quarterTurns, turns);
+      }
+      expect(
+        find.descendant(
+          of: find.byType(Image),
+          matching: find.byType(Transform),
+        ),
+        mirrored ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
+  testWidgets('큰 칸은 사진 전체를 읽어 썸네일 위에 그린다', (tester) async {
+    app.photoReader.put('a.jpg', bytes: jpegWithExif(thumbnail: tinyJpeg));
+    final thumbnails = PhotoThumbnails(app.photoIndexer);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox.square(
+            dimension: 300,
+            child: PhotoThumbnail(
+              photo: photo(),
+              thumbnails: thumbnails,
+              sharp: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+
+    // The thumbnail and the whole photo, read once more in full.
+    expect(find.byType(Image), findsNWidgets(2));
+    expect(app.photoReader.reads, ['a.jpg', 'a.jpg']);
   });
 
   testWidgets('작은 칸의 다른 기기 사진은 글자 없이 아이콘만 보인다', (tester) async {

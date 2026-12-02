@@ -6,6 +6,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
+import 'package:recipe_slot_manager/ui/recipe_view_pane.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 
 import '../support/test_app.dart';
@@ -255,35 +256,136 @@ void main() {
       .controller!
       .text;
 
-  testWidgets('넓은 화면은 목록 옆에 고른 레시피를 편집한다', (tester) async {
+  /// The recipe shown beside the list (not in the editor).
+  String shownName(WidgetTester tester) =>
+      tester.widget<RecipeViewPane>(find.byType(RecipeViewPane)).recipe.name;
+
+  Future<void> startEditing(WidgetTester tester) async {
+    await tester.tap(find.byKey(RecipeViewPane.editKey));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('넓은 화면은 목록 옆에 고른 레시피를 보이고, 수정을 눌러야 편집한다', (tester) async {
     await seed(tester);
     await pump(tester, size: const Size(1280, 1000));
 
     expect(find.text('레시피'), findsOneWidget, reason: '화면 제목');
-    expect(find.byType(SettingsPlates), findsOneWidget);
-    expect(find.byType(RecipeEditorPage), findsNothing);
+    expect(find.byType(RecipeViewPane), findsOneWidget);
+    expect(find.byType(SettingsPlates), findsNothing, reason: '열면 보기');
+    expect(find.byKey(const ValueKey('view-plate-FILM')), findsOneWidget);
 
     await tester.tap(find.text('ACROS'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Acros Street'));
     await tester.pumpAndSettle();
+    expect(shownName(tester), 'Acros Street');
+    expect(find.byType(SettingsPlates), findsNothing);
 
+    await startEditing(tester);
     expect(nameInEditor(tester), 'Acros Street');
+    expect(find.text('수정 중'), findsNWidgets(2), reason: '막대와 그 줄');
     expect(find.byType(RecipeEditorPage), findsNothing);
+
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPlates), findsNothing);
+    expect(shownName(tester), 'Acros Street');
   });
 
-  testWidgets('넓은 화면의 새 레시피는 옆에 열리고, 저장하면 목록에서 고른다', (tester) async {
+  testWidgets('넓은 화면의 새 레시피는 옆에서 바로 편집하고, 저장하면 그 레시피를 보인다', (tester) async {
     await pump(tester, size: const Size(1280, 1000));
 
     await tester.tap(find.byTooltip('새 레시피'));
     await tester.pumpAndSettle();
+    expect(find.byType(SettingsPlates), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Fresh');
     await TestApp.tapAndWait(tester, find.text('저장'));
     await tester.pumpAndSettle();
 
     expect(app.library.recipes.single.name, 'Fresh');
-    expect(nameInEditor(tester), 'Fresh');
-    expect(find.text('v1'), findsWidgets, reason: '저장한 레시피를 편집 중');
+    expect(shownName(tester), 'Fresh');
+    expect(find.text('저장 전'), findsNothing);
+    expect(find.text('v1'), findsWidgets);
+  });
+
+  testWidgets('넓은 화면의 새 레시피를 취소하면 보던 레시피로 돌아간다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+    final before = shownName(tester);
+
+    await tester.tap(find.byTooltip('새 레시피'));
+    await tester.pumpAndSettle();
+    expect(find.text('저장 전'), findsOneWidget, reason: '목록 맨 위의 줄');
+    expect(find.text('수정 중'), findsNWidgets(2), reason: '막대와 그 줄');
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+
+    expect(shownName(tester), before);
+    expect(find.text('저장 전'), findsNothing);
+    expect(app.library.recipes, hasLength(4));
+  });
+
+  testWidgets('넓은 화면은 처음 보이는 레시피의 묶음을 열어 그 줄을 보이고, 접으면 머리에 이름이 남는다', (
+    tester,
+  ) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+
+    // No camera: every film group starts closed, but the shown one opens.
+    final shown = shownName(tester);
+    expect(shown, 'Provia Day');
+    expect(find.text(shown), findsNWidgets(2), reason: '목록 줄과 보기 머리');
+    expect(find.text('Velvia Walk'), findsNothing, reason: '다른 묶음은 닫힘');
+    expect(find.byKey(const ValueKey('group-mark')), findsNothing);
+
+    await tester.tap(find.text('PROVIA'));
+    await tester.pumpAndSettle();
+    final mark = find.byKey(const ValueKey('group-mark'));
+    expect(mark, findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('group-mark-name'))).data,
+      'Provia Day',
+    );
+
+    // Closed by hand: it stays closed while the same recipe is shown.
+    await tester.enterText(find.byType(TextField).first, 'x');
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+    expect(mark, findsOneWidget);
+  });
+
+  testWidgets('넓은 화면은 저장한 레시피의 묶음이 닫혀 있으면 열어 그 줄로 간다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+
+    await tester.tap(find.byTooltip('새 레시피'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Mono');
+    await TestApp.tapAndWait(tester, find.text('저장'));
+    await tester.pumpAndSettle();
+
+    // No film: the "필름 지정 안 함" group, closed until now, opens.
+    expect(shownName(tester), 'Mono');
+    expect(find.text('Mono'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('넓은 화면은 긴 목록 아래쪽 묶음의 레시피를 저장하면 그 줄까지 내린다', (tester) async {
+    for (var i = 0; i < 30; i++) {
+      await save(tester, 'p$i', 'Provia $i', const {'filmSimulation': 0x01});
+    }
+    await pump(tester, size: const Size(1280, 800));
+
+    await tester.tap(find.byTooltip('새 레시피'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'Last');
+    await TestApp.tapAndWait(tester, find.text('저장'));
+    await tester.pumpAndSettle();
+
+    final row = find.text('Last').first;
+    expect(row, findsOneWidget);
+    final list = tester.getRect(find.byType(ListView).first);
+    expect(list.contains(tester.getCenter(row)), isTrue, reason: '그 줄이 보인다');
   });
 
   testWidgets('좁은 화면은 레시피를 누르면 그 자리에서 값을 펼쳐 보이고, 수정으로 편집 화면에 간다', (
@@ -330,6 +432,7 @@ void main() {
   testWidgets('넓은 화면에서 찾기를 바꿔도 편집 중인 레시피는 그대로다', (tester) async {
     await seed(tester);
     await pump(tester, size: const Size(1280, 1000));
+    await startEditing(tester);
     final first = nameInEditor(tester);
 
     await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
@@ -343,6 +446,7 @@ void main() {
   testWidgets('저장하지 않은 변경이 있으면 다른 레시피로 가기 전에 묻는다', (tester) async {
     await seed(tester);
     await pump(tester, size: const Size(1280, 1000));
+    await startEditing(tester);
     await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
     await tester.tap(find.text('ACROS'));
     await tester.pumpAndSettle();
@@ -350,7 +454,7 @@ void main() {
     await tester.tap(find.text('Acros Street'));
     await tester.pumpAndSettle();
     expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
-    await tester.tap(find.text('취소'));
+    await tester.tap(find.text('취소').last);
     await tester.pumpAndSettle();
     expect(nameInEditor(tester), 'EDIT');
 
@@ -358,12 +462,32 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('버리기'));
     await tester.pumpAndSettle();
-    expect(nameInEditor(tester), 'Acros Street');
+    expect(shownName(tester), 'Acros Street', reason: '버리면 그 레시피를 본다');
+    expect(find.byType(SettingsPlates), findsNothing);
+  });
+
+  testWidgets('편집 중 취소는 고친 것이 있으면 묻고, 버리면 보기로 돌아간다', (tester) async {
+    await seed(tester);
+    await pump(tester, size: const Size(1280, 1000));
+    await startEditing(tester);
+    await tester.enterText(find.byKey(const ValueKey('recipe-name')), 'EDIT');
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('recipe-edit-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
+    await tester.tap(find.text('버리기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsPlates), findsNothing);
+    expect(shownName(tester), 'Provia Day');
+    expect(app.library.recipes.map((r) => r.name), isNot(contains('EDIT')));
   });
 
   testWidgets('넓은 화면에서 편집 중에 동기화로 버전이 붙어도 편집이 남는다', (tester) async {
     await seed(tester);
     await pump(tester, size: const Size(1280, 1000));
+    await startEditing(tester);
     final id = app.library.recipes
         .firstWhere((r) => r.name == nameInEditor(tester))
         .id;
@@ -388,6 +512,7 @@ void main() {
   testWidgets('넓은 화면에서 고친 것이 없으면 동기화로 붙은 버전부터 다시 보인다', (tester) async {
     await seed(tester);
     await pump(tester, size: const Size(1280, 1000));
+    await startEditing(tester);
     final id = app.library.recipes
         .firstWhere((r) => r.name == nameInEditor(tester))
         .id;
@@ -413,6 +538,9 @@ void main() {
     await seed(tester);
     await pump(tester, size: const Size(840, 1000));
 
+    expect(find.byType(RecipeViewPane), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await startEditing(tester);
     expect(find.byType(SettingsPlates), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
