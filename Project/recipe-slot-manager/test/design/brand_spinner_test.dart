@@ -29,13 +29,14 @@ void main() {
       ),
       findsNothing,
     );
-    final scales = <double>[];
-    for (var i = 0; i < 16; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      scales.add(painter(tester).dots!.first.scale);
-    }
-    expect(scales.reduce((a, b) => a > b ? a : b), greaterThan(1.2));
-    expect(scales.reduce((a, b) => a < b ? a : b), 1);
+    expect(painter(tester).dots!.first.scale, 1);
+    // The board's breath: biggest and dimmest at 45% of 1.6s.
+    await tester.pump(const Duration(milliseconds: 720));
+    final peak = painter(tester).dots!.first;
+    expect(peak.scale, closeTo(1.35, 0.001));
+    expect(peak.color.a, closeTo(0.8, 0.01));
+    await tester.pump(const Duration(milliseconds: 860));
+    expect(painter(tester).dots!.first.scale, closeTo(1, 0.01));
   });
 
   testWidgets('움직임 줄이기면 점이 멈춰 있다', (tester) async {

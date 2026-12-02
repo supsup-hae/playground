@@ -52,7 +52,7 @@ class SlotColumn extends StatelessWidget {
   final bool reveal;
 
   Widget _maybeReveal(int index, Widget row) =>
-      reveal ? Reveal(index: index, child: row) : row;
+      reveal ? Reveal(index: index, blur: true, child: row) : row;
 
   @override
   Widget build(BuildContext context) {

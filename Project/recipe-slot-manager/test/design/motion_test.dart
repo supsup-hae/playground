@@ -50,6 +50,25 @@ void main() {
     expect(opacityOf(tester, 'b'), 1);
   });
 
+  testWidgets('Arrive: 연결 실패 카드는 96% 에서 흐림과 함께 커진다', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Arrive(shake: true, child: Text('a')),
+      ),
+    );
+    await tester.pump();
+    final scales = tester
+        .widgetList<Transform>(
+          find.ancestor(of: find.text('a'), matching: find.byType(Transform)),
+        )
+        .map((t) => t.transform.entry(0, 0));
+    expect(scales.reduce((a, b) => a < b ? a : b), closeTo(0.96, 0.001));
+    expect(find.byType(ImageFiltered), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(ImageFiltered), findsNothing);
+  });
+
   testWidgets('움직임 줄이기면 Reveal 은 바로 보인다', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

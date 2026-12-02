@@ -40,15 +40,17 @@ class _BrandSpinnerState extends State<BrandSpinner>
     super.dispose();
   }
 
-  /// The red dot's scale over one round: up quickly, back slower, then rest.
-  static double _breath(double t) {
-    const up = 0.18, down = 0.45;
-    if (t < up) return 1 + 0.4 * AppMotion.ease.transform(t / up);
-    if (t < down) {
-      return 1.4 - 0.4 * AppMotion.ease.transform((t - up) / (down - up));
-    }
-    return 1;
-  }
+  /// The red dot over one round (BrandSpinner board, `breathe`): it grows
+  /// to 1.35 and dims to 0.8 by 45%, then settles back for the rest.
+  static const _peakAt = 0.45, _peakScale = 1.35, _peakAlpha = 0.8;
+
+  static double _swell(double t) => t < _peakAt
+      ? AppMotion.ease.transform(t / _peakAt)
+      : 1 - AppMotion.ease.transform((t - _peakAt) / (1 - _peakAt));
+
+  static double _breath(double t) => 1 + (_peakScale - 1) * _swell(t);
+
+  static double _alpha(double t) => 1 - (1 - _peakAlpha) * _swell(t);
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +68,11 @@ class _BrandSpinnerState extends State<BrandSpinner>
                 dots: [
                   for (final dot in plate.dots)
                     (
-                      color: dot.red ? AppColors.accent : AppColors.text,
+                      color: dot.red
+                          ? AppColors.accent.withValues(
+                              alpha: _alpha(_controller.value),
+                            )
+                          : AppColors.text,
                       scale: dot.red ? _breath(_controller.value) : 1,
                     ),
                 ],

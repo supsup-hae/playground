@@ -24,7 +24,8 @@ class Reveal extends StatefulWidget {
   final int index;
 
   /// Also comes into focus from a 4px blur, rising only 4px: for rare,
-  /// small groups (an empty screen), not long lists.
+  /// small groups (an empty screen, the seven slot cards once read), not
+  /// long lists.
   final bool blur;
   final Widget child;
 
@@ -210,7 +211,7 @@ Widget pressGiveForeground(
 );
 
 /// One card arriving where it stands: it grows from
-/// [AppMotion.dialogScale] while coming into focus from a 6px blur (300ms),
+/// [AppMotion.arriveScale] while coming into focus from a 6px blur (300ms),
 /// then, with [shake], shakes once ([shakeOffset], 300ms): a refusal, such
 /// as the camera connection failing. With animations turned off it is just
 /// there.
@@ -266,7 +267,7 @@ class _ArriveState extends State<Arrive> with SingleTickerProviderStateMixin {
       Widget out = Transform.translate(
         offset: Offset(shake, 0),
         child: Transform.scale(
-          scale: AppMotion.dialogScale + (1 - AppMotion.dialogScale) * grow,
+          scale: AppMotion.arriveScale + (1 - AppMotion.arriveScale) * grow,
           child: child,
         ),
       );

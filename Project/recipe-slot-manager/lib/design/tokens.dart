@@ -197,6 +197,10 @@ abstract final class AppMotion {
   /// Where a dialog starts growing from.
   static const dialogScale = 0.9;
 
+  /// Where a card arriving in place starts growing from ([Arrive]): closer
+  /// to full size than a dialog, as it does not come over the screen.
+  static const arriveScale = 0.96;
+
   // Roles (design/canvas/MotionSystem.dc.html): three lengths only, and
   // closing is quicker than opening.
 

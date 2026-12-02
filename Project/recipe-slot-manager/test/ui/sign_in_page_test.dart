@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
@@ -58,6 +59,12 @@ class _PendingAuth extends Fake implements GoTrueClient {
   /// What the code check answers; null lets it through.
   AuthException? codeRefusal;
 
+  /// What saving the new password answers; null saves it.
+  AuthException? passwordRefusal;
+
+  @override
+  Session? currentSession;
+
   @override
   Future<void> resetPasswordForEmail(
     String email, {
@@ -78,7 +85,9 @@ class _PendingAuth extends Fake implements GoTrueClient {
     expect(type, OtpType.recovery);
     if (codeRefusal case final refusal?) throw refusal;
     verified.add(token!);
-    return _signedIn();
+    final response = _signedIn();
+    currentSession = response.session;
+    return response;
   }
 
   @override
@@ -86,6 +95,7 @@ class _PendingAuth extends Fake implements GoTrueClient {
     UserAttributes attributes, {
     String? emailRedirectTo,
   }) async {
+    if (passwordRefusal case final refusal?) throw refusal;
     passwords.add(attributes.password!);
     return UserResponse.fromJson({
       'id': 'u',
@@ -449,5 +459,43 @@ void main() {
           .text,
       isEmpty,
     );
+  });
+  testWidgets('재설정 코드는 맞고 새 비밀번호가 거부된 채 닫아도 로그인된 것으로 돌려준다', (tester) async {
+    final auth = _PendingAuth()
+      ..passwordRefusal = const AuthException(
+        'New password should be different from the old password.',
+        code: 'same_password',
+      );
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await showSignIn(context, auth),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '비밀번호를 잊었을 때'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'a@example.com');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '메일 보내기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(SignInDialog.codeKey), '123456');
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'oldpass12');
+    await tester.enterText(find.byKey(SignInDialog.confirmKey), 'oldpass12');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '비밀번호 바꾸기'));
+    await tester.pumpAndSettle();
+    expect(find.text('전과 다른 비밀번호를 쓰세요'), findsOneWidget);
+
+    await tester.tap(find.byIcon(AppIcons.x));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(result, isTrue);
   });
 }

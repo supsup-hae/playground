@@ -741,7 +741,11 @@ class _SlotsPageState extends State<SlotsPage> {
               // Read: the cards arrive as one wave in the same places the
               // blank waiting cards stood.
               for (final snapshot in _slots) ...[
-                Reveal(index: snapshot.slot - 1, child: _card(snapshot)),
+                Reveal(
+                  index: snapshot.slot - 1,
+                  blur: true,
+                  child: _card(snapshot),
+                ),
                 const SizedBox(height: AppSpacing.sm),
               ],
             ],

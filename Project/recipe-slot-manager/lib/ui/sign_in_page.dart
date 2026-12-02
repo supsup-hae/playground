@@ -10,16 +10,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Opens sign-in as a popup over the screen. True once signed in. [flyTo]
 /// is where the sync control is (global): a successful sign-in shrinks the
 /// window into it, like a photo going to the gallery.
+///
+/// Also true when the window was closed with a session anyway: a reset code
+/// signs the user in before the new password is saved, and that can fail.
 Future<bool> showSignIn(
   BuildContext context,
   GoTrueClient auth, {
   Rect? flyTo,
-}) async =>
-    await showAppDialog<bool>(
-      context: context,
-      builder: (_) => SignInDialog(auth: auth, flyTo: flyTo),
-    ) ??
-    false;
+}) async {
+  final done = await showAppDialog<bool>(
+    context: context,
+    builder: (_) => SignInDialog(auth: auth, flyTo: flyTo),
+  );
+  return done == true || auth.currentSession != null;
+}
 
 /// Sign-in and sign-up in one window that is a camera viewfinder
 /// (board `SignInViewfinder` V1, `SignUp` U1; 2026-12-01):
@@ -487,7 +491,7 @@ class _SignInDialogState extends State<SignInDialog>
     };
     const label = TextStyle(
       fontFamily: AppType.dialFamily,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: FontWeight.w600,
       letterSpacing: 1.6,
       color: AppColors.textMuted,
