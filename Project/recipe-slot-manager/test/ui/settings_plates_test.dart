@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,9 +23,13 @@ void main() {
     'shadow': 0.0,
   };
 
-  Future<void> pump(WidgetTester tester, {double width = 1000}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    double width = 1000,
+    double height = 1600,
+  }) async {
     tester.view
-      ..physicalSize = Size(width, 1600)
+      ..physicalSize = Size(width, height)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -347,4 +352,33 @@ void main() {
 
     expect(tester.getTopLeft(row).dy, moreOrLessEquals(before, epsilon: 1));
   });
+
+  testWidgets('맥: 모드 목록 끝에서 휠을 더 굴리면 바깥 페이지가 내려간다', (tester) async {
+    await pump(tester, height: 500);
+    await tester.pumpAndSettle();
+    final list = find
+        .ancestor(of: find.text('AUTO'), matching: find.byType(Scrollable))
+        .first;
+    final inner = tester.state<ScrollableState>(list).position;
+    final outer = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(outer.maxScrollExtent, greaterThan(0));
+    final at = tester.getCenter(list);
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+
+    // Inside the list the wheel scrolls the list, not the page.
+    await tester.sendEventToBinding(mouse.hover(at));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 40)));
+    await tester.pumpAndSettle();
+    expect(inner.pixels, greaterThan(0));
+    expect(outer.pixels, 0);
+
+    // At the list's end the wheel goes on to the page.
+    inner.jumpTo(inner.maxScrollExtent);
+    await tester.pump();
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 40)));
+    await tester.pumpAndSettle();
+    expect(outer.pixels, greaterThan(0));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }
