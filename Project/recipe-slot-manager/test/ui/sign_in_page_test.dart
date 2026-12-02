@@ -50,6 +50,51 @@ class _PendingAuth extends Fake implements GoTrueClient {
     resends++;
     return ResendResponse();
   }
+
+  var resets = <String>[];
+  var verified = <String>[];
+  var passwords = <String>[];
+
+  /// What the code check answers; null lets it through.
+  AuthException? codeRefusal;
+
+  @override
+  Future<void> resetPasswordForEmail(
+    String email, {
+    String? redirectTo,
+    String? captchaToken,
+  }) async => resets.add(email);
+
+  @override
+  Future<AuthResponse> verifyOTP({
+    String? email,
+    String? phone,
+    String? token,
+    required OtpType type,
+    String? redirectTo,
+    String? captchaToken,
+    String? tokenHash,
+  }) async {
+    expect(type, OtpType.recovery);
+    if (codeRefusal case final refusal?) throw refusal;
+    verified.add(token!);
+    return _signedIn();
+  }
+
+  @override
+  Future<UserResponse> updateUser(
+    UserAttributes attributes, {
+    String? emailRedirectTo,
+  }) async {
+    passwords.add(attributes.password!);
+    return UserResponse.fromJson({
+      'id': 'u',
+      'app_metadata': <String, dynamic>{},
+      'user_metadata': <String, dynamic>{},
+      'aud': '',
+      'created_at': '',
+    });
+  }
 }
 
 AuthResponse _signedIn() => AuthResponse(
@@ -330,5 +375,79 @@ void main() {
     expect(find.text('User already registered'), findsNothing);
     expect(edgeOf(tester, SignInDialog.emailKey), AppColors.chip);
     expect(tester.getTopLeft(find.byKey(SignInDialog.emailKey)).dx, before);
+  });
+
+  testWidgets('비밀번호를 잊었을 때: 메일 코드와 새 비밀번호로 바꾸고 로그인된다', (tester) async {
+    final auth = await pumpDialog(tester);
+    final forgot = find.widgetWithText(TextButton, '비밀번호를 잊었을 때');
+    final signIn = find.widgetWithText(FilledButton, '로그인');
+    final create = find.widgetWithText(OutlinedButton, '계정 만들기');
+    expect(
+      tester.getRect(forgot).top,
+      greaterThan(
+        tester.getRect(find.byKey(SignInDialog.passwordKey)).bottom - 1,
+      ),
+    );
+    // The two buttons stay on one line.
+    expect(tester.getRect(create).top, tester.getRect(signIn).top);
+
+    await tester.tap(forgot);
+    await tester.pumpAndSettle();
+    expect(find.text('RESET'), findsOneWidget);
+    expect(find.byKey(SignInDialog.passwordKey), findsNothing);
+    expect(primary(tester).onPressed, isNull);
+
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'a@example.com');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '메일 보내기'));
+    await tester.pumpAndSettle();
+    expect(auth.resets, ['a@example.com']);
+    expect(find.text('MAIL SENT'), findsOneWidget);
+    expect(find.byKey(SignInDialog.codeKey), findsOneWidget);
+    expect(primary(tester).onPressed, isNull);
+
+    await tester.enterText(find.byKey(SignInDialog.codeKey), '123456');
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'newpass12');
+    await tester.enterText(find.byKey(SignInDialog.confirmKey), 'newpass12');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '비밀번호 바꾸기'));
+    await tester.pumpAndSettle();
+    expect(auth.verified, ['123456']);
+    expect(auth.passwords, ['newpass12']);
+  });
+
+  testWidgets('재설정 코드가 틀리면 코드 칸이 빨갛고 한국어로 알린다', (tester) async {
+    final auth = await pumpDialog(tester)
+      ..codeRefusal = const AuthException(
+        'Token has expired or is invalid',
+        code: 'otp_expired',
+      );
+    await tester.tap(find.widgetWithText(TextButton, '비밀번호를 잊었을 때'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(SignInDialog.emailKey), 'a@example.com');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '메일 보내기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(SignInDialog.codeKey), '000000');
+    await tester.enterText(find.byKey(SignInDialog.passwordKey), 'newpass12');
+    await tester.enterText(find.byKey(SignInDialog.confirmKey), 'newpass12');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '비밀번호 바꾸기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('코드가 맞지 않거나 시간이 지났습니다. 메일을 다시 보내 보세요'), findsOneWidget);
+    expect(edgeOf(tester, SignInDialog.codeKey), AppColors.chip);
+    expect(auth.passwords, isEmpty);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '메일 다시 보내기'));
+    await tester.pumpAndSettle();
+    expect(auth.resets, hasLength(2));
+    expect(
+      tester
+          .widget<TextField>(find.byKey(SignInDialog.codeKey))
+          .controller!
+          .text,
+      isEmpty,
+    );
   });
 }
