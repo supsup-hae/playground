@@ -71,11 +71,16 @@ class AppShell extends StatefulWidget {
     this.headerActions = const [],
     this.initialIndex = 0,
     this.landFromBoot = false,
+    this.bootAt = DialSpinLoader.introEnd,
   });
 
   /// The start screen's mark is still in the middle: it flies into the
   /// camera bar's mark and the screens come out from behind it (motion K1).
   final bool landFromBoot;
+
+  /// How far the start screen's dial had played ([DialSpinLoader.intro]):
+  /// the landing picks it up there, so nothing jumps.
+  final Duration bootAt;
 
   final CameraSession session;
   final LibraryStore library;
@@ -105,18 +110,31 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   final _markKey = GlobalKey();
   Rect? _markRect;
 
+  /// The start dial's mark, drawn again where it was ([_BootLanding]).
+  final _bootMarkKey = GlobalKey();
+  Rect? _bootRect;
+
   @override
   void initState() {
     super.initState();
     if (!_landing) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final box = _markKey.currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || AppMotion.reduced(context)) {
+      Rect? rectOf(GlobalKey key) {
+        final box = key.currentContext?.findRenderObject() as RenderBox?;
+        return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+      }
+
+      final mark = rectOf(_markKey);
+      final boot = rectOf(_bootMarkKey);
+      if (mark == null || boot == null || AppMotion.reduced(context)) {
         setState(() => _landing = false);
         return;
       }
-      setState(() => _markRect = box.localToGlobal(Offset.zero) & box.size);
+      setState(() {
+        _markRect = mark;
+        _bootRect = boot;
+      });
       _land.forward();
     });
   }
@@ -348,7 +366,13 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
                   scaffold,
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: _BootLanding(progress: _land, target: _markRect),
+                      child: _BootLanding(
+                        progress: _land,
+                        bootAt: widget.bootAt,
+                        bootMarkKey: _bootMarkKey,
+                        source: _bootRect,
+                        target: _markRect,
+                      ),
                     ),
                   ),
                 ],
@@ -358,24 +382,34 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   }
 }
 
-/// Motion K1 (board `BootLogo`): the start screen's mark, in the middle at
-/// the start dial's size, flies into the camera bar's mark ([target]) on
-/// [AppMotion.swing], getting smaller; under 32px it becomes the one-dot
-/// mark by itself ([BrandMarkPlate.forSize]). The start screen's dark
-/// fades away behind it, so the screens come out as it lands.
+/// Motion K1 (board `BootLogo`): the start screen's mark flies into the
+/// camera bar's mark ([target]) on [AppMotion.swing], getting smaller; under
+/// 32px it becomes the one-dot mark by itself ([BrandMarkPlate.forSize]).
+///
+/// The start screen is drawn again where it was, from [bootAt] on, so the
+/// hand-over shows no jump: its ticks and C1–C7 fade out while the mark
+/// leaves, the dots still to light come on during the flight, and the
+/// screen's dark fades away behind it as it lands.
 class _BootLanding extends StatelessWidget {
-  const _BootLanding({required this.progress, required this.target});
+  const _BootLanding({
+    required this.progress,
+    required this.bootAt,
+    required this.bootMarkKey,
+    required this.source,
+    required this.target,
+  });
 
   final Animation<double> progress;
+  final Duration bootAt;
+  final GlobalKey bootMarkKey;
 
-  /// Where the camera bar's mark is; null until measured.
+  /// Where the start dial's mark is and where the camera bar's mark is;
+  /// null until measured, after the first frame.
+  final Rect? source;
   final Rect? target;
 
   static const _fly = 440, _fade = 300, _fadeFrom = 340;
   static const length = Duration(milliseconds: _fadeFrom + _fade);
-
-  /// The start dial's mark size ([DialSpinLoader.intro]).
-  static const _from = 144.0;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -386,11 +420,21 @@ class _BootLanding extends StatelessWidget {
       final fade = AppMotion.ease.transform(
         ((ms - _fadeFrom) / _fade).clamp(0.0, 1.0),
       );
-      final screen = MediaQuery.sizeOf(context);
-      final to = target;
-      final from = screen.center(Offset.zero);
-      final centre = to == null ? from : Offset.lerp(from, to.center, fly)!;
-      final size = to == null ? _from : _from + (to.width - _from) * fly;
+      // Ticks and labels leave in the first moment of the flight.
+      final rest =
+          1 -
+          AppMotion.ease.transform(
+            (ms / AppMotion.fade.inMilliseconds).clamp(0.0, 1.0),
+          );
+      final from = source, to = target;
+      final flying = from != null && to != null && progress.value > 0;
+      // The dots still to come light up over the flight, the last one
+      // settling as the mark lands.
+      final bootMs = bootAt.inMilliseconds.toDouble();
+      final endMs = DialSpinLoader.introEnd.inMilliseconds.toDouble();
+      final dotMs = bootMs >= endMs
+          ? endMs
+          : bootMs + (endMs - bootMs) * progress.value;
       return Stack(
         children: [
           Positioned.fill(
@@ -398,15 +442,39 @@ class _BootLanding extends StatelessWidget {
               color: AppColors.background.withValues(alpha: 1 - fade),
             ),
           ),
-          Positioned(
-            left: centre.dx - size / 2,
-            top: centre.dy - size / 2,
-            child: BrandMark(size: size),
+          Positioned.fill(
+            child: Opacity(
+              opacity: rest,
+              // The start screen already said it was opening.
+              child: ExcludeSemantics(
+                child: Center(
+                  child: DialSpinLoader.intro(
+                    startAt: bootAt,
+                    markKey: bootMarkKey,
+                    showMark: !flying,
+                  ),
+                ),
+              ),
+            ),
           ),
+          if (flying) _mark(from, to, fly, dotMs),
         ],
       );
     },
   );
+
+  Widget _mark(Rect from, Rect to, double fly, double dotMs) {
+    final centre = Offset.lerp(from.center, to.center, fly)!;
+    final size = from.width + (to.width - from.width) * fly;
+    return Positioned(
+      left: centre.dx - size / 2,
+      top: centre.dy - size / 2,
+      child: BrandMark(
+        size: size,
+        dots: [for (var s = 1; s <= 7; s++) DialSpinLoader.introDot(s, dotMs)],
+      ),
+    );
+  }
 }
 
 /// The top bar: a state dot, the camera, a note (connecting, or why the

@@ -13,6 +13,7 @@ import 'package:recipe_slot_manager/camera/macos_ptp_transport.dart';
 import 'package:recipe_slot_manager/camera/ptp_channel.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/auto_index.dart';
@@ -48,6 +49,9 @@ Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   // Something to look at from the first frame; the stores load behind it.
   runApp(const BootScreen());
+  // The start dial's clock, from its first frame.
+  final dial = Stopwatch();
+  binding.addPostFrameCallback((_) => dial.start());
   final support = await getApplicationSupportDirectory();
   final session = CameraSession(
     FujiCamera(
@@ -81,10 +85,14 @@ Future<void> main() async {
   final (photos, placeLogger) = await _openPhotos(support, session.log);
   final (sync, auth) = await _startSync(support, library, photos, session.log);
 
-  // Ready: go on without waiting for the dial to finish (2026-12-01
-  // audit); its mark flies into the camera bar instead (motion K1).
+  // Ready: go on without waiting for the dots (2026-12-01 audit), only for
+  // the mark to stop turning; it then flies into the camera bar and the
+  // dots left light up on the way (motion K1).
   final reduced =
       binding.platformDispatcher.accessibilityFeatures.disableAnimations;
+  if (!reduced && dial.elapsed < DialSpinLoader.settled) {
+    await Future<void>.delayed(DialSpinLoader.settled - dial.elapsed);
+  }
   runApp(
     MaterialApp(
       title: 'Recipe Slot Manager',
@@ -97,6 +105,7 @@ Future<void> main() async {
         placeLogger: placeLogger,
         headerActions: [SyncBar(sync: sync, auth: auth)],
         landFromBoot: !reduced,
+        bootAt: dial.elapsed,
       ),
     ),
   );

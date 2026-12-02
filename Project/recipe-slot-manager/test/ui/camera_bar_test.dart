@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
@@ -154,21 +155,36 @@ void main() {
     expect(app.session.connectFailure, isNull);
   });
 
-  testWidgets('K1: 시작 로고가 가운데에서 카메라 막대의 마크 자리로 날아가 앉는다', (tester) async {
-    await app.pumpShell(tester, landFromBoot: true);
-    Iterable<Size> marks() =>
-        find.byType(BrandMark).evaluate().map((e) => e.size!);
+  testWidgets('K1: 시작 다이얼을 이어 그리고, 로고가 카메라 막대의 마크 자리로 날아가 앉는다', (tester) async {
+    // The start dial had turned in (900ms) but lit no dot yet.
+    await app.pumpShell(
+      tester,
+      landFromBoot: true,
+      bootAt: const Duration(milliseconds: 900),
+    );
+    Iterable<BrandMark> marks() =>
+        tester.widgetList<BrandMark>(find.byType(BrandMark));
 
-    // The flying mark starts at the start dial's size, over the screens.
-    expect(marks().any((s) => s.width > 100), isTrue);
+    // First frame: the start screen drawn again where it was.
+    expect(find.byType(DialSpinLoader), findsOneWidget);
+    // Centred on the window, as on the start screen (BootScreen).
+    expect(
+      tester.getCenter(find.byType(DialSpinLoader)),
+      tester.view.physicalSize.center(Offset.zero) /
+          tester.view.devicePixelRatio,
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 220));
-    final mid = marks().map((s) => s.width).reduce((a, b) => a > b ? a : b);
-    expect(mid, lessThan(144));
-    expect(mid, greaterThan(28));
+    final flying = marks().reduce((a, b) => a.size > b.size ? a : b);
+    expect(flying.size, lessThan(144));
+    expect(flying.size, greaterThan(28));
+    // The dots still to come light up on the way, not all at once.
+    expect(flying.dots![6].color.a, 0, reason: 'C7 은 아직');
+    expect(flying.dots![0].color.a, greaterThan(0), reason: 'C1 은 켜짐');
 
     await tester.pumpAndSettle();
-    expect(marks().map((s) => s.width), [28], reason: '막대 마크만 남는다');
+    expect(find.byType(DialSpinLoader), findsNothing);
+    expect(marks().map((m) => m.size), [28], reason: '막대 마크만 남는다');
     expect(
       tester
           .widget<Opacity>(
