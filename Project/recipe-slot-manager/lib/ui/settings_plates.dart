@@ -745,13 +745,20 @@ class _RenderBesideAtHeight extends RenderBox
       BoxConstraints.tightFor(width: _firstWidth),
       parentUsesSize: true,
     );
-    final height = first.size.height < _minHeight
-        ? _minHeight
-        : first.size.height;
     // Both plates end on the same line when WHITE BALANCE needs more room.
-    if (first.size.height < height) {
-      first.layout(BoxConstraints.tightFor(width: _firstWidth, height: height));
+    // A least height, not a set one: TONE's content can still grow (an
+    // editor opening) and then both follow it.
+    if (first.size.height < _minHeight) {
+      first.layout(
+        BoxConstraints(
+          minWidth: _firstWidth,
+          maxWidth: _firstWidth,
+          minHeight: _minHeight,
+        ),
+        parentUsesSize: true,
+      );
     }
+    final height = first.size.height;
     final rest = constraints.maxWidth - _firstWidth - _gap;
     second.layout(
       BoxConstraints.tightFor(width: rest < 0 ? 0 : rest, height: height),
