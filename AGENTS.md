@@ -21,7 +21,7 @@
 | `Project/recipe-slot-manager` | Flutter 앱 (Dart SDK ^3.13.5, macOS·Android) |
 | `…/lib` | `camera`·`ptp`(카메라 연결), `recipe`·`library`·`import`, `photo`, `sync`(Supabase), `ui`, `design`(디자인 토큰·공용 부품), `util` |
 | `…/docs` | `prd.md`, `photo-log.prd.md`, `plans/`, `unverified.md`, `analysis.md`, `bluetooth-research.md` |
-| `…/design` | 동작 시안(`canvas/`), 브라우저에서 미리 보고 Figma 로 옮기는 도구(`tools/`), 디자인 값·Figma 프레임 링크(`README.md`) |
+| `…/design` | 시안을 만들고 브라우저에서 미리 보고 Figma 로 옮기는 도구(`tools/`), 디자인 값·Figma 프레임 링크(`README.md`). `canvas/` 는 2026-12-01 까지의 게시본 사본(기록) |
 
 ## 작업 흐름
 
@@ -59,5 +59,5 @@ flutter test
 
 - 화면 시안 원본: Figma 디자인 https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto (Recipe Slot Manager — Screens) 의 "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`) 페이지. 보드별 프레임 링크는 `design/README.md` 의 "보드" 표에 있다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
 - 디자인 값: Figma 변수 컬렉션 `Recipe Slot Manager` 는 `lib/design/tokens.dart` 와 이름이 같다. 한쪽을 바꾸면 다른 쪽도 맞춘다.
-- `design/canvas/`(claude.ai 게시본과 같음)는 움직임·누르기 동작을 띄워 보는 기록이다. 여러 안을 견주는 제안 시안은 이 게시본에만 그린다. Figma 에는 사람이 고른(확정한) 디자인만 `design/README.md` 의 "Figma 로 옮기기"로 옮긴다.
+- 움직임·누르기 동작을 띄워 보는 시안은 claude.ai 게시본이 원본이다. 여러 안을 견주는 제안 시안은 게시본에만 그리고, 시안 HTML(`design/canvas/`)은 커밋하지 않는다(2026-12-01 부터, 그 전 파일은 기록으로 남김). 시안을 만드는 스크립트(`design/tools/`)는 커밋한다. 게시본이 지워졌으면 스크립트로 다시 만들거나 게시본을 읽어 온다. Figma 에는 사람이 고른(확정한) 디자인만 `design/README.md` 의 "Figma 로 옮기기"로 옮긴다.
 - 앱 아이콘: https://www.figma.com/make/2Kaid9Ec8LFLvVLooHmgnU/Create-app-icon-design (Figma Make)

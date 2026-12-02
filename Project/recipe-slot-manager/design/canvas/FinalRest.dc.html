@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>나머지 빈 곳 확정</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.lens{display:inline-block;padding:0 7px;border-radius:999px;font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.08em;vertical-align:1px;margin-right:6px}
+.lens.le{background:#26323A;color:#9CC3DA}.lens.lj{background:#2F2A1E;color:#F2C46B}.lens.lh{background:#3B1E1A;color:#F08F80}.lens.ln{background:#262523;color:#9C9A96}
+.opt > .lens{align-self:flex-start}
+.lensgrid .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip .lens{margin-right:0}
+.spec .why{grid-column:1/-1;font-size:12px;color:#9C9A96;border-top:1px solid #262523;padding-top:8px}
+.weights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.weights div{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.weights b{display:block;font-size:13px;color:#EDEDEB;margin-bottom:4px}
+
+.picked{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:21px;color:#C9C7C2}
+.picked .t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#EDEDEB}
+.picked dl{display:grid;grid-template-columns:70px 1fr;gap:6px 12px;margin:0}
+.picked dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.picked dd{margin:0}
+.chg{color:#F2C46B}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.tile{border:1px solid #2F2D2B;border-radius:14px;background:#141311;overflow:hidden}
+.tile > .h{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-weight:700;font-size:13px}
+.tile > .h span{font-weight:500;font-size:11.5px;color:#5C5954}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.opt{display:flex;flex-direction:column;gap:6px}
+.opt > b{font-size:12.5px;color:#EDEDEB}
+.mini{position:relative;height:200px;border:1px solid #2A2826;border-radius:12px;background:#131210;overflow:hidden}
+.opt p{margin:0;font-size:12px;line-height:18px;color:#9C9A96}
+.m-row{height:22px;margin:8px 10px 0;border:1px solid #2F2D2B;border-radius:6px;background:#1A1917}
+.m-head{height:12px;width:50%;margin:12px 10px 2px;border-radius:3px;background:#2F2D2B}
+.m-dial{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:2px solid #3B3936;box-sizing:border-box}
+.m-dial i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#5E5C59}
+.m-tab{position:absolute;left:0;right:0;bottom:0;height:26px;border-top:1px solid #262523;background:#131210}
+.m-tab i{position:absolute;bottom:6px;width:14px;height:14px;border-radius:50%;border:2px solid #3B3936;left:58%}
+.m-card{height:20px;margin:6px 10px 0;border:1px solid #2F2D2B;border-radius:6px;background:#1A1917;display:flex;align-items:center;padding-left:6px;font:700 12px 'Barlow Condensed',sans-serif;color:#9C9A96;overflow:hidden}
+.m-card span{display:inline-block}
+.m-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px}
+.m-ph{aspect-ratio:1;border-radius:4px;background:#1A1917;position:relative;overflow:hidden}
+.m-ph i{position:absolute;inset:0}
+.m-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.m-ic{display:block}
+.m-tx{width:110px;height:9px;border-radius:4px;background:#3B3936}
+.m-bt{width:90px;height:26px;border-radius:7px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2)}
+.m-fail{position:absolute;left:12px;right:12px;top:52px;border:1px solid #3B3936;border-radius:10px;background:#1A1917;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m-fail b{font-size:12px;color:#EDEDEB}.m-fail span{height:7px;border-radius:3px;background:#3B3936;width:80%}
+.m-fail .bt{align-self:flex-end;width:70px;height:22px;border-radius:6px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2)}
+.m-strip{position:absolute;left:0;right:0;top:66px;height:70px;background:#0B0A09;border-top:6px dotted #2F2D2B;border-bottom:6px dotted #2F2D2B;display:flex;gap:4px;padding:4px 8px;box-sizing:border-box;overflow:hidden}
+.m-strip i{flex:none;width:44px;height:100%;border-radius:3px}
+.m-plain{position:absolute;left:0;right:0;top:72px;display:flex;gap:4px;padding:0 8px}
+.m-plain i{flex:none;width:44px;height:58px;border-radius:4px}
+.m-ph:nth-child(1) i,.m-strip i:nth-child(1),.m-plain i:nth-child(1){background:#6B7F8E}
+.m-ph:nth-child(2) i,.m-strip i:nth-child(2),.m-plain i:nth-child(2){background:#A88A5E}
+.m-ph:nth-child(3) i,.m-strip i:nth-child(3),.m-plain i:nth-child(3){background:#4E6B57}
+.m-ph:nth-child(4) i,.m-strip i:nth-child(4),.m-plain i:nth-child(4){background:#8E5E56}
+.m-ph:nth-child(5) i,.m-strip i:nth-child(5),.m-plain i:nth-child(5){background:#C9B48A}
+.m-ph:nth-child(6) i,.m-strip i:nth-child(6),.m-plain i:nth-child(6){background:#58627A}
+.m-ph:nth-child(7) i,.m-strip i:nth-child(7),.m-plain i:nth-child(7){background:#7A8B6C}
+.m-ph:nth-child(8) i,.m-strip i:nth-child(8),.m-plain i:nth-child(8){background:#9E7468}
+.m-ph:nth-child(9) i,.m-strip i:nth-child(9),.m-plain i:nth-child(9){background:#5D5A55}
+.m-dial i:nth-child(1){transform:rotate(0.00deg) translateY(-24px)}
+.m-dial i:nth-child(2){transform:rotate(51.43deg) translateY(-24px)}
+.m-dial i:nth-child(3){transform:rotate(102.86deg) translateY(-24px)}
+.m-dial i:nth-child(4){transform:rotate(154.29deg) translateY(-24px)}
+.m-dial i:nth-child(5){transform:rotate(205.71deg) translateY(-24px)}
+.m-dial i:nth-child(6){transform:rotate(257.14deg) translateY(-24px)}
+.m-dial i:nth-child(7){transform:rotate(308.57deg) translateY(-24px)}
+@keyframes fadein0{from{opacity:0}to{opacity:1}}
+@keyframes fadeout0{from{opacity:1}to{opacity:0}}
+@keyframes mat0{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale0{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow960{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink960{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink980{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise80{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down0{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake0{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow0{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes cutin0{0%,99%{opacity:0}100%{opacity:1}}
+@keyframes cutout0{0%,99%{opacity:1}100%{opacity:0}}
+@keyframes dialaway0{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:scale(.96);filter:blur(4px)}}
+@keyframes dialfly0{from{transform:none;opacity:1}to{transform:translate(17px,64px) scale(.22);opacity:.9}}
+@keyframes rollin0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes develop0{from{filter:brightness(.35) sepia(.8) saturate(.4)}to{filter:none}}
+@keyframes matblur60{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}
+@keyframes draw0{from{stroke-dashoffset:120}to{stroke-dashoffset:0}}
+@keyframes redden0{from{background:#5E5C59}to{background:#E85A47}}
+@keyframes gather0{from{transform:none}to{transform:translate(0,0) scale(.2);opacity:0}}
+@keyframes windin0{from{transform:translateX(-110%)}to{transform:none}}
+@keyframes wipex0{from{opacity:0;transform:translateX(-8px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+.p0 .boot.E .m-dial{animation:fadeout0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .boot.E .scr{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .boot.J .m-dial{animation:dialaway0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .boot.J .scr{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(560ms * var(--k))}
+.p0 .boot.H .m-dial{animation:dialfly0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .boot.H .scr{animation:fadein0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(800ms * var(--k))}
+.p0 .slots.E .m-card{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p0 .slots.H .m-card span{animation:rollin0 calc(300ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc((400ms + var(--i) * 35ms) * var(--k))}
+.p0 .thumb.J .m-ph i{animation:matblur60 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc((300ms + var(--i) * 70ms) * var(--k))}
+.p0 .thumb.E .m-ph i{animation:cutin0 calc((300ms + var(--i) * 70ms) * var(--k)) linear both}
+.p0 .thumb.H .m-ph i{animation:cutin0 calc((300ms + var(--i) * 70ms) * var(--k)) linear both,develop0 calc(600ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:0s,calc((300ms + var(--i) * 70ms) * var(--k))}
+.p0 .empty.H .m-ic path{stroke-dasharray:120;animation:draw0 calc(400ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(200ms * var(--k))}
+.p0 .empty.H .m-tx,.p0 .empty.H .m-bt{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(600ms * var(--k))}
+.p0 .fail.E .m-dial{animation:fadeout0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p0 .fail.E .m-fail{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p0 .fail.J .m-dial{animation:fadeout0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p0 .fail.J .m-fail{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both,shake0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k)),calc(1000ms * var(--k))}
+.p0 .fail.H .m-dial{animation:gather0 calc(300ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(1000ms * var(--k))}
+.p0 .fail.H .m-fail{animation:grow960 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1150ms * var(--k))}
+.p0 .strip.E .m-plain i{animation:fadein0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p0 .strip.H .m-strip{animation:windin0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(400ms * var(--k))}
+.p0 .fail.H .m-dial i:nth-child(1){animation:redden0 calc(120ms * var(--k)) linear both;animation-delay:calc(200ms * var(--k))}
+.p0 .slots.J .m-card:nth-child(1){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p0 .strip.J .m-plain i:nth-child(1){animation:wipex0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p0 .fail.H .m-dial i:nth-child(2){animation:redden0 calc(120ms * var(--k)) linear both;animation-delay:calc(300ms * var(--k))}
+.p0 .slots.J .m-card:nth-child(2){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(430ms * var(--k))}
+.p0 .strip.J .m-plain i:nth-child(2){animation:wipex0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(430ms * var(--k))}
+.p0 .fail.H .m-dial i:nth-child(3){animation:redden0 calc(120ms * var(--k)) linear both;animation-delay:calc(400ms * var(--k))}
+.p0 .slots.J .m-card:nth-child(3){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(455ms * var(--k))}
+.p0 .strip.J .m-plain i:nth-child(3){animation:wipex0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(455ms * var(--k))}
+.p0 .fail.H .m-dial i:nth-child(4){animation:redden0 calc(120ms * var(--k)) linear both;animation-delay:calc(500ms * var(--k))}
+.p0 .slots.J .m-card:nth-child(4){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(475ms * var(--k))}
+.p0 .strip.J .m-plain i:nth-child(4){animation:wipex0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(475ms * var(--k))}
+.p0 .fail.H .m-dial i:nth-child(5){animation:redden0 calc(120ms * var(--k)) linear both;animation-delay:calc(600ms * var(--k))}
+.p0 .slots.J .m-card:nth-child(5){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(490ms * var(--k))}
+.p0 .strip.J .m-plain i:nth-child(5){animation:wipex0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(490ms * var(--k))}
+.p0 .fail.H .m-dial i:nth-child(6){animation:redden0 calc(120ms * var(--k)) linear both;animation-delay:calc(700ms * var(--k))}
+.p0 .slots.J .m-card:nth-child(6){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .strip.J .m-plain i:nth-child(6){animation:wipex0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .fail.H .m-dial i:nth-child(7){animation:redden0 calc(120ms * var(--k)) linear both;animation-delay:calc(800ms * var(--k))}
+.p0 .slots.J .m-card:nth-child(7){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(510ms * var(--k))}
+.p0 .strip.J .m-plain i:nth-child(7){animation:wipex0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(510ms * var(--k))}
+.p0 .empty.J .m-empty > *:nth-child(1){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(200ms * var(--k))}
+.p0 .empty.J .m-empty > *:nth-child(2){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(230ms * var(--k))}
+.p0 .empty.J .m-empty > *:nth-child(3){animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(260ms * var(--k))}
+@keyframes fadein1{from{opacity:0}to{opacity:1}}
+@keyframes fadeout1{from{opacity:1}to{opacity:0}}
+@keyframes mat1{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale1{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow961{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink961{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink981{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise81{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down1{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake1{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow1{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes cutin1{0%,99%{opacity:0}100%{opacity:1}}
+@keyframes cutout1{0%,99%{opacity:1}100%{opacity:0}}
+@keyframes dialaway1{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:scale(.96);filter:blur(4px)}}
+@keyframes dialfly1{from{transform:none;opacity:1}to{transform:translate(17px,64px) scale(.22);opacity:.9}}
+@keyframes rollin1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes develop1{from{filter:brightness(.35) sepia(.8) saturate(.4)}to{filter:none}}
+@keyframes matblur61{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}
+@keyframes draw1{from{stroke-dashoffset:120}to{stroke-dashoffset:0}}
+@keyframes redden1{from{background:#5E5C59}to{background:#E85A47}}
+@keyframes gather1{from{transform:none}to{transform:translate(0,0) scale(.2);opacity:0}}
+@keyframes windin1{from{transform:translateX(-110%)}to{transform:none}}
+@keyframes wipex1{from{opacity:0;transform:translateX(-8px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+.p1 .boot.E .m-dial{animation:fadeout1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .boot.E .scr{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .boot.J .m-dial{animation:dialaway1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .boot.J .scr{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(560ms * var(--k))}
+.p1 .boot.H .m-dial{animation:dialfly1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .boot.H .scr{animation:fadein1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(800ms * var(--k))}
+.p1 .slots.E .m-card{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p1 .slots.H .m-card span{animation:rollin1 calc(300ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc((400ms + var(--i) * 35ms) * var(--k))}
+.p1 .thumb.J .m-ph i{animation:matblur61 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc((300ms + var(--i) * 70ms) * var(--k))}
+.p1 .thumb.E .m-ph i{animation:cutin1 calc((300ms + var(--i) * 70ms) * var(--k)) linear both}
+.p1 .thumb.H .m-ph i{animation:cutin1 calc((300ms + var(--i) * 70ms) * var(--k)) linear both,develop1 calc(600ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:0s,calc((300ms + var(--i) * 70ms) * var(--k))}
+.p1 .empty.H .m-ic path{stroke-dasharray:120;animation:draw1 calc(400ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(200ms * var(--k))}
+.p1 .empty.H .m-tx,.p1 .empty.H .m-bt{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(600ms * var(--k))}
+.p1 .fail.E .m-dial{animation:fadeout1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p1 .fail.E .m-fail{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p1 .fail.J .m-dial{animation:fadeout1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p1 .fail.J .m-fail{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both,shake1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k)),calc(1000ms * var(--k))}
+.p1 .fail.H .m-dial{animation:gather1 calc(300ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(1000ms * var(--k))}
+.p1 .fail.H .m-fail{animation:grow961 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1150ms * var(--k))}
+.p1 .strip.E .m-plain i{animation:fadein1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p1 .strip.H .m-strip{animation:windin1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(400ms * var(--k))}
+.p1 .fail.H .m-dial i:nth-child(1){animation:redden1 calc(120ms * var(--k)) linear both;animation-delay:calc(200ms * var(--k))}
+.p1 .slots.J .m-card:nth-child(1){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p1 .strip.J .m-plain i:nth-child(1){animation:wipex1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(400ms * var(--k))}
+.p1 .fail.H .m-dial i:nth-child(2){animation:redden1 calc(120ms * var(--k)) linear both;animation-delay:calc(300ms * var(--k))}
+.p1 .slots.J .m-card:nth-child(2){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(430ms * var(--k))}
+.p1 .strip.J .m-plain i:nth-child(2){animation:wipex1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(430ms * var(--k))}
+.p1 .fail.H .m-dial i:nth-child(3){animation:redden1 calc(120ms * var(--k)) linear both;animation-delay:calc(400ms * var(--k))}
+.p1 .slots.J .m-card:nth-child(3){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(455ms * var(--k))}
+.p1 .strip.J .m-plain i:nth-child(3){animation:wipex1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(455ms * var(--k))}
+.p1 .fail.H .m-dial i:nth-child(4){animation:redden1 calc(120ms * var(--k)) linear both;animation-delay:calc(500ms * var(--k))}
+.p1 .slots.J .m-card:nth-child(4){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(475ms * var(--k))}
+.p1 .strip.J .m-plain i:nth-child(4){animation:wipex1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(475ms * var(--k))}
+.p1 .fail.H .m-dial i:nth-child(5){animation:redden1 calc(120ms * var(--k)) linear both;animation-delay:calc(600ms * var(--k))}
+.p1 .slots.J .m-card:nth-child(5){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(490ms * var(--k))}
+.p1 .strip.J .m-plain i:nth-child(5){animation:wipex1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(490ms * var(--k))}
+.p1 .fail.H .m-dial i:nth-child(6){animation:redden1 calc(120ms * var(--k)) linear both;animation-delay:calc(700ms * var(--k))}
+.p1 .slots.J .m-card:nth-child(6){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .strip.J .m-plain i:nth-child(6){animation:wipex1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .fail.H .m-dial i:nth-child(7){animation:redden1 calc(120ms * var(--k)) linear both;animation-delay:calc(800ms * var(--k))}
+.p1 .slots.J .m-card:nth-child(7){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(510ms * var(--k))}
+.p1 .strip.J .m-plain i:nth-child(7){animation:wipex1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(510ms * var(--k))}
+.p1 .empty.J .m-empty > *:nth-child(1){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(200ms * var(--k))}
+.p1 .empty.J .m-empty > *:nth-child(2){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(230ms * var(--k))}
+.p1 .empty.J .m-empty > *:nth-child(3){animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(260ms * var(--k))}
+
+.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.ftile{border:1px solid #2F2D2B;border-radius:14px;background:#141311;overflow:hidden}
+.ftile > .h{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-weight:700;font-size:13px}
+.ftile .in{padding:12px;display:flex;flex-direction:column;gap:8px}
+.ftile .in > b{font-size:14px;color:#EDEDEB;display:flex;align-items:center;gap:6px}
+.ftile .mini{height:260px}
+.ftile p{margin:0;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.fly{position:absolute;left:50%;top:50%;width:0;height:0;z-index:2}
+.fly .m-dial{transform-origin:center;border-color:#6E6C68}
+.fly .m-dial i:first-child{background:#E85A47}
+.headrow{display:flex;align-items:center;gap:8px;margin:12px 10px 2px}
+.headrow .slotmark{width:14px;height:14px;flex:none}
+.headrow .m-head{margin:0;width:46%}
+@keyframes flyto0{from{left:50%;top:50%}to{left:17px;top:19px}}
+@keyframes shrinkdial0{from{transform:scale(1)}to{transform:scale(.24)}}
+@keyframes filmin0{from{transform:translateX(-70%);opacity:0}30%{opacity:1}to{transform:none;opacity:1}}
+@keyframes framein0{from{transform:translateX(-10px)}to{transform:none}}
+@keyframes headin0{from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+.p0 .bootH .fly{animation:flyto0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .bootH .fly .m-dial{animation:shrinkdial0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(500ms * var(--k))}
+.p0 .bootH .headrow .m-head{animation:headin0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(880ms * var(--k))}
+.p0 .bootH .rest{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(900ms * var(--k))}
+/* Strip, softer (2026-12-01): one long decelerating glide instead of an
+   ease-in-out swing; the film fades in as it starts, and each frame trails a
+   little behind the film so they settle into place one after another. */
+.p0 .ftile .strip.H .m-strip{animation:filmin0 calc(620ms * var(--k)) cubic-bezier(.32,.72,0,1) both;animation-delay:calc(400ms * var(--k))}
+.p0 .ftile .strip.H .m-strip i{animation:framein0 calc(620ms * var(--k)) cubic-bezier(.32,.72,0,1) both;animation-delay:calc((420ms + var(--i) * 24ms) * var(--k))}
+@keyframes flyto1{from{left:50%;top:50%}to{left:17px;top:19px}}
+@keyframes shrinkdial1{from{transform:scale(1)}to{transform:scale(.24)}}
+@keyframes filmin1{from{transform:translateX(-70%);opacity:0}30%{opacity:1}to{transform:none;opacity:1}}
+@keyframes framein1{from{transform:translateX(-10px)}to{transform:none}}
+@keyframes headin1{from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+.p1 .bootH .fly{animation:flyto1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .bootH .fly .m-dial{animation:shrinkdial1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(500ms * var(--k))}
+.p1 .bootH .headrow .m-head{animation:headin1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(880ms * var(--k))}
+.p1 .bootH .rest{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(900ms * var(--k))}
+/* Strip, softer (2026-12-01): one long decelerating glide instead of an
+   ease-in-out swing; the film fades in as it starts, and each frame trails a
+   little behind the film so they settle into place one after another. */
+.p1 .ftile .strip.H .m-strip{animation:filmin1 calc(620ms * var(--k)) cubic-bezier(.32,.72,0,1) both;animation-delay:calc(400ms * var(--k))}
+.p1 .ftile .strip.H .m-strip i{animation:framein1 calc(620ms * var(--k)) cubic-bezier(.32,.72,0,1) both;animation-delay:calc((420ms + var(--i) * 24ms) * var(--k))}
+
+.bstage{position:relative;width:380px;height:640px;border-radius:28px;border:1px solid #3B3936;background:#131210;overflow:hidden;flex:none}
+.bhead{position:absolute;left:16px;top:12px;right:16px;height:28px;display:flex;align-items:center;gap:10px}
+.bhead::after{content:'';position:absolute;left:-16px;right:-16px;top:40px;border-top:1px solid #262523}
+.bhead .spot{width:28px;height:28px;flex:none}
+.bhead .ttl{font-size:12px;color:#9C9A96;opacity:0;display:flex;align-items:center;gap:8px}
+.bhead .ttl i{width:8px;height:8px;border-radius:50%;background:#5E5C59}
+.bhead .line{position:absolute;left:28px;top:13px;height:2px;width:90px;background:#ECE9E4;transform-origin:left;transform:scaleX(0);opacity:0}
+.bbody{position:absolute;left:20px;right:20px;top:66px;display:flex;flex-direction:column;gap:8px;opacity:0}
+.tabt{font-size:24px;font-weight:700;color:#EDEDEB;margin-bottom:6px}
+.bc{height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;display:flex;align-items:center;gap:12px;padding:0 12px}
+.bc b{font:700 22px 'Barlow Condensed',sans-serif;color:#9C9A96;width:34px}
+.bc span{height:8px;width:50%;border-radius:4px;background:#2A2826}
+.tabt + .bc{border-color:#E85A47}.tabt + .bc b{color:#E85A47}
+.fly{position:absolute;left:190px;top:300px;width:0;height:0}
+.spin{position:absolute;left:-60px;top:-60px;width:120px;height:120px}
+.mk{position:absolute;inset:0;width:100%;height:100%}
+.mk.small{opacity:0}
+.mk .d{fill:#4A4844}
+.model{position:absolute;left:0;right:0;top:384px;text-align:center;font:600 18px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:#9C9A96;opacity:0}
+@keyframes fadein0{from{opacity:0}to{opacity:1}}
+@keyframes fadeout0{from{opacity:1}to{opacity:0}}
+@keyframes mat0{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale0{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow960{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink960{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink980{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise80{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down0{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake0{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow0{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes spinin0{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
+@keyframes litw0{from{fill:#4A4844;transform:scale(.6)}to{fill:#ECE9E4;transform:none}}
+@keyframes litr0{from{fill:#4A4844;transform:scale(.6)}to{fill:#EA4A35;transform:none}}
+@keyframes land0{from{left:190px;top:300px}to{left:30px;top:26px}}
+@keyframes shrink0{from{left:-60px;top:-60px;width:120px;height:120px}to{left:-14px;top:-14px;width:28px;height:28px}}
+@keyframes swapout0{from{opacity:1}to{opacity:0}}
+@keyframes swapin0{from{opacity:0}to{opacity:1}}
+@keyframes ttlin0{from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pull0{from{clip-path:inset(0 100% 0 0);opacity:1}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes lineout0{0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes markaway0{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+
+.p0 .bstage .spin{transform-origin:center;animation:spinin0 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both}
+.p0 .bstage .model{animation:swapin0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+.p0 .bstage .mk .d{transform-box:fill-box;transform-origin:center}
+.p0 .K1 .fly,.p0 .K2 .fly{animation:land0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(1900ms * var(--k))}
+.p0 .K1 .spin,.p0 .K2 .spin{animation:spinin0 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both,shrink0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) forwards;animation-delay:0s,calc(1900ms * var(--k))}
+.p0 .K1 .model,.p0 .K2 .model,.p0 .K3 .model{animation:swapin0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both,swapout0 calc(150ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1620ms * var(--k)),calc(1900ms * var(--k))}
+.p0 .K1 .mk.full,.p0 .K2 .mk.full{animation:swapout0 calc(120ms * var(--k)) linear forwards;animation-delay:calc(2200ms * var(--k))}
+.p0 .K1 .mk.small,.p0 .K2 .mk.small{animation:swapin0 calc(120ms * var(--k)) linear both;animation-delay:calc(2200ms * var(--k))}
+.p0 .K1 .ttl{animation:ttlin0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2280ms * var(--k))}
+.p0 .K1 .bbody{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2320ms * var(--k))}
+.p0 .K2 .line{animation:lineout0 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2340ms * var(--k))}
+.p0 .K2 .ttl{animation:pull0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2360ms * var(--k))}
+.p0 .K2 .bbody{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2560ms * var(--k))}
+.p0 .K3 .fly{animation:markaway0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1900ms * var(--k))}
+.p0 .K3 .ttl{animation:swapin0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p0 .K3 .bbody{animation:swapin0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p0 .bstage .mk .d0{animation:litr0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(900ms * var(--k))}
+.p0 .bstage .mk .d1{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1020ms * var(--k))}
+.p0 .bstage .mk .d2{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1140ms * var(--k))}
+.p0 .bstage .mk .d3{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1260ms * var(--k))}
+.p0 .bstage .mk .d4{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1380ms * var(--k))}
+.p0 .bstage .mk .d5{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1500ms * var(--k))}
+.p0 .bstage .mk .d6{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+@keyframes fadein1{from{opacity:0}to{opacity:1}}
+@keyframes fadeout1{from{opacity:1}to{opacity:0}}
+@keyframes mat1{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale1{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow961{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink961{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink981{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise81{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down1{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake1{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow1{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes spinin1{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
+@keyframes litw1{from{fill:#4A4844;transform:scale(.6)}to{fill:#ECE9E4;transform:none}}
+@keyframes litr1{from{fill:#4A4844;transform:scale(.6)}to{fill:#EA4A35;transform:none}}
+@keyframes land1{from{left:190px;top:300px}to{left:30px;top:26px}}
+@keyframes shrink1{from{left:-60px;top:-60px;width:120px;height:120px}to{left:-14px;top:-14px;width:28px;height:28px}}
+@keyframes swapout1{from{opacity:1}to{opacity:0}}
+@keyframes swapin1{from{opacity:0}to{opacity:1}}
+@keyframes ttlin1{from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pull1{from{clip-path:inset(0 100% 0 0);opacity:1}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes lineout1{0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes markaway1{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+
+.p1 .bstage .spin{transform-origin:center;animation:spinin1 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both}
+.p1 .bstage .model{animation:swapin1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+.p1 .bstage .mk .d{transform-box:fill-box;transform-origin:center}
+.p1 .K1 .fly,.p1 .K2 .fly{animation:land1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(1900ms * var(--k))}
+.p1 .K1 .spin,.p1 .K2 .spin{animation:spinin1 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both,shrink1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) forwards;animation-delay:0s,calc(1900ms * var(--k))}
+.p1 .K1 .model,.p1 .K2 .model,.p1 .K3 .model{animation:swapin1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both,swapout1 calc(150ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1620ms * var(--k)),calc(1900ms * var(--k))}
+.p1 .K1 .mk.full,.p1 .K2 .mk.full{animation:swapout1 calc(120ms * var(--k)) linear forwards;animation-delay:calc(2200ms * var(--k))}
+.p1 .K1 .mk.small,.p1 .K2 .mk.small{animation:swapin1 calc(120ms * var(--k)) linear both;animation-delay:calc(2200ms * var(--k))}
+.p1 .K1 .ttl{animation:ttlin1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2280ms * var(--k))}
+.p1 .K1 .bbody{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2320ms * var(--k))}
+.p1 .K2 .line{animation:lineout1 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2340ms * var(--k))}
+.p1 .K2 .ttl{animation:pull1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2360ms * var(--k))}
+.p1 .K2 .bbody{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2560ms * var(--k))}
+.p1 .K3 .fly{animation:markaway1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1900ms * var(--k))}
+.p1 .K3 .ttl{animation:swapin1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p1 .K3 .bbody{animation:swapin1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p1 .bstage .mk .d0{animation:litr1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(900ms * var(--k))}
+.p1 .bstage .mk .d1{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1020ms * var(--k))}
+.p1 .bstage .mk .d2{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1140ms * var(--k))}
+.p1 .bstage .mk .d3{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1260ms * var(--k))}
+.p1 .bstage .mk .d4{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1380ms * var(--k))}
+.p1 .bstage .mk .d5{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1500ms * var(--k))}
+.p1 .bstage .mk .d6{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">FINAL · MOTION GAPS</div><h1 class="title">나머지 빈 곳<small>{{spec.title}}</small></h1></div>
+    <p class="lede">확정안. 앱 시작과 레시피 사진 띠는 JHEY, 나머지 넷은 JAKUB.</p>
+  </div>
+  <div class="acts" style="margin-bottom:18px"><button class="replay" type="button" onClick="{{replay}}">모두 다시 재생</button><sc-for list="{{speeds}}" as="s" hint-placeholder-count="2"><button type="button" class="ghost {{s.cls}}" onClick="{{s.pick}}">{{s.t}}</button></sc-for></div>
+<div class="tiles3 {{stageCls}}" style="--k:{{k}}"><div class="ftile"><div class="h">앱 시작 → 첫 화면</div><div class="in"><b><span class="lens lh">JHEY</span>로고가 왼쪽 위로 (K1)</b><div class="mini"><div style="position:absolute;left:50%;top:8px;width:380px;height:640px;transform:translateX(-50%) scale(.38);transform-origin:top center"><div class="bstage K1"><div class="bhead"><span class="spot"></span><span class="ttl"><i></i>카메라 없음</span><span class="line"></span></div>
+<div class="bbody"><div class="tabt">카메라</div><div class="bc" style="--i:0"><b>C1</b><span></span></div><div class="bc" style="--i:1"><b>C2</b><span></span></div><div class="bc" style="--i:2"><b>C3</b><span></span></div><div class="bc" style="--i:3"><b>C4</b><span></span></div><div class="bc" style="--i:4"><b>C5</b><span></span></div><div class="bc" style="--i:5"><b>C6</b><span></span></div></div>
+<div class="fly"><div class="spin"><svg class="mk full" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"/><path fill="#34373C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"/><circle class="d d0" cx="40" cy="112" r="4.5"/><circle class="d d1" cx="56" cy="112" r="4.5"/><circle class="d d2" cx="72" cy="112" r="4.5"/><circle class="d d3" cx="88" cy="112" r="4.5"/><circle class="d d4" cx="104" cy="112" r="4.5"/><circle class="d d5" cx="120" cy="112" r="4.5"/><circle class="d d6" cx="136" cy="112" r="4.5"/></svg><svg class="mk small" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg></div></div><div class="model">X-T5</div></div></div></div><p>돌아 들어와 점 일곱 개가 켜진 로고가 왼쪽 위 카메라 막대의 마크 자리로 날아가며 작아지고, 32px 아래에서 점 하나 판으로 바뀐다. 막대와 화면이 그 뒤에 또렷해진다. 자세히는 BootLogo 보드</p><p class="chg">바꾼 점 · 아래 탭 자리 대신 왼쪽 위 제목 자리로 · 둥근 점 대신 실제 로고(일자 슬롯과 점 일곱 개)</p></div></div><div class="ftile"><div class="h">읽기 끝 → 슬롯 카드</div><div class="in"><b><span class="lens lj">JAKUB</span>물결</b><div class="mini"><div class="slots J" style="position:absolute;inset:0"><div class="m-card" style="--i:0"><span>C1</span></div><div class="m-card" style="--i:1"><span>C2</span></div><div class="m-card" style="--i:2"><span>C3</span></div><div class="m-card" style="--i:3"><span>C4</span></div><div class="m-card" style="--i:4"><span>C5</span></div><div class="m-card" style="--i:5"><span>C6</span></div><div class="m-card" style="--i:6"><span>C7</span></div></div></div><p>흐림에서 4px 떠오르며, 간격이 줄어드는 물결(0·30·55·75·90·100·110ms, 300ms)</p></div></div><div class="ftile"><div class="h">사진 칸</div><div class="in"><b><span class="lens lj">JAKUB</span>첫 불러오기만 흐림</b><div class="mini"><div class="thumb J" style="position:absolute;inset:0"><div class="m-grid"><div class="m-ph"><i style="--i:0"></i></div><div class="m-ph"><i style="--i:1"></i></div><div class="m-ph"><i style="--i:2"></i></div><div class="m-ph"><i style="--i:3"></i></div><div class="m-ph"><i style="--i:4"></i></div><div class="m-ph"><i style="--i:5"></i></div><div class="m-ph"><i style="--i:6"></i></div><div class="m-ph"><i style="--i:7"></i></div><div class="m-ph"><i style="--i:8"></i></div></div></div></div><p>처음 불러올 때만 흐림 6px→0 과 투명이 200ms. 다시 본 사진은 바로</p></div></div><div class="ftile"><div class="h">빈 상태</div><div class="in"><b><span class="lens lj">JAKUB</span>한 번 또렷하게</b><div class="mini"><div class="empty J" style="position:absolute;inset:0"><div class="m-empty"><svg class="m-ic" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M5 11h6l3-4h6l3 4h6v16H5z M17 14a5 5 0 1 0 0.01 0" fill="none" stroke="#9C9A96" stroke-width="2" stroke-linejoin="round"/></svg><i class="m-tx"></i><i class="m-bt"></i></div></div></div><p>처음 보일 때 아이콘·글·단추가 흐림에서 또렷해지며 30ms 씩 이어진다(300ms)</p></div></div><div class="ftile"><div class="h">연결 실패 카드</div><div class="in"><b><span class="lens lj">JAKUB</span>커지며 한 번 흔들림</b><div class="mini"><div class="fail J" style="position:absolute;inset:0"><div class="m-dial"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="m-fail"><b>연결 실패</b><span></span><span style="width:55%"></span><i class="bt"></i></div></div></div><p>카드가 96% 에서 흐림과 함께 커지고(300ms), 바로 한 번 짧게 흔들린다(300ms)</p></div></div><div class="ftile"><div class="h">레시피 사진 띠</div><div class="in"><b><span class="lens lh">JHEY</span>필름 감김 (부드럽게)</b><div class="mini"><div class="strip H" style="position:absolute;inset:0"><div class="m-strip"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i></div></div></div><p>필름이 흐리게 시작해 왼쪽에서 길게 미끄러져 들어오고(620ms, 끝으로 갈수록 천천히), 사진이 필름보다 살짝 늦게 칸에 내려앉는다(24ms 씩)</p><p class="chg">바꾼 점 · 빠르게 출발해 천천히 멈추는 한 번의 미끄러짐으로(ease-in-out 440ms → 서랍 곡선 620ms), 시작은 흐리게, 사진은 살짝 뒤따라옴</p></div></div></div>
+<div class="notes" style="margin-top:16px"><b>앱에 넣을 때</b> · 앱 시작 로고는 위 카메라 막대에 이미 있는 28px 마크 자리로 앉는다(새 마크 없음). 시안의 곡선 ease-in-out(0.77, 0, 0.175, 1)과 서랍 곡선(0.32, 0.72, 0, 1)은 앱 디자인 값에 아직 없다.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1060}}'>
+
+const speedChips = (k, go) => [1, 4].map((v) => ({ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({ k: v }) }));
+
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tick = st.tick || 0, k = st.k || 1;
+    const go = (patch) => this.setState({ ...patch, tick: tick + 1 });
+    return { k, stageCls: 'p' + (tick % 2), spec: { title: '확정 여섯 곳' }, speeds: speedChips(k, go), replay: () => go({}) };
+  }
+}
+</script>
+</body>
+</html>

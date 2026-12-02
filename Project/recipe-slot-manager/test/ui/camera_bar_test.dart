@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
@@ -151,5 +153,59 @@ void main() {
 
     expect(find.byKey(ConnectingVeil.failedKey), findsNothing);
     expect(app.session.connectFailure, isNull);
+  });
+
+  testWidgets('K1: 시작 다이얼을 이어 그리고, 로고가 카메라 막대의 마크 자리로 날아가 앉는다', (tester) async {
+    // The start dial had turned in (900ms) but lit no dot yet.
+    await app.pumpShell(
+      tester,
+      landFromBoot: true,
+      bootAt: const Duration(milliseconds: 900),
+    );
+    Iterable<BrandMark> marks() =>
+        tester.widgetList<BrandMark>(find.byType(BrandMark));
+
+    // First frame: the start screen drawn again where it was.
+    expect(find.byType(DialSpinLoader), findsOneWidget);
+    // Centred on the window, as on the start screen (BootScreen).
+    expect(
+      tester.getCenter(find.byType(DialSpinLoader)),
+      tester.view.physicalSize.center(Offset.zero) /
+          tester.view.devicePixelRatio,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    final flying = marks().reduce((a, b) => a.size > b.size ? a : b);
+    expect(flying.size, lessThan(144));
+    expect(flying.size, greaterThan(28));
+    // The dots still to come light up on the way, not all at once.
+    expect(flying.dots![6].color.a, 0, reason: 'C7 은 아직');
+    expect(flying.dots![0].color.a, greaterThan(0), reason: 'C1 은 켜짐');
+
+    await tester.pumpAndSettle();
+    expect(find.byType(DialSpinLoader), findsNothing);
+    expect(marks().map((m) => m.size), [28], reason: '막대 마크만 남는다');
+    expect(
+      tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.byType(BrandMark),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity,
+      1,
+    );
+  });
+
+  testWidgets('K1: 움직임 줄이기면 날아가지 않고 바로 막대 마크', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        FakeAccessibilityFeatures.allOn;
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await app.pumpShell(tester, landFromBoot: true);
+    await tester.pump();
+    expect(find.byType(BrandMark).evaluate().map((e) => e.size!.width), [28]);
   });
 }

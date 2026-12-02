@@ -1,224 +1,1155 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
-import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
-import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Opens sign-in as a popup card over the screen (the save popup's card,
-/// growing in like every cover). True once signed in.
-Future<bool> showSignIn(BuildContext context, GoTrueClient auth) async =>
-    await showAppDialog<bool>(
-      context: context,
-      builder: (_) => SignInDialog(auth: auth),
-    ) ??
-    false;
+/// Opens sign-in as a popup over the screen. True once signed in. [flyTo]
+/// is where the sync control is (global): a successful sign-in shrinks the
+/// window into it, like a photo going to the gallery.
+///
+/// Also true when the window was closed with a session anyway: a reset code
+/// signs the user in before the new password is saved, and that can fail.
+Future<bool> showSignIn(
+  BuildContext context,
+  GoTrueClient auth, {
+  Rect? flyTo,
+}) async {
+  final done = await showAppDialog<bool>(
+    context: context,
+    builder: (_) => SignInDialog(auth: auth, flyTo: flyTo),
+  );
+  return done == true || auth.currentSession != null;
+}
 
-/// 이메일과 비밀번호로 로그인하거나 가입한다. 로그인하면 true 를 돌려주며 닫힌다.
-/// A SIGN IN plate like the other popups (Figma 35:2): while the request is
-/// out the fields rest and the button's word rolls to "로그인 중"; a refusal
-/// shakes the password field and outlines it in red.
+/// Sign-in and sign-up in one window that is a camera viewfinder
+/// (board `SignInViewfinder` V1, `SignUp` U1; 2026-12-01):
+///
+/// * the head names the mode (SIGN IN / SIGN UP, changing without motion)
+///   with a record lamp: grey at rest, blinking red while a request is out,
+///   green when it worked, red when refused;
+/// * a dark viewfinder with corner marks and a readout (READY, WRITING,
+///   SAVED, MAIL SENT, ERROR) holds the fields;
+/// * opening, the viewfinder powers on once; the shutter clicks once, at
+///   the result only; a sign-in then flies into the sync control;
+/// * the sign-up mode opens a confirm field under the password and tells as
+///   you type whether the email, the password rules and the confirmation
+///   are right; the button works only when they are;
+/// * a sent confirmation mail shows CHECK MAIL behind the shutter;
+/// * "비밀번호를 잊었을 때" (sign-in, under the password) asks for a reset mail; behind
+///   the shutter the mail's code and a new password are entered in the same
+///   window, then it signs in like a sign-in (2026-12-02);
+/// * every other change inside the window comes into focus in place (no
+///   sideways slides); a refusal shakes the field it is about.
 class SignInDialog extends StatefulWidget {
-  const SignInDialog({super.key, required this.auth});
+  const SignInDialog({super.key, required this.auth, this.flyTo});
 
   final GoTrueClient auth;
+  final Rect? flyTo;
 
   static const width = 360.0;
+
+  /// The sign-up password rules (an example until it is matched with the
+  /// server's settings): at least [minLength], letters and digits.
+  static const minLength = 8;
+
+  static const emailKey = ValueKey('sign-in-email');
+  static const passwordKey = ValueKey('sign-in-password');
+  static const confirmKey = ValueKey('sign-in-confirm');
+  static const codeKey = ValueKey('sign-in-code');
+  static const lampKey = ValueKey('sign-in-lamp');
+  static const shutterKey = ValueKey('sign-in-shutter');
+
+  static bool emailLooksRight(String v) =>
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v.trim());
+  static bool longEnough(String v) => v.length >= minLength;
+  static bool mixed(String v) =>
+      RegExp('[A-Za-z가-힣]').hasMatch(v) && RegExp('[0-9]').hasMatch(v);
 
   @override
   State<SignInDialog> createState() => _SignInDialogState();
 }
 
+enum _Phase { idle, busy, saved, sent, refused }
+
+/// What the window is for. The head names it.
+enum _Mode { signIn, signUp, reset }
+
 class _SignInDialogState extends State<SignInDialog>
-    with SingleTickerProviderStateMixin {
-  var _email = '';
-  var _password = '';
-  var _busy = false;
+    with TickerProviderStateMixin {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  final _code = TextEditingController();
+
+  var _mode = _Mode.signIn;
+  bool get _signUp => _mode == _Mode.signUp;
+
+  /// Reset: the code was accepted, so the user is signed in and only the
+  /// new password is left to save.
+  var _verified = false;
+  var _phase = _Phase.idle;
+  var _shown = false;
+
+  /// What was refused and why, in plain Korean.
   String? _message;
+  _Field? _refusedField;
 
-  /// The server refused the sign-in: the password field turns red.
-  var _refused = false;
+  /// The view inside the viewfinder after a mail went out: CHECK MAIL
+  /// (sign-up) or the code and new password (reset).
+  var _mailSent = false;
 
-  /// Shakes the password field once when the sign-in is refused.
+  /// Opening: the viewfinder powers on, once.
+  late final _power = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  );
+
+  /// Busy: the lamp blinks.
+  late final _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  /// The shutter: closes in 80ms, opens in 160ms (200 for the mail view).
+  late final _shutter = AnimationController(vsync: this);
+
+  /// The window flying into the sync control.
+  late final _fly = AnimationController(vsync: this, duration: AppMotion.slide);
+
+  /// A refusal's shake on the field it is about.
   late final _shake = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 360),
+    duration: const Duration(milliseconds: 300),
   );
+
+  bool get _still => AppMotion.reduced(context);
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_email, _password, _confirm, _code]) {
+      c.addListener(_typed);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_power.status == AnimationStatus.dismissed) {
+      _still ? _power.value = 1 : _power.forward();
+    }
+  }
 
   @override
   void dispose() {
+    for (final c in [_email, _password, _confirm, _code]) {
+      c.dispose();
+    }
+    _power.dispose();
+    _blink.dispose();
+    _shutter.dispose();
+    _fly.dispose();
     _shake.dispose();
     super.dispose();
   }
 
-  void _refuse(String message) {
-    if (!mounted) return;
-    setState(() {
-      _message = message;
-      _refused = true;
-    });
-    if (AppMotion.of(context, AppMotion.fade) != Duration.zero) {
-      _shake.forward(from: 0);
+  /// Typing clears a refusal and updates the hints.
+  void _typed() => setState(() {
+    if (_phase == _Phase.refused) {
+      _phase = _Phase.idle;
+      _message = null;
+      _refusedField = null;
+    }
+  });
+
+  void _setBusy(bool busy) {
+    setState(() => _phase = busy ? _Phase.busy : _Phase.idle);
+    if (busy && !_still) {
+      _blink.repeat(reverse: true);
+    } else {
+      _blink.stop();
+      _blink.value = 0;
     }
   }
 
-  Future<void> _submit({required bool signUp}) async {
-    // Enter on the password field can come again while a request is out.
-    if (_busy) return;
-    final email = _email.trim();
-    if (email.isEmpty || _password.isEmpty) {
-      setState(() => _message = '이메일과 비밀번호를 입력하세요');
+  bool get _newPasswordReady =>
+      SignInDialog.longEnough(_password.text) &&
+      SignInDialog.mixed(_password.text) &&
+      _confirm.text == _password.text;
+
+  /// The mail's code: digits only, six or more (the server sets the length).
+  bool get _codeReady => RegExp(r'^[0-9]{6,10}$').hasMatch(_code.text.trim());
+
+  bool get _ready {
+    final email = _email.text.trim();
+    return switch (_mode) {
+      _Mode.signIn => email.isNotEmpty && _password.text.isNotEmpty,
+      _Mode.signUp => SignInDialog.emailLooksRight(email) && _newPasswordReady,
+      _Mode.reset when !_mailSent => SignInDialog.emailLooksRight(email),
+      _Mode.reset => (_verified || _codeReady) && _newPasswordReady,
+    };
+  }
+
+  void _to(_Mode mode) => setState(() {
+    _mode = mode;
+    _mailSent = false;
+    _verified = false;
+    _phase = _Phase.idle;
+    _message = null;
+    _refusedField = null;
+    _confirm.clear();
+    _code.clear();
+    // The reset's new password is typed fresh, not the forgotten one.
+    if (mode == _Mode.reset) _password.clear();
+  });
+
+  void _refuse(String message, _Field field) {
+    if (!mounted) return;
+    _blink.stop();
+    setState(() {
+      _phase = _Phase.refused;
+      _message = message;
+      _refusedField = field;
+    });
+    if (!_still) _shake.forward(from: 0);
+  }
+
+  /// One click: closes in 80ms, [between] runs while it is shut, opens.
+  Future<void> _click({VoidCallback? between, int openMs = 160}) async {
+    if (_still) {
+      between?.call();
       return;
     }
-    setState(() {
-      _busy = true;
-      _message = null;
-      _refused = false;
-    });
+    _shutter.duration = const Duration(milliseconds: 80);
+    await _shutter.forward(from: 0);
+    if (!mounted) return;
+    between?.call();
+    _shutter.duration = Duration(milliseconds: openMs);
+    await _shutter.reverse();
+  }
+
+  /// Signed in: one click, SAVED for a moment, then the window flies into
+  /// the sync control and closes.
+  Future<void> _signedIn() async {
+    _blink.stop();
+    setState(() => _phase = _Phase.saved);
+    await _click();
+    if (!mounted) return;
+    await Future<void>.delayed(
+      _still ? AppMotion.slide : const Duration(milliseconds: 280),
+    );
+    if (!mounted) return;
+    if (!_still && widget.flyTo != null) await _fly.forward();
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  Future<void> _mail() async {
+    _blink.stop();
+    setState(() => _phase = _Phase.sent);
+    await _click(
+      between: () => setState(() {
+        _mailSent = true;
+        // The reset's new password starts empty behind the shutter.
+        if (_mode == _Mode.reset) {
+          _password.clear();
+          _confirm.clear();
+        }
+      }),
+      openMs: 200,
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_phase == _Phase.busy || _phase == _Phase.saved || !_ready) return;
+    if (_mode == _Mode.reset) return _mailSent ? _savePassword() : _askReset();
+    final email = _email.text.trim();
+    final password = _password.text;
+    _setBusy(true);
     try {
-      final response = signUp
-          ? await widget.auth.signUp(email: email, password: _password)
+      final response = _signUp
+          ? await widget.auth.signUp(email: email, password: password)
           : await widget.auth.signInWithPassword(
               email: email,
-              password: _password,
+              password: password,
             );
       if (!mounted) return;
       if (response.session != null) {
-        Navigator.of(context).pop(true);
+        await _signedIn();
       } else {
-        setState(() => _message = '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요');
+        await _mail();
       }
     } on AuthException catch (e) {
-      // The server's own words are English; the usual refusal gets ours.
-      _refuse(
-        e.code == 'invalid_credentials' ? '이메일 또는 비밀번호가 맞지 않습니다' : e.message,
-      );
-    } on Exception catch (e) {
-      if (mounted) setState(() => _message = '서버에 연결하지 못했습니다: $e');
+      final (message, field) = _refusalOf(e);
+      _refuse(message, field);
+    } on Exception {
+      _refuse('서버에 연결하지 못했습니다', _Field.none);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && _phase == _Phase.busy) _setBusy(false);
+    }
+  }
+
+  /// Reset, first step: the server mails a code (and a link) to [_email].
+  Future<void> _askReset() async {
+    _setBusy(true);
+    try {
+      await widget.auth.resetPasswordForEmail(_email.text.trim());
+      if (!mounted) return;
+      await _mail();
+    } on AuthException catch (e) {
+      final (message, field) = _refusalOf(e);
+      _refuse(message, field);
+    } on Exception {
+      _refuse('서버에 연결하지 못했습니다', _Field.none);
+    } finally {
+      if (mounted && _phase == _Phase.busy) _setBusy(false);
+    }
+  }
+
+  /// Reset, second step: the code signs the user in, then the new password
+  /// is saved. A code already accepted is not sent again.
+  Future<void> _savePassword() async {
+    _setBusy(true);
+    try {
+      if (!_verified) {
+        await widget.auth.verifyOTP(
+          type: OtpType.recovery,
+          email: _email.text.trim(),
+          token: _code.text.trim(),
+        );
+        _verified = true;
+      }
+      await widget.auth.updateUser(UserAttributes(password: _password.text));
+      if (!mounted) return;
+      await _signedIn();
+    } on AuthException catch (e) {
+      final (message, field) = _refusalOf(e);
+      _refuse(message, field);
+    } on Exception {
+      _refuse('서버에 연결하지 못했습니다', _Field.none);
+    } finally {
+      if (mounted && _phase == _Phase.busy) _setBusy(false);
+    }
+  }
+
+  Future<void> _resend() async {
+    if (_phase == _Phase.busy) return;
+    _setBusy(true);
+    try {
+      if (_mode == _Mode.reset) {
+        await widget.auth.resetPasswordForEmail(_email.text.trim());
+        _verified = false;
+        _code.clear();
+      } else {
+        await widget.auth.resend(
+          type: OtpType.signup,
+          email: _email.text.trim(),
+        );
+      }
+      if (!mounted) return;
+      await _mail();
+    } on AuthException catch (e) {
+      final (message, _) = _refusalOf(e);
+      if (mounted) setState(() => _message = message);
+    } on Exception {
+      if (mounted) setState(() => _message = '서버에 연결하지 못했습니다');
+    } finally {
+      if (mounted && _phase == _Phase.busy) {
+        _blink.stop();
+        setState(() => _phase = _Phase.sent);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final busy = _busy;
+    final busy = _phase == _Phase.busy || _phase == _Phase.saved;
+    final window = Container(
+      decoration: BoxDecoration(
+        color: AppColors.recess,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.line),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x80000000),
+            blurRadius: 48,
+            offset: Offset(0, 20),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _head(),
+          const Divider(height: 1),
+          _viewfinder(busy),
+          _footer(busy),
+        ],
+      ),
+    );
     return Dialog(
-      // The plate card is the frame (as the restore and slot dialogs).
       backgroundColor: Colors.transparent,
       elevation: 0,
       constraints: const BoxConstraints(maxWidth: SignInDialog.width),
-      child: SingleChildScrollView(
-        child: PlateCard(
-          title: 'SIGN IN',
-          trailing: AppIconButton(
-            look: IconButtonLook.plate,
+      child: SingleChildScrollView(child: _flying(window)),
+    );
+  }
+
+  /// The window shrinking into [SignInDialog.flyTo] once signed in.
+  Widget _flying(Widget window) => AnimatedBuilder(
+    animation: _fly,
+    child: window,
+    builder: (context, child) {
+      final to = widget.flyTo;
+      final t = AppMotion.swing.transform(_fly.value);
+      if (to == null || t == 0) return child!;
+      final box = context.findRenderObject() as RenderBox?;
+      final from = box != null && box.hasSize
+          ? box.localToGlobal(box.size.center(Offset.zero))
+          : to.center;
+      return Opacity(
+        opacity: 1 - 0.6 * t,
+        child: Transform.translate(
+          offset: (to.center - from) * t,
+          child: Transform.scale(scale: 1 - 0.88 * t, child: child),
+        ),
+      );
+    },
+  );
+
+  Widget _head() {
+    final lampColor = switch (_phase) {
+      _Phase.busy || _Phase.refused => AppColors.accent,
+      _Phase.saved || _Phase.sent => AppColors.success,
+      _Phase.idle => AppColors.textMuted,
+    };
+    return SizedBox(
+      height: 40,
+      child: Row(
+        children: [
+          const SizedBox(width: AppSpacing.lg),
+          Text(
+            switch (_mode) {
+              _Mode.signIn => 'SIGN IN',
+              _Mode.signUp => 'SIGN UP',
+              _Mode.reset => 'RESET',
+            },
+            style: const TextStyle(
+              fontFamily: AppType.dialFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+              color: AppColors.text,
+            ),
+          ),
+          const Spacer(),
+          FadeTransition(
+            opacity: Tween(begin: 1.0, end: 0.35).animate(_blink),
+            child: Semantics(
+              label: '상태 표시등',
+              child: AnimatedContainer(
+                key: SignInDialog.lampKey,
+                duration: AppMotion.of(context, AppMotion.fade),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: lampColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+          AppIconButton(
             label: '닫기',
             onPressed: () => Navigator.of(context).pop(false),
             icon: const Icon(AppIcons.x, size: 16),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Center(child: BrandMark(size: 44)),
-                const SizedBox(height: AppSpacing.lg),
-                TextField(
-                  enabled: !busy,
-                  decoration: const InputDecoration(labelText: '이메일'),
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.next,
-                  onChanged: (v) => _email = v,
+        ],
+      ),
+    );
+  }
+
+  String get _readout => switch (_phase) {
+    _Phase.busy => 'WRITING',
+    _Phase.saved => 'SAVED',
+    _Phase.sent => 'MAIL SENT',
+    _Phase.refused => 'ERROR',
+    _Phase.idle => _mailSent ? 'MAIL SENT' : 'READY',
+  };
+
+  Widget _viewfinder(bool busy) {
+    final refused = _phase == _Phase.refused;
+    final readColor = switch (_phase) {
+      _Phase.busy || _Phase.refused => AppColors.accent,
+      _Phase.saved || _Phase.sent => AppColors.success,
+      _Phase.idle => _mailSent ? AppColors.success : AppColors.text,
+    };
+    const label = TextStyle(
+      fontFamily: AppType.dialFamily,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 1.6,
+      color: AppColors.textMuted,
+    );
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.xl,
+        AppSpacing.xl,
+        AppSpacing.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Text(switch (_mode) {
+                _Mode.signIn => 'ACCOUNT',
+                _Mode.signUp => 'NEW ACCOUNT',
+                _Mode.reset => 'PASSWORD',
+              }, style: label),
+              const Spacer(),
+              Text(
+                _readout,
+                style: label.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: readColor,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                AnimatedBuilder(
-                  animation: _shake,
-                  builder: (context, child) => Transform.translate(
-                    offset: Offset(shakeOffset(_shake.value), 0),
-                    child: child,
-                  ),
-                  child: TextField(
-                    enabled: !busy,
-                    decoration: InputDecoration(
-                      labelText: '비밀번호',
-                      enabledBorder: _refused ? _refusedBorder : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // A change of view comes into focus in place.
+          AnimatedSize(
+            duration: AppMotion.of(context, AppMotion.move),
+            curve: AppMotion.ease,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: AppMotion.of(context, AppMotion.fade),
+              transitionBuilder: (child, animation) =>
+                  _focusIn(animation, child),
+              child: switch ((_mode, _mailSent)) {
+                (_Mode.reset, true) => KeyedSubtree(
+                  key: const ValueKey('code'),
+                  child: _codeView(busy),
+                ),
+                (_Mode.reset, false) => KeyedSubtree(
+                  key: const ValueKey('reset'),
+                  child: _resetView(busy),
+                ),
+                (_, true) => KeyedSubtree(
+                  key: const ValueKey('mail'),
+                  child: _mailView(),
+                ),
+                _ => KeyedSubtree(
+                  key: const ValueKey('form'),
+                  child: _form(busy),
+                ),
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+    return Stack(
+      children: [
+        content,
+        // Corner marks of a viewfinder; red when something was refused.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _power,
+              builder: (context, _) {
+                final t = AppMotion.ease.transform(
+                  ((_power.value * 460 - 260) / 200).clamp(0.0, 1.0),
+                );
+                return Opacity(
+                  opacity: t,
+                  child: Transform.scale(
+                    scale: 1.06 - 0.06 * t,
+                    child: CustomPaint(
+                      painter: _Corners(
+                        refused ? AppColors.accent : AppColors.textMuted,
+                      ),
                     ),
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    onChanged: (v) => _password = v,
-                    onSubmitted: (_) => _submit(signUp: false),
                   ),
-                ),
-                if (_message case final message?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        message,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: _refused
-                              ? AppColors.accent
-                              : AppColors.textMuted,
+                );
+              },
+            ),
+          ),
+        ),
+        // The shutter, over the viewfinder only.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              key: SignInDialog.shutterKey,
+              animation: _shutter,
+              builder: (context, _) => Column(
+                children: [
+                  for (final top in [true, false])
+                    Expanded(
+                      child: Align(
+                        alignment: top
+                            ? Alignment.topCenter
+                            : Alignment.bottomCenter,
+                        child: FractionallySizedBox(
+                          heightFactor: _shutter.value,
+                          widthFactor: 1,
+                          child: const ColoredBox(color: Colors.black),
                         ),
                       ),
                     ),
-                  ),
-                const SizedBox(height: AppSpacing.lg),
-                // At the right edge at their own width, [secondary]
-                // [primary] (button-layout.plan.md).
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    alignment: WrapAlignment.end,
+                ],
+              ),
+            ),
+          ),
+        ),
+        // Powering on: dark lifting and one line running down, once.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _power,
+              builder: (context, _) {
+                final t = (_power.value * 460 / 300).clamp(0.0, 1.0);
+                if (t == 1) return const SizedBox.shrink();
+                return LayoutBuilder(
+                  builder: (context, box) => Stack(
                     children: [
-                      OutlinedButton(
-                        style: _tall,
-                        onPressed: busy ? null : () => _submit(signUp: true),
-                        child: const Text('계정 만들기'),
+                      Positioned.fill(
+                        child: ColoredBox(
+                          color: AppColors.recess.withValues(
+                            alpha: 0.88 * (1 - AppMotion.ease.transform(t)),
+                          ),
+                        ),
                       ),
-                      FilledButton(
-                        style: _tall,
-                        // Stays lit while busy so "로그인 중" reads; a second
-                        // press does nothing (_submit returns while busy).
-                        onPressed: () => _submit(signUp: false),
-                        // The word changes rather than a spinner turning inside
-                        // the button. AnimatedSwitcher's own layout sizes to the
-                        // word, so the button keeps its own width.
-                        child: AnimatedSwitcher(
-                          duration: AppMotion.of(context, AppMotion.fade),
-                          child: Text(
-                            busy ? '로그인 중' : '로그인',
-                            key: ValueKey(busy),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: box.maxHeight * AppMotion.ease.transform(t),
+                        height: 2,
+                        child: ColoredBox(
+                          color: AppColors.text.withValues(
+                            alpha: 0.45 * (1 - t),
                           ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  /// In from a 4px blur, fading: a view coming into focus.
+  Widget _focusIn(Animation<double> animation, Widget child) => AnimatedBuilder(
+    animation: animation,
+    child: child,
+    builder: (context, child) {
+      final left = 1 - AppMotion.ease.transform(animation.value);
+      return Opacity(
+        opacity: 1 - left,
+        child: left == 0
+            ? child
+            : ImageFiltered(
+                imageFilter: ImageFilter.blur(
+                  sigmaX: 2 * left,
+                  sigmaY: 2 * left,
+                ),
+                child: child,
+              ),
+      );
+    },
+  );
+
+  Widget _form(bool busy) {
+    final email = _email.text.trim();
+    final emailOk = SignInDialog.emailLooksRight(email);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _shaking(
+          _Field.email,
+          _input(
+            key: SignInDialog.emailKey,
+            label: '이메일',
+            controller: _email,
+            enabled: !busy,
+            keyboard: TextInputType.emailAddress,
+            hints: const [AutofillHints.email],
+            state: _refusedField == _Field.email
+                ? false
+                : _signUp && email.isNotEmpty
+                ? emailOk
+                : null,
+          ),
+        ),
+        if (_refusedField == _Field.email)
+          _hint(_message!, false)
+        else if (_signUp && email.isNotEmpty)
+          _hint(
+            emailOk ? '사용할 수 있는 형식입니다' : '이메일 형식이 아닙니다 (예: name@example.com)',
+            emailOk,
+          ),
+        const SizedBox(height: AppSpacing.md),
+        _shaking(
+          _Field.password,
+          _input(
+            key: SignInDialog.passwordKey,
+            label: '비밀번호',
+            controller: _password,
+            enabled: !busy,
+            obscure: !_shown,
+            hints: [
+              _signUp ? AutofillHints.newPassword : AutofillHints.password,
+            ],
+            state: _refusedField == _Field.password ? false : null,
+            eye: true,
+            onSubmitted: _signUp ? null : _submit,
+          ),
+        ),
+        if (_refusedField == _Field.password) _hint(_message!, false),
+        // Sign-in: the way to a reset, under the password. (The board put it
+        // at the foot's left; at 360 wide it pushed the buttons to a second
+        // line.)
+        if (_mode == _Mode.signIn)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: busy ? null : () => _to(_Mode.reset),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textMuted,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                minimumSize: const Size(0, AppControl.touchMin),
+                textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+              child: const Text('비밀번호를 잊었을 때'),
+            ),
+          ),
+        // Sign-up: the rules, ticked as they are met, and the confirm field.
+        AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.move),
+          curve: AppMotion.ease,
+          alignment: Alignment.topCenter,
+          child: !_signUp
+              ? const SizedBox(width: double.infinity)
+              : _rulesAndConfirm(busy),
+        ),
+        if (_refusedField == _Field.none && _message != null)
+          _hint(_message!, false),
+      ],
+    );
+  }
+
+  /// The password rules, ticked as they are met, and the confirm field: for
+  /// a new account and for a new password.
+  Widget _rulesAndConfirm(bool busy) {
+    final pw = _password.text;
+    final confirm = _confirm.text;
+    final confirmOk = confirm.isNotEmpty && confirm == pw;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.md,
+          children: [
+            _rule('${SignInDialog.minLength}자 이상', SignInDialog.longEnough(pw)),
+            _rule('글자와 숫자 섞기', SignInDialog.mixed(pw)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _input(
+          key: SignInDialog.confirmKey,
+          label: '비밀번호 확인',
+          controller: _confirm,
+          enabled: !busy,
+          obscure: !_shown,
+          hints: const [AutofillHints.newPassword],
+          state: confirm.isEmpty ? null : confirmOk,
+          onSubmitted: _submit,
+        ),
+        if (confirm.isNotEmpty)
+          _hint(confirmOk ? '두 비밀번호가 같습니다' : '두 비밀번호가 다릅니다', confirmOk),
+      ],
+    );
+  }
+
+  /// Reset, first step: the email the reset mail goes to.
+  Widget _resetView(bool busy) {
+    final email = _email.text.trim();
+    final emailOk = SignInDialog.emailLooksRight(email);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _shaking(
+          _Field.email,
+          _input(
+            key: SignInDialog.emailKey,
+            label: '이메일',
+            controller: _email,
+            enabled: !busy,
+            keyboard: TextInputType.emailAddress,
+            hints: const [AutofillHints.email],
+            state: _refusedField == _Field.email
+                ? false
+                : email.isNotEmpty
+                ? emailOk
+                : null,
+            onSubmitted: _submit,
+          ),
+        ),
+        if (_refusedField == _Field.email)
+          _hint(_message!, false)
+        else if (email.isNotEmpty && !emailOk)
+          _hint('이메일 형식이 아닙니다 (예: name@example.com)', false),
+        if (_refusedField == _Field.none && _message != null)
+          _hint(_message!, false),
+      ],
+    );
+  }
+
+  /// Reset, second step: the mail's code and the new password.
+  Widget _codeView(bool busy) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(
+        liveRegion: true,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: _email.text.trim(),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+              const TextSpan(text: ' 로 보낸 메일의 코드와 새 비밀번호를 넣으세요.'),
+            ],
+          ),
+          style: const TextStyle(fontSize: 14, height: 1.5),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      if (!_verified) ...[
+        _shaking(
+          _Field.code,
+          _input(
+            key: SignInDialog.codeKey,
+            label: '메일의 코드',
+            controller: _code,
+            enabled: !busy,
+            keyboard: TextInputType.number,
+            hints: const [AutofillHints.oneTimeCode],
+            state: _refusedField == _Field.code ? false : null,
+          ),
+        ),
+        if (_refusedField == _Field.code) _hint(_message!, false),
+        const SizedBox(height: AppSpacing.md),
+      ],
+      _shaking(
+        _Field.password,
+        _input(
+          key: SignInDialog.passwordKey,
+          label: '새 비밀번호',
+          controller: _password,
+          enabled: !busy,
+          obscure: !_shown,
+          hints: const [AutofillHints.newPassword],
+          state: _refusedField == _Field.password ? false : null,
+          eye: true,
+        ),
+      ),
+      if (_refusedField == _Field.password) _hint(_message!, false),
+      _rulesAndConfirm(busy),
+      if (_refusedField == _Field.none && _message != null)
+        _hint(_message!, false),
+    ],
+  );
+
+  Widget _mailView() => Semantics(
+    liveRegion: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.sm,
+      children: [
+        const Text(
+          'CHECK MAIL',
+          style: TextStyle(
+            fontFamily: AppType.dialFamily,
+            fontSize: 30,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.6,
+            color: AppColors.success,
+          ),
+        ),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: _email.text.trim(),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+              const TextSpan(text: ' 로 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.'),
+            ],
+          ),
+          style: const TextStyle(fontSize: 14, height: 1.5),
+        ),
+        if (_message case final message?) _hint(message, false),
+      ],
+    ),
+  );
+
+  Widget _footer(bool busy) {
+    VoidCallback? go(_Mode mode) => busy ? null : () => _to(mode);
+    final (String secondary, VoidCallback? onSecondary) = switch (_mode) {
+      _ when _mailSent => ('메일 다시 보내기', busy ? null : _resend),
+      _Mode.signIn => ('계정 만들기', go(_Mode.signUp)),
+      _Mode.signUp || _Mode.reset => ('로그인으로', go(_Mode.signIn)),
+    };
+    final String primary;
+    final VoidCallback? onPrimary;
+    if (_mailSent && _mode == _Mode.signUp) {
+      primary = '로그인으로';
+      onPrimary = go(_Mode.signIn);
+    } else {
+      primary = switch (_phase) {
+        _Phase.busy => switch (_mode) {
+          _Mode.signIn => '로그인 중',
+          _Mode.reset when _mailSent => '바꾸는 중',
+          _ => '보내는 중',
+        },
+        _Phase.saved => '로그인됨',
+        _ => switch (_mode) {
+          _Mode.signIn => '로그인',
+          _Mode.signUp => '계정 만들기',
+          _Mode.reset when _mailSent => '비밀번호 바꾸기',
+          _Mode.reset => '메일 보내기',
+        },
+      };
+      // Stays lit while busy so the word reads; _submit ignores presses.
+      onPrimary = _ready || busy ? _submit : null;
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          alignment: WrapAlignment.end,
+          children: [
+            OutlinedButton(
+              style: _tall,
+              onPressed: onSecondary,
+              child: Text(secondary),
+            ),
+            FilledButton(
+              style: _tall,
+              onPressed: onPrimary,
+              child: Text(primary),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _shaking(_Field field, Widget child) => AnimatedBuilder(
+    animation: _shake,
+    child: child,
+    builder: (context, child) => Transform.translate(
+      offset: Offset(_refusedField == field ? shakeOffset(_shake.value) : 0, 0),
+      child: child,
+    ),
+  );
+
+  /// A field. [state]: null plain, true right (green edge), false wrong (red).
+  Widget _input({
+    required Key key,
+    required String label,
+    required TextEditingController controller,
+    required bool enabled,
+    required List<String> hints,
+    bool? state,
+    bool obscure = false,
+    bool eye = false,
+    TextInputType? keyboard,
+    VoidCallback? onSubmitted,
+  }) {
+    final edge = switch (state) {
+      true => AppColors.success,
+      false => AppColors.chip,
+      null => null,
+    };
+    OutlineInputBorder? border(Color? color) => color == null
+        ? null
+        : OutlineInputBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.md)),
+            borderSide: BorderSide(color: color),
+          );
+    return TextField(
+      key: key,
+      controller: controller,
+      enabled: enabled,
+      obscureText: obscure,
+      keyboardType: keyboard,
+      autofillHints: hints,
+      textInputAction: onSubmitted == null
+          ? TextInputAction.next
+          : TextInputAction.done,
+      onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+      decoration: InputDecoration(
+        labelText: label,
+        enabledBorder: border(edge),
+        focusedBorder: border(edge),
+        suffixIcon: !eye
+            ? null
+            : IconButton(
+                tooltip: _shown ? '비밀번호 숨기기' : '비밀번호 보기',
+                onPressed: () => setState(() => _shown = !_shown),
+                icon: Icon(
+                  _shown ? AppIcons.eyeSlash : AppIcons.eye,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _hint(String text, bool ok) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.xs),
+    child: Semantics(
+      liveRegion: true,
+      child: Reveal(
+        key: ValueKey(text),
+        blur: true,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 12,
+            color: ok ? AppColors.success : AppColors.accent,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _rule(String text, bool met) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: AppSpacing.xs,
+    children: [
+      AnimatedSwitcher(
+        duration: AppMotion.of(context, AppMotion.fade),
+        child: met
+            ? const Icon(
+                AppIcons.check,
+                key: ValueKey(true),
+                size: 12,
+                color: AppColors.success,
+              )
+            : Container(
+                key: const ValueKey(false),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.faint, width: 1.5),
+                ),
+              ),
+      ),
+      AnimatedDefaultTextStyle(
+        duration: AppMotion.of(context, AppMotion.fade),
+        // Keeps the theme's font; only the size and colour change.
+        style: DefaultTextStyle.of(context).style.copyWith(
+          fontSize: 12,
+          color: met ? AppColors.success : AppColors.textDim,
+        ),
+        child: Text(text),
+      ),
+    ],
+  );
 }
 
-/// Both buttons are a full touch target tall (Figma 35:2).
+enum _Field { email, password, code, none }
+
+/// What the server's refusal means, in plain Korean, and which field it is
+/// about. The server's own words are English.
+(String, _Field) _refusalOf(AuthException e) => switch (e.code) {
+  'invalid_credentials' => ('이메일 또는 비밀번호가 맞지 않습니다', _Field.password),
+  'user_already_exists' || 'email_exists' => ('이미 가입한 이메일입니다', _Field.email),
+  'weak_password' => ('비밀번호가 너무 약합니다. 규칙을 확인하세요', _Field.password),
+  'email_not_confirmed' => ('메일의 링크를 누른 뒤 로그인하세요', _Field.email),
+  'over_email_send_rate_limit' ||
+  'over_request_rate_limit' => ('잠시 뒤 다시 해 보세요', _Field.none),
+  'email_address_invalid' => ('이메일 형식이 아닙니다', _Field.email),
+  'otp_expired' => ('코드가 맞지 않거나 시간이 지났습니다. 메일을 다시 보내 보세요', _Field.code),
+  'same_password' => ('전과 다른 비밀번호를 쓰세요', _Field.password),
+  'user_not_found' => ('가입하지 않은 이메일입니다', _Field.email),
+  _ => ('로그인하지 못했습니다 (${e.code ?? e.statusCode ?? '알 수 없음'})', _Field.none),
+};
+
+/// The four corner marks of a viewfinder.
+class _Corners extends CustomPainter {
+  const _Corners(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 8.0, arm = 12.0;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+    for (final (x, y, dx, dy) in [
+      (inset, inset, 1.0, 1.0),
+      (size.width - inset, inset, -1.0, 1.0),
+      (inset, size.height - inset, 1.0, -1.0),
+      (size.width - inset, size.height - inset, -1.0, -1.0),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y + dy * arm)
+          ..lineTo(x, y)
+          ..lineTo(x + dx * arm, y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Corners old) => old.color != color;
+}
+
+/// Both buttons are a full touch target tall.
 final _tall = ButtonStyle(
   minimumSize: WidgetStateProperty.all(const Size(0, AppControl.touchMin)),
-);
-
-const _refusedBorder = OutlineInputBorder(
-  borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-  borderSide: BorderSide(color: AppColors.chip),
 );

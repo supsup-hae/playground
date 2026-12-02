@@ -22,6 +22,8 @@ class KnobSelector<T> extends StatefulWidget {
     this.enabled = true,
     this.fill = true,
     this.onUnpick,
+    this.scroll = false,
+    this.rowHeight,
   });
 
   /// The options' frame. Tests measure it.
@@ -60,12 +62,68 @@ class KnobSelector<T> extends StatefulWidget {
   /// white balance is not fluorescent).
   final bool enabled;
 
+  /// [Axis.vertical] only: the frame takes the height it is given and the
+  /// rows scroll inside it, the last edge fading to show there is more (the
+  /// WB mode list matched to TONE's height). The picked row is kept in
+  /// view.
+  final bool scroll;
+
+  /// [Axis.vertical] only: the rows' height instead of the usual (30, or a
+  /// full touch target in the phone layout).
+  final double? rowHeight;
+
   @override
   State<KnobSelector<T>> createState() => _KnobSelectorState<T>();
 }
 
 class _KnobSelectorState<T> extends State<KnobSelector<T>> {
   final _focus = FocusNode();
+  final _scroll = ScrollController();
+
+  double _rowHeight(BuildContext context) =>
+      widget.rowHeight ?? AppBreakpoints.tapHeight(context, 30);
+
+  /// Scrolls so the picked row is in view (scroll mode).
+  void _keepPickedInView() {
+    if (!widget.scroll) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final index = widget.options.indexWhere((o) => o.$1 == widget.value);
+      if (index < 0) return;
+      final row = _rowHeight(context) + _gap;
+      final top = index * row;
+      final view = _scroll.position.viewportDimension;
+      final at = _scroll.offset;
+      final to = top < at
+          ? top
+          : top + row > at + view
+          ? top + row - view
+          : null;
+      if (to == null) return;
+      final target = to.clamp(0.0, _scroll.position.maxScrollExtent);
+      if (AppMotion.reduced(context)) {
+        _scroll.jumpTo(target);
+      } else {
+        _scroll.animateTo(
+          target,
+          duration: AppMotion.move,
+          curve: AppMotion.ease,
+        );
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _keepPickedInView();
+  }
+
+  @override
+  void didUpdateWidget(KnobSelector<T> old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) _keepPickedInView();
+  }
 
   static const _gap = 2.0;
   static const _inset = 2.0;
@@ -80,6 +138,7 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
   @override
   void dispose() {
     _focus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -117,6 +176,7 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
     selected: value == widget.value,
     enabled: widget.enabled,
     vertical: vertical,
+    height: vertical ? _rowHeight(context) : null,
     onTap: () {
       _focus.requestFocus();
       final unpick = widget.onUnpick;
@@ -233,41 +293,62 @@ class _KnobSelectorState<T> extends State<KnobSelector<T>> {
       crossAxisAlignment: widget.fill
           ? CrossAxisAlignment.stretch
           : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: widget.scroll ? MainAxisSize.max : MainAxisSize.min,
       children: [
         if (widget.showLabel) ...[
           Text(widget.label.toUpperCase(), style: AppType.label),
           const SizedBox(height: AppSpacing.xs),
         ],
-        Focus(
-          focusNode: _focus,
-          includeSemantics: false,
-          onKeyEvent: _onKey,
-          // Names the group for screen readers, also when the label is hidden.
-          child: Semantics(
-            container: true,
-            label: widget.label,
-            child: Container(
-              key: KnobSelector.frameKey,
-              padding: const EdgeInsets.all(_inset),
-              decoration: AppDecor.well,
-              child: vertical
-                  ? Column(
-                      spacing: _gap,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (value, name) in widget.options)
-                          _option(value, name, vertical: true),
-                      ],
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) =>
-                          _rows(context, constraints.maxWidth),
-                    ),
+        _expandIfScrolling(
+          Focus(
+            focusNode: _focus,
+            includeSemantics: false,
+            onKeyEvent: _onKey,
+            // Names the group for screen readers, also when the label is hidden.
+            child: Semantics(
+              container: true,
+              label: widget.label,
+              child: Container(
+                key: KnobSelector.frameKey,
+                padding: const EdgeInsets.all(_inset),
+                decoration: AppDecor.well,
+                child: vertical
+                    ? _verticalList()
+                    : LayoutBuilder(
+                        builder: (context, constraints) =>
+                            _rows(context, constraints.maxWidth),
+                      ),
+              ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _expandIfScrolling(Widget frame) =>
+      widget.scroll ? Expanded(child: frame) : frame;
+
+  Widget _verticalList() {
+    final rows = Column(
+      spacing: _gap,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (value, name) in widget.options)
+          _option(value, name, vertical: true),
+      ],
+    );
+    if (!widget.scroll) return rows;
+    // The last 24px fade out, so a cut-off row reads as "more below".
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [Colors.black, Colors.black, Colors.transparent],
+        stops: [0, ((bounds.height - 24) / bounds.height).clamp(0.0, 1.0), 1],
+      ).createShader(bounds),
+      child: SingleChildScrollView(controller: _scroll, child: rows),
     );
   }
 }
@@ -280,7 +361,11 @@ class _Segment extends StatelessWidget {
     required this.enabled,
     required this.vertical,
     required this.onTap,
+    this.height,
   });
+
+  /// Overrides the row height (vertical lists).
+  final double? height;
 
   final String name;
   final TextStyle style;
@@ -311,7 +396,8 @@ class _Segment extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
-          height: AppBreakpoints.tapHeight(context, vertical ? 30 : 34),
+          height:
+              height ?? AppBreakpoints.tapHeight(context, vertical ? 30 : 34),
           alignment: vertical ? Alignment.centerLeft : Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           // The picked option is a dark red chip with white text (6:1).

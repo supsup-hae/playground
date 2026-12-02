@@ -95,8 +95,10 @@ class NotchNavBar extends StatelessWidget {
                     height: height,
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(end: selected.toDouble()),
-                      duration: AppMotion.of(context, AppMotion.slide),
-                      curve: AppMotion.spring,
+                      // Pressed tens of times a day: no overshoot, no
+                      // longer than a move (2026-12-01 audit).
+                      duration: AppMotion.of(context, AppMotion.move),
+                      curve: AppMotion.ease,
                       builder: (context, position, child) => CustomPaint(
                         painter: _NotchPainter(
                           left: position * cell,

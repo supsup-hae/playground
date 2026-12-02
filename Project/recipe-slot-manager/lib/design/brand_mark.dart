@@ -38,9 +38,13 @@ enum BrandMarkPlate {
 
 /// 어두운 바탕용 브랜드 마크: 실버 상판과 블랙 바디로 나뉜 다이얼, 그 경계의 슬롯과 점.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, required this.size});
+  const BrandMark({super.key, required this.size, this.dots});
 
   final double size;
+
+  /// Each dot's colour and scale on the full plate, as [BrandMarkPainter]
+  /// takes them; ignored on the small plate.
+  final List<({Color color, double scale})>? dots;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +53,12 @@ class BrandMark extends StatelessWidget {
       image: true,
       child: CustomPaint(
         size: Size.square(size),
-        painter: BrandMarkPainter(BrandMarkPlate.forSize(size)),
+        painter: BrandMarkPainter(
+          BrandMarkPlate.forSize(size),
+          dots: BrandMarkPlate.forSize(size) == BrandMarkPlate.full
+              ? dots
+              : null,
+        ),
       ),
     );
   }

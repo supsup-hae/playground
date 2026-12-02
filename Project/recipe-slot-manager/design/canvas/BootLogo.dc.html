@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시작 로고 연결</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.lens{display:inline-block;padding:0 7px;border-radius:999px;font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.08em;vertical-align:1px;margin-right:6px}
+.lens.le{background:#26323A;color:#9CC3DA}.lens.lj{background:#2F2A1E;color:#F2C46B}.lens.lh{background:#3B1E1A;color:#F08F80}.lens.ln{background:#262523;color:#9C9A96}
+.opt > .lens{align-self:flex-start}
+.lensgrid .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip .lens{margin-right:0}
+.spec .why{grid-column:1/-1;font-size:12px;color:#9C9A96;border-top:1px solid #262523;padding-top:8px}
+.weights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.weights div{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.weights b{display:block;font-size:13px;color:#EDEDEB;margin-bottom:4px}
+
+.picked{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:21px;color:#C9C7C2}
+.picked .t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#EDEDEB}
+.picked dl{display:grid;grid-template-columns:70px 1fr;gap:6px 12px;margin:0}
+.picked dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.picked dd{margin:0}
+.chg{color:#F2C46B}
+
+.bwrap{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.bcol{display:flex;flex-direction:column;gap:12px;align-items:center}
+.bcol .picked{align-self:stretch}
+.stagebg{align-self:stretch;border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:22px 0;display:flex;justify-content:center}
+.rec2{font-size:11px;color:#E85A47;font-weight:700}
+.logoref{display:flex;align-items:center;gap:22px;border:1px solid #2F2D2B;border-radius:14px;padding:14px 18px;background:#1A1917;margin-bottom:20px;font-size:13px;line-height:20px;color:#C9C7C2}
+.logoref svg{width:72px;height:72px;flex:none}
+.logoref .sm{width:28px;height:28px}
+
+.bstage{position:relative;width:380px;height:640px;border-radius:28px;border:1px solid #3B3936;background:#131210;overflow:hidden;flex:none}
+.bhead{position:absolute;left:16px;top:12px;right:16px;height:28px;display:flex;align-items:center;gap:10px}
+.bhead::after{content:'';position:absolute;left:-16px;right:-16px;top:40px;border-top:1px solid #262523}
+.bhead .spot{width:28px;height:28px;flex:none}
+.bhead .ttl{font-size:12px;color:#9C9A96;opacity:0;display:flex;align-items:center;gap:8px}
+.bhead .ttl i{width:8px;height:8px;border-radius:50%;background:#5E5C59}
+.bhead .line{position:absolute;left:28px;top:13px;height:2px;width:90px;background:#ECE9E4;transform-origin:left;transform:scaleX(0);opacity:0}
+.bbody{position:absolute;left:20px;right:20px;top:66px;display:flex;flex-direction:column;gap:8px;opacity:0}
+.tabt{font-size:24px;font-weight:700;color:#EDEDEB;margin-bottom:6px}
+.bc{height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;display:flex;align-items:center;gap:12px;padding:0 12px}
+.bc b{font:700 22px 'Barlow Condensed',sans-serif;color:#9C9A96;width:34px}
+.bc span{height:8px;width:50%;border-radius:4px;background:#2A2826}
+.tabt + .bc{border-color:#E85A47}.tabt + .bc b{color:#E85A47}
+.fly{position:absolute;left:190px;top:300px;width:0;height:0}
+.spin{position:absolute;left:-60px;top:-60px;width:120px;height:120px}
+.mk{position:absolute;inset:0;width:100%;height:100%}
+.mk.small{opacity:0}
+.mk .d{fill:#4A4844}
+.model{position:absolute;left:0;right:0;top:384px;text-align:center;font:600 18px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:#9C9A96;opacity:0}
+@keyframes fadein0{from{opacity:0}to{opacity:1}}
+@keyframes fadeout0{from{opacity:1}to{opacity:0}}
+@keyframes mat0{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale0{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow960{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink960{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink980{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise80{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down0{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake0{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow0{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes spinin0{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
+@keyframes litw0{from{fill:#4A4844;transform:scale(.6)}to{fill:#ECE9E4;transform:none}}
+@keyframes litr0{from{fill:#4A4844;transform:scale(.6)}to{fill:#EA4A35;transform:none}}
+@keyframes land0{from{left:190px;top:300px}to{left:30px;top:26px}}
+@keyframes shrink0{from{left:-60px;top:-60px;width:120px;height:120px}to{left:-14px;top:-14px;width:28px;height:28px}}
+@keyframes swapout0{from{opacity:1}to{opacity:0}}
+@keyframes swapin0{from{opacity:0}to{opacity:1}}
+@keyframes ttlin0{from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pull0{from{clip-path:inset(0 100% 0 0);opacity:1}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes lineout0{0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes markaway0{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+
+.p0 .bstage .spin{transform-origin:center;animation:spinin0 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both}
+.p0 .bstage .model{animation:swapin0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+.p0 .bstage .mk .d{transform-box:fill-box;transform-origin:center}
+.p0 .K1 .fly,.p0 .K2 .fly{animation:land0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(1900ms * var(--k))}
+.p0 .K1 .spin,.p0 .K2 .spin{animation:spinin0 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both,shrink0 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) forwards;animation-delay:0s,calc(1900ms * var(--k))}
+.p0 .K1 .model,.p0 .K2 .model,.p0 .K3 .model{animation:swapin0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both,swapout0 calc(150ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1620ms * var(--k)),calc(1900ms * var(--k))}
+.p0 .K1 .mk.full,.p0 .K2 .mk.full{animation:swapout0 calc(120ms * var(--k)) linear forwards;animation-delay:calc(2200ms * var(--k))}
+.p0 .K1 .mk.small,.p0 .K2 .mk.small{animation:swapin0 calc(120ms * var(--k)) linear both;animation-delay:calc(2200ms * var(--k))}
+.p0 .K1 .ttl{animation:ttlin0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2280ms * var(--k))}
+.p0 .K1 .bbody{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2320ms * var(--k))}
+.p0 .K2 .line{animation:lineout0 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2340ms * var(--k))}
+.p0 .K2 .ttl{animation:pull0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2360ms * var(--k))}
+.p0 .K2 .bbody{animation:matscale0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2560ms * var(--k))}
+.p0 .K3 .fly{animation:markaway0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1900ms * var(--k))}
+.p0 .K3 .ttl{animation:swapin0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p0 .K3 .bbody{animation:swapin0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p0 .bstage .mk .d0{animation:litr0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(900ms * var(--k))}
+.p0 .bstage .mk .d1{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1020ms * var(--k))}
+.p0 .bstage .mk .d2{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1140ms * var(--k))}
+.p0 .bstage .mk .d3{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1260ms * var(--k))}
+.p0 .bstage .mk .d4{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1380ms * var(--k))}
+.p0 .bstage .mk .d5{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1500ms * var(--k))}
+.p0 .bstage .mk .d6{animation:litw0 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+@keyframes fadein1{from{opacity:0}to{opacity:1}}
+@keyframes fadeout1{from{opacity:1}to{opacity:0}}
+@keyframes mat1{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale1{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow961{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink961{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink981{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise81{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down1{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake1{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow1{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes spinin1{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
+@keyframes litw1{from{fill:#4A4844;transform:scale(.6)}to{fill:#ECE9E4;transform:none}}
+@keyframes litr1{from{fill:#4A4844;transform:scale(.6)}to{fill:#EA4A35;transform:none}}
+@keyframes land1{from{left:190px;top:300px}to{left:30px;top:26px}}
+@keyframes shrink1{from{left:-60px;top:-60px;width:120px;height:120px}to{left:-14px;top:-14px;width:28px;height:28px}}
+@keyframes swapout1{from{opacity:1}to{opacity:0}}
+@keyframes swapin1{from{opacity:0}to{opacity:1}}
+@keyframes ttlin1{from{opacity:0;transform:translateX(-6px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pull1{from{clip-path:inset(0 100% 0 0);opacity:1}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes lineout1{0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes markaway1{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+
+.p1 .bstage .spin{transform-origin:center;animation:spinin1 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both}
+.p1 .bstage .model{animation:swapin1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+.p1 .bstage .mk .d{transform-box:fill-box;transform-origin:center}
+.p1 .K1 .fly,.p1 .K2 .fly{animation:land1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) both;animation-delay:calc(1900ms * var(--k))}
+.p1 .K1 .spin,.p1 .K2 .spin{animation:spinin1 calc(860ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both,shrink1 calc(440ms * var(--k)) cubic-bezier(.77,0,.175,1) forwards;animation-delay:0s,calc(1900ms * var(--k))}
+.p1 .K1 .model,.p1 .K2 .model,.p1 .K3 .model{animation:swapin1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both,swapout1 calc(150ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1620ms * var(--k)),calc(1900ms * var(--k))}
+.p1 .K1 .mk.full,.p1 .K2 .mk.full{animation:swapout1 calc(120ms * var(--k)) linear forwards;animation-delay:calc(2200ms * var(--k))}
+.p1 .K1 .mk.small,.p1 .K2 .mk.small{animation:swapin1 calc(120ms * var(--k)) linear both;animation-delay:calc(2200ms * var(--k))}
+.p1 .K1 .ttl{animation:ttlin1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2280ms * var(--k))}
+.p1 .K1 .bbody{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2320ms * var(--k))}
+.p1 .K2 .line{animation:lineout1 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2340ms * var(--k))}
+.p1 .K2 .ttl{animation:pull1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2360ms * var(--k))}
+.p1 .K2 .bbody{animation:matscale1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(2560ms * var(--k))}
+.p1 .K3 .fly{animation:markaway1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(1900ms * var(--k))}
+.p1 .K3 .ttl{animation:swapin1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p1 .K3 .bbody{animation:swapin1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1900ms * var(--k))}
+.p1 .bstage .mk .d0{animation:litr1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(900ms * var(--k))}
+.p1 .bstage .mk .d1{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1020ms * var(--k))}
+.p1 .bstage .mk .d2{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1140ms * var(--k))}
+.p1 .bstage .mk .d3{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1260ms * var(--k))}
+.p1 .bstage .mk .d4{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1380ms * var(--k))}
+.p1 .bstage .mk .d5{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1500ms * var(--k))}
+.p1 .bstage .mk .d6{animation:litw1 calc(260ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(1620ms * var(--k))}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">FINAL · BOOT → LOGO</div><h1 class="title">시작 화면 → 로고<small>{{spec.title}}</small></h1></div>
+    <p class="lede">시작 다이얼은 우리 로고 그 자체다. 다 돈 로고가 첫 화면으로 어떻게 넘어갈지 세 안. K1 을 권한다.</p>
+  </div>
+  <div class="logoref"><svg  viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"/><path fill="#34373C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"/><circle class="d d0" cx="40" cy="112" r="4.5"/><circle class="d d1" cx="56" cy="112" r="4.5"/><circle class="d d2" cx="72" cy="112" r="4.5"/><circle class="d d3" cx="88" cy="112" r="4.5"/><circle class="d d4" cx="104" cy="112" r="4.5"/><circle class="d d5" cx="120" cy="112" r="4.5"/><circle class="d d6" cx="136" cy="112" r="4.5"/></svg><svg class="sm" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg><div><b style="color:#EDEDEB">우리 로고</b> · 실버 위판과 검은 몸체로 나뉜 다이얼, 그 경계를 가로지르는 <b>일자 슬롯</b>과 슬롯 위 <b>점 일곱 개(C1–C7, 첫 점 빨강)</b>. 32px 이하에서는 점이 뭉개져 <b>빨간 점 하나 판</b>으로 바뀐다(`brand_mark.dart`). 시작 화면(`DialSpinLoader.intro`)은 이 마크가 −150° 에서 살짝 지나쳤다 멈추며 돌아 들어오고(860ms), 점이 C1 부터 120ms 간격으로 켜진다. 앞 시안의 "둥글게 놓인 점"은 이 로고와 달라 버렸다.</div></div><div class="acts" style="margin-bottom:16px"><button class="replay" type="button" onClick="{{replay}}">다시 재생</button><sc-for list="{{speeds}}" as="s" hint-placeholder-count="2"><button type="button" class="ghost {{s.cls}}" onClick="{{s.pick}}">{{s.t}}</button></sc-for></div>
+<div class="bwrap {{stageCls}}" style="--k:{{k}}"><div class="bcol"><div class="stagebg"><div class="bstage K1"><div class="bhead"><span class="spot"></span><span class="ttl"><i></i>카메라 없음</span><span class="line"></span></div>
+<div class="bbody"><div class="tabt">카메라</div><div class="bc" style="--i:0"><b>C1</b><span></span></div><div class="bc" style="--i:1"><b>C2</b><span></span></div><div class="bc" style="--i:2"><b>C3</b><span></span></div><div class="bc" style="--i:3"><b>C4</b><span></span></div><div class="bc" style="--i:4"><b>C5</b><span></span></div><div class="bc" style="--i:5"><b>C6</b><span></span></div></div>
+<div class="fly"><div class="spin"><svg class="mk full" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"/><path fill="#34373C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"/><circle class="d d0" cx="40" cy="112" r="4.5"/><circle class="d d1" cx="56" cy="112" r="4.5"/><circle class="d d2" cx="72" cy="112" r="4.5"/><circle class="d d3" cx="88" cy="112" r="4.5"/><circle class="d d4" cx="104" cy="112" r="4.5"/><circle class="d d5" cx="120" cy="112" r="4.5"/><circle class="d d6" cx="136" cy="112" r="4.5"/></svg><svg class="mk small" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg></div></div><div class="model">X-T5</div></div></div><div class="picked"><div class="t"><span class="lens lj">JAKUB</span>K1 마크가 그대로 날아가 작아짐 <span class="rec2">권장</span></div><div>다이얼이 다 돌고 점 일곱 개가 켜진 그 마크가 왼쪽 위 카메라 막대의 28px 마크 자리(앱에 이미 있음)로 날아가며 작아진다. 32px 아래로 작아지는 순간 점 일곱 개 줄이 빨간 점 하나로 바뀐다. 로고의 작은 크기 규칙(점 하나 판)을 그대로 쓴다</div></div></div><div class="bcol"><div class="stagebg"><div class="bstage K2"><div class="bhead"><span class="spot"></span><span class="ttl"><i></i>카메라 없음</span><span class="line"></span></div>
+<div class="bbody"><div class="tabt">카메라</div><div class="bc" style="--i:0"><b>C1</b><span></span></div><div class="bc" style="--i:1"><b>C2</b><span></span></div><div class="bc" style="--i:2"><b>C3</b><span></span></div><div class="bc" style="--i:3"><b>C4</b><span></span></div><div class="bc" style="--i:4"><b>C5</b><span></span></div><div class="bc" style="--i:5"><b>C6</b><span></span></div></div>
+<div class="fly"><div class="spin"><svg class="mk full" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"/><path fill="#34373C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"/><circle class="d d0" cx="40" cy="112" r="4.5"/><circle class="d d1" cx="56" cy="112" r="4.5"/><circle class="d d2" cx="72" cy="112" r="4.5"/><circle class="d d3" cx="88" cy="112" r="4.5"/><circle class="d d4" cx="104" cy="112" r="4.5"/><circle class="d d5" cx="120" cy="112" r="4.5"/><circle class="d d6" cx="136" cy="112" r="4.5"/></svg><svg class="mk small" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg></div></div><div class="model">X-T5</div></div></div><div class="picked"><div class="t"><span class="lens lh">JHEY</span>K2 슬롯이 제목을 끌어냄 </div><div>K1 처럼 날아가 앉은 뒤, 마크의 가로 슬롯에서 선이 오른쪽으로 뻗으며 그 뒤로 제목 글자가 슬롯에서 빠져나오듯 드러난다. 로고의 일자 슬롯을 화면 제목과 잇는다</div></div></div><div class="bcol"><div class="stagebg"><div class="bstage K3"><div class="bhead"><span class="spot"></span><span class="ttl"><i></i>카메라 없음</span><span class="line"></span></div>
+<div class="bbody"><div class="tabt">카메라</div><div class="bc" style="--i:0"><b>C1</b><span></span></div><div class="bc" style="--i:1"><b>C2</b><span></span></div><div class="bc" style="--i:2"><b>C3</b><span></span></div><div class="bc" style="--i:3"><b>C4</b><span></span></div><div class="bc" style="--i:4"><b>C5</b><span></span></div><div class="bc" style="--i:5"><b>C6</b><span></span></div></div>
+<div class="fly"><div class="spin"><svg class="mk full" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"/><path fill="#34373C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"/><circle class="d d0" cx="40" cy="112" r="4.5"/><circle class="d d1" cx="56" cy="112" r="4.5"/><circle class="d d2" cx="72" cy="112" r="4.5"/><circle class="d d3" cx="88" cy="112" r="4.5"/><circle class="d d4" cx="104" cy="112" r="4.5"/><circle class="d d5" cx="120" cy="112" r="4.5"/><circle class="d d6" cx="136" cy="112" r="4.5"/></svg><svg class="mk small" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg></div></div><div class="model">X-T5</div></div></div><div class="picked"><div class="t"><span class="lens le">EMIL</span>K3 제자리에서 흐려짐 </div><div>마크는 움직이지 않고, 점이 다 켜지면 200ms 에 흐려지며 같은 시간에 첫 화면이 나타난다. 왼쪽 위에 마크를 새로 두지 않아도 된다</div></div></div></div>
+<div class="notes" style="margin-top:16px"><b>시간</b> · 0–860ms 마크가 돌아 들어옴(지금 앱), 900–1620ms 점 일곱 개가 켜짐(지금 앱), 1620ms 기종 이름. 1900ms 부터 첫 화면으로 넘어감(K1·K2 날아감 440ms ease-in-out). 
+앱에서는 저장소를 다 읽은 뒤에만 넘어가므로, 읽기가 늦으면 점이 다 켜진 채 기다린다(지금과 같음). <b>앉는 곳</b>은 앱 위 카메라 막대 왼쪽의 28px 마크(`CameraBar`, 휴대폰·맥 모두 있음)라 새로 둘 것이 없다.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1180}}'>
+
+const speedChips = (k, go) => [1, 4].map((v) => ({ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({ k: v }) }));
+
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tick = st.tick || 0, k = st.k || 1;
+    const go = (patch) => this.setState({ ...patch, tick: tick + 1 });
+    return { k, stageCls: 'p' + (tick % 2), spec: { title: 'K1 · K2 · K3' }, speeds: speedChips(k, go), replay: () => go({}) };
+  }
+}
+</script>
+</body>
+</html>

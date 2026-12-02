@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>WB 판 확정</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.lens{display:inline-block;padding:0 7px;border-radius:999px;font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.08em;vertical-align:1px;margin-right:6px}
+.lens.le{background:#26323A;color:#9CC3DA}.lens.lj{background:#2F2A1E;color:#F2C46B}.lens.lh{background:#3B1E1A;color:#F08F80}.lens.ln{background:#262523;color:#9C9A96}
+.opt > .lens{align-self:flex-start}
+.lensgrid .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip .lens{margin-right:0}
+.spec .why{grid-column:1/-1;font-size:12px;color:#9C9A96;border-top:1px solid #262523;padding-top:8px}
+.weights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.weights div{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.weights b{display:block;font-size:13px;color:#EDEDEB;margin-bottom:4px}
+
+.picked{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:21px;color:#C9C7C2}
+.picked .t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#EDEDEB}
+.picked dl{display:grid;grid-template-columns:70px 1fr;gap:6px 12px;margin:0}
+.picked dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.picked dd{margin:0}
+.chg{color:#F2C46B}
+
+.wbwrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:32px;align-items:start}
+.edit{border:1px solid #2A2826;border-radius:20px;background:#141311;padding:22px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12px;color:#6E6C68}
+.row2{display:flex;gap:8px;align-items:flex-start}
+.pl{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;overflow:hidden;box-sizing:border-box}
+.pl > .h{height:32px;display:flex;align-items:center;padding:0 12px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.12em}
+.tone{width:442px;height:274px;flex:none}
+.tone .b{display:flex;height:242px}
+.tone .rows{width:260px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column}
+.tone .rows div{height:36px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;border-radius:6px;font:600 13px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#9C9A96}
+.tone .rows div:first-child{background:#3B1E1A;color:#EDEDEB;box-shadow:inset 3px 0 #E85A47}
+.tone .rows b{color:#EDEDEB}
+.tone .knob{flex:1;border-left:1px solid #262523;display:flex;align-items:center;justify-content:center}
+.tone .knob i{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#F1EFEA,#9C9A96);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.wb{flex:1;min-width:0;height:274px;display:flex;flex-direction:column}
+.wb .b{display:flex;flex:1;min-height:0}
+.modes{width:184px;flex:none;padding:8px 12px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;min-height:0}
+.scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:#3B3936 transparent;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)}
+.md{appearance:none;border:0;flex:none;height:30px;border-radius:6px;background:transparent;color:#9C9A96;text-align:left;padding:0 10px;font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.04em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color 200ms,color 200ms}
+.md.on{background:#B8331F;color:#fff}
+.fl{display:flex;gap:4px;flex:none}
+.fl span{flex:1;height:30px;border:1px solid #2F2D2B;border-radius:6px;display:flex;align-items:center;justify-content:center;font:600 12px 'Barlow Condensed',sans-serif;color:#5E5C59}
+.shift{flex:1;border-left:1px solid #2F2D2B;display:flex;justify-content:center;gap:14px;padding:8px 12px 16px;box-sizing:border-box}
+.val{display:flex;flex-direction:column;gap:4px;width:84px;padding-top:4px}
+.val small{font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#9C9A96}
+.val b{font:700 20px 'Barlow Condensed',sans-serif;line-height:24px}
+.val span{font-size:11px;color:#6E6C68;line-height:16px;margin-top:6px}
+.gridbox{position:relative;border:1px solid #3B3936;background:#131210;cursor:crosshair;box-sizing:border-box;flex:none;
+  background-image:radial-gradient(circle,#3B3936 1px,transparent 1.2px);background-size:var(--c) var(--c);background-position:calc(var(--c) / -2 + 1px) calc(var(--c) / -2 + 1px)}
+.gridbox::before,.gridbox::after{content:'';position:absolute;background:#2F2D2B;pointer-events:none}
+.gridbox::before{left:50%;top:0;bottom:0;width:1px}
+.gridbox::after{top:50%;left:0;right:0;height:1px}
+.gridbox:hover{border-color:#6E6C68}
+.mk{position:absolute;width:var(--c);height:var(--c);margin:calc(var(--c) / -2);border-radius:50%;background:#E85A47;box-shadow:0 0 0 2px #131210;transition:left 300ms cubic-bezier(.22,1,.36,1),top 300ms cubic-bezier(.22,1,.36,1);pointer-events:none}
+.phonewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:24px 0;display:flex;justify-content:center}
+.mphone{width:390px;height:900px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;position:relative}
+.mphone .sc{position:absolute;inset:0;overflow:auto;padding:24px 14px}
+.mphone .pl{margin-top:10px}
+.mphone .mlist{padding:6px 12px 10px;display:flex;flex-direction:column;gap:1px}
+.mphone .md{height:30px;font-size:12.5px}
+.pshift{border-top:1px solid #2F2D2B;padding:10px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.pshift .top{width:100%;display:flex;justify-content:space-between;font:600 12px 'Barlow Condensed',sans-serif;color:#9C9A96}
+.pshift .top b{font-size:18px;color:#EDEDEB}
+.pmid{display:flex;gap:8px}
+.bcol{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;font:700 16px 'Barlow Condensed',sans-serif;color:#9C9A96;width:44px}
+.rrow{display:flex;gap:8px;align-items:center;font:700 16px 'Barlow Condensed',sans-serif;color:#9C9A96;padding-left:52px}
+.arw{appearance:none;width:44px;height:44px;border:1px solid #3B3936;border-radius:8px;background:transparent;color:#C9C7C2;font-size:13px;cursor:pointer}
+.arw:active{transform:scale(.97)}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">FINAL · WHITE BALANCE</div><h1 class="title">WB 판<small>{{spec.title}}</small></h1></div>
+    <p class="lede">확정안 B1. 맥(왼쪽)은 격자를 직접 눌러 고르고 상하좌우 단추가 없다. 휴대폰(오른쪽)은 지금처럼 축에 단추가 있다. 둘 다 눌러 볼 수 있다.</p>
+  </div>
+  <div class="wbwrap"><div style="display:flex;flex-direction:column;gap:16px"><div class="edit"><div class="cap">맥 · 레시피 편집 넓은 창 · WB 판 높이 = TONE 판 높이(274)</div>
+<div class="row2">
+ <div class="pl tone"><div class="h">TONE</div><div class="b"><div class="rows"><div>HIGHLIGHT<b>−1</b></div><div>SHADOW<b>0</b></div><div>COLOR<b>0</b></div><div>SHARPNESS<b>0</b></div><div>NOISE REDUCTION<b>0</b></div><div>CLARITY<b>0</b></div></div><div class="knob"><i></i></div></div></div>
+ <div class="pl wb"><div class="h">WHITE BALANCE</div><div class="b">
+  <div class="modes"><div class="scroll"><sc-for list="{{wbModes}}" as="m" hint-placeholder-count="11"><button type="button" class="md {{m.cls}}" onClick="{{m.pick}}">{{m.t}}</button></sc-for></div>
+   <div class="fl"><span>FL 1</span><span>FL 2</span><span>FL 3</span></div></div>
+  <div class="shift"><div class="val"><small>WB SHIFT</small><b>{{shownR}}</b><b>{{shownB}}</b><span>격자를 눌러 고름<br>끌면 따라감</span></div>
+   <div class="gridbox" style="width:211px;height:211px;--c:11px" onClick="{{pointMac}}"><span class="mk" style="left:{{mxMac}};top:{{myMac}}"></span></div></div>
+ </div></div>
+</div></div><div class="picked"><div class="t">WB B1 · 맥은 격자 직접, 휴대폰은 축 단추</div><dl><dt>맥</dt><dd>WB 판 높이를 TONE 에 맞춘다. 모드 목록은 판 안에서 굴러가고(아래 끝 흐림), FL 1–3 은 목록 아래 고정. 상하좌우 단추를 없애고 격자가 남은 높이를 다 쓴다(칸 11px, 격자 211px). 왼쪽에 값만</dd><dt>휴대폰</dt><dd>위아래로 쌓는 지금 배치. 모드 목록 줄 높이를 30px 로 낮춤(목록 전체 약 340px). 격자 왼쪽 B ▲▼, 아래 R ◀▶ 단추(44px), 칸 14px</dd><dt>둘 다</dt><dd>격자를 누르거나 끌면 점이 300ms 에 미끄러져 간다(지금과 같음)</dd></dl><div class="chg">바꾼 점 · 맥에서 상하좌우 단추를 뺌 · 휴대폰 모드 목록 줄 높이 44 → 30px(사용자 지시)</div></div>
+<div class="notes"><b>정할 것</b> · 색온도(K)를 고르면 K 칸을 판 아래에 둘지(판이 92px 길어짐) 목록 칸 아래에 둘지. 맥에서 단추가 없어지므로 키보드 화살표로 격자를 한 칸씩 옮기게 한다(접근성).</div></div><div class="phonewrap"><div class="mphone"><div class="sc">
+<div class="pl"><div class="h">WHITE BALANCE</div>
+ <div class="mlist"><sc-for list="{{wbModes}}" as="m" hint-placeholder-count="11"><button type="button" class="md {{m.cls}}" onClick="{{m.pick}}">{{m.t}}</button></sc-for></div>
+ <div class="pshift"><div class="top">WB SHIFT<b>{{shown}}</b></div>
+  <div class="pmid"><div class="bcol"><button type="button" class="arw" aria-label="B 높이기" onClick="{{bUp}}">▲</button>B<button type="button" class="arw" aria-label="B 낮추기" onClick="{{bDown}}">▼</button></div>
+   <div class="gridbox" style="width:268px;height:268px;--c:14px" onClick="{{pointPhone}}"><span class="mk" style="left:{{mxPh}};top:{{myPh}}"></span></div></div>
+  <div class="rrow"><button type="button" class="arw" aria-label="R 낮추기" onClick="{{rDown}}">◀</button><span style="width:24px;text-align:center">R</span><button type="button" class="arw" aria-label="R 높이기" onClick="{{rUp}}">▶</button></div>
+ </div></div>
+</div></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1120}}'>
+const MODES = ["AUTO", "AMBIENCE PRIORITY", "CUSTOM 1", "CUSTOM 2", "CUSTOM 3", "COLOR TEMPERATURE", "DAYLIGHT", "SHADE", "FLUORESCENT LIGHT", "INCANDESCENT", "UNDERWATER"];
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const sel = st.sel ?? 0, r = st.r ?? 2, b = st.b ?? -3;
+    const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const clamp = (v) => Math.max(-9, Math.min(9, v));
+    const at = (cell) => [(1 + (r + 9) * cell + cell / 2) + 'px', (1 + (9 - b) * cell + cell / 2) + 'px'];
+    const point = (cell) => (e) => {
+      const box = e.currentTarget.getBoundingClientRect();
+      const c = (d) => clamp(Math.round((d - box.width / 2) / cell));
+      this.setState({ r: c(e.clientX - box.left), b: -c(e.clientY - box.top) });
+    };
+    const [mxMac, myMac] = at(11), [mxPh, myPh] = at(14);
+    return {
+      spec: { title: '확정 · B1' },
+      wbModes: MODES.map((t, i) => ({ t, cls: i === sel ? 'on' : '', pick: () => this.setState({ sel: i }) })),
+      shown: 'R ' + fmt(r) + '  B ' + fmt(b), shownR: 'R ' + fmt(r), shownB: 'B ' + fmt(b),
+      mxMac, myMac, mxPh, myPh,
+      pointMac: point(11), pointPhone: point(14),
+      bUp: () => this.setState({ b: clamp(b + 1) }), bDown: () => this.setState({ b: clamp(b - 1) }),
+      rUp: () => this.setState({ r: clamp(r + 1) }), rDown: () => this.setState({ r: clamp(r - 1) }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,9 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
@@ -98,18 +103,24 @@ class SettingsPlates extends StatelessWidget {
         children: [
           Reveal(child: _section('FILM')),
           if (constraints.maxWidth >= _sideBySide)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.sm,
+            // WHITE BALANCE takes TONE's height: its mode list scrolls and
+            // the shift grid is sized to what is left (WB B1, 2026-12-01).
+            _BesideAtHeight(
+              firstWidth:
+                  _toneRows +
+                  SlotSection.editorMinWidth +
+                  AppDecor.panel.padding.horizontal,
+              gap: AppSpacing.sm,
+              minHeight:
+                  PlateCard.headHeight +
+                  (AppDecor.panel.border?.dimensions.vertical ?? 0) +
+                  math.max(
+                    _WbShift.minBody(context),
+                    _WhiteBalancePlate.minListBody(context, values),
+                  ),
               children: [
-                SizedBox(
-                  width:
-                      _toneRows +
-                      SlotSection.editorMinWidth +
-                      AppDecor.panel.padding.horizontal,
-                  child: Reveal(index: 1, child: tone),
-                ),
-                Expanded(child: Reveal(index: 2, child: whiteBalance)),
+                Reveal(index: 1, child: tone),
+                Reveal(index: 2, child: whiteBalance.fitted()),
               ],
             )
           else ...[
@@ -131,7 +142,21 @@ class _WhiteBalancePlate extends StatelessWidget {
     required this.onChanged,
     required this.onClear,
     required this.unknownMode,
+    this.fit = false,
   });
+
+  /// Laid out at a height it is given (beside TONE): the mode list scrolls,
+  /// the colour temperature sits under it, and the grid fills the rest.
+  final bool fit;
+
+  _WhiteBalancePlate fitted() => _WhiteBalancePlate(
+    key: key,
+    values: values,
+    onChanged: onChanged,
+    onClear: onClear,
+    unknownMode: unknownMode,
+    fit: true,
+  );
 
   final Map<String, double> values;
   final void Function(RecipeField field, double value) onChanged;
@@ -150,6 +175,24 @@ class _WhiteBalancePlate extends StatelessWidget {
 
   static const _fluorescent = [0x8001, 0x8002, 0x8003];
   static const _listWidth = 184.0;
+
+  /// Room under the list for the colour temperature scale and FL 1–3, and
+  /// the list rows always shown (measured, 2026-12-01).
+  static const _kelvinHeight = 96.0, _flHeight = 78.0, _listRows = 3;
+
+  /// The least body height beside TONE: with the colour temperature scale
+  /// under the list, at least [_listRows] modes stay in view.
+  static double minListBody(BuildContext context, Map<String, double> values) {
+    if (values['whiteBalance'] != wbColorTemperature) return 0;
+    final row = AppBreakpoints.tapHeight(context, 30) + 2;
+    return AppSpacing.sm +
+        row * _listRows +
+        AppSpacing.sm +
+        _kelvinHeight +
+        AppSpacing.sm +
+        _flHeight +
+        AppSpacing.md;
+  }
 
   /// The field's modes, with FLUORESCENT LIGHT-1–3 as one row (FL 1–3 sit
   /// under the list).
@@ -175,50 +218,112 @@ class _WhiteBalancePlate extends StatelessWidget {
     final wb = values['whiteBalance']?.toInt();
     final fluorescent = _fluorescent.contains(wb);
     final temperature = fieldById['colorTemperature']!;
-    final modes = Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sm,
-        children: [
-          KnobSelector<int>(
-            label: '화이트 밸런스',
-            showLabel: false,
-            axis: Axis.vertical,
-            options: _modes,
-            value: fluorescent ? 0x8001 : wb,
-            onChanged: (v) => _set('whiteBalance', v.toDouble()),
-            onUnpick: onClear == null ? null : _clearAll,
-          ),
-          if (unknownMode case final raw? when wb == null)
-            Text(
-              unknownCodeText(raw),
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-            ),
-          KnobSelector<int>(
-            label: '형광등',
-            showLabel: false,
-            equalWidths: true,
-            enabled: fluorescent,
-            options: [
-              for (final (i, code) in _fluorescent.indexed)
-                (code, 'FL ${i + 1}'),
-            ],
-            value: fluorescent ? wb : null,
-            onChanged: (v) => _set('whiteBalance', v.toDouble()),
-          ),
-        ],
-      ),
+    final compact = AppBreakpoints.isCompact(context);
+    final modeList = KnobSelector<int>(
+      label: '화이트 밸런스',
+      showLabel: false,
+      axis: Axis.vertical,
+      scroll: fit,
+      // Phones: lower rows so the list and the grid fit one screen
+      // (2026-12-01, asked for despite the 44px touch rule).
+      rowHeight: compact ? 30 : null,
+      options: _modes,
+      value: fluorescent ? 0x8001 : wb,
+      onChanged: (v) => _set('whiteBalance', v.toDouble()),
+      onUnpick: onClear == null ? null : _clearAll,
+    );
+    final unknownNote = unknownMode != null && wb == null
+        ? Text(
+            unknownCodeText(unknownMode!),
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          )
+        : null;
+    final fl = KnobSelector<int>(
+      label: '형광등',
+      showLabel: false,
+      equalWidths: true,
+      enabled: fluorescent,
+      options: [
+        for (final (i, code) in _fluorescent.indexed) (code, 'FL ${i + 1}'),
+      ],
+      value: fluorescent ? wb : null,
+      onChanged: (v) => _set('whiteBalance', v.toDouble()),
+    );
+    final kelvin = wb == wbColorTemperature
+        ? FieldValueEditor(
+            field: temperature,
+            value: values[temperature.id] ?? fieldStartValue(temperature),
+            onChanged: (v) => _set(temperature.id, v),
+          )
+        : null;
+    const pad = EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.sm,
+      AppSpacing.md,
+      AppSpacing.md,
     );
     final shift = _WbShift(
       red: values['wbShiftRed'],
       blue: values['wbShiftBlue'],
       onChanged: _set,
+      arrows: _WbShift.touch,
+    );
+    if (fit) {
+      // Beside TONE at its height: the list scrolls, the colour temperature
+      // sits under it (the plate keeps TONE's height), FL 1–3 at the foot;
+      // the grid takes the height left on the right.
+      return PlateCard(
+        title: 'WHITE BALANCE',
+        fill: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: _listWidth,
+              child: Padding(
+                padding: pad,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Expanded(child: modeList),
+                    ?unknownNote,
+                    ?kelvin,
+                    fl,
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  border: Border(left: BorderSide(color: AppColors.line)),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, box) => Align(
+                    alignment: Alignment.topCenter,
+                    child: _WbShift(
+                      red: values['wbShiftRed'],
+                      blue: values['wbShiftBlue'],
+                      onChanged: _set,
+                      arrows: _WbShift.touch,
+                      height: box.maxHeight,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final modes = Padding(
+      padding: pad,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [modeList, ?unknownNote, fl],
+      ),
     );
     return PlateCard(
       title: 'WHITE BALANCE',
@@ -256,15 +361,11 @@ class _WhiteBalancePlate extends StatelessWidget {
               );
             },
           ),
-          if (wb == wbColorTemperature) ...[
+          if (kelvin != null) ...[
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
-              child: FieldValueEditor(
-                field: temperature,
-                value: values[temperature.id] ?? fieldStartValue(temperature),
-                onChanged: (v) => _set(temperature.id, v),
-              ),
+              child: kelvin,
             ),
           ],
         ],
@@ -274,36 +375,75 @@ class _WhiteBalancePlate extends StatelessWidget {
 }
 
 /// WB shift: a 19×19 dot grid (−9…+9 each way) where across is R and up is
-/// B, with B arrows on the left and R arrows under it.
+/// B. Tap or drag on the grid; the arrow keys step it once it has focus.
+/// With [arrows] (touch screens) B arrows sit on the left and R arrows under
+/// it; without (the Mac, a pointer) the grid is pressed directly and the
+/// values stand on its left (WB B1, 2026-12-01).
 class _WbShift extends StatelessWidget {
   const _WbShift({
     required this.red,
     required this.blue,
     required this.onChanged,
+    required this.arrows,
+    this.height,
   });
+
+  /// Touch screens keep the arrow buttons; a pointer presses the grid.
+  static bool get touch => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
 
   /// Room the grid column needs: padding, B arrows, gap, grid, padding.
   static const width = AppSpacing.md * 2 + _arrowWidth + AppSpacing.sm + _grid;
   static const _grid = 192.0;
   static const _arrowWidth = 36.0;
   static const _cell = 10.0;
+  static const _maxCell = 14.0;
   static const _limit = 9;
+  static const _readoutWidth = 76.0;
+  static const _readoutHeight = 24.0;
+  static const _top = AppSpacing.sm, _bottom = AppSpacing.md;
 
   /// Phones: larger cells, so one step is easier to hit with a finger.
   static const _phoneCell = 14.0;
 
-  /// The cell for [room] across the arrows and grid: as large as fits on
-  /// a phone, the design's size elsewhere.
-  static double _cellOf(BuildContext context, double room) {
-    if (!AppBreakpoints.isCompact(context)) return _cell;
-    final arrow = AppBreakpoints.tapHeight(context, _arrowWidth);
-    final fits = (room - arrow - AppSpacing.sm - 2) / (_limit * 2 + 1);
-    return fits.floorToDouble().clamp(_cell, _phoneCell);
-  }
+  /// The least body height for the smallest grid ([_cell]).
+  static double minBody(BuildContext context) =>
+      _top + _bottom + _cell * (_limit * 2 + 1) + 2 + _arrowRows(context);
+
+  /// Height taken by the readout row and the R arrows when [touch].
+  static double _arrowRows(BuildContext context) => touch
+      ? _readoutHeight +
+            AppSpacing.sm * 2 +
+            AppBreakpoints.tapHeight(context, 32)
+      : 0;
 
   final double? red;
   final double? blue;
   final void Function(String id, double value) onChanged;
+  final bool arrows;
+
+  /// The height it is given (beside TONE): the grid is sized to fill it.
+  final double? height;
+
+  /// The cell size for [room] across and [height] down.
+  double _cellOf(BuildContext context, double room) {
+    final side = arrows
+        ? AppBreakpoints.tapHeight(context, _arrowWidth)
+        : _readoutWidth;
+    final across = (room - side - AppSpacing.sm - 2) / (_limit * 2 + 1);
+    if (height case final h?) {
+      final down =
+          (h - _top - _bottom - 2 - (arrows ? _arrowRows(context) : 0)) /
+          (_limit * 2 + 1);
+      return across.clamp(_cell, _maxCell) < down.clamp(_cell, _maxCell)
+          ? across.floorToDouble().clamp(_cell, _maxCell)
+          : down.floorToDouble().clamp(_cell, _maxCell);
+    }
+    if (!AppBreakpoints.isCompact(context)) return _cell;
+    return across.floorToDouble().clamp(_cell, _phoneCell);
+  }
 
   String _shown(String id, double? v) =>
       v == null ? '—' : fieldById[id]!.display(v).replaceFirst('-', '−');
@@ -319,61 +459,170 @@ class _WbShift extends StatelessWidget {
     if (b != blue) onChanged('wbShiftBlue', b.toDouble());
   }
 
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        _step('wbShiftRed', red, -1);
+      case LogicalKeyboardKey.arrowRight:
+        _step('wbShiftRed', red, 1);
+      case LogicalKeyboardKey.arrowUp:
+        _step('wbShiftBlue', blue, 1);
+      case LogicalKeyboardKey.arrowDown:
+        _step('wbShiftBlue', blue, -1);
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) =>
         _build(context, constraints.maxWidth - AppSpacing.md * 2),
   );
 
+  Widget _gridView(
+    BuildContext context,
+    double cell,
+    double grid,
+    String shown,
+  ) => Focus(
+    onKeyEvent: _onKey,
+    child: Builder(
+      builder: (context) {
+        final focused = Focus.of(context).hasFocus;
+        return Semantics(
+          label: 'WB 시프트, 가로 R 세로 B',
+          value: shown,
+          child: GestureDetector(
+            key: SettingsPlates.wbShiftKey,
+            onTapDown: (d) {
+              Focus.of(context).requestFocus();
+              _pointAt(d.localPosition, cell, grid);
+            },
+            onPanUpdate: (d) => _pointAt(d.localPosition, cell, grid),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.precise,
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: focused
+                      ? Border.all(color: AppColors.focus, width: 2)
+                      : null,
+                ),
+                // The marker glides to a new point rather than jumps.
+                child: TweenAnimationBuilder<Offset>(
+                  tween: Tween(end: Offset(red ?? 0, blue ?? 0)),
+                  duration: AppMotion.of(context, AppMotion.move),
+                  curve: AppMotion.ease,
+                  builder: (context, at, _) => CustomPaint(
+                    size: Size.square(grid),
+                    painter: _GridPainter(
+                      red: red == null ? null : at.dx,
+                      blue: blue == null ? null : at.dy,
+                      cell: cell,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
   Widget _build(BuildContext context, double room) {
-    final arrow = AppBreakpoints.tapHeight(context, _arrowWidth);
     final cell = _cellOf(context, room);
     // Nineteen cells and the 1px frame each side, as in the 192px grid.
     final grid = cell * (_limit * 2 + 1) + 2;
     final shown =
         'R ${_shown('wbShiftRed', red)}  B ${_shown('wbShiftBlue', blue)}';
+    const padding = EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      _top,
+      AppSpacing.md,
+      _bottom,
+    );
+    const name = TextStyle(
+      fontFamily: AppType.dialFamily,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.4,
+      color: AppColors.textMuted,
+    );
+    const number = TextStyle(
+      fontFamily: AppType.dialFamily,
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      fontFeatures: [FontFeature.tabularFigures()],
+      color: AppColors.text,
+    );
+    if (!arrows) {
+      return Padding(
+        padding: padding,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.sm,
+          children: [
+            SizedBox(
+              width: _readoutWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.xs,
+                children: [
+                  const Text('WB SHIFT', style: name),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'R ${_shown('wbShiftRed', red)}',
+                      style: number,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'B ${_shown('wbShiftBlue', blue)}',
+                      style: number,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _gridView(context, cell, grid, shown),
+          ],
+        ),
+      );
+    }
+    final arrow = AppBreakpoints.tapHeight(context, _arrowWidth);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.md,
-      ),
+      padding: padding,
       child: SizedBox(
         width: arrow + AppSpacing.sm + grid,
         child: Column(
           spacing: AppSpacing.sm,
           children: [
-            Row(
-              children: [
-                const Text(
-                  'WB SHIFT',
-                  style: TextStyle(
-                    fontFamily: AppType.dialFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                // Large text sizes would push the value past the grid.
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      shown,
-                      style: const TextStyle(
-                        fontFamily: AppType.dialFamily,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                        color: AppColors.text,
-                      ),
+            SizedBox(
+              height: _readoutHeight,
+              child: Row(
+                children: [
+                  const Text('WB SHIFT', style: name),
+                  // Large text sizes would push the value past the grid.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(shown, style: number),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,29 +644,7 @@ class _WbShift extends StatelessWidget {
                     ),
                   ],
                 ),
-                Semantics(
-                  label: 'WB 시프트, 가로 R 세로 B',
-                  value: shown,
-                  child: GestureDetector(
-                    key: SettingsPlates.wbShiftKey,
-                    onTapDown: (d) => _pointAt(d.localPosition, cell, grid),
-                    onPanUpdate: (d) => _pointAt(d.localPosition, cell, grid),
-                    // The marker glides to a new point rather than jumps.
-                    child: TweenAnimationBuilder<Offset>(
-                      tween: Tween(end: Offset(red ?? 0, blue ?? 0)),
-                      duration: AppMotion.of(context, AppMotion.move),
-                      curve: AppMotion.ease,
-                      builder: (context, at, _) => CustomPaint(
-                        size: Size.square(grid),
-                        painter: _GridPainter(
-                          red: red == null ? null : at.dx,
-                          blue: blue == null ? null : at.dy,
-                          cell: cell,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                _gridView(context, cell, grid, shown),
               ],
             ),
             Padding(
@@ -444,6 +671,124 @@ class _WbShift extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Two children side by side: the first at [firstWidth] and its own height,
+/// the second filling the rest of the width at the first's height (at least
+/// [minHeight]). WHITE BALANCE beside TONE (WB B1).
+class _BesideAtHeight extends MultiChildRenderObjectWidget {
+  const _BesideAtHeight({
+    required this.firstWidth,
+    required this.gap,
+    required this.minHeight,
+    required super.children,
+  });
+
+  final double firstWidth;
+  final double gap;
+  final double minHeight;
+
+  @override
+  _RenderBesideAtHeight createRenderObject(BuildContext context) =>
+      _RenderBesideAtHeight(firstWidth, gap, minHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderBesideAtHeight renderObject,
+  ) => renderObject
+    ..firstWidth = firstWidth
+    ..gap = gap
+    ..minHeight = minHeight;
+}
+
+class _BesideParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderBesideAtHeight extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _BesideParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _BesideParentData> {
+  _RenderBesideAtHeight(this._firstWidth, this._gap, this._minHeight);
+
+  double _firstWidth, _gap, _minHeight;
+
+  set firstWidth(double v) {
+    if (v == _firstWidth) return;
+    _firstWidth = v;
+    markNeedsLayout();
+  }
+
+  set gap(double v) {
+    if (v == _gap) return;
+    _gap = v;
+    markNeedsLayout();
+  }
+
+  set minHeight(double v) {
+    if (v == _minHeight) return;
+    _minHeight = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _BesideParentData) {
+      child.parentData = _BesideParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final first = firstChild!;
+    final second = childAfter(first)!;
+    first.layout(
+      BoxConstraints.tightFor(width: _firstWidth),
+      parentUsesSize: true,
+    );
+    // Both plates end on the same line when WHITE BALANCE needs more room.
+    // A least height, not a set one: TONE's content can still grow (an
+    // editor opening) and then both follow it.
+    if (first.size.height < _minHeight) {
+      first.layout(
+        BoxConstraints(
+          minWidth: _firstWidth,
+          maxWidth: _firstWidth,
+          minHeight: _minHeight,
+        ),
+        parentUsesSize: true,
+      );
+    }
+    final height = first.size.height;
+    final rest = constraints.maxWidth - _firstWidth - _gap;
+    second.layout(
+      BoxConstraints.tightFor(width: rest < 0 ? 0 : rest, height: height),
+    );
+    (first.parentData! as _BesideParentData).offset = Offset.zero;
+    (second.parentData! as _BesideParentData).offset = Offset(
+      _firstWidth + _gap,
+      0,
+    );
+    size = constraints.constrain(Size(constraints.maxWidth, height));
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _heightFor();
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _heightFor();
+
+  double _heightFor() {
+    final h = firstChild!.getMaxIntrinsicHeight(_firstWidth);
+    return h < _minHeight ? _minHeight : h;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 class _AxisName extends StatelessWidget {

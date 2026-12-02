@@ -18,6 +18,17 @@ void main() {
       .opacity
       .value;
 
+  test('Reveal: 차례 사이가 줄어들며(물결) 일곱 번째 뒤로는 같이 시작한다', () {
+    final gaps = [
+      for (var i = 1; i < AppMotion.waveMs.length; i++)
+        AppMotion.waveMs[i] - AppMotion.waveMs[i - 1],
+    ];
+    for (var i = 1; i < gaps.length; i++) {
+      expect(gaps[i], lessThan(gaps[i - 1]));
+    }
+    expect(Reveal.delayOf(20), Reveal.delayOf(6));
+  });
+
   testWidgets('Reveal: 뒤 차례일수록 늦게 나타나고, 끝나면 모두 보인다', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -29,7 +40,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(AppMotion.stagger * 2);
+    await tester.pump(Reveal.delayOf(3) - const Duration(milliseconds: 20));
 
     expect(opacityOf(tester, 'a'), greaterThan(0));
     expect(opacityOf(tester, 'b'), 0, reason: '아직 차례가 아니다');
@@ -37,6 +48,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(opacityOf(tester, 'a'), 1);
     expect(opacityOf(tester, 'b'), 1);
+  });
+
+  testWidgets('Arrive: 연결 실패 카드는 96% 에서 흐림과 함께 커진다', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Arrive(shake: true, child: Text('a')),
+      ),
+    );
+    await tester.pump();
+    final scales = tester
+        .widgetList<Transform>(
+          find.ancestor(of: find.text('a'), matching: find.byType(Transform)),
+        )
+        .map((t) => t.transform.entry(0, 0));
+    expect(scales.reduce((a, b) => a < b ? a : b), closeTo(0.96, 0.001));
+    expect(find.byType(ImageFiltered), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(ImageFiltered), findsNothing);
   });
 
   testWidgets('움직임 줄이기면 Reveal 은 바로 보인다', (tester) async {

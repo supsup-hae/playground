@@ -3,7 +3,7 @@
 Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크린숏·검사하고 Figma 로 옮기는 도구.
 
 - **원본: Figma 디자인 파일** [Recipe Slot Manager — Screens](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto) 의 "데스크톱 · 태블릿 화면"(`0:1`)·"모바일 화면"(`124:3631`) 페이지. 정지 화면과 디자인 값은 이 파일을 따른다. 이슈·계획에는 프레임 링크(Copy link to selection, `node-id` 포함)를 붙인다.
-- `canvas/` 와 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4, v111)은 움직임·누르기 동작을 브라우저에서 열어 보는 기록이다. Figma 로 옮긴 2026-10-30 시점의 화면과 같다. 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
+- 시안의 원본은 claude.ai 게시본(https://claude.ai/artifact/5JZhbKgERSkmZuAP45suk4)이다. `canvas/` 는 2026-12-01 까지 게시본과 맞춰 둔 사본이고, 그 뒤로는 커밋하지 않는다(게시본에만 올림). 시안을 만드는 스크립트(`tools/*.py`)는 커밋한다. 스크립트는 출력 폴더를 받아(예: `python3 tools/motion_final.py <게시본 작업 폴더>`) 그곳에 보드를 만들고, 그 파일을 게시본에 올린다. `canvas/` 에는 쓰지 않는다. 게시본의 화면은 Figma 로 옮긴 2026-10-30 시점과 같고, 이후 Figma 에서 바꾼 화면은 여기 반영되지 않는다.
 
 ## 폴더
 
@@ -18,6 +18,9 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/audit.js` | 1280·390 폭에서 글자 대비, 누르는 영역, 이름 없는 버튼, 애니메이션 목록을 JSON 으로 |
 | `tools/export_static.js` | 보드를 움직임이 끝난 모습의 정적 HTML 로 저장(Figma 로 옮길 때) |
 | `tools/film_boards.py`·`film_studio.py`·`film_phone.py` | 필름 통 보드(`FilmLetters`·`FilmColors`·`FilmSelect`, `FilmStudio`, `FilmPhone`)를 만든다. `python3 tools/film_studio.py canvas` 처럼 실행 |
+| `tools/motion_gaps.py` | 움직임 빈 곳·WB 판 높이·팝업 움직임 보드(`MotionWait`·`MotionSignIn`·`MotionRest`·`WbFit`·`PopupMotion`)를 만든다. `python3 tools/motion_gaps.py canvas` |
+| `tools/motion_lens.py` | 움직임 2차 보드(`MotionAudit`·`WaitLens`·`SignInLens`·`RestLens`): 스킬 기준 전역 검수와 EMIL·JAKUB·JHEY 관점별 시안. `python3 tools/motion_lens.py canvas` |
+| `tools/motion_final.py` | 움직임 확정안 보드(`FinalWait`·`FinalSignIn`·`FinalRest`·`FinalPopup`·`FinalWb`). `python3 tools/motion_final.py canvas` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
 
@@ -60,6 +63,22 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `FilmLetters` | 필름 통 S1 글자 각인 후보 T1 숫자만·T2 세로쓰기 이름·T3 실버 라벨 띠·T4 음각. 2026-11-27, 게시본 ⓪ 페이지에만 | — |
 | `FilmColors` | 필름 통 S1 색 후보 C1 일곱 칸에만·C2 몸체 어두운 톤·C3 뚜껑만 색·C4 세로 일곱 줄, 레시피 색 톤 단계와 대비 계산값. 2026-11-27, 게시본 ⓪ 페이지에만 | — |
 | `FilmSelect` | 필름 통 S1 고를 때 후보 A1 들어 올림·A2 뚜껑 점등·A3 필름 당김·A4 휴대폰 펼침, 시간·곡선은 AppMotion 값. 2026-11-27, 게시본 ⓪ 페이지에만 | — |
+| `MotionWait` | 연결 대기 C1–C7 움직임 W1 지금 앱·W2 훑는 빛·W3 차례로 떠오름·W4 케이블 선·W5 다이얼 눈금, "카메라 꽂아 보기"로 채워지는 순간까지. 2026-11-29, 게시본 ⓪ 움직임 페이지에만(`docs/plans/motion-gaps.plan.md`) | — |
+| `MotionSignIn` | 로그인 팝업 움직임 L1 지금 앱·L2 차례로 + 완료 표시·L3 휴대폰 아래 판·L4 마크 눈금 맞춤, 결과(성공·틀린 비밀번호) 골라 재생. 2026-11-29, 게시본에만 | — |
+| `MotionRest` | 나머지 움직임 빈 곳 여섯(앱 시작, 읽기 끝 슬롯 카드, 사진 칸, 빈 상태, 연결 실패, 레시피 사진 띠) A 지금·B 후보와 전수조사 표. 2026-11-29, 게시본에만 | — |
+| `WbFit` | 레시피 편집 WB 판을 TONE 높이에 맞춤 B0 지금·B1 높이 맞춤 + 십자 단추·B2 높이 맞춤 + 격자 줄임, 색온도 칸 자리. 2026-11-29, 게시본에만 | — |
+| `PopupMotion` | 팝업 움직임 지금 앱 / 새 안(emilkowalski/skills 기준): 확인 창·메뉴·아래 판·저장 팝업·슬롯 고르기·로그인, 4배 느리게 보기, 팝업별 비교와 규칙. 2026-12-01, 게시본 ⓪ 움직임 페이지에만 | — |
+| `MotionAudit` | 움직임 전역 검수(2차): 앱의 움직임과 빈 곳 20곳을 유지·고침·줄임·더함으로 판정, 근거, 넣지 않을 곳 5곳, Reveal 간격·탭 막대 되튐 전후 재생. 2026-12-01, 게시본 ⓪ 움직임 2차 페이지에만 | — |
+| `WaitLens` | 연결 대기 2차: N0 지금, E1 조용한 신호, J1 은은한 빛, J2 차례로 밝아짐, H1 케이블 신호, H2 필름 계수기. 카메라 꽂아 보기·4배 느리게. 2026-12-01, 게시본에만 | — |
+| `SignInLens` | 로그인 팝업 2차: N0 지금, E1 최소, J1 흐림으로 또렷하게, J2 단추가 변함, H1 마크 눈금, M1 휴대폰 아래 판. 결과 골라 재생. 2026-12-01, 게시본에만 | — |
+| `RestLens` | 나머지 빈 곳 2차: 앱 시작·슬롯 카드·사진 칸·빈 상태·연결 실패·사진 띠 × EMIL·JAKUB·JHEY. 2026-12-01, 게시본에만 | — |
+| `SignUp` | 회원가입(V1 창): U1 같은 창에서 바꿈, U2 단계로 나눔, 가입 결과(확인 메일·이미 가입·짧은 비밀번호) 골라 재생, 지금 앱의 문제와 바꾸는 것. 2026-12-01, 게시본 ⓪ 확정안 페이지 | [U1 프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=194-1993) (2026-12-02, 게시본 보드 U1 상태) |
+| `SignInViewfinder` | 로그인 창 다시 구성: V2 상판 + 뷰파인더, V1 창 전체가 뷰파인더, V3 카메라 메뉴. 움직임 W1 + W3. 2026-12-01, 게시본 ⓪ 확정안 페이지 | [V1 프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=193-1993) (2026-12-02, 게시본 보드 V1 상태) |
+| `WindowCamera` | 로그인 팝업에서 로고를 빼고 창 전체를 카메라로: W1 뷰파인더와 셔터, W2 셔터막, W3 뷰파인더 켜짐과 촬영, W4 필름 한 칸. 머리의 기록등. 2026-12-01, 게시본 ⓪ 확정안 페이지 | — |
+| `CameraSignIn` | 로그인 팝업 로고를 카메라 동작으로: A1 노출계·A2 AF 초점·A3 조리개·A4 기록등과 셔터, 결과 골라 재생. 2026-12-01, 게시본 ⓪ 확정안 페이지 | — |
+| `LogoMotion` | 로그인 H1 을 실제 로고로(돌아 들어옴, 점이 슬롯을 따라 움직임, 결과), 로그인이 일어나는 길, 앱 안 로고 움직임 정리와 BrandSpinner 바꿈 제안. 2026-12-01, 게시본 ⓪ 확정안 페이지 | — |
+| `BootLogo` | 시작 화면 → 첫 화면에서 실제 로고(일자 슬롯·점 일곱 개)를 잇는 세 안 K1 날아가 작아짐(점 하나 판으로)·K2 슬롯이 제목을 끌어냄·K3 제자리에서 흐려짐. 2026-12-01, 게시본 ⓪ 확정안 페이지 | — |
+| `FinalWait`·`FinalSignIn`·`FinalRest`·`FinalPopup`·`FinalWb` | 움직임 확정안(2026-12-01): 연결 대기 J1+J2, 로그인 V1·회원가입 U1, 앱 시작 K1·사진 띠 H·나머지 JAKUB, 팝업 지금 유지, WB B1(맥 격자 직접·휴대폰 축 단추). 게시본 ⓪ 확정안 페이지에만, 2026-12-01 앱 반영 | [FinalWb 프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=195-1993) (2026-12-02). FinalSignIn 은 V1 이전의 H1 이라 옮기지 않음, 로그인·가입은 위 두 줄 |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |
@@ -116,7 +135,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
-| `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring(곡선), pressScale·rise·dialogScale(크기). 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`(0.9, 2026-11-24 저장 팝업과 맞춤)·`motion/rise` (2026-11-13 더함), 역할 별칭 `motion/open`·`close`·`cover-in`·`cover-out`·`advance` 는 각각 slide·move·move·fade·move 변수를 가리킨다(2026-11-23 더함) |
+| `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring·swing·drawer(곡선, swing·drawer 는 2026-12-01 더함), waveMs·waveRise·tabTurn(물결 간격·떠오름·탭 회전, 2026-12-01), pressScale·rise·dialogScale·arriveScale(크기, arriveScale 0.96 은 2026-12-02 연결 실패 카드). Figma 에 2026-12-02 더함: `motion/swing`·`motion/drawer`·`motion/tab-turn`(move 를 가리킴)·`motion/wave-rise`·`motion/wave-ms/0`–`6`·`motion/arrive-scale`. 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`(0.9, 2026-11-24 저장 팝업과 맞춤)·`motion/rise` (2026-11-13 더함), 역할 별칭 `motion/open`·`close`·`cover-in`·`cover-out`·`advance` 는 각각 slide·move·move·fade·move 변수를 가리킨다(2026-11-23 더함) |
 | `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·touchMin·inputHeight·focusWidth, `AppColors.onChip`·`focus` |
 | `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
 
@@ -154,7 +173,7 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 | 글자 크기 | 12 · 14 · 16 · 18 · 20 · 24 · 30 · 48 (한글 본문은 시스템 글꼴, 카메라 값·번호는 Barlow Condensed) |
 | 간격 | 2 · 4 · 8 · 12 · 16 · 24 · 64 |
 | 반경 | 2 · 4 · 8 · 12 · 16 · 24 · 원형. 안쪽 반경 = 바깥 반경 − 간격 |
-| 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름. 차례로 나타남: 40ms 간격으로 12px 떠오르며 300ms. 누름: 120ms 에 98%, 뗄 때 튀어나옴 곡선. 값 바뀜: 200ms 에 아래에서 올라옴 |
+| 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름. 차례로 나타남(물결): 0·30·55·75·90·100·105ms 에 8px 떠오르며 300ms(드문 무리는 4px + 흐림 2px: 빈 상태, 읽은 슬롯 카드 일곱). 제자리에 나타나는 카드(연결 실패)는 96% 에서 흐림과 함께 커짐. 작업 중 표시는 빨간 점만 1.6초에 한 번 숨쉼(45% 에 1.35배·투명 0.8). 탭 바꿈 다이얼 회전 300ms. 날아감 `cubic-bezier(0.77, 0, 0.175, 1)`(시작 로고·로그인 성공), 서랍 `cubic-bezier(0.32, 0.72, 0, 1)` 620ms(레시피 사진 띠). 누름: 120ms 에 98%, 뗄 때 튀어나옴 곡선. 값 바뀜: 200ms 에 아래에서 올라옴 |
 | 누르기 | 물결 효과 없음, 마우스 올림 밝기 1.15, 누름 98%, 폰 폭에서 누르는 영역 44px 이상 |
 | 아이콘 | Phosphor Regular (앱은 `lib/design/app_icons.dart`) |
 | 필름 색 | 필름 통의 C1–C7 칸에만. 필름 시뮬레이션마다 하나: PROVIA `#3F6FA8` · Velvia `#C8553D` · ASTIA `#B85C7A` · CLASSIC CHROME `#7A8C8E` · REALA ACE `#5C8F6E` · PRO Neg. Hi `#C98F6B` · PRO Neg. Std `#B9A58A` · CLASSIC Neg. `#8C9A4B` · NOSTALGIC Neg. `#D98A3A` · ETERNA `#3E8A8A` · ETERNA BLEACH BYPASS `#6E7780` · ACROS `#B4B4B4` · MONOCHROME `#8A8A8A` · SEPIA `#A07850` · 모름 `#8F8B85`. 찬 칸은 `#8A8781` 테두리(몸체와 3:1 이상). 앱은 `lib/design/film_canister.dart` |

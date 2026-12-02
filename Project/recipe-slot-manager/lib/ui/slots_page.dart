@@ -648,6 +648,7 @@ class _SlotsPageState extends State<SlotsPage> {
               Expanded(
                 child: SingleChildScrollView(
                   child: SlotColumn(
+                    reveal: true,
                     selected: _selected,
                     onSelect: (slot) => setState(() => _selected = slot),
                     slots: [for (final s in _slots) _slotCell(s)],
@@ -737,8 +738,14 @@ class _SlotsPageState extends State<SlotsPage> {
               AppSpacing.lg,
             ),
             children: [
+              // Read: the cards arrive as one wave in the same places the
+              // blank waiting cards stood.
               for (final snapshot in _slots) ...[
-                _card(snapshot),
+                Reveal(
+                  index: snapshot.slot - 1,
+                  blur: true,
+                  child: _card(snapshot),
+                ),
                 const SizedBox(height: AppSpacing.sm),
               ],
             ],

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
@@ -113,6 +114,12 @@ class PhotoThumbnail extends StatelessWidget {
                 cacheWidth: 320,
                 gaplessPlayback: true,
                 errorBuilder: (_, _, _) => placeholder,
+                frameBuilder: (context, image, frame, sync) => _FirstLoad(
+                  id: '${photo.sourceId}|${photo.file.id}',
+                  ready: sync || frame != null,
+                  placeholder: placeholder,
+                  child: image,
+                ),
               ),
               null => placeholder,
             },
@@ -121,4 +128,91 @@ class PhotoThumbnail extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A thumbnail seen for the first time this run comes into focus over the
+/// grey cell: a fade from a 6px blur in 200ms. One already shown (scrolling
+/// back, another tab) is just there: a grid is scrolled through many times
+/// a day, so only the first load moves (2026-12-01 audit, Jakub lens).
+class _FirstLoad extends StatefulWidget {
+  const _FirstLoad({
+    required this.id,
+    required this.ready,
+    required this.placeholder,
+    required this.child,
+  });
+
+  final String id;
+  final bool ready;
+  final Widget placeholder;
+  final Widget child;
+
+  /// Thumbnails already shown this run.
+  static final _seen = <String>{};
+
+  @override
+  State<_FirstLoad> createState() => _FirstLoadState();
+}
+
+class _FirstLoadState extends State<_FirstLoad>
+    with SingleTickerProviderStateMixin {
+  late final _in = AnimationController(
+    vsync: this,
+    duration: AppMotion.fade,
+    value: _FirstLoad._seen.contains(widget.id) ? 1 : 0,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(_FirstLoad old) {
+    super.didUpdateWidget(old);
+    _start();
+  }
+
+  void _start() {
+    if (!widget.ready || _in.value == 1 || _in.isAnimating) return;
+    _FirstLoad._seen.add(widget.id);
+    if (AppMotion.of(context, AppMotion.fade) == Duration.zero) {
+      _in.value = 1;
+    } else {
+      _in.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _in,
+    child: widget.child,
+    builder: (context, child) {
+      final t = AppMotion.ease.transform(_in.value);
+      if (t == 1) return child!;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.placeholder,
+          Opacity(
+            opacity: t,
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(
+                sigmaX: 3 * (1 - t),
+                sigmaY: 3 * (1 - t),
+              ),
+              child: child,
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

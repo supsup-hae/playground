@@ -550,86 +550,111 @@ class SlotSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: AppDecor.panel,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            height: 32,
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: const BoxDecoration(gradient: AppDecor.plate),
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontFamily: AppType.dialFamily,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                color: AppColors.plateText,
-              ),
-            ),
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // Narrow cards open the editor right under the picked row.
-              if (constraints.maxWidth < rowsWidth + editorMinWidth) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final field in fields)
-                      _Unfolding(
-                        row: _row(context, field, narrow: true),
-                        closeSlowly:
-                            fields.indexWhere((f) => f.id == picked) <
-                            fields.indexOf(field),
-                        editor: field.id != picked
-                            ? null
-                            : DecoratedBox(
-                                key: _openEditorKey,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.background,
-                                  border: Border(
-                                    top: BorderSide(color: AppColors.divider),
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(AppSpacing.md),
-                                  child: _editor(narrow: true),
-                                ),
-                              ),
-                      ),
-                  ],
-                );
-              }
-              final rows = Column(
-                children: [for (final field in fields) _row(context, field)],
-              );
-              final editor = Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: _editor(),
-              );
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(width: rowsWidth, child: rows),
-                  Expanded(
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          left: BorderSide(color: AppColors.divider),
-                        ),
-                      ),
-                      child: editor,
+    return LayoutBuilder(
+      builder: (context, outer) => Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: AppDecor.panel,
+        child: Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 32,
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  decoration: const BoxDecoration(gradient: AppDecor.plate),
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                      color: AppColors.plateText,
                     ),
                   ),
-                ],
-              );
-            },
-          ),
-        ],
+                ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Narrow cards open the editor right under the picked row.
+                    if (constraints.maxWidth < rowsWidth + editorMinWidth) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final field in fields)
+                            _Unfolding(
+                              row: _row(context, field, narrow: true),
+                              closeSlowly:
+                                  fields.indexWhere((f) => f.id == picked) <
+                                  fields.indexOf(field),
+                              editor: field.id != picked
+                                  ? null
+                                  : DecoratedBox(
+                                      key: _openEditorKey,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.background,
+                                        border: Border(
+                                          top: BorderSide(
+                                            color: AppColors.divider,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(
+                                          AppSpacing.md,
+                                        ),
+                                        child: _editor(narrow: true),
+                                      ),
+                                    ),
+                            ),
+                        ],
+                      );
+                    }
+                    final rows = Column(
+                      children: [
+                        for (final field in fields) _row(context, field),
+                      ],
+                    );
+                    final editor = Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: _editor(),
+                    );
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: rowsWidth, child: rows),
+                        Expanded(
+                          child: DecoratedBox(
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                left: BorderSide(color: AppColors.divider),
+                              ),
+                            ),
+                            child: editor,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+            // Made taller than its content (beside WHITE BALANCE), the line
+            // between the rows and the editor runs on to the foot of the card.
+            if (outer.minHeight > 0 &&
+                outer.maxWidth >= rowsWidth + editorMinWidth)
+              Positioned(
+                top: 32,
+                bottom: 0,
+                left: rowsWidth,
+                width: 1,
+                child: const ColoredBox(color: AppColors.divider),
+              ),
+          ],
+        ),
       ),
     );
   }

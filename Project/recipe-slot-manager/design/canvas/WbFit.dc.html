@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>WB 판 높이 맞춤</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.edit{border:1px solid #2A2826;border-radius:20px;background:#141311;padding:24px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12px;color:#6E6C68}
+.row2{display:flex;gap:8px;align-items:flex-start}
+.pl{border:1px solid #2F2D2B;border-radius:12px;background:#1A1917;overflow:hidden;box-sizing:border-box}
+.pl > .h{height:32px;display:flex;align-items:center;padding:0 12px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.12em}
+.tone{width:442px;height:274px;flex:none}
+.tone .b{display:flex;height:242px}
+.tone .rows{width:260px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column}
+.tone .rows div{height:36px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;border-radius:6px;font:600 13px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#9C9A96}
+.tone .rows div:first-child{background:#3B1E1A;color:#EDEDEB;box-shadow:inset 3px 0 #E85A47}
+.tone .rows b{color:#EDEDEB}
+.tone .knob{flex:1;border-left:1px solid #262523;display:flex;align-items:center;justify-content:center}
+.tone .knob i{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#F1EFEA,#9C9A96);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.wb{flex:1;min-width:0;display:flex;flex-direction:column}
+.wb .b{display:flex;flex:1;min-height:0}
+.B0 .wb .b{height:462px;flex:none}
+.B1 .wb,.B2 .wb{height:274px}
+.ct.B1 .wb,.ct.B2 .wb{height:366px}
+.B1.ctin .wb{height:274px}
+.ct.B0 .wb .b{height:462px}
+.modes{width:184px;flex:none;padding:8px 12px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;min-height:0}
+.scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:#3B3936 transparent}
+.B1 .scroll,.B2 .scroll{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)}
+.B0 .scroll{overflow:visible;flex:none}
+.md{appearance:none;border:0;flex:none;height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:6px;background:transparent;color:#9C9A96;text-align:left;padding:0 10px;font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.04em;cursor:pointer;transition:background-color 200ms,color 200ms}
+.md.on{background:#B8331F;color:#fff}
+.fl{display:flex;gap:4px;flex:none}
+.fl span{flex:1;height:30px;border:1px solid #2F2D2B;border-radius:6px;display:flex;align-items:center;justify-content:center;font:600 12px 'Barlow Condensed',sans-serif;color:#5E5C59}
+.ctbox{display:none;height:80px;margin:0 12px 12px;border:1px solid #2F2D2B;border-radius:8px;align-items:center;justify-content:space-between;padding:0 14px;font:700 22px 'Barlow Condensed',sans-serif}
+.ctbox span{font:600 12px -apple-system,'Noto Sans KR',sans-serif;color:#9C9A96}
+.ct .ctbox{display:flex}
+.ct.B1.ctin .ctbox.out{display:none}
+.ctbox.in{display:none!important}
+.ct.B1.ctin .ctbox.in{display:flex!important;margin:0;height:56px;font-size:18px;flex:none}
+.shift{flex:1;border-left:1px solid #2F2D2B;display:flex;justify-content:center;gap:8px;padding:8px 12px 16px;box-sizing:border-box}
+.ctl{display:none;flex-direction:column;gap:8px;width:124px}
+.ctl small{font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#9C9A96}
+.ctl b{font:700 18px 'Barlow Condensed',sans-serif}
+.pad{display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:8px;margin-top:auto}
+.pad i{border:1px solid #3B3936;border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal;color:#C9C7C2;font-size:12px}
+.pad .c{border:0;color:#6E6C68;font:700 13px 'Barlow Condensed',sans-serif}
+.pad .e{border:0}
+.B1 .ctl{display:flex}
+.old{display:flex;flex-direction:column;gap:8px}
+.B1 .old .top,.B1 .old .rarrows,.B1 .old .barrows{display:none}
+.old .top{display:flex;justify-content:space-between;font:600 12px 'Barlow Condensed',sans-serif;color:#9C9A96}
+.old .top b{font-size:18px;color:#EDEDEB}
+.old .mid{display:flex;gap:8px}
+.barrows,.rarrows{display:flex;gap:8px;align-items:center;font:700 16px 'Barlow Condensed',sans-serif;color:#9C9A96}
+.barrows{flex-direction:column;width:36px}
+.rarrows{padding-left:44px}
+.barrows i,.rarrows i{width:36px;height:36px;border:1px solid #3B3936;border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#C9C7C2}
+.gridbox{position:relative;border:1px solid #3B3936;background:#131210;cursor:crosshair;box-sizing:border-box;
+  background-image:radial-gradient(circle,#3B3936 1px,transparent 1.2px);background-size:var(--c) var(--c);background-position:calc(var(--c) / -2 + 1px) calc(var(--c) / -2 + 1px)}
+.gridbox::before,.gridbox::after{content:'';position:absolute;background:#2F2D2B}
+.gridbox::before{left:50%;top:0;bottom:0;width:1px}
+.gridbox::after{top:50%;left:0;right:0;height:1px}
+.mk{position:absolute;width:var(--c);height:var(--c);margin:calc(var(--c) / -2);border-radius:50%;background:#E85A47;box-shadow:0 0 0 2px #131210;transition:left 300ms cubic-bezier(.22,1,.36,1),top 300ms cubic-bezier(.22,1,.36,1)}
+.size{font-size:12px;color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.04em}
+.gap{height:0;border-top:1px dashed #E85A47;opacity:0;position:relative}
+.B0 .gap{opacity:1}
+@media (max-width:1700px){.wbgrid{grid-template-columns:minmax(0,1fr)!important}}
+.gap span{position:absolute;left:452px;top:-10px;font-size:11px;color:#E85A47;background:#141311;padding:0 6px}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">RECIPE EDIT · WHITE BALANCE</div><h1 class="title">WB 판 높이 맞춤<small>{{spec.title}}</small></h1></div>
+    <p class="lede">레시피 편집 넓은 창에서 WHITE BALANCE 판을 왼쪽 TONE 판 높이에 맞춘다. 모드 목록은 그 안에서 굴러가고, WB 시프트 격자는 남은 높이에 맞춰 크기를 정한다.</p>
+  </div>
+  <div class="grid wbgrid" style="grid-template-columns:minmax(0,1fr) 480px">
+    <div><div class="edit {{stageCls}}"><div class="cap">레시피 편집 · 넓은 창 (FILM 판은 위에 있음) · {{capText}}</div>
+<div class="row2">
+ <div class="pl tone"><div class="h">TONE</div><div class="b"><div class="rows"><div>HIGHLIGHT<b>−1</b></div><div>SHADOW<b>0</b></div><div>COLOR<b>0</b></div><div>SHARPNESS<b>0</b></div><div>NOISE REDUCTION<b>0</b></div><div>CLARITY<b>0</b></div></div><div class="knob"><i></i></div></div></div>
+ <div class="pl wb"><div class="h">WHITE BALANCE</div><div class="b">
+  <div class="modes"><div class="scroll"><sc-for list="{{wbModes}}" as="m" hint-placeholder-count="11"><button type="button" class="md {{m.cls}}" onClick="{{m.pick}}">{{m.t}}</button></sc-for></div>
+   <div class="ctbox in">5500K<span>색온도</span></div>
+   <div class="fl"><span>FL 1</span><span>FL 2</span><span>FL 3</span></div></div>
+  <div class="shift">
+   <div class="ctl"><small>WB SHIFT</small><b>{{shown}}</b><span class="size">{{sizeText}}</span>
+    <div class="pad"><i class="e"></i><i>▲</i><i class="e"></i><i>◀</i><i class="c">B/R</i><i>▶</i><i class="e"></i><i>▼</i><i class="e"></i></div></div>
+   <div class="old"><div class="top">WB SHIFT<b>{{shown}}</b></div>
+    <div class="mid"><div class="barrows"><i>▲</i>B<i>▼</i></div>
+     <div class="gridbox" style="width:{{gridPx}};height:{{gridPx}};--c:{{cellPx}}" onClick="{{point}}"><span class="mk" style="left:{{mx}};top:{{my}}"></span></div></div>
+    <div class="rarrows"><i>◀</i>R<i>▶</i></div>
+    <span class="size">{{sizeOld}}</span></div>
+  </div></div>
+  <div class="ctbox out">5500K<span>색온도</span></div>
+ </div>
+</div>
+<div class="gap"><span>TONE 아래 끝</span></div></div></div>
+    <div class="rail">
+      <div class="plate"><div class="h">WB FIT<span>TONE 높이에 맞춤</span></div><div class="chips"><sc-for list="{{modes}}" as="o" hint-placeholder-count="5"><button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><i>{{o.k}}</i>{{o.t}}</button></sc-for></div><dl class="spec"><dd class="what">{{spec.what}}</dd><dt>시간</dt><dd>{{spec.time}}</dd><dt>지금 앱</dt><dd>{{spec.now}}</dd><dt>느낌</dt><dd>{{spec.feel}}</dd></dl></div>
+      <div class="acts"><sc-for list="{{ctOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="ghost {{o.cls}}" onClick="{{o.pick}}">{{o.t}}</button></sc-for></div>
+      <div class="notes"><b>잰 값</b>(flutter test, 창 1000·1280·1600 폭, 2026-11-29) · TONE 442×274, WB 494 높이(색온도 586), 격자 192. TONE 은 흑백 필름이면 COLOR 줄이 빠져 더 낮아진다(재지 않음) → 그때도 격자 칸은 10px 밑으로 줄이지 않고, 모자라면 WB 판이 그만큼 길어진다.<br><b>목록</b> · 줄을 눌러 고를 수 있고, B1·B2 는 목록 칸 안에서 굴러간다. 처음 열 때 고른 줄이 보이게 굴려 둔다. 격자를 누르면 점이 옮겨 간다.<br><b>색온도</b> · 오른쪽 단추로 색온도를 고른 모습을 본다. "판 아래"는 지금처럼 판이 92px 길어지고, "목록 안"(B1 만)은 목록 칸 아래에 붙어 높이를 지킨다.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1000}}'>
+const DATA = {"modes": [{"k": "B0", "t": "지금 앱"}, {"k": "B1", "t": "높이 맞춤 + 십자 단추"}, {"k": "B2", "t": "높이 맞춤 + 격자 줄임"}], "specs": {"B0": {"what": "WB 판이 TONE 보다 220px 길다(494 대 274, 색온도면 586). 목록 11줄이 다 보이고, 격자는 192px 그대로라 판 안 오른쪽이 빈다", "time": "— (배치)", "now": "settings_plates.dart", "feel": "두 판 아래 끝이 어긋남", "title": "B0 지금 앱"}, "B1": {"what": "WB 판 높이 = TONE 높이. 목록은 그 안에서 스크롤(아래 끝 흐림으로 더 있음을 알림), FL 1–3 은 목록 아래 고정. 시프트는 [값 + 십자 단추] 칸 옆에 격자가 남은 높이를 다 쓴다: 칸 11px, 격자 211px(지금 192)", "time": "격자 칸 = (판 높이 − 32 − 24 − 2) ÷ 19, 10–14px", "now": "—", "feel": "두 판이 한 덩어리. 격자가 오히려 커짐", "title": "B1 높이 맞춤 + 십자 단추"}, "B2": {"what": "WB 판 높이 = TONE 높이, 목록 스크롤은 B1 과 같다. 시프트 칸 모양(위 값 줄, 왼쪽 B 단추, 아래 R 단추)은 그대로 두고 격자만 줄인다: 칸 7px, 격자 135px", "time": "격자 칸 = (242 − 98 − 2) ÷ 19 ≈ 7px", "now": "—", "feel": "모양은 익숙하나 격자가 작아 한 칸 누르기 어려움", "title": "B2 높이 맞춤 + 격자 줄임"}}, "rec": "B1"};
+const MODES = ["AUTO", "AMBIENCE PRIORITY", "CUSTOM 1", "CUSTOM 2", "CUSTOM 3", "COLOR TEMPERATURE", "DAYLIGHT", "SHADE", "FLUORESCENT LIGHT", "INCANDESCENT", "UNDERWATER"];
+const BODY = 242;
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const mode = st.mode || 'B1', sel = st.sel ?? 0, ct = st.ct || 'none';
+    const r = st.r ?? 2, b = st.b ?? -3;
+    const cell = mode === 'B0' ? 10 : mode === 'B1' ? Math.max(10, Math.min(14, Math.floor((BODY - 24 - 2) / 19))) : Math.floor((BODY - 98 - 2) / 19);
+    const grid = cell * 19 + 2;
+    const fmt = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const ctOn = ct !== 'none' || sel === 5;
+    return {
+      stageCls: [mode, ctOn ? 'ct' : '', ct === 'in' ? 'ctin' : ''].join(' '),
+      capText: mode === 'B0' ? '지금: 두 판 높이가 다름' : 'WB 판 높이 = TONE 판 높이(274)',
+      wbModes: MODES.map((t, i) => ({ t, cls: i === sel ? 'on' : '', pick: () => this.setState({ sel: i }) })),
+      shown: 'R ' + fmt(r) + '  B ' + fmt(b),
+      gridPx: grid + 'px', cellPx: cell + 'px',
+      mx: (1 + (r + 9) * cell + cell / 2) + 'px', my: (1 + (9 - b) * cell + cell / 2) + 'px',
+      sizeText: '칸 ' + cell + 'px · 격자 ' + grid + 'px',
+      sizeOld: mode === 'B1' ? '' : '칸 ' + cell + 'px · 격자 ' + grid + 'px',
+      point: (e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const c = (d) => Math.max(-9, Math.min(9, Math.round((d - box.width / 2) / cell)));
+        this.setState({ r: c(e.clientX - box.left), b: -c(e.clientY - box.top) });
+      },
+      spec: DATA.specs[mode],
+      modes: DATA.modes.map((o) => ({ ...o, cls: [o.k === mode ? 'on' : '', o.k === DATA.rec ? 'rec' : ''].join(' '), pick: () => this.setState({ mode: o.k }) })),
+      ctOpts: [
+        { t: '색온도 안 고름', cls: ct === 'none' ? 'on' : '', pick: () => this.setState({ ct: 'none', sel: sel === 5 ? 0 : sel }) },
+        { t: '색온도: 판 아래', cls: ct === 'out' ? 'on' : '', pick: () => this.setState({ ct: 'out', sel: 5 }) },
+        { t: '색온도: 목록 안(B1)', cls: ct === 'in' ? 'on' : '', pick: () => this.setState({ ct: 'in', sel: 5, mode: 'B1' }) },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>로고 움직임과 로그인</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.lens{display:inline-block;padding:0 7px;border-radius:999px;font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:.08em;vertical-align:1px;margin-right:6px}
+.lens.le{background:#26323A;color:#9CC3DA}.lens.lj{background:#2F2A1E;color:#F2C46B}.lens.lh{background:#3B1E1A;color:#F08F80}.lens.ln{background:#262523;color:#9C9A96}
+.opt > .lens{align-self:flex-start}
+.lensgrid .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip .lens{margin-right:0}
+.spec .why{grid-column:1/-1;font-size:12px;color:#9C9A96;border-top:1px solid #262523;padding-top:8px}
+.weights{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.weights div{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.weights b{display:block;font-size:13px;color:#EDEDEB;margin-bottom:4px}
+
+.picked{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:21px;color:#C9C7C2}
+.picked .t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#EDEDEB}
+.picked dl{display:grid;grid-template-columns:70px 1fr;gap:6px 12px;margin:0}
+.picked dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.picked dd{margin:0}
+.chg{color:#F2C46B}
+
+.lwrap{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.lp .bg{position:absolute;inset:0}
+.cbar{position:absolute;left:0;right:0;top:0;height:52px;border-bottom:1px solid #262523;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:12px;color:#9C9A96}
+.cbar .m28{width:28px;height:28px}
+.cbar i{width:8px;height:8px;border-radius:50%;background:#5E5C59}
+.lp .tt{position:absolute;left:20px;top:70px;font-size:24px;font-weight:700}
+.lp .rw{position:absolute;left:16px;right:16px;height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917}
+.sbar{position:absolute;left:0;right:0;bottom:64px;height:48px;border-top:1px solid #262523;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:13px;color:#9C9A96;background:#131210}
+.sbar .in{appearance:none;margin-left:auto;border:1px solid #3B3936;background:transparent;color:#EDEDEB;height:32px;padding:0 14px;border-radius:8px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.sbar .ok{margin-left:auto;color:#3FB27F;font-weight:600}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;border:0;padding:0;cursor:pointer}
+.dlg{position:absolute;z-index:6;left:20px;right:20px;top:150px;border-radius:14px;border:1px solid #3B3936;background:#1A1917;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.ph{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.08em}
+.ph button{appearance:none;border:0;background:transparent;width:28px;height:28px;font-size:18px;color:#5C5954;cursor:pointer}
+.db{padding:16px;display:flex;flex-direction:column;gap:12px}
+.lmark{align-self:center;width:64px;height:64px;position:relative}
+.lmark .mk{position:absolute;inset:0;width:100%;height:100%}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9C9A96}
+.fld i{font-style:normal;height:40px;border:1px solid #3B3936;border-radius:8px;background:#131210;display:flex;align-items:center;padding:0 12px;font-size:14px;color:#EDEDEB;transition:opacity 200ms}
+.busy .fld i{opacity:.5}
+.fail .pw i{border-color:#E85A47}
+.msg{margin:0;font-size:12px;color:#E85A47}
+.btns{display:flex;justify-content:flex-end;gap:8px}
+.ob{height:40px;padding:0 14px;border:1px solid #3B3936;border-radius:8px;display:flex;align-items:center;font-size:13px;color:#C9C7C2}
+.fb{appearance:none;border:0;height:40px;padding:0 16px;border-radius:8px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.flow2{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.flow2 .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.08em}
+.flow2 .h span{font:600 11px -apple-system,'Noto Sans KR',sans-serif;letter-spacing:0;color:#5C5954}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}
+.steps div{border:1px solid #2F2D2B;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:19px;color:#C9C7C2;background:#141311}
+.steps b{display:block;color:#EDEDEB;font-size:13px;margin-bottom:4px}
+.tbl{padding:4px 0 8px}
+.tr{display:grid;grid-template-columns:190px 160px 1fr 1fr;gap:12px;padding:9px 14px;border-top:1px solid #262523;font-size:12.5px;line-height:19px;color:#C9C7C2;align-items:center}
+.tr.h2{color:#6E6C68;font-size:11.5px;font-weight:600;border-top:0}
+.tr > span:first-child{color:#EDEDEB;font-weight:600}
+.tr code{font-size:11.5px;color:#9C9A96}
+.cmp2{display:flex;gap:18px;padding:12px;align-items:center}
+.cmp2 .box{flex:1;display:flex;align-items:center;gap:14px;border:1px solid #2F2D2B;border-radius:10px;padding:12px 14px;background:#141311;font-size:12.5px;line-height:19px;color:#C9C7C2}
+.cmp2 .box em{font-style:normal;font:600 11px 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:#9C9A96;display:block}
+.cmp2 .box.b em{color:#E85A47}
+.sp{width:56px;height:56px;flex:none;position:relative}
+.sp .mk{position:absolute;inset:0;width:100%;height:100%}
+@keyframes fadein0{from{opacity:0}to{opacity:1}}
+@keyframes fadeout0{from{opacity:1}to{opacity:0}}
+@keyframes mat0{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale0{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow960{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink960{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink980{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise80{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down0{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake0{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow0{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes grow90{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes spinin0{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
+@keyframes sweep0{0%{fill:#ECE9E4;transform:none}40%{fill:#EA4A35;transform:scale(1.8)}100%{fill:#ECE9E4;transform:none}}
+@keyframes sweepr0{0%{transform:none}40%{transform:scale(1.8)}100%{transform:none}}
+@keyframes wait0{0%{fill:#ECE9E4;transform:none}10%{fill:#EA4A35;transform:scale(1.8)}26%{transform:none}100%{fill:#ECE9E4;transform:none}}
+@keyframes waitr0{0%{transform:none}10%{transform:scale(1.8)}26%,100%{transform:none}}
+@keyframes dim0{0%,100%{opacity:1}15%,70%{opacity:.25}}
+@keyframes turn0{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes breathe0{0%,100%{transform:none;opacity:1}45%{transform:scale(1.35);opacity:.8}}
+
+.p0.opened .dlg{animation:grow90 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p0 .scrim{animation:fadein0 calc(300ms * var(--k)) linear both}
+.p0.closing .dlg,.p0.closing .scrim{animation:fadeout0 calc(200ms * var(--k)) linear both}
+.p0.closing .lmark .d,.p0.closing .lmark .mk,.p0.closing .cmark .d,.p0.closing .cmark .mk,.p0.closing .cmark .needle,.p0.closing .shut,.p0.closing .br,.p0.closing .br i{animation:none!important}
+.p0.opened .lmark .mk{animation:spinin0 calc(440ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both;animation-delay:calc(120ms * var(--k))}
+.p0 .lmark .d{transform-box:fill-box;transform-origin:center}
+.p0.fail .pw{animation:shake0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.fail .lmark .d:not(.d0){animation:dim0 calc(700ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0 .now .sp .mk{animation:turn0 calc(1600ms * var(--k)) linear infinite}
+.p0 .new .sp .mk circle{transform-box:fill-box;transform-origin:center;animation:breathe0 calc(1600ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+.p0.synced .sbar .ok{animation:mat0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.opened .lmark .d0{animation:sweepr0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(460ms * var(--k))}
+.p0.busy .lmark .d0{animation:waitr0 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(0ms * var(--k))}
+.p0.done .lmark .d0{animation:sweepr0 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.opened .lmark .d1{animation:sweep0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p0.busy .lmark .d1{animation:wait0 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(200ms * var(--k))}
+.p0.done .lmark .d1{animation:sweep0 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.opened .lmark .d2{animation:sweep0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(540ms * var(--k))}
+.p0.busy .lmark .d2{animation:wait0 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(400ms * var(--k))}
+.p0.done .lmark .d2{animation:sweep0 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.opened .lmark .d3{animation:sweep0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(580ms * var(--k))}
+.p0.busy .lmark .d3{animation:wait0 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(600ms * var(--k))}
+.p0.done .lmark .d3{animation:sweep0 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.opened .lmark .d4{animation:sweep0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(620ms * var(--k))}
+.p0.busy .lmark .d4{animation:wait0 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(800ms * var(--k))}
+.p0.done .lmark .d4{animation:sweep0 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.opened .lmark .d5{animation:sweep0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(660ms * var(--k))}
+.p0.busy .lmark .d5{animation:wait0 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(1000ms * var(--k))}
+.p0.done .lmark .d5{animation:sweep0 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.opened .lmark .d6{animation:sweep0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p0.busy .lmark .d6{animation:wait0 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(1200ms * var(--k))}
+.p0.done .lmark .d6{animation:sweep0 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+@keyframes fadein1{from{opacity:0}to{opacity:1}}
+@keyframes fadeout1{from{opacity:1}to{opacity:0}}
+@keyframes mat1{from{opacity:0;transform:translateY(4px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes matscale1{from{opacity:0;transform:scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes grow961{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink961{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes shrink981{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+@keyframes rise81{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down1{from{transform:none}to{transform:translateY(100%)}}
+@keyframes shake1{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes wipe1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes flow1{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+@keyframes grow91{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes spinin1{from{transform:rotate(-150deg);opacity:0}25%{opacity:1}to{transform:none;opacity:1}}
+@keyframes sweep1{0%{fill:#ECE9E4;transform:none}40%{fill:#EA4A35;transform:scale(1.8)}100%{fill:#ECE9E4;transform:none}}
+@keyframes sweepr1{0%{transform:none}40%{transform:scale(1.8)}100%{transform:none}}
+@keyframes wait1{0%{fill:#ECE9E4;transform:none}10%{fill:#EA4A35;transform:scale(1.8)}26%{transform:none}100%{fill:#ECE9E4;transform:none}}
+@keyframes waitr1{0%{transform:none}10%{transform:scale(1.8)}26%,100%{transform:none}}
+@keyframes dim1{0%,100%{opacity:1}15%,70%{opacity:.25}}
+@keyframes turn1{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes breathe1{0%,100%{transform:none;opacity:1}45%{transform:scale(1.35);opacity:.8}}
+
+.p1.opened .dlg{animation:grow91 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p1 .scrim{animation:fadein1 calc(300ms * var(--k)) linear both}
+.p1.closing .dlg,.p1.closing .scrim{animation:fadeout1 calc(200ms * var(--k)) linear both}
+.p1.closing .lmark .d,.p1.closing .lmark .mk,.p1.closing .cmark .d,.p1.closing .cmark .mk,.p1.closing .cmark .needle,.p1.closing .shut,.p1.closing .br,.p1.closing .br i{animation:none!important}
+.p1.opened .lmark .mk{animation:spinin1 calc(440ms * var(--k)) cubic-bezier(.2,.85,.25,1.12) both;animation-delay:calc(120ms * var(--k))}
+.p1 .lmark .d{transform-box:fill-box;transform-origin:center}
+.p1.fail .pw{animation:shake1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.fail .lmark .d:not(.d0){animation:dim1 calc(700ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1 .now .sp .mk{animation:turn1 calc(1600ms * var(--k)) linear infinite}
+.p1 .new .sp .mk circle{transform-box:fill-box;transform-origin:center;animation:breathe1 calc(1600ms * var(--k)) cubic-bezier(.22,1,.36,1) infinite}
+.p1.synced .sbar .ok{animation:mat1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.opened .lmark .d0{animation:sweepr1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(460ms * var(--k))}
+.p1.busy .lmark .d0{animation:waitr1 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(0ms * var(--k))}
+.p1.done .lmark .d0{animation:sweepr1 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.opened .lmark .d1{animation:sweep1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(500ms * var(--k))}
+.p1.busy .lmark .d1{animation:wait1 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(200ms * var(--k))}
+.p1.done .lmark .d1{animation:sweep1 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.opened .lmark .d2{animation:sweep1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(540ms * var(--k))}
+.p1.busy .lmark .d2{animation:wait1 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(400ms * var(--k))}
+.p1.done .lmark .d2{animation:sweep1 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.opened .lmark .d3{animation:sweep1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(580ms * var(--k))}
+.p1.busy .lmark .d3{animation:wait1 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(600ms * var(--k))}
+.p1.done .lmark .d3{animation:sweep1 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.opened .lmark .d4{animation:sweep1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(620ms * var(--k))}
+.p1.busy .lmark .d4{animation:wait1 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(800ms * var(--k))}
+.p1.done .lmark .d4{animation:sweep1 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.opened .lmark .d5{animation:sweep1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(660ms * var(--k))}
+.p1.busy .lmark .d5{animation:wait1 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(1000ms * var(--k))}
+.p1.done .lmark .d5{animation:sweep1 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.opened .lmark .d6{animation:sweep1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(700ms * var(--k))}
+.p1.busy .lmark .d6{animation:wait1 calc(1600ms * var(--k)) linear infinite;animation-delay:calc(1200ms * var(--k))}
+.p1.done .lmark .d6{animation:sweep1 calc(360ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">FINAL · LOGO & SIGN IN</div><h1 class="title">로그인 · 로고 움직임<small>{{spec.title}}</small></h1></div>
+    <p class="lede">로그인 H1 을 실제 로고(일자 슬롯과 점 일곱 개)로 다시 그렸다. 로그인이 일어나는 길과, 로고가 쓰이는 다른 곳의 움직임을 한 가지 말로 맞춘다.</p>
+  </div>
+  <div class="lwrap">
+  <div class="stagewrap"><div class="phone"><div class="screen lp {{stageCls}}" style="--k:{{k}}"><div class="bg"><div class="cbar"><svg class="m28" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg><i></i>카메라 없음</div><div class="tt">카메라</div><div class="rw" style="top:112px"></div><div class="rw" style="top:176px"></div><div class="rw" style="top:240px"></div><div class="rw" style="top:304px"></div></div>
+<div class="sbar"><span>{{syncText}}</span>
+<sc-if value="{{signedOut}}" hint-placeholder-val="{{ true }}"><button type="button" class="in" onClick="{{show}}">로그인</button></sc-if>
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{ false }}"><span class="ok">로그인됨</span></sc-if></div>
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><button type="button" class="scrim" aria-label="닫기" onClick="{{close}}"></button>
+<div class="dlg" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<button type="button" aria-label="닫기" onClick="{{close}}">×</button></div>
+<div class="db"><div class="lmark"><svg class="mk" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M27.3 102A104 104 0 0 1 230.76 112L148 112A10 10 0 0 0 138 102Z"/><path fill="#34373C" d="M230.76 112L148 112A10 10 0 0 1 138 122L24.17 122A104 104 0 1 0 230.76 112Z"/><circle class="d d0" cx="40" cy="112" r="4.5"/><circle class="d d1" cx="56" cy="112" r="4.5"/><circle class="d d2" cx="72" cy="112" r="4.5"/><circle class="d d3" cx="88" cy="112" r="4.5"/><circle class="d d4" cx="104" cy="112" r="4.5"/><circle class="d d5" cx="120" cy="112" r="4.5"/><circle class="d d6" cx="136" cy="112" r="4.5"/></svg></div>
+<div class="fld"><span>이메일</span><i>photo@example.com</i></div><div class="fld pw"><span>비밀번호</span><i>••••••••</i></div>
+<sc-if value="{{failed}}" hint-placeholder-val="{{ false }}"><p class="msg">이메일이나 비밀번호가 맞지 않습니다</p></sc-if>
+<div class="btns"><span class="ob">계정 만들기</span><button type="button" class="fb" onClick="{{submit}}">{{fbText}}</button></div></div></div></sc-if><div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div></div></div>
+  <div class="rail"><div class="picked"><div class="t"><span class="lens lh">JHEY</span>H1 로그인 · 실제 로고로</div><dl><dt>열 때</dt><dd>팝업은 지금 앱 그대로(90% 에서 되튀며 커짐). 안의 로고만 시작 화면처럼 −150° 에서 돌아 들어오고(440ms), 이어서 점이 C1→C7 로 한 번 빨갛게 커졌다 돌아온다(40ms 간격)</dd><dt>로그인 중</dt><dd>로고는 돌지 않는다. 슬롯 위 점이 C1 부터 차례로 빨갛게 커졌다 돌아오기를 되풀이한다(연결 대기 다이얼과 같은 1.6초 주기)</dd><dt>되면</dt><dd>점 일곱 개가 함께 한 번 빨갛게 커졌다 돌아오고, 0.44초 뒤 팝업이 닫힌다(지금처럼 흐려짐). 아래 막대가 "로그인됨" 으로 바뀌고 동기화가 시작된다</dd><dt>틀리면</dt><dd>빨간 첫 점만 남고 나머지 점이 잠깐 꺼졌다 돌아온다. 비밀번호 칸이 흔들리고 빨간 테두리</dd><dt>크기</dt><dd>점이 보이도록 팝업 로고를 44 → 64px. 44px 에서는 점 반지름이 1px 아래라 움직임이 안 보인다</dd></dl><div class="chg">바꾼 점 · 둥근 눈금 점 대신 로고의 일자 슬롯 점이 움직인다</div></div>
+    <div class="acts"><button class="replay" type="button" onClick="{{reopen}}">팝업 다시 열기</button><sc-for list="{{results}}" as="r" hint-placeholder-count="2"><button type="button" class="ghost {{r.cls}}" onClick="{{r.pick}}">{{r.t}}</button></sc-for><sc-for list="{{speeds}}" as="s" hint-placeholder-count="2"><button type="button" class="ghost {{s.cls}}" onClick="{{s.pick}}">{{s.t}}</button></sc-for></div>
+    <div class="flow2"><div class="h">SIGN-IN FLOW<span>로그인이 일어나는 곳 (코드 확인)</span></div><div class="steps">
+<div><b>1 · 들어가는 곳은 하나</b>아래 동기화 막대의 로그인 아이콘(`sync_bar.dart`). 맥·휴대폰 모두 같은 팝업(`showSignIn`)</div>
+<div><b>2 · 팝업</b>왼쪽 휴대폰의 H1. 화면은 바뀌지 않고 그 위에 뜬다</div>
+<div><b>3 · 된 뒤</b>팝업이 닫히면 바로 동기화. 막대 아이콘이 일하는 동안 돈다(지금 앱 StateIcon)</div>
+<div><b>4 · 이미 로그인돼 있을 때</b>앱을 열면 저장된 로그인으로 팝업 없이 시작. 시작 로고(K1)가 위 막대 마크로 앉은 뒤 동기화 아이콘만 바뀐다</div></div></div>
+    <div class="flow2"><div class="h">LOGO IN THE APP<span>로고 움직임 한 가지 말로</span></div><div class="tbl"><div class="tr h2"><span>로고가 쓰이는 곳</span><span>코드</span><span>지금</span><span>확정·제안</span></div><div class="tr"><span>앱 시작</span><code>dial_spin_loader · main</code><span>로고가 돌아 들어오고 점 일곱 개가 켜진 뒤 화면이 통째로 바뀜</span><span>K1: 그 로고가 위 카메라 막대의 28px 마크 자리로 날아가 앉음(그 자리에 마크가 이미 있어 새로 둘 것 없음)</span></div><div class="tr"><span>위 카메라 막대 마크</span><code>app_shell CameraBar</code><span>28px 작은 로고(점 하나), 멈춤</span><span>그대로. 앱 시작이 여기서 끝난다</span></div><div class="tr"><span>로그인 팝업 마크</span><code>sign_in_page</code><span>44px 로고, 멈춤</span><span>H1(왼쪽): 64px, 돌아 들어옴 · 점이 슬롯을 따라 움직임</span></div><div class="tr"><span>카메라 기다림·읽기 다이얼</span><code>DialSpinLoader.waiting · (model)</code><span>점이 슬롯을 따라 차례로 빨갛게 커짐</span><span>그대로(로고 움직임의 기준)</span></div><div class="tr"><span>작업 중 표시 BrandSpinner</span><code>brand_spinner · 3곳</code><span>작은 로고가 통째로 계속 돎</span><span>아래 비교: 돌지 않고 빨간 점만 숨쉬듯(정할 것)</span></div></div><div class="cmp2 {{stageCls}}" style="--k:{{k}}"><div class="box now"><div class="sp"><svg class="mk" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg></div><div><em>지금 · 통째로 돎</em>사진 상세·복원·카메라 막대에서 일하는 동안. 로그인 단추에서 어색하다고 했던 "도는 마크"와 같은 움직임</div></div><div class="box new b"><div class="sp"><svg class="mk" viewBox="24 24 208 208" aria-hidden="true"><path fill="#ECE9E4" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/><path fill="#34373C" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/><circle cx="50" cy="112" r="12" fill="#EA4A35"/></svg></div><div><em>제안 · 빨간 점만 숨쉼</em>로고는 서 있고, 작은 로고의 빨간 점 하나가 1.6초에 한 번 커졌다 돌아온다. 큰 로고의 점 움직임과 같은 말</div></div></div></div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1300}}'>
+
+const speedChips = (k, go) => [1, 4].map((v) => ({ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({ k: v }) }));
+
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tick = st.tick || 0, k = st.k || 1;
+    const open = st.open ?? true, phase = st.phase || 'idle', wrong = !!st.wrong;
+    const go = (patch) => { clearTimeout(this._t); this.setState({ open: true, phase: 'idle', closing: false, synced: false, ...patch, tick: (this.state && this.state.tick || 0) + 1, openTick: (this.state && this.state.tick || 0) + 1 }); };
+    const later = (ms, fn) => { clearTimeout(this._t); this._t = setTimeout(fn, ms * (this.state.k || 1)); };
+    const closeNow = (patch) => {
+      this.setState({ closing: true, tick: (this.state.tick || 0) + 1 });
+      later(220, () => this.setState({ open: false, closing: false, phase: 'idle', ...patch, tick: (this.state.tick || 0) + 1 }));
+    };
+    return {
+      k, stageCls: ['p' + (tick % 2), phase, open && tick === (st.openTick ?? 0) ? 'opened' : '', st.closing ? 'closing' : '', st.synced ? 'synced' : ''].join(' '),
+      open, failed: phase === 'fail',
+      fbText: phase === 'busy' ? '로그인 중' : '로그인',
+      signedOut: !st.synced, signedIn: !!st.synced,
+      syncText: st.synced ? '방금 동기화' : '동기화 안 함',
+      spec: { title: 'H1 · 실제 로고' },
+      speeds: speedChips(k, go),
+      results: [
+        { t: '결과: 성공', cls: wrong ? '' : 'on', pick: () => this.setState({ wrong: false }) },
+        { t: '결과: 틀린 비밀번호', cls: wrong ? 'on' : '', pick: () => this.setState({ wrong: true }) },
+      ],
+      show: () => go({}), reopen: () => go({}), close: () => closeNow({}),
+      submit: () => {
+        if (phase === 'busy' || phase === 'done') return;
+        this.setState({ phase: 'busy', tick: tick + 1 });
+        later(1800, () => {
+          if (this.state.wrong) return this.setState({ phase: 'fail', tick: (this.state.tick || 0) + 1 });
+          this.setState({ phase: 'done', tick: (this.state.tick || 0) + 1 });
+          later(440, () => closeNow({ synced: true }));
+        });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

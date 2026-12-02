@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -124,6 +125,8 @@ class TestApp {
     int index = 0,
     Size size = largeWindow,
     List<Widget> headerActions = const [],
+    bool landFromBoot = false,
+    Duration bootAt = DialSpinLoader.introEnd,
   }) async {
     useWindow(tester, size);
     await tester.pumpWidget(
@@ -136,6 +139,8 @@ class TestApp {
           placeLogger: placeLogger,
           initialIndex: index,
           headerActions: headerActions,
+          landFromBoot: landFromBoot,
+          bootAt: bootAt,
         ),
       ),
     );

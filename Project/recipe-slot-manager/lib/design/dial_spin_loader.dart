@@ -13,21 +13,58 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 class DialSpinLoader extends StatefulWidget {
   const DialSpinLoader({super.key, required String this.model, this.size = 144})
     : waiting = false,
-      intro = false;
+      intro = false,
+      startAt = Duration.zero,
+      markKey = null,
+      showMark = true;
 
   const DialSpinLoader.waiting({super.key, this.size = 144})
     : model = null,
       waiting = true,
-      intro = false;
+      intro = false,
+      startAt = Duration.zero,
+      markKey = null,
+      showMark = true;
 
   /// The app opening: the same turn-in and C1–C7 dots, with no camera named.
-  const DialSpinLoader.intro({super.key, this.size = 144})
-    : model = null,
-      waiting = false,
-      intro = true;
+  /// [startAt] picks it up that far in (the start screen handing over to
+  /// the app); without [showMark] the mark is left out, for the mark flying
+  /// off on its own ([markKey] finds where it was).
+  const DialSpinLoader.intro({
+    super.key,
+    this.size = 144,
+    this.startAt = Duration.zero,
+    this.markKey,
+    this.showMark = true,
+  }) : model = null,
+       waiting = false,
+       intro = true;
 
   /// How long the turn-in and the seven dots take.
   static const introLength = Duration(milliseconds: _modelAt);
+
+  /// When the opening has played out, the last dot settled included.
+  static const introEnd = Duration(milliseconds: _introMs);
+
+  /// When the mark has turned in and stopped (the dots come after).
+  static const settled = Duration(milliseconds: _spinMs);
+
+  final Duration startAt;
+  final Key? markKey;
+  final bool showMark;
+
+  /// The opening's dot for [slot] (1–7) at [ms] in: unseen before its turn,
+  /// then red and large for a moment, then its own colour.
+  static ({Color color, double scale}) introDot(int slot, double ms) {
+    final base = slot == 1 ? AppColors.accent : AppColors.text;
+    final start = _dotStart + (slot - 1) * _dotStep;
+    if (ms < start) return (color: base.withValues(alpha: 0), scale: 1);
+    final k = ((ms - start) / _dotMs).clamp(0.0, 1.0);
+    final t = k < 0.35
+        ? AppMotion.ease.transform(k / 0.35)
+        : 1 - AppMotion.ease.transform((k - 0.35) / 0.65);
+    return (color: Color.lerp(base, AppColors.accent, t)!, scale: 1 + 0.8 * t);
+  }
 
   /// 읽는 카메라 기종(X-T5). 대기면 null.
   final String? model;
@@ -115,7 +152,9 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
     } else if (widget.waiting) {
       _controller.repeat();
     } else {
-      _controller.forward(from: 0);
+      _controller.forward(
+        from: (widget.startAt.inMilliseconds / _length).clamp(0.0, 1.0),
+      );
     }
   }
 
@@ -189,12 +228,17 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
                 alignment: Alignment.center,
                 children: [
                   if (!waiting) _ticks(ring),
-                  CustomPaint(
-                    size: Size.square(widget.size),
-                    painter: BrandMarkPainter(
-                      BrandMarkPlate.full,
-                      dots: [for (var s = 1; s <= 7; s++) _dot(s)],
-                    ),
+                  SizedBox.square(
+                    key: widget.markKey,
+                    dimension: widget.size,
+                    child: !widget.showMark
+                        ? null
+                        : CustomPaint(
+                            painter: BrandMarkPainter(
+                              BrandMarkPlate.full,
+                              dots: [for (var s = 1; s <= 7; s++) _dot(s)],
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -299,13 +343,7 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
           : 1.0;
       return (color: color, scale: scale);
     }
-    final start = _dotStart + (slot - 1) * _dotStep;
-    if (_t < start) return (color: base.withValues(alpha: 0), scale: 1);
-    final k = _seg(start, _dotMs);
-    final t = k < 0.35
-        ? AppMotion.ease.transform(k / 0.35)
-        : 1 - AppMotion.ease.transform((k - 0.35) / 0.65);
-    return (color: Color.lerp(base, AppColors.accent, t)!, scale: 1 + 0.8 * t);
+    return DialSpinLoader.introDot(slot, _t);
   }
 
   Color _labelColor(int slot) {

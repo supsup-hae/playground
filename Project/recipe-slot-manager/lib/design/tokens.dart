@@ -163,6 +163,13 @@ abstract final class AppControl {
 abstract final class AppMotion {
   static const ease = Cubic(0.22, 1, 0.36, 1);
   static const spring = Cubic(0.34, 1.56, 0.64, 1);
+
+  /// Moving across the screen from one place to another (the start mark
+  /// landing in the camera bar): slow out, fast across, slow in.
+  static const swing = Cubic(0.77, 0, 0.175, 1);
+
+  /// A long glide that keeps slowing to a stop (film winding in).
+  static const drawer = Cubic(0.32, 0.72, 0, 1);
   static const fade = Duration(milliseconds: 200);
   static const move = Duration(milliseconds: 300);
   static const slide = Duration(milliseconds: 440);
@@ -179,14 +186,30 @@ abstract final class AppMotion {
   static const stagger = Duration(milliseconds: 40);
   static const rise = 12.0;
 
+  /// When the n-th item of a group starts to appear ([Reveal]): the gaps
+  /// shrink, so the group arrives as one wave rather than a metronome
+  /// (choreograph rule 3). Items past the last one start with it.
+  static const waveMs = [0, 30, 55, 75, 90, 100, 105];
+
+  /// How far an item of a group rises as it appears.
+  static const waveRise = 8.0;
+
   /// Where a dialog starts growing from.
   static const dialogScale = 0.9;
+
+  /// Where a card arriving in place starts growing from ([Arrive]): closer
+  /// to full size than a dialog, as it does not come over the screen.
+  static const arriveScale = 0.96;
 
   // Roles (design/canvas/MotionSystem.dc.html): three lengths only, and
   // closing is quicker than opening.
 
-  /// Turning to another tab, and opening a page.
+  /// Opening a page.
   static const open = slide;
+
+  /// Turning to another tab: done tens of times a day, so quicker than a
+  /// page (2026-12-01 audit).
+  static const tabTurn = move;
 
   /// Going back from a page.
   static const close = move;

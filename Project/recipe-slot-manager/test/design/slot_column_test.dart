@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
 
 void main() {
@@ -8,6 +9,7 @@ void main() {
     int? selected,
     ValueChanged<int>? onSelect,
     bool still = false,
+    bool reveal = false,
   }) => tester.pumpWidget(
     MaterialApp(
       home: MediaQuery(
@@ -16,6 +18,7 @@ void main() {
           body: SlotColumn(
             selected: selected,
             onSelect: onSelect,
+            reveal: reveal,
             slots: [
               for (var i = 0; i < 7; i++)
                 (filled: i < 5, child: Text('레시피 ${i + 1}')),
@@ -36,6 +39,15 @@ void main() {
       tester.widget<AnimatedScale>(find.byKey(SlotColumn.dotKey(4))).scale,
       1,
     );
+  });
+
+  testWidgets('읽은 슬롯 줄은 흐림에서 4px 떠오르는 물결로 들어온다', (tester) async {
+    await pump(tester, reveal: true);
+
+    final reveals = tester.widgetList<Reveal>(find.byType(Reveal));
+    expect(reveals, hasLength(7));
+    expect(reveals.every((r) => r.blur), isTrue);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('C1 부터 C7 까지 위에서 아래로 놓인다', (tester) async {

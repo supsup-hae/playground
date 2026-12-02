@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>팝업 확정</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.page{max-width:1920px;margin:0 auto;padding:40px 48px 56px;box-sizing:border-box;color:#EDEDEB;font-family:-apple-system,'Noto Sans KR',sans-serif}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.24em;color:#E85A47;font-weight:600}
+.title{font-family:'Barlow Condensed',sans-serif;font-size:60px;line-height:1;font-weight:700;margin:6px 0 0}
+.title small{font-size:.42em;color:#9C9A96;font-weight:500;margin-left:14px}
+.lede{max-width:600px;font-size:14px;line-height:22px;color:#9C9A96}
+.lede b{color:#EDEDEB;font-weight:600}
+.grid{display:grid;grid-template-columns:440px minmax(0,1fr);gap:40px;align-items:start}
+.stagewrap{border-radius:20px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#26241F,#141311 70%);border:1px solid #2A2826;padding:28px 0;display:flex;justify-content:center}
+.phone{position:relative;width:390px;height:820px;border-radius:44px;border:1px solid #3B3936;background:#131210;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rail{display:flex;flex-direction:column;gap:14px}
+.plate{border:1px solid #2F2D2B;border-radius:14px;background:#1A1917;overflow:hidden}
+.plate .h{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}
+.plate .h span{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:10px}
+.chip{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;min-height:40px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;transition:background-color 120ms,border-color 120ms,transform 120ms;text-align:start}
+.chip i{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}
+.chip:active{transform:scale(.98)}
+.chip.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.chip.on i{color:#FFD9D2}
+.chip.rec::after{content:'권장';margin-left:auto;font-size:10px;color:#E85A47}
+.chip.on.rec::after{color:#FFD9D2}
+.chip:focus-visible,.replay:focus-visible,.ghost:focus-visible{outline:2px solid #E85A47;outline-offset:2px}
+.spec{padding:14px 16px;display:grid;grid-template-columns:62px 1fr;gap:8px 12px;font-size:13px;line-height:20px;color:#C9C7C2;margin:0}
+.spec dt{color:#6E6C68;font-family:'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.spec dd{margin:0}
+.spec .what{grid-column:1/-1;color:#EDEDEB;font-size:15px;line-height:23px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.replay{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost{appearance:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#C9C7C2;font:600 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.ghost.on{border-color:#E85A47;color:#EDEDEB}
+.notes{border:1px solid #2A2826;border-radius:14px;padding:14px 16px;font-size:13px;line-height:21px;color:#9C9A96;background:#141311}
+.notes b{color:#EDEDEB}
+.notes code{font-size:12px;color:#C9C7C2}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #262523;background:#131210;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#6E6C68}
+.tabs b{color:#E85A47;font-weight:600}
+@media (prefers-reduced-motion: reduce){.phone *,.mini *{animation:none!important;transition:none!important}}
+
+.app{position:absolute;inset:0;padding:26px 16px 0}
+.app .hd{display:flex;align-items:center;justify-content:space-between;padding:0 4px 12px}
+.app .hd b{font-size:24px}
+.app .more{appearance:none;border:0;background:transparent;color:#EDEDEB;width:40px;height:40px;border-radius:8px;font-size:20px;cursor:pointer}
+.app .row{height:56px;border:1px solid #2F2D2B;border-radius:8px;background:#1A1917;margin-bottom:8px;display:flex;align-items:center;gap:12px;padding:0 12px}
+.app .row i{font-style:normal;font:700 22px 'Barlow Condensed',sans-serif;color:#9C9A96;width:30px}
+.app .row span{font-size:14px;font-weight:600}
+.app .filter{position:absolute;left:16px;bottom:78px;appearance:none;border:1px solid #3B3936;background:#131210;color:#EDEDEB;height:36px;padding:0 14px;border-radius:8px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}
+.pscrim{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.5);border:0;padding:0;cursor:pointer}
+.pscrim.clear{background:transparent}
+.card{position:absolute;z-index:6;left:24px;right:24px;top:50%;translate:0 -50%;border-radius:16px;border:1px solid #2F2D2B;background:#201F1D;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden}
+.card .ph{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.08em;position:relative}
+.card .ph button{appearance:none;border:0;background:transparent;width:28px;height:28px;font-size:18px;color:#5C5954;cursor:pointer}
+.card .bd{padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:21px}
+.btns{display:flex;justify-content:flex-end;gap:8px}
+.ob,.fb{appearance:none;height:40px;padding:0 14px;border-radius:8px;font:700 13px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+.ob{border:1px solid #3B3936;background:transparent;color:#C9C7C2}
+.fb{border:0;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210}
+.fb.done{background:#3FB27F;color:#fff}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9C9A96}
+.fld i{font-style:normal;height:40px;border:1px solid #3B3936;border-radius:8px;background:#131210;display:flex;align-items:center;padding:0 12px;font-size:14px;color:#EDEDEB}
+.busy .fld i{opacity:.5}
+.mark{align-self:center;width:44px;height:44px;border-radius:50%;border:2px solid #3B3936;position:relative;box-sizing:border-box}
+.mark::after{content:'';position:absolute;left:50%;top:4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#E85A47}
+.flow{position:absolute;left:0;bottom:-2px;height:2px;width:30%;background:#E85A47;opacity:0}
+.menu{position:absolute;z-index:6;right:16px;top:70px;width:220px;border-radius:8px;border:1px solid #2F2D2B;background:#201F1D;padding:8px 0;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.menu .mi{height:44px;display:flex;align-items:center;padding:0 16px;font-size:14px}
+.menu .mi.dim{color:#6E6C68;font-size:12px;height:32px}
+.menu hr{border:0;border-top:1px solid #2F2D2B;margin:6px 0}
+.sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;border-radius:16px 16px 0 0;background:#1A1917;border-top:1px solid #3B3936;padding:10px 16px 28px}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:#3B3936;margin:0 auto 14px}
+.sheet b{display:block;font-size:16px;margin-bottom:12px}
+.sheet .chips2{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sheet .chips2 span{height:32px;padding:0 12px;border:1px solid #3B3936;border-radius:999px;display:flex;align-items:center;font-size:13px;color:#C9C7C2}
+.sheet .chips2 span.on{background:#B8331F;border-color:#B8331F;color:#fff}
+.save{position:absolute;z-index:6;left:45px;right:45px;top:50%;translate:0 -50%;border-radius:16px;border:1px solid #2F2D2B;background:#201F1D;box-shadow:0 24px 64px rgba(0,0,0,.65);overflow:hidden}
+.save .pl{height:96px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;display:flex;align-items:center;justify-content:center;font:700 44px 'Barlow Condensed',sans-serif}
+.save .gr{height:18px;margin:-9px 16px 0;position:relative;border-radius:9px;background:#131210;display:flex;justify-content:space-around;align-items:center;padding:0 10px}
+.save .gr i{width:7px;height:7px;border-radius:50%;background:#3B3936}
+.save .sb{padding:18px 16px 20px;text-align:center;font-size:14px;line-height:22px}
+.save .sb small{display:block;color:#3FB27F;font-weight:700}
+.pick .rw{height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:14px}
+.badge{width:30px;height:24px;border-radius:6px;background:#131210;border:1px solid #3B3936;display:flex;align-items:center;justify-content:center;font:700 13px 'Barlow Condensed',sans-serif;color:#C9C7C2}
+.slowbar{display:flex;gap:8px;align-items:center}
+.cmp{font-size:13px;line-height:20px}
+.cr{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px;padding:8px 12px;border-bottom:1px solid #262523;color:#C9C7C2}
+.cr.ch{color:#6E6C68;font-size:12px;font-weight:600;border-bottom-color:#2F2D2B}
+.cr span:first-child{color:#EDEDEB;font-weight:600}
+.cr.ch span:first-child{color:#6E6C68}
+.cr small{display:block;color:#6E6C68;font-size:11px;font-weight:400}
+.cr.on{background:#1E1C1A}
+.rules{margin:0;padding:12px 16px 14px 32px;font-size:13px;line-height:21px;color:#C9C7C2}
+.rules b{color:#EDEDEB}
+
+@keyframes fadein0{from{opacity:0}to{opacity:1}}
+@keyframes fadeout0{from{opacity:1}to{opacity:0}}
+@keyframes grow90{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes grow960{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink960{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes unfold0{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes up0{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down0{from{transform:none}to{transform:translateY(100%)}}
+@keyframes rise0{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop0{from{transform:scale(0)}to{transform:none}}
+@keyframes partup0{from{transform:translateY(-18px)}to{transform:none}}
+@keyframes partdown0{from{transform:translateY(18px)}to{transform:none}}
+@keyframes dot0{from{background:#3B3936;transform:scale(.6)}to{background:#E85A47;transform:none}}
+@keyframes flow0{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+/* scrim */
+.p0.in .pscrim{animation:fadein0 calc(300ms * var(--k)) linear both}
+.p0.B.in .pscrim{animation-timing-function:cubic-bezier(.22,1,.36,1)}
+.p0.out .pscrim{animation:fadeout0 calc(200ms * var(--k)) linear both}
+.p0.B.out .pscrim{animation-timing-function:cubic-bezier(.22,1,.36,1)}
+.p0.menuk.in .pscrim{animation:none}
+/* dialog-like cards */
+.p0.A.in .card{animation:grow90 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p0.A.out .card,.p0.A.out .save{animation:fadeout0 calc(200ms * var(--k)) linear both}
+.p0.B.in .card{animation:grow960 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.B.out .card,.p0.B.out .save{animation:shrink960 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+/* sign in, now: items rise after the card */
+.p0.A.in .it{animation:rise0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc((var(--i) * 40ms + 120ms) * var(--k))}
+.p0.B.busy .flow{animation:flow0 calc(1000ms * var(--k)) linear infinite}
+/* picker, now: badges pop in turn */
+.p0.A.in .pick .badge{animation:pop0 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--i) * 60ms * var(--k))}
+/* menu */
+.p0.A.in .menu{transform-origin:top right;animation:fadein0 calc(100ms * var(--k)) linear both,unfold0 calc(250ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.A.in .menu .mi,.p0.A.in .menu hr{animation:fadein0 calc(90ms * var(--k)) linear both;animation-delay:calc((var(--i) * 40ms + 40ms) * var(--k))}
+.p0.A.out .menu{animation:fadeout0 calc(200ms * var(--k)) linear both}
+.p0.B.in .menu{transform-origin:top right;animation:grow960 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.B.out .menu{transform-origin:top right;animation:shrink960 calc(120ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+/* sheet */
+.p0.A.in .sheet{animation:up0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.A.out .sheet{animation:down0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.B.in .sheet{animation:up0 calc(440ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.B.out .sheet{animation:down0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+/* save popup */
+.p0.A.in .save{animation:grow90 calc(460ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p0.A.in .save .pl{animation:partup0 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.A.in .save .sb{animation:partdown0 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.B.in .save{animation:grow960 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.B.in .save .pl{animation:partup0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.B.in .save .sb{animation:partdown0 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p0.in .save .gr i.lit{animation:dot0 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(520ms * var(--k))}
+.p0.in .save .sb small{animation:fadein0 calc(200ms * var(--k)) linear both;animation-delay:calc(700ms * var(--k))}
+
+@keyframes fadein1{from{opacity:0}to{opacity:1}}
+@keyframes fadeout1{from{opacity:1}to{opacity:0}}
+@keyframes grow91{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes grow961{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes shrink961{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@keyframes unfold1{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes up1{from{transform:translateY(100%)}to{transform:none}}
+@keyframes down1{from{transform:none}to{transform:translateY(100%)}}
+@keyframes rise1{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop1{from{transform:scale(0)}to{transform:none}}
+@keyframes partup1{from{transform:translateY(-18px)}to{transform:none}}
+@keyframes partdown1{from{transform:translateY(18px)}to{transform:none}}
+@keyframes dot1{from{background:#3B3936;transform:scale(.6)}to{background:#E85A47;transform:none}}
+@keyframes flow1{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(340%)}}
+/* scrim */
+.p1.in .pscrim{animation:fadein1 calc(300ms * var(--k)) linear both}
+.p1.B.in .pscrim{animation-timing-function:cubic-bezier(.22,1,.36,1)}
+.p1.out .pscrim{animation:fadeout1 calc(200ms * var(--k)) linear both}
+.p1.B.out .pscrim{animation-timing-function:cubic-bezier(.22,1,.36,1)}
+.p1.menuk.in .pscrim{animation:none}
+/* dialog-like cards */
+.p1.A.in .card{animation:grow91 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p1.A.out .card,.p1.A.out .save{animation:fadeout1 calc(200ms * var(--k)) linear both}
+.p1.B.in .card{animation:grow961 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.B.out .card,.p1.B.out .save{animation:shrink961 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+/* sign in, now: items rise after the card */
+.p1.A.in .it{animation:rise1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc((var(--i) * 40ms + 120ms) * var(--k))}
+.p1.B.busy .flow{animation:flow1 calc(1000ms * var(--k)) linear infinite}
+/* picker, now: badges pop in turn */
+.p1.A.in .pick .badge{animation:pop1 calc(300ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--i) * 60ms * var(--k))}
+/* menu */
+.p1.A.in .menu{transform-origin:top right;animation:fadein1 calc(100ms * var(--k)) linear both,unfold1 calc(250ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.A.in .menu .mi,.p1.A.in .menu hr{animation:fadein1 calc(90ms * var(--k)) linear both;animation-delay:calc((var(--i) * 40ms + 40ms) * var(--k))}
+.p1.A.out .menu{animation:fadeout1 calc(200ms * var(--k)) linear both}
+.p1.B.in .menu{transform-origin:top right;animation:grow961 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.B.out .menu{transform-origin:top right;animation:shrink961 calc(120ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+/* sheet */
+.p1.A.in .sheet{animation:up1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.A.out .sheet{animation:down1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.B.in .sheet{animation:up1 calc(440ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.B.out .sheet{animation:down1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+/* save popup */
+.p1.A.in .save{animation:grow91 calc(460ms * var(--k)) cubic-bezier(.34,1.56,.64,1) both}
+.p1.A.in .save .pl{animation:partup1 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.A.in .save .sb{animation:partdown1 calc(420ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.B.in .save{animation:grow961 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.B.in .save .pl{animation:partup1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.B.in .save .sb{animation:partdown1 calc(300ms * var(--k)) cubic-bezier(.22,1,.36,1) both}
+.p1.in .save .gr i.lit{animation:dot1 calc(200ms * var(--k)) cubic-bezier(.22,1,.36,1) both;animation-delay:calc(520ms * var(--k))}
+.p1.in .save .sb small{animation:fadein1 calc(200ms * var(--k)) linear both;animation-delay:calc(700ms * var(--k))}
+</style>
+</helmet>
+<div class="page">
+  <div class="top">
+    <div><div class="eyebrow">FINAL · POPUPS</div><h1 class="title">팝업 움직임<small>{{spec.title}}</small></h1></div>
+    <p class="lede">확정: <b>지금 앱 그대로</b>. 새 안보다 역동적이라 유지한다. 팝업마다 열어 지금 움직임을 확인한다.</p>
+  </div>
+  <div class="grid">
+    <div class="stagewrap"><div class="phone"><div class="screen {{stageCls}}" style="--k:{{k}}"><div class="app">
+<div class="hd"><b>카메라</b><button type="button" class="more" aria-label="더 보기" onClick="{{openMenu}}">⋯</button></div><div class="row"><i>C1</i><span>도쿄 밤</span></div><div class="row"><i>C2</i><span>여름 필름</span></div><div class="row"><i>C3</i><span>흑백 거리</span></div><div class="row"><i>C4</i><span>부드러운 인물</span></div><div class="row"><i>C5</i><span>네거티브</span></div>
+<button type="button" class="filter" onClick="{{openSheet}}">필터</button></div>
+<sc-if value="{{showScrim}}" hint-placeholder-val="{{ false }}"><button type="button" class="pscrim {{scrimCls}}" aria-label="닫기" onClick="{{close}}"></button></sc-if>
+<sc-if value="{{isDialog}}" hint-placeholder-val="{{ false }}"><div class="card" role="dialog" aria-label="확인"><div class="bd">C3 에서 바꾼 값을 버릴까요?<div class="btns"><button type="button" class="ob" onClick="{{close}}">취소</button><button type="button" class="fb" onClick="{{close}}">버리기</button></div></div></div></sc-if>
+<sc-if value="{{isMenu}}" hint-placeholder-val="{{ false }}"><div class="menu" role="menu"><div class="mi dim" style="--i:0">세트 적용</div><div class="mi" style="--i:1">도쿄 여름</div><div class="mi" style="--i:2">흑백 산책</div><hr style="--i:3"><div class="mi" style="--i:4">레시피로 모두 저장</div><div class="mi" style="--i:5">세트로 저장</div><hr style="--i:6"><div class="mi" style="--i:7">백업에서 복원</div></div></sc-if>
+<sc-if value="{{isSheet}}" hint-placeholder-val="{{ false }}"><div class="sheet" role="dialog" aria-label="필터"><div class="grab"></div><b>필터</b><div class="chips2"><span class="on">모든 레시피</span><span>도쿄 밤</span><span>여름 필름</span><span>흑백 거리</span></div><div class="chips2"><span class="on">이번 달</span><span>지난달</span><span>올해</span></div></div></sc-if>
+<sc-if value="{{isSave}}" hint-placeholder-val="{{ false }}"><div class="save" role="status" onClick="{{close}}"><div class="pl">C3</div><div class="gr"><i class=""></i><i class=""></i><i class="lit"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><div class="sb">도쿄 밤<small>저장 완료</small></div></div></sc-if>
+<sc-if value="{{isPicker}}" hint-placeholder-val="{{ false }}"><div class="card pick" role="dialog" aria-label="저장할 곳"><div class="ph">SAVE TO<button type="button" aria-label="닫기" onClick="{{close}}">×</button></div><div class="rw"><span class="badge" style="--i:0">C1</span>도쿄 밤</div><div class="rw"><span class="badge" style="--i:1">C2</span>여름 필름</div><div class="rw"><span class="badge" style="--i:2">C3</span>흑백 거리</div><div class="rw"><span class="badge" style="--i:3">C4</span>부드러운 인물</div><div class="rw"><span class="badge" style="--i:4">C5</span>네거티브</div><div class="rw"><span class="badge" style="--i:5">C6</span>영화</div><div class="rw"><span class="badge" style="--i:6">C7</span>리얼라 에이스</div></div></sc-if>
+<sc-if value="{{isSignin}}" hint-placeholder-val="{{ false }}"><div class="card" role="dialog" aria-label="로그인"><div class="ph">SIGN IN<button type="button" aria-label="닫기" onClick="{{close}}">×</button><span class="flow"></span></div>
+<div class="bd"><span class="mark it" style="--i:0"></span><div class="fld it" style="--i:1"><span>이메일</span><i>photo@example.com</i></div><div class="fld it" style="--i:2"><span>비밀번호</span><i>••••••••</i></div>
+<div class="btns it" style="--i:3"><span class="ob">계정 만들기</span><button type="button" class="fb {{fbCls}}" onClick="{{submit}}">{{fbText}}</button></div></div></div></sc-if>
+<div class="tabs"><span>레시피</span><span>세트</span><b>카메라</b><span>사진</span></div></div></div></div>
+    <div class="rail">
+      <div class="plate"><div class="h">POPUP MOTION<span>지금 앱 유지</span></div><div class="chips"><sc-for list="{{modes}}" as="o" hint-placeholder-count="5"><button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}"><i>{{o.k}}</i>{{o.t}}</button></sc-for></div>
+        <div class="chips" style="padding-top:0"><sc-for list="{{kindChips}}" as="o" hint-placeholder-count="6"><button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}">{{o.t}}</button></sc-for></div>
+        <div class="acts" style="padding:0 10px 12px"><button class="replay" type="button" onClick="{{replay}}">다시 열기</button><sc-for list="{{speeds}}" as="s" hint-placeholder-count="2"><button type="button" class="ghost {{s.cls}}" onClick="{{s.pick}}">{{s.t}}</button></sc-for></div></div>
+      <div class="notes"><b>유지하는 것</b> · 확인 창은 90% 에서 되튀며 커짐, 메뉴는 Material 펼침, 아래 판 300/200, 저장 팝업 되튐, 슬롯 고르기 번호 튀어나옴. 로그인 팝업은 확정안 H1 에 따른다.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1180}}'>
+const DATA = {"kinds": [{"k": "dialog", "t": "확인 창", "where": "7곳 · showAppDialog", "now": "90% 에서 되튀는 곡선(spring)으로 커짐 300ms, 닫을 때는 흐려지기만 200ms", "new": "96% 에서 커지며 흐려짐 300ms(ease), 닫을 때는 같은 길을 거꾸로 200ms. 뒤 어둠도 같은 곡선·같은 시간", "rule": "되튐 없음 · 0.9 보다 0.96 · 닫힘은 열림을 거꾸로, 더 빠르게"}, {"k": "menu", "t": "메뉴", "where": "5곳 · PopupMenuButton·showMenu", "now": "Material 메뉴: 판이 위에서 아래로 펼쳐지며 줄이 하나씩 차례로 흐려져 나타남 300ms", "new": "눌린 단추의 모서리에서 96% 로 커지며 흐려짐 200ms, 줄은 처음부터 다 있음. 닫힘 120ms", "rule": "자주 여는 메뉴는 줄을 차례로 띄우지 않음 · 팝오버는 누른 곳에서 커짐"}, {"k": "sheet", "t": "아래 판", "where": "5곳 · showAppSheet·대표 색", "now": "아래에서 300ms 에 올라오고 200ms 에 내려감", "new": "아래에서 440ms 에 올라오고(화면 열기와 같은 길이) 300ms 에 내려감", "rule": "서랍·판은 200–500ms · 들어온 쪽으로 나감"}, {"k": "save", "t": "저장 팝업", "where": "9곳 · showSavePopup", "now": "배경 흐림 200 + 카드 90% 되튐 460 + 위 판·아래 몸 18px 벌어짐 420. 세 겹이 서로 다른 곡선", "new": "카드 96% 와 판·몸 벌어짐을 한 곡선 300ms 로 함께. 점이 켜지는 것은 그대로(결과를 알리는 내용)", "rule": "한 물체의 움직임은 한 곡선·한 길이 · 축하는 드물 때만"}, {"k": "picker", "t": "슬롯 고르기", "where": "1곳 · SAVE TO", "now": "창이 되튀며 커지는 동안 C1–C7 번호가 60ms 간격으로 하나씩 튀어나옴", "new": "창만 커지고 번호 줄은 처음부터 있음", "rule": "덮개 하나에 등장 하나: 판이 움직이면 안의 것은 이미 있음"}, {"k": "signin", "t": "로그인", "where": "1곳 · L2 고친 안", "now": "(먼저 올린 L2) 창이 커진 뒤 마크·칸·단추가 40ms 간격으로 떠오름", "new": "창만 96% 에서 커짐. 로그인 중엔 머리 아래 빨간 줄이 흐름, 되면 \"로그인됨 ✓\" 440ms 뒤 거꾸로 닫힘", "rule": "덮개 하나에 등장 하나 · 결과는 분명하게"}]};
+const MODES = [{ k: 'A', t: '지금 앱 (유지)' }];
+const OUT = { A: { dialog: 200, menu: 200, sheet: 200, save: 200, picker: 200, signin: 200 }, B: { dialog: 200, menu: 120, sheet: 300, save: 200, picker: 200, signin: 200 } };
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const mode = st.mode || 'A', tick = st.tick || 0, k = st.k || 1;
+    const kind = st.kind === undefined ? 'dialog' : st.kind, phase = st.phase || 'in', sign = st.sign || 'idle';
+    const go = (patch) => { clearTimeout(this._t); this.setState({ phase: 'in', sign: 'idle', ...patch, tick: (this.state && this.state.tick || 0) + 1 }); };
+    const close = () => {
+      if (!this.state || !this.state.kind || this.state.phase === 'out') return;
+      const m = this.state.mode || 'B', kk = this.state.k || 1;
+      clearTimeout(this._t);
+      this.setState({ phase: 'out', tick: (this.state.tick || 0) + 1 });
+      this._t = setTimeout(() => this.setState({ kind: null, phase: 'in' }), OUT[m][this.state.kind] * kk + 30);
+    };
+    const open = (kd) => () => go({ kind: kd });
+    const cur = DATA.kinds.find((x) => x.k === kind) || DATA.kinds[0];
+    return {
+      k, stageCls: ['p' + (tick % 2), mode, kind ? phase : '', kind === 'menu' ? 'menuk' : '', kind === 'signin' && sign === 'busy' ? 'busy' : ''].join(' '),
+      showScrim: !!kind, scrimCls: kind === 'menu' ? 'clear' : '',
+      isDialog: kind === 'dialog', isMenu: kind === 'menu', isSheet: kind === 'sheet', isSave: kind === 'save', isPicker: kind === 'picker', isSignin: kind === 'signin',
+      fbText: sign === 'busy' ? '로그인 중' : sign === 'done' ? '로그인됨 ✓' : '로그인',
+      fbCls: sign === 'done' ? 'done' : '',
+      submit: () => {
+        if (sign !== 'idle') return;
+        this.setState({ sign: 'busy' });
+        clearTimeout(this._t);
+        this._t = setTimeout(() => {
+          this.setState({ sign: 'done' });
+          this._t = setTimeout(close, (mode === 'B' ? 440 : 0) * k);
+        }, 1200 * k);
+      },
+      close, openMenu: open('menu'), openSheet: open('sheet'),
+      spec: { title: (mode === 'A' ? '지금 앱 · ' : '새 안 · ') + cur.t },
+      modes: MODES.map((o) => ({ ...o, cls: [o.k === mode ? 'on' : '', ''].join(' '), pick: () => go({ mode: o.k, kind: kind || 'dialog' }) })),
+      kindChips: DATA.kinds.filter((x) => x.k !== 'signin').map((x) => ({ t: x.t, cls: x.k === kind ? 'on' : '', pick: open(x.k) })),
+      kinds: DATA.kinds.map((x) => ({ ...x, cls: x.k === kind ? 'on' : '' })),
+      speeds: [1, 4].map((v) => ({ t: v === 1 ? '보통 속도' : '4배 느리게', cls: v === k ? 'on' : '', pick: () => go({ k: v, kind: kind || 'dialog' }) })),
+      replay: () => go({ kind: kind || 'dialog' }),
+    };
+  }
+}
+</script>
+</body>
+</html>
