@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/sync/google_auth.dart';
 import 'package:recipe_slot_manager/sync/sync_service.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
@@ -49,7 +50,12 @@ class SyncBar extends StatelessWidget {
               final at = box == null
                   ? null
                   : box.localToGlobal(Offset.zero) & box.size;
-              if (await showSignIn(context, auth, flyTo: at)) {
+              if (await showSignIn(
+                context,
+                auth,
+                flyTo: at,
+                google: googleSignInFor(auth),
+              )) {
                 await sync.sync();
               }
             },

@@ -5,8 +5,15 @@ import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 
 /// 폴더를 골라 출처로 만든다. [useBookmarks] 면(macOS) 다음 실행에서도 읽도록 북마크를 저장한다.
-Future<PhotoSource?> pickFolderSource({required bool useBookmarks}) async {
-  final path = await getDirectoryPath(confirmButtonText: '선택');
+/// [initialDirectory] opens the picker there (a folder to connect again).
+Future<PhotoSource?> pickFolderSource({
+  required bool useBookmarks,
+  String? initialDirectory,
+}) async {
+  final path = await getDirectoryPath(
+    confirmButtonText: '선택',
+    initialDirectory: initialDirectory,
+  );
   if (path == null) return null;
   return folderSource(path, useBookmarks: useBookmarks);
 }

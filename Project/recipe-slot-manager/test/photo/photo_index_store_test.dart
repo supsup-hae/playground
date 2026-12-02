@@ -154,7 +154,7 @@ void main() {
     );
   });
 
-  group('같은 사진(파일 이름 + 촬영 시각)은 한 번만', () {
+  group('같은 사진(파일 이름 기준)은 한 번만', () {
     final shot = DateTime.utc(2026, 10, 11, 15, 26, 10);
 
     IndexedPhoto copy(
@@ -230,22 +230,67 @@ void main() {
       expect(read.photos, hasLength(1));
     });
 
-    test('촬영 시각이 없으면 이름이 같아도 합치지 않는다', () async {
+    test('촬영 시각이 없어도 이름이 같으면 하나로 본다', () async {
       final store = await storeWith(
         [copy('s1', 'a', 'IMG_0001.JPG')],
         [copy('s2', 'b', 'IMG_0001.JPG')],
       );
 
-      expect(store.photos, hasLength(2));
+      expect(store.photos, hasLength(1));
     });
 
-    test('읽지 못한 사진은 합치지 않는다', () async {
+    test('읽지 못한 사본보다 읽은 사본을 쓴다', () async {
       final store = await storeWith(
         [photo('s1', 'DSCF0002.JPG', error: '깨짐')],
-        [photo('s2', 'DSCF0002.JPG', error: '깨짐')],
+        [copy('s2', 'b', 'DSCF0002.JPG', shotAt: shot)],
       );
 
-      expect(store.photos, hasLength(2));
+      expect(store.photos.single.sourceId, 's2');
+    });
+
+    test('Google 드라이브 출처가 가장 먼저, 위치는 다른 사본에서 빌린다', () async {
+      const drive = PhotoSource(
+        id: 'd1',
+        kind: PhotoSourceKind.drive,
+        name: 'Fujifilm',
+        location: 'folder-id',
+      );
+      final store = await storeWith([
+        copy(
+          's1',
+          '/m/DSCF1422.JPG',
+          'DSCF1422.JPG',
+          shotAt: shot,
+          location: (latitude: 35.6, longitude: 139.7),
+        ),
+      ], const []);
+      await store.saveSource(drive);
+      await store.replacePhotos('d1', [
+        copy('d1', 'drive-file', 'DSCF1422.JPG', shotAt: shot),
+      ]);
+      await store.replaceOtherDevice([
+        IndexedPhoto(
+          sourceId: otherDeviceSourceId,
+          file: (id: 'k', name: 'DSCF1422.JPG', size: 0, modifiedMs: 0),
+          info: PhotoInfo(shotAt: shot),
+        ),
+      ]);
+
+      final shown = store.photos.single;
+      expect(shown.sourceId, 'd1');
+      expect(shown.info?.location, (latitude: 35.6, longitude: 139.7));
+      expect(store.localPhotos.single.sourceId, 'd1');
+    });
+
+    test('맥의 Google Drive 폴더도 드라이브로 본다', () {
+      const mac = PhotoSource(
+        id: 'm',
+        kind: PhotoSourceKind.folder,
+        name: 'Fujifilm',
+        location: '/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive/Fujifilm',
+      );
+      expect(mac.isDrive, isTrue);
+      expect(folder.isDrive, isFalse);
     });
   });
 

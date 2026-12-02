@@ -16,7 +16,10 @@ import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/auto_index.dart';
+import 'package:recipe_slot_manager/photo/drive_mirror.dart';
+import 'package:recipe_slot_manager/photo/drive_reader.dart';
 import 'package:recipe_slot_manager/photo/folder_reader.dart';
 import 'package:recipe_slot_manager/photo/geocoder.dart';
 import 'package:recipe_slot_manager/photo/locator.dart';
@@ -29,6 +32,7 @@ import 'package:recipe_slot_manager/photo/place_log_store.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
 import 'package:recipe_slot_manager/photo/place_resolver.dart';
 import 'package:recipe_slot_manager/photo/place_store.dart';
+import 'package:recipe_slot_manager/sync/google_auth.dart';
 import 'package:recipe_slot_manager/sync/photo_sync.dart';
 import 'package:recipe_slot_manager/sync/remote_library.dart';
 import 'package:recipe_slot_manager/sync/remote_photos.dart';
@@ -36,6 +40,7 @@ import 'package:recipe_slot_manager/sync/supabase_config.dart';
 import 'package:recipe_slot_manager/sync/sync_service.dart';
 import 'package:recipe_slot_manager/ui/app_shell.dart';
 import 'package:recipe_slot_manager/ui/boot_screen.dart';
+import 'package:recipe_slot_manager/ui/drive_folder_sheet.dart';
 import 'package:recipe_slot_manager/ui/photo_source_picker.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
@@ -82,8 +87,14 @@ Future<void> main() async {
   final library = LibraryStore(Directory(p.join(support.path, 'library')));
   await library.load();
   library.loadErrors.forEach(session.log.add);
-  final (photos, placeLogger) = await _openPhotos(support, session.log);
-  final (sync, auth) = await _startSync(support, library, photos, session.log);
+  final (photos, placeLogger, drive) = await _openPhotos(support, session.log);
+  final (sync, auth) = await _startSync(
+    support,
+    library,
+    photos,
+    session.log,
+    drive,
+  );
 
   // Ready: the opening always plays to the end, the turn and C1-C7 included
   // (asked 2026-12-02), however fast the stores loaded; then the mark flies
@@ -111,8 +122,9 @@ Future<void> main() async {
   );
 }
 
-/// 사진 색인·장소·세트 저장 기록을 불러오고 자동 색인을 시작한다.
-Future<(PhotosSetup, PlaceLogger)> _openPhotos(
+/// 사진 색인·장소·세트 저장 기록을 불러오고 자동 색인을 시작한다. On the
+/// phone with Google set up, Drive folders are read over the Drive API.
+Future<(PhotosSetup, PlaceLogger, DriveClient?)> _openPhotos(
   Directory support,
   CameraLog log,
 ) async {
@@ -128,6 +140,10 @@ Future<(PhotosSetup, PlaceLogger)> _openPhotos(
   placeLogs.loadErrors.forEach(log.add);
 
   final phoneFolders = MediaFolderReader();
+  final device = await DeviceIdentity.load(directory);
+  final drive = Platform.isAndroid && GoogleConfig.isConfigured
+      ? DriveClient(androidDriveToken)
+      : null;
   final places = PlaceResolver(
     photos: photoStore,
     places: placeStore,
@@ -143,6 +159,7 @@ Future<(PhotosSetup, PlaceLogger)> _openPhotos(
         onSourceRenewed: photoStore.saveSource,
       ),
       PhotoSourceKind.mediaFolder: phoneFolders,
+      PhotoSourceKind.drive: ?drive == null ? null : DriveReader(drive),
     },
     log: log,
     places: places,
@@ -164,6 +181,11 @@ Future<(PhotosSetup, PlaceLogger)> _openPhotos(
     allowLocation: Platform.isAndroid
         ? () async => phoneFolders.requestAccess()
         : null,
+    device: device,
+    addDrive: drive == null
+        ? null
+        : (context) => pickDriveFolder(context, drive),
+    reconnect: (context, row) => _reconnect(row, drive, phoneFolders),
   );
   // macOS 는 위치를 받지 않고 기록만 남긴다.
   final logger = PlaceLogger(
@@ -172,7 +194,32 @@ Future<(PhotosSetup, PlaceLogger)> _openPhotos(
     log: log,
     resolver: places,
   );
-  return (setup, logger);
+  return (setup, logger, drive);
+}
+
+/// Connects a folder kept in the account on this device: a Drive folder over
+/// the Drive API (phone), or the folder picker opened where it was (a Mac
+/// folder, or Google Drive for desktop's folders).
+Future<PhotoSource?> _reconnect(
+  AccountSource row,
+  DriveClient? drive,
+  MediaFolderReader phoneFolders,
+) async {
+  if (row.isDrive && drive != null) {
+    if (!await drive.allowed && !await drive.allow()) {
+      throw const PhotoSourceException('Google 드라이브 접근이 허용되지 않았습니다');
+    }
+    return await driveSourceOf(row, drive) ??
+        (throw PhotoSourceException('드라이브에서 ${row.name} 폴더를 찾지 못했습니다'));
+  }
+  if (Platform.isAndroid) return pickMediaFolderSource(phoneFolders);
+  final home = AccountSource.realHome();
+  return pickFolderSource(
+    useBookmarks: Platform.isMacOS,
+    initialDirectory: row.isDrive
+        ? '$home/Library/CloudStorage'
+        : AccountSource.expandHome(row.path ?? '~', home),
+  );
 }
 
 /// Initializes Supabase if configured and starts synchronization when signed
@@ -183,6 +230,7 @@ Future<(SyncService?, GoTrueClient?)> _startSync(
   LibraryStore library,
   PhotosSetup photos,
   CameraLog log,
+  DriveClient? drive,
 ) async {
   if (!SupabaseConfig.isConfigured) return (null, null);
   await Supabase.initialize(
@@ -200,6 +248,16 @@ Future<(SyncService?, GoTrueClient?)> _startSync(
       logs: photos.logs,
       remote: SupabaseRemotePhotos(client),
       log: log,
+      device: photos.device,
+      // The phone reads the account's Drive folders without asking again.
+      afterSources: drive == null
+          ? null
+          : () async {
+              final device = photos.device!;
+              if (await mirrorDriveSources(photos.store, device, drive) > 0) {
+                unawaited(photos.indexer.indexAll());
+              }
+            },
     ),
   );
   await sync.loadState();

@@ -27,7 +27,20 @@ class SettingsPlates extends StatelessWidget {
     this.unsetText = '카메라 값을 읽지 못했습니다',
     this.onClear,
     this.unknown = const {},
+    this.fit = false,
+    this.bottomInset = 0,
   });
+
+  /// With [fit]: room kept free under the plates (the save shutter); when
+  /// the plates do not fit, they scroll into it instead.
+  final double bottomInset;
+
+  /// Laid out at the height it is given, with nothing to scroll (a recipe
+  /// editor on a large window, 2026-12-02): value rows between
+  /// [_fitRowMin] and 40 tall, FILM at its height for them, and TONE with
+  /// WHITE BALANCE taking the rest. Needs [minFitHeight] and the width for
+  /// WHITE BALANCE beside TONE; otherwise the plates stack as usual.
+  final bool fit;
 
   /// See [SlotSection.unknown].
   final Map<String, int> unknown;
@@ -42,7 +55,18 @@ class SettingsPlates extends StatelessWidget {
   static const wbShiftKey = ValueKey('wb-shift-grid');
 
   /// Width under which WHITE BALANCE and TONE stack.
-  static const _sideBySide = 900.0;
+  /// TONE's rows and dial, then WHITE BALANCE's list and shift grid (the
+  /// grid is wider on the Mac, where its readout stands beside it).
+  static double get _sideBySide => math.max(
+    900.0,
+    _toneRows +
+        SlotSection.editorMinWidth +
+        AppDecor.panel.padding.horizontal +
+        AppSpacing.sm +
+        _WhiteBalancePlate._listWidth +
+        1 +
+        _WbShift.width,
+  );
 
   /// TONE's value rows. Beside WHITE BALANCE the plate is only these and
   /// its dial; WHITE BALANCE takes the rest of the width (E6-a).
@@ -66,7 +90,12 @@ class SettingsPlates extends StatelessWidget {
             field,
   ];
 
-  Widget _section(String title, {double rowsWidth = 280}) {
+  Widget _section(
+    String title, {
+    double rowsWidth = 280,
+    double? rowHeight,
+    bool fill = false,
+  }) {
     final fields = _fields(title);
     final id = picked[title];
     return SlotSection(
@@ -83,11 +112,148 @@ class SettingsPlates extends StatelessWidget {
       unsetText: unsetText,
       onClear: onClear,
       unknown: unknown,
+      rowHeight: rowHeight,
+      fill: fill,
+    );
+  }
+
+  /// Fitted rows are never lower than a desktop control.
+  static const _fitRowMin = AppControl.desktopHeight;
+
+  /// What FILM's film list and TONE's dial need beside their rows
+  /// (measured at 1920 wide, 2026-12-02; touch controls are taller).
+  static double get _filmEditor => _WbShift.touch ? 296 : 224;
+  static const _toneEditor = 244.0;
+
+  static double get _plateFrame =>
+      PlateCard.headHeight + (AppDecor.panel.border?.dimensions.vertical ?? 0);
+
+  /// The least height at which [fit] lays the plates out without scrolling
+  /// anything but TONE's rows inside their card.
+  static double minFitHeight(
+    BuildContext context,
+    Map<String, double> values,
+  ) =>
+      _filmHeight(_fitRowMin, values) +
+      AppSpacing.sm +
+      _besideMin(context, values);
+
+  static int _count(String title, Map<String, double> values) => [
+    for (final (t, ids) in slotSections)
+      if (t == title)
+        for (final id in ids)
+          if (fieldById[id] case final f? when isApplicable(f, values)) f,
+  ].length;
+
+  static double _filmHeight(double row, Map<String, double> values) =>
+      _plateFrame + math.max(row * _count('FILM', values), _filmEditor);
+
+  static double _besideMin(BuildContext context, Map<String, double> values) =>
+      math.max(
+        _plateFrame + _toneEditor,
+        _plateFrame +
+            math.max(
+              _WbShift.minBody(context),
+              _WhiteBalancePlate.minListBody(context, values),
+            ),
+      );
+
+  Widget _fitted(BuildContext context, BoxConstraints constraints) {
+    final whiteBalance = _WhiteBalancePlate(
+      key: plateKey('WHITE BALANCE'),
+      values: values,
+      onChanged: onChanged,
+      onClear: onClear,
+      unknownMode: unknown['whiteBalance'],
+      fit: true,
+    );
+    // Rows share the height evenly, but FILM never leaves TONE and WHITE
+    // BALANCE less than they need.
+    final film = _count('FILM', values);
+    final rows = film + _count('TONE', values);
+    final room = constraints.maxHeight - 2 * _plateFrame - AppSpacing.sm;
+    final filmRoom =
+        constraints.maxHeight -
+        AppSpacing.sm -
+        _besideMin(context, values) -
+        _plateFrame;
+    final filmRow = math
+        .min(room / rows, filmRoom / film)
+        .clamp(_fitRowMin, 40.0)
+        .toDouble();
+    // FILM can be taller than its rows (its editor), so TONE gets what is
+    // left and both use the smaller row to stay alike.
+    final toneRoom =
+        constraints.maxHeight -
+        AppSpacing.sm -
+        _filmHeight(filmRow, values) -
+        _plateFrame;
+    final row = math.min(
+      filmRow,
+      (toneRoom / _count('TONE', values)).clamp(_fitRowMin, 40.0).toDouble(),
+    );
+    final toneWidth =
+        _toneRows +
+        SlotSection.editorMinWidth +
+        AppDecor.panel.padding.horizontal;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
+      children: [
+        Reveal(
+          child: SizedBox(
+            height: _filmHeight(row, values),
+            child: _section('FILM', rowHeight: row, fill: true),
+          ),
+        ),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.sm,
+            children: [
+              SizedBox(
+                width: toneWidth,
+                child: Reveal(
+                  index: 1,
+                  child: _section(
+                    'TONE',
+                    rowsWidth: _toneRows,
+                    rowHeight: row,
+                    fill: true,
+                  ),
+                ),
+              ),
+              Expanded(child: Reveal(index: 2, child: whiteBalance)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (fit) {
+      return LayoutBuilder(
+        builder: (context, constraints) =>
+            constraints.maxWidth >= _sideBySide &&
+                constraints.maxHeight.isFinite &&
+                constraints.maxHeight - bottomInset >=
+                    minFitHeight(context, values)
+            ? Padding(
+                padding: EdgeInsets.only(bottom: bottomInset),
+                child: LayoutBuilder(builder: _fitted),
+              )
+            : SingleChildScrollView(
+                padding: EdgeInsets.only(bottom: bottomInset),
+                child: _stacked(context),
+              ),
+      );
+    }
+    return _stacked(context);
+  }
+
+  Widget _stacked(BuildContext context) {
     final whiteBalance = _WhiteBalancePlate(
       key: plateKey('WHITE BALANCE'),
       values: values,
@@ -395,7 +561,13 @@ class _WbShift extends StatelessWidget {
   };
 
   /// Room the grid column needs: padding, B arrows, gap, grid, padding.
-  static const width = AppSpacing.md * 2 + _arrowWidth + AppSpacing.sm + _grid;
+  /// The grid's least width with what stands on its left: the B arrows on
+  /// touch screens, the R and B readout on the Mac.
+  static double get width =>
+      AppSpacing.md * 2 +
+      (touch ? _arrowWidth : _readoutWidth) +
+      AppSpacing.sm +
+      _grid;
   static const _grid = 192.0;
   static const _arrowWidth = 36.0;
   static const _cell = 10.0;

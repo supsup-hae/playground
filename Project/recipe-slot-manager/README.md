@@ -28,11 +28,19 @@ Android 는 `flutter run -d <기기 id>` 로 실행한다. 휴대폰 설치, 카
 
 ### Supabase 동기화 (선택)
 
-1. Supabase 프로젝트의 SQL 편집기에서 `supabase/setup.sql`(레시피·세트), `supabase/photo-log.sql`(사진 색인·세트 저장 기록), `supabase/recipe-versions.sql`(레시피 버전)을 차례로 실행한다(테이블, 권한, RLS)
+1. Supabase 프로젝트의 SQL 편집기에서 `supabase/setup.sql`(레시피·세트), `supabase/photo-log.sql`(사진 색인·세트 저장 기록), `supabase/recipe-versions.sql`(레시피 버전), `supabase/photo-sources.sql`(계정의 사진 폴더 목록)을 차례로 실행한다(테이블, 권한, RLS)
 2. `supabase.example.json` 을 `supabase.json` 으로 복사하고 프로젝트 URL 과 publishable key 를 넣는다. 이 파일은 저장소에 올리지 않는다
 3. `flutter run -d macos --dart-define-from-file=supabase.json`
 
 secret 키나 service_role 키는 넣지 않는다.
+
+### Google 로그인·드라이브 (선택)
+
+1. Google Cloud 에서 OAuth 동의 화면과 클라이언트 id 를 만든다: 웹(Supabase 용), Android(패키지 이름과 서명 키 SHA-1). 휴대폰에서 드라이브 폴더를 읽으려면 `drive.readonly` 범위를 더한다
+2. Supabase 의 Authentication → Providers → Google 에 웹 클라이언트 id·비밀을 넣고, Redirect URLs 에 `dev.supsuphae.recipeslotmanager://login-callback`(맥 로그인 뒤 돌아올 주소)을 더한다
+3. `supabase.json` 에 `"GOOGLE_SERVER_CLIENT_ID": "<웹 클라이언트 id>"` 를 더한다. 비어 있으면 Google 단추와 휴대폰 드라이브 읽기가 숨는다
+
+맥은 드라이브를 Google Drive 데스크톱 앱 폴더(`~/Library/CloudStorage/GoogleDrive-…`)로 읽으므로 API 권한이 필요 없다.
 
 ## 검사
 

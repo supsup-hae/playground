@@ -1,6 +1,6 @@
 # Google 드라이브 사진 폴더 · Google 로그인 · 기기별 폴더 이어가기
 
-사람이 요청한 작업(2026-12-02). 사진 원본은 Google 드라이브 폴더에 두고, 앱은 그 폴더를 읽어 색인한다. Google 로그인을 더하고, 로그인하면 계정에 기록된 사진 폴더로 색인을 이어 간다. 지금은 계획과 시안만 만들고, 사람이 안을 고른 뒤 구현한다.
+사람이 요청한 작업(2026-12-02). 사진 원본은 Google 드라이브 폴더에 두고, 앱은 그 폴더를 읽어 색인한다. Google 로그인을 더하고, 로그인하면 계정에 기록된 사진 폴더로 색인을 이어 간다. 사람이 D3·L1·R2 를 골라 구현했다(아래 "구현하며 정한 것").
 
 ## 왜 드라이브인가 (2026-12-02 확인)
 
@@ -40,23 +40,33 @@
 
 ## 단계
 
-- [ ] 0. 안 고르기 (사람): D·L·R
-- [ ] 1. Google 로그인
-  - Google Cloud 프로젝트, OAuth 동의 화면, 클라이언트 id(웹·Android·iOS/macOS). Supabase Google 공급자에 등록
-  - `google_sign_in` 으로 ID 토큰을 받아 `signInWithIdToken(provider: google)`. Android 는 서명 키 SHA-1 등록
-  - 로그인 창(V1)에 Google 단추(L 안). 같은 이메일로 이미 가입한 계정과 이어지는지 확인
-- [ ] 2. 기기·폴더 기록
-  - Supabase 표 `devices`(id, user_id, 이름, 플랫폼, 마지막 접속)와 `photo_sources`(id, user_id, device_id, 종류, 이름, 보이는 경로, 드라이브 폴더 id, 사진 수, 마지막 색인). RLS 는 `photos` 와 같게
-  - 기기 id 는 설치마다 한 번 만들어 기기 안에 둔다
-  - 출처를 더하거나 지우거나 색인이 끝나면 올리고, 로그인 때 받아 사진 출처 판에 "이 기기 / 다시 연결 / 다른 기기"로 나눠 보인다
-- [ ] 3. 맥 드라이브 폴더 (D1)
-  - 지금 폴더 고르기로 `~/Library/CloudStorage/GoogleDrive-…` 아래 폴더를 고른다. 경로로 드라이브 폴더임을 알아보고 출처 판에 드라이브 표시
-  - "스트리밍" 모드면 파일이 내려받기 전이라 읽을 때 내려받거나 실패할 수 있다. 확인 뒤 안내 문구(오프라인 사용 켜기) 필요 여부 결정
-- [ ] 4. 앱이 드라이브를 직접 읽기 (D2, 휴대폰 포함)
-  - 새 출처 종류 `drive`, `DriveReader implements PhotoSourceReader`: `list` 는 files.list(폴더 id, 이미지·RAF), `readHead` 는 files.get alt=media 에 Range 로 앞부분만(EXIF·후지 메이커노트). 큰 사진 칸은 전체를 받는다
-  - 드라이브 권한: `drive.readonly`(제한 범위: Google 검증과 보안 평가 필요) 또는 `drive.file`(앱이 만들었거나 사용자가 고른 파일만). 어느 쪽이 되는지 먼저 작은 시험으로 확인
-  - 앱 안 드라이브 폴더 고르기 판
-- [ ] 5. 시험, `docs/unverified.md`, 문서(PRD 사진 동기화 절, AGENTS "지킬 것"의 사진 규칙 문구)
+- [x] 0. 안 고르기 (사람): **D3 · L1 · R2**. 휴대폰도 같은 흐름
+- [x] 1. Google 로그인
+  - `sync/google_auth.dart`: Android 는 `google_sign_in` 7 로 ID 토큰을 받아 `signInWithIdToken(provider: google)`. 맥은 `google_sign_in` 이 맥을 지원하지 않아 브라우저 OAuth(`signInWithOAuth`, 돌아올 주소 `dev.supsuphae.recipeslotmanager://login-callback`, `Info.plist` 에 주소 형식 등록)
+  - 웹 클라이언트 id 는 `--dart-define=GOOGLE_SERVER_CLIENT_ID=…`. 비어 있으면 Google 단추와 휴대폰 드라이브 읽기가 숨는다
+  - 로그인 창 L1: 맨 위 큰 "Google 로 계속" 단추와 "또는 이메일" 줄. 누르면 뷰파인더 모서리가 대상을 찾듯 오가다(`AppMotion.slide`) 맞으면 조여 초록으로 잠긴다(`AppMotion.move`). 가운데에 세 단계(계정 고르기 → 계정 확인 → 동기화 이어가기)가 차례로 켜진다. 취소하면 원래 화면으로
+  - Google 클라우드 설정(동의 화면, 클라이언트 id, Android SHA-1)과 Supabase Google 공급자 등록은 사람이 한다(README)
+- [x] 2. 기기·폴더 기록
+  - 표를 `photo_sources` 하나로 줄였다(`supabase/photo-sources.sql`, 본문 jsonb). 기기 목록 표는 따로 두지 않고 행에 기기 id·이름·플랫폼을 넣는다
+  - 행 id: 드라이브 폴더는 `drive:<내 드라이브 안 경로(소문자)>` 라 맥 폴더로 고르든 앱에서 고르든 어느 기기에서나 같다. 기기 폴더는 `dev:<기기 id>:<출처 id>`
+  - 기기 id 는 설치마다 한 번 만들어 `device.json` 에 둔다(`photo/account_sources.dart`)
+  - 사진 동기화 때 지운 출처 행을 지우고, 이 기기 출처를 올리고(다른 기기가 알아낸 드라이브 폴더 id 는 유지), 계정 전체 목록을 받아 둔다
+  - 출처 판: "이 기기" / "다시 연결"(드라이브 폴더, 다시 설치하기 전의 이 기기 폴더) / "다른 기기"
+- [x] 3. 맥 드라이브 폴더 (D1): 폴더 경로의 `CloudStorage/GoogleDrive-…/My Drive`(또는 `내 드라이브`)로 드라이브 폴더임을 알아보고 출처 판에 드라이브 표시. 드라이브 행의 "다시 연결"은 `~/Library/CloudStorage` 에서 폴더 고르기를 연다
+- [x] 4. 앱이 드라이브를 직접 읽기 (D2, 휴대폰)
+  - `photo/drive_reader.dart`: files.list 로 하위 폴더까지 JPEG 만, 앞부분은 Range 요청. 권한은 `drive.readonly`(드라이브 폴더를 처음 고를 때 따로 물음)
+  - `ui/drive_folder_sheet.dart`: 내 드라이브를 폴더로 걸어 들어가 고르는 판
+  - 휴대폰은 드라이브를 이미 허용했으면 계정의 드라이브 폴더를 동기화 뒤 저절로 더해 색인한다(`photo/drive_mirror.dart`). 맥은 샌드박스 때문에 폴더를 한 번 다시 골라야 한다
+- [x] 5. 사진 이름으로 중복 거르기: 같은 파일 이름(대소문자 무시)이 여러 출처에 있으면 하나만 보이고, 드라이브 출처가 먼저, 다음 이 기기, 다음 다른 기기
+- [x] 6. 사진 목록 묶음: 달(위에 붙는 머리, 눌러서 다른 달로 이동) → 날(접기·펴기, 장소·장수) → 촬영 묶음(30분 넘게 쉬면 나눔, "09:10–09:42 · N장"). 묶음마다 두 줄만 보이고 마지막 칸에 "+N", 누르면 펼침·"접기"
+- [x] 7. 레시피 전체 편집 화면 맞춤: 판 사이 간격과 아래 여백을 줄이고 FILM 줄 높이와 TONE 줄 높이를 따로 계산. 1920×1080·1520×1000 창에서 스크롤 없음. 1440×900 이하는 판 영역만 스크롤(머리는 고정) — 글자 크기를 단계 밖으로 줄이지 않는 한 더 줄일 수 없음
+- [x] 8. 시험, `docs/unverified.md`, README
+
+## 구현하며 정한 것
+
+- 맥 Google 로그인은 브라우저로(위 1). `google_sign_in` 이 맥을 지원하지 않음
+- `devices`·`photo_sources` 두 표 대신 `photo_sources` 하나(위 2)
+- "하나의 계정이면 동기화 없이 바로 보이나": 사진 **색인**(어떤 사진이 어떤 레시피로 찍혔는지)은 지금처럼 동기화로 바로 보인다. 사진 **파일**을 읽으려면 휴대폰은 드라이브 허용 한 번(그 뒤 계정의 드라이브 폴더는 저절로 이어짐), 맥은 드라이브 데스크톱 폴더를 한 번 다시 고르는 것이 필요하다(샌드박스 북마크는 설치마다 따로)
 
 ## 확인할 것 (아직 모름)
 

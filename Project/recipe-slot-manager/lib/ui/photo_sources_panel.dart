@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
@@ -6,6 +8,7 @@ import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_index_store.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
@@ -47,10 +50,48 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 
+  static const deviceChoiceKey = ValueKey('add-device-folder');
+  static const driveChoiceKey = ValueKey('add-drive-folder');
+
   Future<void> _add() async {
+    final addDrive = widget.setup.addDrive;
+    var drive = false;
+    if (addDrive != null) {
+      final choice = await showAppSheet<bool>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: deviceChoiceKey,
+                leading: const Icon(AppIcons.deviceMobile),
+                title: const Text('이 기기 폴더'),
+                onTap: () => Navigator.pop(context, false),
+              ),
+              ListTile(
+                key: driveChoiceKey,
+                leading: const Icon(AppIcons.cloud),
+                title: const Text('Google 드라이브 폴더'),
+                onTap: () => Navigator.pop(context, true),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (choice == null || !mounted) return;
+      drive = choice;
+    }
+    await _keep(
+      () => drive ? addDrive!(context) : widget.setup.addSource(context),
+    );
+  }
+
+  /// Adds the source [pick] gives, unless it is there already, and reads it.
+  Future<void> _keep(Future<PhotoSource?> Function() pick) async {
     final PhotoSource? source;
     try {
-      source = await widget.setup.addSource(context);
+      source = await pick();
     } on PhotoSourceException catch (e) {
       return _tell(e.message);
     }
@@ -59,10 +100,18 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
     if (same.any((s) => s.location == source!.location)) {
       return _tell('이미 추가한 폴더입니다');
     }
-    if (same.any((s) => _overlaps(s.location, source!.location))) {
+    if (source.kind != PhotoSourceKind.drive &&
+        same.any((s) => _overlaps(s.location, source!.location))) {
       return _tell('이미 추가한 폴더와 겹칩니다');
     }
     await _store.saveSource(source);
+    unawaited(_indexAll());
+  }
+
+  Future<void> _reconnect(AccountSource row) async {
+    final reconnect = widget.setup.reconnect;
+    if (reconnect == null) return;
+    await _keep(() => reconnect(context, row));
   }
 
   Future<void> _remove(PhotoSource source) async {
@@ -97,6 +146,10 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
       listenable: Listenable.merge([_store, widget.setup.indexer]),
       builder: (context, _) {
         final sources = _store.sources;
+        final device = widget.setup.device;
+        final groups = device == null
+            ? null
+            : groupAccountSources(_store.accountSources, sources, device);
         final summary = _store.summary;
         final redacted = _store.sources.any(
           (s) => _store.photosOf(s.id).any((p) => p.locationRedacted),
@@ -120,6 +173,15 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
                     ),
                   for (final source in sources)
                     _sourceTile(source, progress == null),
+                  if (groups != null && groups.reconnect.isNotEmpty) ...[
+                    _groupHead('다시 연결'),
+                    for (final row in groups.reconnect)
+                      _accountTile(row, reconnect: progress == null),
+                  ],
+                  if (groups != null && groups.otherDevices.isNotEmpty) ...[
+                    _groupHead('다른 기기'),
+                    for (final row in groups.otherDevices) _accountTile(row),
+                  ],
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: const BoxDecoration(
@@ -207,14 +269,18 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
   Widget _sourceTile(PhotoSource source, bool enabled) {
     final count = _store.photosOf(source.id).length;
     final kind = switch (source.kind) {
+      PhotoSourceKind.folder when source.isDrive => 'Google 드라이브(맥 폴더)',
       PhotoSourceKind.folder => '폴더',
       PhotoSourceKind.mediaFolder => '휴대폰 폴더',
+      PhotoSourceKind.drive => 'Google 드라이브',
     };
     final indexedAt = source.indexedAt?.toLocal();
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(
-        source.kind == PhotoSourceKind.folder
+        source.isDrive
+            ? AppIcons.cloud
+            : source.kind == PhotoSourceKind.folder
             ? AppIcons.folderSimple
             : AppIcons.deviceMobile,
       ),
@@ -230,6 +296,44 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
         onPressed: enabled ? () => _remove(source) : null,
         icon: const MotionIcon(AppIcons.x),
       ),
+    );
+  }
+
+  static const reconnectKey = ValueKey('source-reconnect');
+
+  Widget _groupHead(String title) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
+    child: Text(title, style: AppType.label),
+  );
+
+  /// A folder kept in the account: Drive folders and this device's folders
+  /// from before can be connected again; other devices' are only shown.
+  Widget _accountTile(AccountSource row, {bool? reconnect}) {
+    final where = row.isDrive
+        ? ['내 드라이브', ...row.drivePath!.split('/')].join(' › ')
+        : '${row.deviceName} · ${row.path ?? ''}';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        row.isDrive
+            ? AppIcons.cloud
+            : row.platform == 'android'
+            ? AppIcons.deviceMobile
+            : AppIcons.folderSimple,
+        color: AppColors.textMuted,
+      ),
+      title: Text(row.name, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        reconnect == null ? '$where · ${row.count}장' : where,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: reconnect == null || widget.setup.reconnect == null
+          ? null
+          : TextButton(
+              key: reconnectKey,
+              onPressed: reconnect ? () => _reconnect(row) : null,
+              child: const Text('다시 연결'),
+            ),
     );
   }
 

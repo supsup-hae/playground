@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 
@@ -200,5 +201,104 @@ void main() {
     await TestApp.tapAndWait(tester, find.byTooltip('새 사진 읽기'));
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('계정의 폴더', () {
+    const mac = DeviceIdentity(id: 'm2', name: 'MacBook', platform: 'macos');
+    const driveRow = AccountSource(
+      id: 'drive:사진/fujifilm',
+      kind: PhotoSourceKind.drive,
+      name: 'Fujifilm',
+      deviceId: 'p1',
+      deviceName: 'Android 휴대폰',
+      platform: 'android',
+      drivePath: '사진/Fujifilm',
+      driveFolderId: 'F1',
+      count: 120,
+    );
+    const phoneRow = AccountSource(
+      id: 'dev:p1:x',
+      kind: PhotoSourceKind.mediaFolder,
+      name: 'FUJIFILM XApp',
+      deviceId: 'p1',
+      deviceName: 'Android 휴대폰',
+      platform: 'android',
+      path: 'Pictures/FUJIFILM XApp/',
+      count: 40,
+    );
+
+    testWidgets('드라이브 폴더는 다시 연결, 다른 기기 폴더는 보이기만 한다', (tester) async {
+      await tester.runAsync(
+        () => app.photoStore.replaceAccountSources([driveRow, phoneRow]),
+      );
+      AccountSource? asked;
+      await app.pumpPage(
+        tester,
+        Scaffold(
+          body: PhotoSourcesPanel(
+            setup: app.photos(
+              device: mac,
+              reconnect: (_, row) async {
+                asked = row;
+                return const PhotoSource(
+                  id: 'n',
+                  kind: PhotoSourceKind.folder,
+                  name: 'Fujifilm',
+                  location: '/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive/사진/Fujifilm',
+                );
+              },
+            ),
+          ),
+        ),
+        size: TestApp.largeWindow,
+      );
+
+      expect(find.text('다시 연결'), findsNWidgets(2), reason: '머리와 단추');
+      expect(find.text('내 드라이브 › 사진 › Fujifilm'), findsOneWidget);
+      expect(find.text('다른 기기'), findsOneWidget);
+      expect(
+        find.text('Android 휴대폰 · Pictures/FUJIFILM XApp/ · 40장'),
+        findsOneWidget,
+      );
+
+      await TestApp.tapAndWait(
+        tester,
+        find.byKey(const ValueKey('source-reconnect')),
+      );
+      expect(asked?.id, driveRow.id);
+      expect(app.photoStore.sources.single.isDrive, isTrue);
+      // Connected: the row leaves the group.
+      expect(find.byKey(const ValueKey('source-reconnect')), findsNothing);
+    });
+
+    testWidgets('드라이브를 읽는 기기는 추가할 때 이 기기 / Google 드라이브를 고른다', (tester) async {
+      await app.pumpPage(
+        tester,
+        Scaffold(
+          body: PhotoSourcesPanel(
+            setup: app.photos(
+              addSource: (_) async => folder,
+              addDrive: (_) async => const PhotoSource(
+                id: 'd',
+                kind: PhotoSourceKind.drive,
+                name: 'Fujifilm',
+                location: 'F1',
+                shownPath: '사진/Fujifilm',
+              ),
+            ),
+          ),
+        ),
+        size: TestApp.largeWindow,
+      );
+
+      await tester.tap(find.byTooltip('폴더 추가'));
+      await tester.pumpAndSettle();
+      expect(find.text('이 기기 폴더'), findsOneWidget);
+      await tester.tap(find.text('Google 드라이브 폴더'));
+      await tester.pumpAndSettle();
+      await TestApp.settle(tester);
+      expect(app.photoStore.sources.single.kind, PhotoSourceKind.drive);
+      expect(find.textContaining('Google 드라이브'), findsWidgets);
+    });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/util/atomic_json.dart';
@@ -30,6 +31,15 @@ class PhotoIndexStore extends ChangeNotifier {
   /// 다른 기기에서 받은 사진([otherDeviceSourceId]).
   final _otherDevice = <IndexedPhoto>[];
 
+  /// The account's photo folders, as of the last sync.
+  final _account = <AccountSource>[];
+
+  /// Folders dropped here whose account record is still to be taken off.
+  final _removed = <PhotoSource>[];
+
+  List<AccountSource> get accountSources => List.unmodifiable(_account);
+  List<PhotoSource> get removedSources => List.unmodifiable(_removed);
+
   /// 저장이 겹쳐도 쓰는 시점의 최신 상태를 순서대로 쓴다.
   final _writes = SerialQueue();
 
@@ -40,53 +50,114 @@ class PhotoIndexStore extends ChangeNotifier {
 
   PhotoSource? sourceById(String id) => _sources[id];
 
-  /// 화면에 보일 사진: [localPhotos] 와 다른 기기에서 받은 사진. 같은 사진이면 이 기기 것을 쓰고,
-  /// 이 기기 것에 위치가 없으면 다른 기기의 위치를 빌린다.
-  List<IndexedPhoto> get photos {
-    final unique = {for (final p in localPhotos) _sameKey(p): p};
-    for (final other in _otherDevice) {
-      final key = _sameKey(other);
-      final kept = unique[key];
-      if (kept == null) {
-        unique[key] = other;
-      } else if (kept.info?.location == null) {
-        if (other.info?.location case final location?) {
-          unique[key] = _withLocation(kept, location);
+  /// Photos to show: this device's sources and photos from other devices,
+  /// one per photo ([pickOne]). A kept copy without a location borrows one
+  /// from another copy of the same photo.
+  List<IndexedPhoto> get photos => pickOne([
+    ..._photos.values.expand((list) => list),
+    ..._otherDevice,
+  ], _rank);
+
+  /// Photos in this device's sources, one per photo ([pickOne]).
+  List<IndexedPhoto> get localPhotos =>
+      pickOne(_photos.values.expand((list) => list).toList(), _rank);
+
+  /// Photos received from other devices, as stored.
+  List<IndexedPhoto> get otherDevicePhotos => List.unmodifiable(_otherDevice);
+
+  /// Lower comes first when copies of one photo are found: Google Drive,
+  /// then other folders on this device, then other devices.
+  int _rank(IndexedPhoto photo) {
+    if (photo.fromOtherDevice) return 2;
+    return _sources[photo.sourceId]?.isDrive == true ? 0 : 1;
+  }
+
+  /// One photo per file name (case ignored), in first-seen order. Copies
+  /// whose shot times are both known and differ stay apart (camera file
+  /// numbers start again after 9999); a copy without a time joins the first
+  /// copy of that name. Of the copies the one read without an error wins,
+  /// then the lowest [rank], then one with a location, then the first seen.
+  @visibleForTesting
+  static List<IndexedPhoto> pickOne(
+    List<IndexedPhoto> all,
+    int Function(IndexedPhoto photo) rank,
+  ) {
+    // name → clusters of copies; each cluster is one photo.
+    final byName = <String, List<List<IndexedPhoto>>>{};
+    final order = <List<IndexedPhoto>>[];
+    List<IndexedPhoto> open(String name) {
+      final cluster = <IndexedPhoto>[];
+      (byName[name] ??= []).add(cluster);
+      order.add(cluster);
+      return cluster;
+    }
+
+    DateTime? timeOf(List<IndexedPhoto> cluster) {
+      for (final photo in cluster) {
+        if (photo.info?.shotAt case final at?) return at;
+      }
+      return null;
+    }
+
+    final untimed = <IndexedPhoto>[];
+    for (final photo in all) {
+      final at = photo.info?.shotAt;
+      if (at == null) {
+        untimed.add(photo);
+        continue;
+      }
+      final name = photo.file.name.toLowerCase();
+      final clusters = byName[name] ?? const [];
+      final same = clusters.where((c) => timeOf(c) == at).firstOrNull;
+      (same ?? open(name)).add(photo);
+    }
+    for (final photo in untimed) {
+      final name = photo.file.name.toLowerCase();
+      (byName[name]?.firstOrNull ?? open(name)).add(photo);
+    }
+
+    int compare(IndexedPhoto a, IndexedPhoto b) {
+      final failed = (a.info == null ? 1 : 0) - (b.info == null ? 1 : 0);
+      if (failed != 0) return failed;
+      final ranked = rank(a) - rank(b);
+      if (ranked != 0) return ranked;
+      final located =
+          (a.info?.location == null ? 1 : 0) -
+          (b.info?.location == null ? 1 : 0);
+      return located;
+    }
+
+    return [
+      for (final cluster in order)
+        if (cluster.isNotEmpty) _best(cluster, compare),
+    ];
+  }
+
+  static IndexedPhoto _best(
+    List<IndexedPhoto> cluster,
+    int Function(IndexedPhoto a, IndexedPhoto b) compare,
+  ) {
+    var best = cluster.first;
+    for (final photo in cluster.skip(1)) {
+      if (compare(photo, best) < 0) best = photo;
+    }
+    if (best.info != null && best.info!.location == null) {
+      for (final photo in cluster) {
+        if (photo.info?.location case final location?) {
+          return _withLocation(best, location);
         }
       }
     }
-    return unique.values.toList();
+    return best;
   }
 
-  /// 이 기기 출처의 사진. Mac 과 휴대폰에 같은 사진이 있으면 하나만 둔다([_sameKey]). 위치가 든
-  /// 쪽을 고르고, 둘 다 같으면 먼저 추가한 출처의 것을 쓴다.
-  List<IndexedPhoto> get localPhotos {
-    final unique = <String, IndexedPhoto>{};
-    for (final photo in _photos.values.expand((list) => list)) {
-      final key = _sameKey(photo);
-      final kept = unique[key];
-      if (kept == null ||
-          (kept.info?.location == null && photo.info?.location != null)) {
-        unique[key] = photo;
-      }
-    }
-    return unique.values.toList();
-  }
-
-  /// 다른 기기에서 받은 사진.
-  List<IndexedPhoto> get otherDevicePhotos => List.unmodifiable(_otherDevice);
-
-  /// 기기가 달라도 같은 사진이면 같은 값: 파일 이름(소문자)과 촬영 시각. 카메라 파일 번호는 9999
-  /// 다음에 다시 쓰이므로 시각을 함께 본다. 촬영 시각이 없으면 null.
+  /// Key a photo has on every device: file name (lower case) and shot time.
+  /// Remote rows are stored under it. Null without a shot time.
   static String? photoKey(IndexedPhoto photo) => switch (photo.info?.shotAt) {
     final shotAt? =>
       '${photo.file.name.toLowerCase()}|${shotAt.toIso8601String()}',
     null => null,
   };
-
-  /// [photoKey], 없으면(촬영 시각이 없거나 읽지 못한 사진) 출처와 파일마다 따로.
-  static String _sameKey(IndexedPhoto photo) =>
-      photoKey(photo) ?? '${photo.sourceId}|${photo.file.id}';
 
   static IndexedPhoto _withLocation(IndexedPhoto photo, GeoPoint location) {
     final info = photo.info!;
@@ -148,6 +219,12 @@ class PhotoIndexStore extends ChangeNotifier {
       });
     _photos.clear();
     _otherDevice.clear();
+    _account
+      ..clear()
+      ..addAll(read?.account ?? const []);
+    _removed
+      ..clear()
+      ..addAll(read?.removed ?? const []);
     for (final photo in read?.photos ?? const <IndexedPhoto>[]) {
       if (photo.fromOtherDevice) {
         _otherDevice.add(photo);
@@ -158,9 +235,13 @@ class PhotoIndexStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  static ({List<PhotoSource> sources, List<IndexedPhoto> photos}) _parse(
-    Object? json,
-  ) {
+  static ({
+    List<PhotoSource> sources,
+    List<IndexedPhoto> photos,
+    List<AccountSource> account,
+    List<PhotoSource> removed,
+  })
+  _parse(Object? json) {
     if (json case {
       'sources': final List<dynamic> sources,
       'photos': final List<dynamic> photos,
@@ -168,6 +249,14 @@ class PhotoIndexStore extends ChangeNotifier {
       return (
         sources: sources.map(PhotoSource.fromJson).toList(),
         photos: photos.map(IndexedPhoto.fromJson).toList(),
+        account: switch (json['account']) {
+          final List<dynamic> rows => rows.map(AccountSource.fromJson).toList(),
+          _ => const [],
+        },
+        removed: switch (json['removedSources']) {
+          final List<dynamic> rows => rows.map(PhotoSource.fromJson).toList(),
+          _ => const [],
+        },
       );
     }
     throw FormatException('사진 색인 파일 형식 오류', json);
@@ -181,8 +270,24 @@ class PhotoIndexStore extends ChangeNotifier {
 
   /// 출처와 그 출처의 항목을 지운다. 사진 파일은 건드리지 않는다.
   Future<void> removeSource(String sourceId) async {
-    _sources.remove(sourceId);
+    final source = _sources.remove(sourceId);
+    if (source != null) _removed.add(source);
     _photos.remove(sourceId);
+    await _write();
+  }
+
+  /// The account's folders after a sync.
+  Future<void> replaceAccountSources(List<AccountSource> rows) async {
+    _account
+      ..clear()
+      ..addAll(rows);
+    await _write();
+  }
+
+  /// The account no longer has [sources] (their records were taken off).
+  Future<void> forgetRemoved(Iterable<PhotoSource> sources) async {
+    final ids = {for (final s in sources) s.id};
+    _removed.removeWhere((s) => ids.contains(s.id));
     await _write();
   }
 
@@ -213,6 +318,10 @@ class PhotoIndexStore extends ChangeNotifier {
             for (final p in list) p.toJson(),
           for (final p in _otherDevice) p.toJson(),
         ],
+        if (_account.isNotEmpty)
+          'account': [for (final a in _account) a.toJson()],
+        if (_removed.isNotEmpty)
+          'removedSources': [for (final s in _removed) s.toJson()],
       }),
     );
     notifyListeners();
