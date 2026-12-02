@@ -139,7 +139,7 @@
 ## 앱 반영 (2026-12-01)
 
 - 토큰(`lib/design/tokens.dart`): 곡선 `swing`(0.77, 0, 0.175, 1)·`drawer`(0.32, 0.72, 0, 1), 물결 간격 `waveMs`(0·30·55·75·90·100·105), 떠오름 `waveRise` 8, 탭 회전 `tabTurn` = move(300). 시안의 마지막 간격 110 은 간격이 줄어들게 105 로
-- 전역: 탭 막대(`notch_nav_bar.dart`) 되튐 곡선 → ease 300ms. 탭 회전 440 → 300. `Reveal` 물결 간격과 8px(흐림 쓰면 4px + 흐림). 시작은 다이얼 소개를 기다리지 않음. `BrandSpinner` 는 돌지 않고 빨간 점만 숨쉼(1.6초)
+- 전역: 탭 막대(`notch_nav_bar.dart`) 되튐 곡선 → ease 300ms. 탭 회전 440 → 300. `Reveal` 물결 간격과 8px(흐림 쓰면 4px + 흐림). 시작은 다이얼 소개를 기다리지 않음(2026-12-02 바꿈: 처음 열 때는 소개를 끝까지 보여 준 뒤 K1, `main.dart`). `BrandSpinner` 는 돌지 않고 빨간 점만 숨쉼(1.6초)
 - 연결 대기(`waiting_slots.dart`): J1 빈 줄 빛 + J2 카드 하나씩 튀어 오름
 - 빈 곳: 슬롯 카드 물결(`SlotColumn reveal`·휴대폰 카드), 사진 칸 처음 불러올 때만 흐림에서(`photo_thumbnail.dart`), 빈 상태 흐림 물결, 연결 실패 카드 커지며 한 번 흔들림(`Arrive`), 레시피 사진 띠 서랍 곡선 620ms(`recipe_photo_strip.dart`, 필름 구멍 그림은 넣지 않음)
 - 앱 시작 K1(`app_shell.dart _BootLanding`): 시작 로고가 가운데 144px 에서 카메라 막대 마크 자리로 440ms(swing) 날아가며 작아짐, 340ms 부터 바탕이 걷힘. 움직임 줄이기면 바로 첫 화면

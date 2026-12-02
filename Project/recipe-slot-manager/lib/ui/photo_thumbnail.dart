@@ -9,8 +9,12 @@ import 'package:recipe_slot_manager/import/jpeg_exif.dart';
 import 'package:recipe_slot_manager/photo/photo_indexer.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 
-/// 사진의 EXIF 썸네일(카메라가 넣은 작은 JPEG)을 앞부분 읽기로 꺼내 둔다. 최근 [capacity] 장만
-/// 기억한다.
+/// Reading a whole photo stops at this many bytes.
+const wholePhotoLimit = 64 * 1024 * 1024;
+
+/// Keeps the EXIF thumbnails (the small JPEG the camera puts in the photo),
+/// read from the start of each file, for the last [capacity] photos. Large
+/// cells read the whole photo instead ([whole]).
 class PhotoThumbnails {
   PhotoThumbnails(this.indexer, {this.capacity = 500});
 
@@ -18,11 +22,16 @@ class PhotoThumbnails {
   final int capacity;
 
   /// 넣은 순서를 지키는 맵이라 맨 앞이 가장 오래 쓰지 않은 썸네일이다.
-  final _cache = <String, Future<Uint8List?>>{};
+  final _cache = <String, Future<ExifThumbnail?>>{};
 
   /// 썸네일이 없거나 사진을 읽지 못하면 null. 파일 크기·수정 시각이 바뀌면 다시 읽고, 읽지
   /// 못한 사진은 기억하지 않아 다음에 다시 읽는다.
-  Future<Uint8List?> of(IndexedPhoto photo) {
+  Future<Uint8List?> of(IndexedPhoto photo) =>
+      oriented(photo).then((thumbnail) => thumbnail?.bytes);
+
+  /// [of] with the photo's EXIF orientation, which the thumbnail needs to
+  /// be drawn upright.
+  Future<ExifThumbnail?> oriented(IndexedPhoto photo) {
     final file = photo.file;
     final key = '${photo.sourceId}|${file.id}|${file.size}|${file.modifiedMs}';
     final cached = _cache.remove(key);
@@ -32,12 +41,28 @@ class PhotoThumbnails {
     return future;
   }
 
-  Future<Uint8List?> _load(IndexedPhoto photo, String key) async {
+  /// The whole photo file, up to [wholePhotoLimit]; null when its source
+  /// is gone. Not kept: a caller decodes it and lets it go.
+  Future<Uint8List?> whole(IndexedPhoto photo) async {
+    final source = indexer.store.sourceById(photo.sourceId);
+    final reader = source == null ? null : indexer.readers[source.kind];
+    if (source == null || reader == null) return null;
+    // Only as much as the file holds, not the whole cap.
+    final size = photo.file.size;
+    final head = await reader.readHead(
+      source,
+      photo.file,
+      length: size > 0 && size < wholePhotoLimit ? size : wholePhotoLimit,
+    );
+    return head.bytes;
+  }
+
+  Future<ExifThumbnail?> _load(IndexedPhoto photo, String key) async {
     final source = indexer.store.sourceById(photo.sourceId);
     final reader = source == null ? null : indexer.readers[source.kind];
     if (source == null || reader == null) return null;
     try {
-      return readExifThumbnail(
+      return readOrientedExifThumbnail(
         (await reader.readHead(source, photo.file)).bytes,
       );
     } on PhotoSourceException {
@@ -48,21 +73,38 @@ class PhotoThumbnails {
   }
 }
 
-/// 정사각형 썸네일 칸. 썸네일이 없으면 사진 아이콘, 다른 기기 사진이면 "다른 기기".
+/// A square thumbnail cell, turned upright by the photo's EXIF orientation.
+/// Without a thumbnail a photo icon; a photo from another device says so.
 class PhotoThumbnail extends StatelessWidget {
   const PhotoThumbnail({
     super.key,
     required this.photo,
     required this.thumbnails,
     this.onTap,
+    this.sharp = false,
   });
 
   final IndexedPhoto photo;
   final PhotoThumbnails thumbnails;
   final VoidCallback? onTap;
 
+  /// For a large cell: the whole photo is read and drawn over the small
+  /// thumbnail at the cell's size once decoded.
+  final bool sharp;
+
   /// Shortest side from which "다른 기기" is written under the icon.
   static const _wordsFrom = 64.0;
+
+  /// With [sharp], [cell] under the whole photo.
+  Widget _withWhole(Widget cell) => !sharp
+      ? cell
+      : Stack(
+          fit: StackFit.expand,
+          children: [
+            cell,
+            _WholePhoto(photo: photo, thumbnails: thumbnails),
+          ],
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -106,28 +148,134 @@ class PhotoThumbnail extends StatelessWidget {
         child: AspectRatio(
           aspectRatio: 1,
           child: FutureBuilder(
-            future: thumbnails.of(photo),
+            future: thumbnails.oriented(photo),
             builder: (context, snapshot) => switch (snapshot.data) {
-              final bytes? => Image.memory(
-                bytes,
-                fit: BoxFit.cover,
-                cacheWidth: 320,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => placeholder,
-                frameBuilder: (context, image, frame, sync) => _FirstLoad(
-                  id: '${photo.sourceId}|${photo.file.id}',
-                  ready: sync || frame != null,
-                  placeholder: placeholder,
-                  child: image,
+              (:final bytes, :final orientation) => _withWhole(
+                Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  cacheWidth: 320,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => placeholder,
+                  frameBuilder: (context, image, frame, sync) => _FirstLoad(
+                    id: '${photo.sourceId}|${photo.file.id}',
+                    ready: sync || frame != null,
+                    placeholder: placeholder,
+                    child: _upright(orientation, image),
+                  ),
                 ),
               ),
-              null => placeholder,
+              null => _withWhole(placeholder),
             },
           ),
         ),
       ),
     );
   }
+}
+
+/// [image] turned and mirrored as EXIF [orientation] (1–8) says, so the
+/// photo stands as it was shot.
+Widget _upright(int orientation, Widget image) {
+  final (turns, mirror) = switch (orientation) {
+    2 => (0, true),
+    3 => (2, false),
+    4 => (2, true),
+    5 => (3, true),
+    6 => (1, false),
+    7 => (1, true),
+    8 => (3, false),
+    _ => (0, false),
+  };
+  final flipped = mirror ? Transform.flip(flipX: true, child: image) : image;
+  return turns == 0 ? flipped : RotatedBox(quarterTurns: turns, child: flipped);
+}
+
+/// The whole photo over a large cell, decoded at the cell's size. It fades
+/// in over the thumbnail; until then, or if it cannot be read, the
+/// thumbnail stays.
+class _WholePhoto extends StatefulWidget {
+  const _WholePhoto({required this.photo, required this.thumbnails});
+
+  final IndexedPhoto photo;
+  final PhotoThumbnails thumbnails;
+
+  /// Decode widths are rounded up to this step, so a small resize keeps the
+  /// decoded image.
+  static const _step = 256;
+  static const _maxWidth = 2048;
+
+  @override
+  State<_WholePhoto> createState() => _WholePhotoState();
+}
+
+class _WholePhotoState extends State<_WholePhoto> {
+  late Future<Uint8List?> _bytes = _read();
+
+  /// The decoded image to drop from the cache when it is no longer shown.
+  ImageProvider? _decoded;
+
+  Future<Uint8List?> _read() =>
+      widget.thumbnails.whole(widget.photo).catchError((_) => null);
+
+  @override
+  void didUpdateWidget(_WholePhoto old) {
+    super.didUpdateWidget(old);
+    final same =
+        old.photo.sourceId == widget.photo.sourceId &&
+        old.photo.file.id == widget.photo.file.id;
+    if (same) return;
+    _evict();
+    _bytes = _read();
+  }
+
+  @override
+  void dispose() {
+    _evict();
+    super.dispose();
+  }
+
+  // The image cache would otherwise keep each decoded photo and its file
+  // bytes; stepping through a recipe's photos would pile them up.
+  void _evict() {
+    _decoded?.evict().ignore();
+    _decoded = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      final width =
+          ((constraints.maxWidth * dpr / _WholePhoto._step).ceil() *
+                  _WholePhoto._step)
+              .clamp(_WholePhoto._step, _WholePhoto._maxWidth);
+      return FutureBuilder(
+        future: _bytes,
+        builder: (context, snapshot) {
+          final bytes = snapshot.data;
+          if (bytes == null) return const SizedBox.shrink();
+          final image = ResizeImage(MemoryImage(bytes), width: width);
+          if (_decoded != image) {
+            _evict();
+            _decoded = image;
+          }
+          return Image(
+            image: image,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            frameBuilder: (context, child, frame, sync) => AnimatedOpacity(
+              opacity: sync || frame != null ? 1 : 0,
+              duration: AppMotion.of(context, AppMotion.fade),
+              curve: AppMotion.ease,
+              child: child,
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 /// A thumbnail seen for the first time this run comes into focus over the

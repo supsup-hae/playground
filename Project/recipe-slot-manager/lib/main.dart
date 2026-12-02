@@ -85,13 +85,13 @@ Future<void> main() async {
   final (photos, placeLogger) = await _openPhotos(support, session.log);
   final (sync, auth) = await _startSync(support, library, photos, session.log);
 
-  // Ready: go on without waiting for the dots (2026-12-01 audit), only for
-  // the mark to stop turning; it then flies into the camera bar and the
-  // dots left light up on the way (motion K1).
+  // Ready: the opening always plays to the end, the turn and C1-C7 included
+  // (asked 2026-12-02), however fast the stores loaded; then the mark flies
+  // into the camera bar (motion K1).
   final reduced =
       binding.platformDispatcher.accessibilityFeatures.disableAnimations;
-  if (!reduced && dial.elapsed < DialSpinLoader.settled) {
-    await Future<void>.delayed(DialSpinLoader.settled - dial.elapsed);
+  if (!reduced && dial.elapsed < DialSpinLoader.introEnd) {
+    await Future<void>.delayed(DialSpinLoader.introEnd - dial.elapsed);
   }
   runApp(
     MaterialApp(

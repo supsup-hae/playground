@@ -149,9 +149,41 @@ Exif readExif(Uint8List jpeg) {
 
 /// JPEG 앞부분에서 EXIF 썸네일(IFD1 의 JPEG)을 꺼낸다. 없거나, JPEG 이 아니거나, 앞부분에
 /// 다 들어 있지 않으면 null.
-Uint8List? readExifThumbnail(Uint8List jpeg) {
+Uint8List? readExifThumbnail(Uint8List jpeg) =>
+    readOrientedExifThumbnail(jpeg)?.bytes;
+
+/// The EXIF thumbnail and the photo's orientation (EXIF 0x0112, 1–8).
+///
+/// The thumbnail is stored as the sensor saw it and carries no orientation
+/// of its own, so a photo shot upright needs it turned ([orientation] 6 or
+/// 8). Decoding the whole photo applies the orientation already.
+typedef ExifThumbnail = ({Uint8List bytes, int orientation});
+
+/// [readExifThumbnail] with the orientation of the photo it belongs to.
+ExifThumbnail? readOrientedExifThumbnail(Uint8List jpeg) {
   try {
-    final Exif(:tiff, :view, :endian) = readExif(jpeg);
+    final exif = readExif(jpeg);
+    final bytes = _thumbnailIn(exif);
+    return bytes == null
+        ? null
+        : (bytes: bytes, orientation: exifOrientation(exif));
+  } on ImportException {
+    return null;
+  }
+}
+
+/// EXIF orientation (0x0112 in IFD0): 1 upright … 8; 1 when missing or out
+/// of range.
+int exifOrientation(Exif exif) {
+  final entry = exif.ifd0[0x0112];
+  if (entry == null || entry.count == 0 || entry.type != 3) return 1;
+  final value = exif.view.getUint16(entry.offset, exif.endian);
+  return value >= 1 && value <= 8 ? value : 1;
+}
+
+Uint8List? _thumbnailIn(Exif exif) {
+  try {
+    final Exif(:tiff, :view, :endian) = exif;
     final ifd0At = view.getUint32(4, endian);
     final next = ifd0At + 2 + 12 * view.getUint16(ifd0At, endian);
     if (next + 4 > view.lengthInBytes) return null;

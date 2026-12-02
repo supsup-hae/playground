@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/ui/import_page.dart';
@@ -25,11 +28,13 @@ import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
+import 'package:recipe_slot_manager/ui/recipe_view_pane.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
 /// Recipes (Figma 28:2, 98:56719): the library, plus settings found only in
-/// photos. Wide windows edit the picked recipe beside the list; narrow ones
-/// open the editor as a page. Recipes on the camera (last read
+/// photos. Wide windows show the picked recipe beside the list and edit it
+/// there only after "수정" (V1); narrow ones open it in place and edit it
+/// as a page. Recipes on the camera (last read
 /// C1–C7) sit in an open CAMERA group; the rest are grouped by film
 /// simulation in camera menu order. Search and tag chips narrow the list.
 class RecipeListPage extends StatefulWidget {
@@ -71,9 +76,24 @@ class _RecipeListPageState extends State<RecipeListPage> {
   /// Narrow: the recipe opened in place to look at (values, photos, 수정).
   String? _peekedId;
 
-  /// Side by side: the recipe being edited, or a new one not saved yet.
+  /// Side by side: the recipe shown, or a new one not saved yet.
   String? _selectedId;
   ({Recipe recipe, String? note})? _draft;
+
+  /// Side by side: whether the shown recipe is open in the editor ("수정").
+  /// A draft is always edited.
+  var _editing = false;
+
+  /// The recipe whose row was last brought into view (H1). A recipe shown
+  /// any other way than by tapping its row opens its group and scrolls to
+  /// it once; closing that group afterwards is left alone.
+  String? _revealedId;
+
+  /// Bumped on each such reveal: the row lights up once.
+  var _flash = 0;
+
+  final _listScroll = ScrollController();
+  final _shownRowKey = GlobalKey();
 
   /// Whether the editor beside the list has edits not saved yet.
   final _dirty = ValueNotifier(false);
@@ -86,6 +106,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
   void dispose() {
     _query.dispose();
     _dirty.dispose();
+    _listScroll.dispose();
     super.dispose();
   }
 
@@ -110,7 +131,10 @@ class _RecipeListPageState extends State<RecipeListPage> {
       _dirty.value = false;
       setState(() {
         _draft = isNew ? (recipe: recipe, note: note) : null;
-        _selectedId = isNew ? _selectedId : recipe.id;
+        if (!isNew) {
+          _selectedId = recipe.id;
+          _editing = true;
+        }
       });
       return;
     }
@@ -128,6 +152,30 @@ class _RecipeListPageState extends State<RecipeListPage> {
         ),
       ),
     );
+  }
+
+  /// Side by side, a tapped row is shown beside the list, not edited.
+  Future<void> _view(BuildContext context, Recipe recipe) async {
+    if (!await _mayLeave(context)) return;
+    _dirty.value = false;
+    setState(() {
+      _draft = null;
+      _editing = false;
+      _selectedId = recipe.id;
+      // Its row is in view already: no scroll, no light.
+      _revealedId = recipe.id;
+    });
+  }
+
+  /// Leaves the editor beside the list for the view, asking first when
+  /// there are edits. A draft is dropped.
+  Future<void> _stopEditing(BuildContext context) async {
+    if (!await _mayLeave(context)) return;
+    _dirty.value = false;
+    setState(() {
+      _draft = null;
+      _editing = false;
+    });
   }
 
   Future<void> _newRecipe(BuildContext context, {required bool wide}) => _edit(
@@ -201,20 +249,34 @@ class _RecipeListPageState extends State<RecipeListPage> {
             library.recipes,
             past: library.pastValuesOf,
           );
-          final groups = _groups(hub.recipes);
+          var groups = _groups(hub.recipes);
           final shown = wide ? _shown(groups) : null;
+          if (shown != null && _draft == null && shown.id != _revealedId) {
+            groups = _reveal(shown, groups, hub);
+          }
+          final editing = wide && (_editing || _draft != null);
           final list = _list(
             context,
             hub,
             groups,
             wide: wide,
             selected: _draft == null ? shown?.id : null,
+            editing: editing,
           );
           if (!wide) return list;
           return TitledScreen(
             title: '레시피',
             trailing: _headActions(context, wide: true),
-            child: FramedSplit(side: list, main: _editor(shown, hub)),
+            child: FramedSplit(
+              // Dimmed while editing; a tap still works and asks first.
+              side: AnimatedOpacity(
+                opacity: editing ? 0.45 : 1,
+                duration: AppMotion.of(context, AppMotion.fade),
+                curve: AppMotion.ease,
+                child: list,
+              ),
+              main: _main(context, shown, hub, editing: editing),
+            ),
           );
         },
       ),
@@ -235,8 +297,99 @@ class _RecipeListPageState extends State<RecipeListPage> {
     return first;
   }
 
-  Widget _editor(Recipe? recipe, RecipeHub hub) {
+  /// H1: opens the group holding [shown], once per recipe, and scrolls its
+  /// row into view after this frame. Returns the groups as now open.
+  List<_Group> _reveal(Recipe shown, List<_Group> groups, RecipeHub hub) {
+    _revealedId = shown.id;
+    _flash++;
+    final group = groups
+        .where((g) => g.items.any((i) => i.usage.recipe.id == shown.id))
+        .firstOrNull;
+    if (group == null) return groups;
+    if (!group.open) _open = {..._open, group.title};
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToShown(3));
+    return group.open ? groups : _groups(hub.recipes);
+  }
+
+  /// Scrolls the list so the shown row is in view, unless it already is.
+  /// A row far down is not built yet: jump near it and try again.
+  void _scrollToShown(int tries) {
+    if (!mounted || !_listScroll.hasClients) return;
+    final position = _listScroll.position;
+    final box = _shownRowKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.attached) {
+      final viewport = RenderAbstractViewport.of(box);
+      final top = viewport.getOffsetToReveal(box, 0).offset;
+      final bottom = viewport.getOffsetToReveal(box, 1).offset;
+      if (position.pixels >= bottom && position.pixels <= top) return;
+      final to = viewport
+          .getOffsetToReveal(box, 0.3)
+          .offset
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+      final duration = AppMotion.of(context, AppMotion.move);
+      if (duration == Duration.zero) {
+        position.jumpTo(to);
+      } else {
+        position.animateTo(to, duration: duration, curve: AppMotion.ease);
+      }
+      return;
+    }
+    if (tries == 0) return;
+    position.jumpTo(
+      math.min(
+        position.pixels + position.viewportDimension,
+        position.maxScrollExtent,
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToShown(tries - 1),
+    );
+  }
+
+  /// Beside the list: the recipe's view, or the editor after "수정" (and
+  /// for a draft) under a bar that leaves it.
+  Widget _main(
+    BuildContext context,
+    Recipe? recipe,
+    RecipeHub hub, {
+    required bool editing,
+  }) {
     if (recipe == null) return const SizedBox.shrink();
+    final shot = [
+      for (final usage in hub.recipes)
+        if (usage.recipe.id == recipe.id) ...usage.photos,
+    ];
+    final Widget child;
+    if (editing) {
+      child = Column(
+        key: const ValueKey('recipe-editing'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _EditBar(onCancel: () => _stopEditing(context)),
+          Expanded(child: _editor(recipe, shot)),
+        ],
+      );
+    } else {
+      child = RecipeViewPane(
+        key: ValueKey('recipe-view-${recipe.id}'),
+        library: library,
+        recipe: recipe,
+        shot: shot,
+        setup: photos,
+        session: widget.session,
+        onShowPhotos: () => widget.onShowPhotos(recipe.id),
+        onEdit: () => setState(() => _editing = true),
+      );
+    }
+    return AnimatedSwitcher(
+      duration: AppMotion.of(context, AppMotion.fade),
+      switchInCurve: AppMotion.ease,
+      switchOutCurve: AppMotion.ease,
+      child: child,
+    );
+  }
+
+  Widget _editor(Recipe recipe, List<IndexedPhoto> shot) {
     final draft = _draft;
     final isNew = draft != null;
     final last = library.versionsOf(recipe.id).lastOrNull?.savedAt;
@@ -257,14 +410,13 @@ class _RecipeListPageState extends State<RecipeListPage> {
       session: widget.session,
       note: draft?.note,
       photos: photos,
-      shot: [
-        for (final usage in hub.recipes)
-          if (usage.recipe.id == recipe.id) ...usage.photos,
-      ],
+      shot: shot,
       dirty: _dirty,
       onShowPhotos: widget.onShowPhotos,
+      // Saved: back to looking at it, its row lit in the list.
       onSaved: (saved) => setState(() {
         _draft = null;
+        _editing = false;
         _selectedId = saved.id;
       }),
     );
@@ -293,6 +445,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
     List<_Group> groups, {
     required bool wide,
     required String? selected,
+    bool editing = false,
   }) {
     final recipes = library.recipes;
     final empty = recipes.isEmpty && hub.unnamed.isEmpty;
@@ -309,6 +462,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
             ),
           )
         : ListView(
+            controller: wide ? _listScroll : null,
             padding: wide
                 ? const EdgeInsets.all(AppSpacing.lg)
                 : const EdgeInsets.fromLTRB(
@@ -327,11 +481,31 @@ class _RecipeListPageState extends State<RecipeListPage> {
                     style: TextStyle(color: AppColors.textMuted),
                   ),
                 ),
+              if (_draft case final draft? when wide)
+                _RecipeRow(
+                  key: const ValueKey('recipe-draft-row'),
+                  name: draft.recipe.name.isEmpty ? '새 레시피' : draft.recipe.name,
+                  meta: '저장 전',
+                  slot: null,
+                  selected: true,
+                  editing: true,
+                  thumbnail: _blankThumbnail(plus: true),
+                  onTap: () {},
+                ),
               for (final group in groups) ...[
                 _GroupHead(
                   title: group.title,
                   count: group.items.length,
                   open: group.open,
+                  // H1: a closed group holding the shown recipe says so.
+                  mark: wide && !group.open && selected != null
+                      ? group.items
+                            .where((i) => i.usage.recipe.id == selected)
+                            .firstOrNull
+                            ?.usage
+                            .recipe
+                            .name
+                      : null,
                   onTap: group.locked
                       ? null
                       : () => setState(
@@ -345,7 +519,14 @@ class _RecipeListPageState extends State<RecipeListPage> {
                     Reveal(
                       key: ValueKey('reveal-${usage.recipe.id}'),
                       index: index,
-                      child: _recipe(context, usage, slot, wide, selected),
+                      child: _recipe(
+                        context,
+                        usage,
+                        slot,
+                        wide,
+                        selected,
+                        editing: editing,
+                      ),
                     ),
               ],
               if (hub.unnamed.isNotEmpty) ...[
@@ -407,13 +588,18 @@ class _RecipeListPageState extends State<RecipeListPage> {
     RecipeUsage usage,
     int? slot,
     bool wide,
-    String? selected,
-  ) {
+    String? selected, {
+    bool editing = false,
+  }) {
     final recipe = usage.recipe;
     void edit() =>
         _edit(context, recipe, isNew: false, wide: wide, shot: usage.photos);
     final peeked = !wide && recipe.id == _peekedId;
+    final shown = wide && recipe.id == selected;
     final row = _RecipeRow(
+      key: shown ? _shownRowKey : null,
+      flash: shown && recipe.id == _revealedId ? _flash : null,
+      editing: shown && editing,
       name: recipe.name,
       meta: _meta(recipe),
       slot: slot,
@@ -421,7 +607,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
       open: wide ? null : peeked,
       thumbnail: _thumbnail(usage.photos),
       onTap: wide
-          ? edit
+          ? () => _view(context, recipe)
           : () => setState(() => _peekedId = peeked ? null : recipe.id),
     );
     if (wide) return row;
@@ -449,6 +635,21 @@ class _RecipeListPageState extends State<RecipeListPage> {
       ),
     );
   }
+
+  /// The list's empty 40×28 tile; with [plus] for a recipe not saved yet.
+  Widget _blankThumbnail({bool plus = false}) => ClipRRect(
+    borderRadius: BorderRadius.circular(AppRadius.sm),
+    child: SizedBox(
+      width: 40,
+      height: 28,
+      child: ColoredBox(
+        color: AppColors.surfaceRaised,
+        child: plus
+            ? const Icon(AppIcons.plus, size: 16, color: AppColors.text)
+            : null,
+      ),
+    ),
+  );
 
   /// The newest photo shot with it, drawn small; a blank tile without one.
   Widget _thumbnail(List<IndexedPhoto> shot) {
@@ -609,7 +810,11 @@ class _GroupHead extends StatelessWidget {
     required this.count,
     required this.open,
     required this.onTap,
+    this.mark,
   });
+
+  /// The shown recipe's name when it is inside this closed group (H1).
+  final String? mark;
 
   final String title;
   final int count;
@@ -638,11 +843,48 @@ class _GroupHead extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 child: Row(
                   children: [
+                    // Name, then the shown recipe's mark; the count
+                    // stays at the right edge.
                     Expanded(
-                      child: Text(
-                        title,
-                        overflow: TextOverflow.ellipsis,
-                        style: PlateCard.titleStyle,
+                      child: Row(
+                        children: [
+                          Flexible(
+                            flex: 3,
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: PlateCard.titleStyle,
+                            ),
+                          ),
+                          if (mark case final mark?) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Container(
+                              key: const ValueKey('group-mark'),
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: AppColors.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Flexible(
+                              flex: 2,
+                              child: Text(
+                                mark,
+                                key: const ValueKey('group-mark-name'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.plateMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     Text(
@@ -677,6 +919,7 @@ class _GroupHead extends StatelessWidget {
 /// tags, and the camera slot it is in. The picked one has a red bar.
 class _RecipeRow extends StatelessWidget {
   const _RecipeRow({
+    super.key,
     required this.name,
     required this.meta,
     required this.slot,
@@ -685,10 +928,19 @@ class _RecipeRow extends StatelessWidget {
     required this.onTap,
     this.trailing,
     this.open,
+    this.flash,
+    this.editing = false,
   });
 
   /// Whether the row is opened in place; null when it does not open.
   final bool? open;
+
+  /// Set when the row was just brought into view; a new value lights the
+  /// picked row once (H1).
+  final int? flash;
+
+  /// The row is open in the editor beside the list: "수정 중".
+  final bool editing;
 
   final String name;
   final String meta;
@@ -705,81 +957,165 @@ class _RecipeRow extends StatelessWidget {
       child: PressScale(
         child: InkWell(
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: AppMotion.of(context, AppMotion.fade),
-            curve: AppMotion.ease,
-            constraints: BoxConstraints(
-              minHeight: AppBreakpoints.tapHeight(context, 56),
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.selectedTint : null,
-              border: Border(
-                left: BorderSide(
-                  color: selected ? AppColors.accent : Colors.transparent,
-                  width: 4,
+          child: _lit(
+            context,
+            AnimatedContainer(
+              duration: AppMotion.of(context, AppMotion.fade),
+              curve: AppMotion.ease,
+              constraints: BoxConstraints(
+                minHeight: AppBreakpoints.tapHeight(context, 56),
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.selectedTint : null,
+                border: Border(
+                  left: BorderSide(
+                    color: selected ? AppColors.accent : Colors.transparent,
+                    width: 4,
+                  ),
                 ),
               ),
-            ),
-            child: Row(
-              spacing: AppSpacing.md,
-              children: [
-                thumbnail,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (meta.isNotEmpty)
+              child: Row(
+                spacing: AppSpacing.md,
+                children: [
+                  thumbnail,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          meta,
+                          name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textMuted,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                if (slot case final slot?)
-                  Text(
-                    'C$slot',
-                    style: const TextStyle(
-                      fontFamily: AppType.dialFamily,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.accent,
+                        if (meta.isNotEmpty)
+                          Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                ?trailing,
-                if (open case final open?)
-                  AnimatedRotation(
-                    turns: open ? 0.5 : 0,
-                    duration: AppMotion.of(context, AppMotion.move),
-                    curve: AppMotion.ease,
-                    child: const Icon(
-                      AppIcons.caretDown,
-                      size: 16,
-                      color: AppColors.textMuted,
+                  if (slot case final slot?)
+                    Text(
+                      'C$slot',
+                      style: const TextStyle(
+                        fontFamily: AppType.dialFamily,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accent,
+                      ),
                     ),
-                  ),
-              ],
+                  if (editing)
+                    const Text(
+                      '수정 중',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                  ?trailing,
+                  if (open case final open?)
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: AppMotion.of(context, AppMotion.move),
+                      curve: AppMotion.ease,
+                      child: const Icon(
+                        AppIcons.caretDown,
+                        size: 16,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// A row just brought into view (H1) is lit red and fades to the picked
+  /// tint, so the eye finds it.
+  Widget _lit(BuildContext context, Widget row) {
+    final flash = this.flash;
+    if (flash == null || !selected) return row;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('flash-$flash'),
+      tween: Tween(begin: 1, end: 0),
+      duration: AppMotion.of(context, AppMotion.slide),
+      curve: AppMotion.ease,
+      child: row,
+      builder: (context, t, child) => Container(
+        foregroundDecoration: BoxDecoration(
+          color: AppColors.chip.withValues(alpha: 0.5 * t),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The bar over the editor beside the list: "수정 중" and the way back to
+/// the view without saving (saving is the shutter's, as before).
+class _EditBar extends StatelessWidget {
+  const _EditBar({required this.onCancel});
+
+  final VoidCallback onCancel;
+
+  static const cancelKey = ValueKey('recipe-edit-cancel');
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceRaised,
+        border: Border(bottom: BorderSide(color: AppColors.divider)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.chip,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: const Text(
+              '수정 중',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onChip,
+              ),
+            ),
+          ),
+          const Spacer(),
+          OutlinedButton(
+            key: cancelKey,
+            onPressed: onCancel,
+            child: const Text('취소'),
+          ),
+        ],
       ),
     );
   }

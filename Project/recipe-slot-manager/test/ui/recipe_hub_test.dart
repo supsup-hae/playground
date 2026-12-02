@@ -84,8 +84,12 @@ void main() {
     await seed(tester);
     await app.pumpShell(tester, size: size);
     await tester.pumpAndSettle();
-    // Film groups start closed.
-    for (final group in ['PROVIA', 'ETERNA']) {
+    // Film groups start closed; on a wide window the shown recipe's opens.
+    for (final (group, recipe) in [
+      ('PROVIA', '아직 안 찍은 레시피'),
+      ('ETERNA', '도쿄 밤'),
+    ]) {
+      if (find.text(recipe).evaluate().isNotEmpty) continue;
       await tester.ensureVisible(find.text(group));
       await tester.pumpAndSettle();
       await tester.tap(find.text(group));
