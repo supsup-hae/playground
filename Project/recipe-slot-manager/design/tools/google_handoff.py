@@ -9,8 +9,14 @@ Two choices:
   G1-G4  how the sign-in window shows the trip to Google and back
   O1-O3  where sign-out sits in the camera bar
 Only token values: 200 / 300 / 440 ms, one ease curve, app colours.
+  B0-B1  the "Google 로 계속" button: line G or Google's official button
+  M1-M3  what sits in the middle of G5: Google G, account, or the app mark
 Usage:
-    python3 tools/google_handoff.py <canvas dir>
+    python3 tools/google_handoff.py <canvas dir> [<official G svg>]
+The official G comes from Google's sign-in asset bundle
+(https://developers.google.com/static/identity/images/signin-assets.zip,
+"Android + Web/SVG/Dark/Theme=Dark, Show text=No, Shape=Square, ...svg").
+It is not kept in this repository; without it B1 shows a grey stand-in.
 """
 import json
 import os
@@ -56,7 +62,51 @@ MODES_O = [
         'good': '막대가 가장 짧다',
         'bad': '로그아웃이 동기화 메뉴 안에 숨어 찾기 어렵다(앞서 아이콘으로 바꿔 달라고 한 이유)'}),
 ]
-SPEC = {k: dict(v, title=t) for modes in (MODES_G, MODES_O) for k, t, v in modes}
+MODES_B = [
+    ('B0', '선 아이콘 G(지금 앱)', {
+        'what': '테두리 단추 안에 앱 아이콘 글꼴의 흑백 Google 선 아이콘과 "Google 로 계속"',
+        'good': '앱의 다른 단추·아이콘과 결이 같다. 색이 디자인 값 안에 있다',
+        'bad': 'Google 규정 위반: 단추의 G 는 표준 색 G 여야 하고, 흑백 G 나 직접 만든 아이콘은 쓰지 말라고 되어 있다'}),
+    ('B1', 'Google 공식 어두운 단추', {
+        'what': 'Google 이 내려 주는 어두운 테마 단추: 바탕 #131314, 1px 테두리 #8E918F, 글자 #E3E3E3, 왼쪽에 공식 색 G(크기·색 그대로). 글은 "Google 로 계속"(한국어로 바꿔 써도 됨)',
+        'good': '규정을 지킨다. 사람들이 늘 보던 Google 단추라 한눈에 알아본다. 색 G 하나가 어두운 창에서 또렷하다',
+        'bad': '단추 하나만 디자인 값 밖의 색과 모양(모서리 4px)이 된다(예외로 적어 둠). 글꼴은 Google Sans Medium 14 로 정해져 있다(여기 시안은 시스템 글꼴)'}),
+]
+MODES_M = [
+    ('M1', 'Google G(지금 앱)', {
+        'what': 'G5 가운데에 Google 선 아이콘 G 하나가 흐렸다가 또렷해진다',
+        'good': '"Google 에 다녀온다"가 마크로 바로 보인다',
+        'bad': 'Google 규정: 단추 테두리와 글 없이 Google 로고만 따로 쓰지 말 것, 규정에 없는 쓰임은 Google 의 서면 허락이 필요. 공식 색 G 로 바꿔도 같은 문제이고, 흐림은 로고를 바꾸는 것이라 더 어렵다'}),
+    ('M2', '계정 아이콘', {
+        'what': '가운데에 계정(user-circle) 선 아이콘. 흐렸다가 로그인되며 또렷해진다. "Google" 은 아래 글에 남는다',
+        'good': '"계정을 확인해 맞춘다"는 뜻과 맞고, 카메라 막대의 계정 아이콘(O2)과 같은 아이콘이라 로그인 뒤 그 자리를 찾기 쉽다. Google 규정과 무관',
+        'bad': 'Google 에 다녀온다는 느낌은 글에 기댄다'}),
+    ('M3', '앱 마크', {
+        'what': '가운데에 앱 로고(실버 상판·일자 슬롯·빨간 점). 흐렸다가 로그인되며 초점이 맞는다',
+        'good': '"Google 에 갔다가 앱으로 돌아와 초점이 맞는다"로 읽힌다. 로그인 창 V1·시작 화면과 같은 브랜드 말',
+        'bad': '로그인 창 위쪽에 이미 앱 이름·마크 말이 많아 겹쳐 보일 수 있다. 빨간 점이 빨간 모서리 틀과 색이 겹친다'}),
+]
+SPEC = {k: dict(v, title=t) for modes in (MODES_G, MODES_O, MODES_B, MODES_M) for k, t, v in modes}
+
+SILVER, BODY, RED = '#ECE9E4', '#34373C', '#EA4A35'
+
+
+def app_mark(size=40):
+    """The app logo at its small size (one red dot), as brand_mark.dart draws it."""
+    return (f'<svg width="{size}" height="{size}" viewBox="24 24 208 208" aria-hidden="true">'
+            f'<path fill="{SILVER}" d="M29.71 94A104 104 0 0 1 230.76 112L150 112A18 18 0 0 0 132 94Z"/>'
+            f'<path fill="{BODY}" d="M230.76 112L150 112A18 18 0 0 1 132 130L24.02 130A104 104 0 1 0 230.76 112Z"/>'
+            f'<circle cx="50" cy="112" r="12" fill="{RED}"/></svg>')
+
+
+def official_g(path, size=20):
+    """Google's colour G, cut from the official dark icon button (unchanged)."""
+    if not path:
+        return f'<span class="og-miss" style="width:{size}px;height:{size}px"></span>'
+    svg = open(path).read()
+    svg = re.sub(r'<svg[^>]*>', f'<svg width="{size}" height="{size}" viewBox="10 10 20 20" fill="none" '
+                 'xmlns="http://www.w3.org/2000/svg" aria-hidden="true">', svg, count=1)
+    return svg.strip()
 
 # Phosphor google-logo (e292), the same glyph the app draws from its icon font.
 GOOGLE = 'M224.0 128.0Q224.0 128.0 224.0 128.0Q224.0 128.0 224.0 128.0Q224.0 148.0 216.5 165.25Q209.0 182.75 195.87 195.87Q182.75 209.0 165.25 216.5Q148.0 224.0 128.0 224.0Q108.0 224.0 90.75 216.5Q73.25 209.0 60.12 195.87Q47.0 182.75 39.5 165.25Q32.0 148.0 32.0 128.0Q32.0 108.0 39.5 90.75Q47.0 73.25 60.12 60.12Q73.25 47.0 90.75 39.5Q108.0 32.0 128.0 32.0Q139.25 32.0 149.5 34.5Q160.0 37.0 169.5 41.5Q179.0 46.0 187.0 52.25Q195.25 58.75 202.0 66.75V67.0Q203.0 68.0 203.5 69.37Q204.0 70.75 204.0 72.25Q204.0 75.5 201.75 77.87Q199.5 80.25 196.0 80.25Q194.25 80.25 192.5 79.37Q190.75 78.5 189.75 77.0Q178.75 63.75 162.62 55.87Q146.5 48.0 128.0 48.0Q111.5 48.0 96.75 54.25Q82.25 60.5 71.37 71.37Q60.5 82.25 54.25 96.75Q48.0 111.5 48.0 128.0Q48.0 144.5 54.25 159.25Q60.5 173.75 71.37 184.62Q82.25 195.5 96.75 201.75Q111.5 208.0 128.0 208.0Q143.5 208.0 157.25 202.5Q171.0 197.0 181.75 187.25Q192.5 177.5 199.25 164.5Q206.0 151.5 207.5 136.25V136.0H128.0Q124.75 136.0 122.37 133.62Q120.0 131.25 120.0 128.0Q120.0 124.75 122.37 122.37Q124.75 120.0 128.0 120.0H216.0Q219.25 120.0 221.62 122.37Q224.0 124.75 224.0 128.0Z'
@@ -118,7 +168,9 @@ def handoff():
           '<span class="mover"><span class="m-app">' + icon('aperture', 20) + '</span>'
           '<span class="m-g gm">' + gmark(20) + '</span><span class="m-ok">' + icon('check', 20) + '</span></span></div>')
     g5 = ('<div class="g5"><span class="frame">' + corners() + '</span>'
-          '<span class="gm g5m">' + gmark(36) + '</span></div>')
+          '<sc-if value="{{isM1}}" hint-placeholder-val="{{ true }}"><span class="gm g5m">' + gmark(36) + '</span></sc-if>'
+          '<sc-if value="{{isM2}}" hint-placeholder-val="{{ false }}"><span class="gm g5m">' + icon('user', 38) + '</span></sc-if>'
+          '<sc-if value="{{isM3}}" hint-placeholder-val="{{ false }}"><span class="gm g5m">' + app_mark(40) + '</span></sc-if></div>')
     app_icons = {'aperture': icon('aperture', 20), 'check': icon('check', 20)}
     g1 = g1.replace('{{appIconA}}', '<span class="ai-a">' + app_icons['aperture'] + '</span><span class="ai-c">' + app_icons['check'] + '</span>')
     return (f'<div class="ho {{{{hoCls}}}}">'
@@ -130,9 +182,13 @@ def handoff():
             f'{words()}</div>')
 
 
+OFFICIAL_G = ''
+
+
 def sign_in_window():
     form = ('<div class="vfl"><span>ACCOUNT</span><span>READY</span></div>'
-            '<button type="button" class="gbtn" onClick="{{google}}"><span class="gm">' + gmark(20) + '</span>Google 로 계속</button>'
+            '<sc-if value="{{isB0}}" hint-placeholder-val="{{ true }}"><button type="button" class="gbtn" onClick="{{google}}"><span class="gm">' + gmark(20) + '</span>Google 로 계속</button></sc-if>'
+            '<sc-if value="{{isB1}}" hint-placeholder-val="{{ false }}"><button type="button" class="gbtn gb1" onClick="{{google}}">' + OFFICIAL_G + '<span>Google 로 계속</span></button></sc-if>'
             '<div class="or"><i></i>또는 이메일<i></i></div>'
             '<label>이메일</label><div class="inp">photo@example.com</div>'
             '<label>비밀번호</label><div class="inp">••••••••</div>')
@@ -214,6 +270,8 @@ def build():
     data = json.dumps({
         'modesG': [{'k': k, 't': t} for k, t, _ in MODES_G],
         'modesO': [{'k': k, 't': t} for k, t, _ in MODES_O],
+        'modesB': [{'k': k, 't': t} for k, t, _ in MODES_B],
+        'modesM': [{'k': k, 't': t} for k, t, _ in MODES_M],
         'spec': SPEC,
     }, ensure_ascii=False)
 
@@ -348,6 +406,9 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 .s-linked .m-ok{{opacity:1}}
 @keyframes goG{{from{{left:0}}to{{left:calc(100% - 44px)}}}}
 @keyframes goApp{{from{{left:calc(100% - 44px)}}to{{left:0}}}}
+/* B1 Google's dark button: its own colours, outside the app tokens by rule */
+.gbtn.gb1{{background:#131314;border:1px solid #8E918F;color:#E3E3E3;border-radius:4px;height:40px;gap:10px;padding:0 12px;font:500 14px/20px -apple-system,'Noto Sans KR',sans-serif}}
+.og-miss{{display:inline-block;border-radius:50%;background:#5E5C59}}
 /* G5 one Google mark that comes into focus */
 .g5{{position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center}}
 .g5 .frame{{position:absolute;inset:0;top:0;left:0;width:auto;height:auto}}
@@ -413,6 +474,10 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 .rplate .h{{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:#131210;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em}}
 .rplate .h span{{font-family:-apple-system,'Noto Sans KR',sans-serif;font-weight:600;font-size:11px;letter-spacing:0;color:#5C5954}}
 .chips{{display:grid;grid-template-columns:1fr;gap:6px;padding:10px}}
+.done .chips{{grid-template-columns:1fr 1fr;padding-bottom:0}}
+.done .chips:last-child{{padding-bottom:10px}}
+.done .chip{{height:36px;font-size:12px}}
+.done .chip.now::after{{content:'앱'}}
 .chip{{appearance:none;border:1px solid #2F2D2B;background:#131210;color:#C9C7C2;border-radius:9px;height:44px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:10px;padding:0 12px;cursor:pointer}}
 .chip i{{font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9C9A96}}
 .chip.on{{background:#B8331F;border-color:#B8331F;color:#fff}}
@@ -456,7 +521,7 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 </helmet>
 <div class="page" style="{{{{pageStyle}}}}">
   <div class="top">
-    <div><div class="eyebrow">SIGN IN · GOOGLE · SIGN OUT</div><h1 class="title">Google 로그인 진행 · 로그아웃<small>{{{{specG.title}}}} · {{{{specO.title}}}}</small></h1></div>
+    <div><div class="eyebrow">SIGN IN · GOOGLE · SIGN OUT</div><h1 class="title">Google 로그인 진행 · 로그아웃<small>{{{{specB.title}}}} · {{{{specM.title}}}}</small></h1></div>
     <p class="lede">맥과 휴대폰에서 같은 흐름을 함께 돌린다. 창 안의 <b>[Google 로 계속]</b>을 누르면 Google 쪽 창이 뜨고, 계정을 고르면 돌아와 확인한 뒤 로그인된다. 로그인 뒤 카메라 막대의 아이콘으로 로그아웃해 본다. <b>G5·O2 로 정해 앱에 넣었다(2026-12-03)</b>. G1·O1 은 그 전 앱(23d9065)이다. Google 마크는 앱 아이콘과 같은 Phosphor 선 아이콘이다.</p>
   </div>
   <div class="ctl">
@@ -472,20 +537,21 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
     <div><p class="cap">MAC · 1040 × 760</p>{device(False)}</div>
     <div><p class="cap">PHONE · 390</p>{device(True)}</div>
     <div class="rail">
-      <div class="rplate"><div class="h">GOOGLE<span>로그인 진행 표시</span></div>{chips('G')}{spec('G')}</div>
-      <div class="rplate"><div class="h">SIGN OUT<span>로그아웃 자리</span></div>{chips('O')}{spec('O')}</div>
-      <div class="same"><p><b>기기별로 다른 것</b> · 맥은 macOS 의 로그인 창(ASWebAuthenticationSession)이 앱 위에 따로 뜨고 끝나면 스스로 닫힌다. 처음에 macOS 가 "supabase.co 를 사용하려 합니다" 확인을 띄우는지는 기기에서 확인 전. 휴대폰(Android)은 시스템 계정 고르기 판이 아래에서 올라온다. 두 Google 쪽 화면은 앱이 그리지 않는다(밝은 판은 자리 표시).</p><p><b>모든 안에서 같은 것</b> · 취소는 Google 쪽에 있을 때만 된다(돌아온 뒤 확인 중에는 서버 일이라 되돌릴 수 없음). 글은 "Google 에서 로그인하세요 → 계정 확인 중 → 로그인됨" 세 가지. 시간 200·300·440 ms 와 곡선 하나, 움직임 줄이기가 켜져 있으면 멈춘 모습과 글만.</p></div>
+      <div class="rplate"><div class="h">BUTTON<span>Google 단추 · 고를 것</span></div>{chips('B')}{spec('B')}</div>
+      <div class="rplate"><div class="h">MARK<span>G5 가운데 마크 · 고를 것</span></div>{chips('M')}{spec('M')}</div>
+      <div class="rplate done"><div class="h">GOOGLE · SIGN OUT<span>정함: G5 · O2</span></div>{chips('G')}{chips('O')}</div>
+      <div class="same"><p><b>기기별로 다른 것</b> · 맥은 macOS 의 로그인 창(ASWebAuthenticationSession)이 앱 위에 따로 뜨고 끝나면 스스로 닫힌다. 처음에 macOS 가 "supabase.co 를 사용하려 합니다" 확인을 띄우는지는 기기에서 확인 전. 휴대폰(Android)은 시스템 계정 고르기 판이 아래에서 올라온다. 두 Google 쪽 화면은 앱이 그리지 않는다(밝은 판은 자리 표시).</p><p><b>Google 규정</b>(Sign in with Google 브랜드 안내, 2026-12-03 읽음) · 단추의 G 는 표준 색 G 이고 크기·색을 바꾸지 않는다. 흑백 G·직접 만든 G 는 안 된다. 바탕은 밝음·어두움·중간 셋만. 단추 테두리와 글 없이 Google 로고만 따로 쓰지 않는다. 규정에 없는 쓰임은 Google 의 서면 허락이 필요하다.</p><p><b>모든 안에서 같은 것</b> · 취소는 Google 쪽에 있을 때만 된다(돌아온 뒤 확인 중에는 서버 일이라 되돌릴 수 없음). 글은 "Google 에서 로그인하세요 → 계정 확인 중 → 로그인됨" 세 가지. 시간 200·300·440 ms 와 곡선 하나, 움직임 줄이기가 켜져 있으면 멈춘 모습과 글만.</p></div>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":1920,"height":1200}}}}'>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":1920,"height":1840}}}}'>
 const DATA = {data};
 const TITLES = {{ choose: ['Google 에서 로그인하세요', '끝나면 이 창으로 돌아옵니다'], confirm: ['계정 확인 중', 'Google 에서 돌아왔습니다'], linked: ['로그인됨', '동기화를 이어갑니다'] }};
 class Component extends DCLogic {{
   renderVals() {{
     const st = this.state || {{}};
-    const g = st.g || 'G1', o = st.o || 'O1', step = st.step || 'form', k = st.k || 1, tick = st.tick || 0;
+    const g = st.g || 'G5', o = st.o || 'O2', b = st.b || 'B0', mk = st.m || 'M1', step = st.step || 'form', k = st.k || 1, tick = st.tick || 0;
     const nt = () => ((this.state && this.state.tick) || 0) + 1;
     const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * ((this.state && this.state.k) || 1)); }};
     const set = (patch) => {{ clearTimeout(this._t); this.setState({{ ...patch, tick: nt() }}); }};
@@ -539,6 +605,10 @@ class Component extends DCLogic {{
       macSheet: step === 'choose', macAsk: step === 'choose' && !st.asked, macPick: step === 'choose' && !!st.asked,
       phoneSheet: step === 'choose',
       signedIn: onBar && !st.out, signedOut: onBar && !!st.out,
+      isB0: b === 'B0', isB1: b === 'B1', isM1: mk === 'M1', isM2: mk === 'M2', isM3: mk === 'M3',
+      specB: pick(b), specM: pick(mk),
+      modesB: DATA.modesB.map((m) => ({{ ...m, cls: [m.k === b ? 'on' : '', m.k === 'B0' ? 'now' : '', m.k === 'B1' ? 'rec' : ''].join(' '), pick: () => toStep('form', {{ b: m.k }}) }})),
+      modesM: DATA.modesM.map((m) => ({{ ...m, cls: [m.k === mk ? 'on' : '', m.k === 'M1' ? 'now' : '', m.k === 'M2' ? 'rec' : ''].join(' '), pick: () => toStep('choose', {{ m: m.k, g: 'G5', asked: true }}) }})),
       isO1: o === 'O1', isO2: o === 'O2', isO3: o === 'O3',
       syncMenu: st.menu === 'sync', acctMenu: st.menu === 'acct', confirmOut: !!st.confirmOut,
       openSync: () => set({{ menu: 'sync', confirmOut: false }}),
@@ -561,6 +631,7 @@ class Component extends DCLogic {{
 
 
 if __name__ == '__main__':
+    OFFICIAL_G = official_g(sys.argv[2] if len(sys.argv) > 2 else None)
     html = build()
     holes = re.findall(r'\{\{([^}]*)\}\}', html.split('<script type="text/x-dc"')[0])
     bad = [h for h in holes if not re.fullmatch(r"\s*(\$?[A-Za-z_][\w$]*(\.[\w$]+)*|true|false|null|-?\d+(\.\d+)?|'[^']*')\s*", h)]
