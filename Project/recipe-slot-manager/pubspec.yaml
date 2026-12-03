@@ -67,6 +67,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Google's own colour G for the sign-in button, cut unchanged from Google's
+  # sign-in asset bundle (assets/google/README.md).
+  assets:
+    - assets/google/
+
   # 다이얼 이름·눈금·값에 쓰는 좁은 각인 글꼴 (SIL OFL 1.1, assets/fonts/OFL.txt)
   fonts:
     - family: BarlowCondensed

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
+import 'package:recipe_slot_manager/design/google_button.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/sync/google_auth.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
@@ -555,6 +556,18 @@ void main() {
       expect(button.bottom, lessThan(email.top));
       expect(find.text('Google 로 계속'), findsOneWidget);
       expect(find.text('또는 이메일'), findsOneWidget);
+      // B1: Google's own dark button with its colour G.
+      expect(
+        find.descendant(
+          of: find.byKey(SignInDialog.googleKey),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget(find.byKey(SignInDialog.googleKey)),
+        isA<GoogleSignInButton>(),
+      );
     });
 
     testWidgets('Google 이 없으면 단추도 없다', (tester) async {
@@ -603,6 +616,14 @@ void main() {
           ),
         );
         expect(mark().enabled, isTrue);
+        // M2: the account icon, never Google's logo on its own.
+        expect(
+          find.descendant(
+            of: find.byKey(SignInDialog.linkStepsKey),
+            matching: find.byIcon(AppIcons.userCircle),
+          ),
+          findsOneWidget,
+        );
 
         google.onStep!(GoogleStep.confirm);
         await tester.pump(const Duration(milliseconds: 200));

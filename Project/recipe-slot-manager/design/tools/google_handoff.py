@@ -63,7 +63,7 @@ MODES_O = [
         'bad': '로그아웃이 동기화 메뉴 안에 숨어 찾기 어렵다(앞서 아이콘으로 바꿔 달라고 한 이유)'}),
 ]
 MODES_B = [
-    ('B0', '선 아이콘 G(지금 앱)', {
+    ('B0', '선 아이콘 G(이전 앱)', {
         'what': '테두리 단추 안에 앱 아이콘 글꼴의 흑백 Google 선 아이콘과 "Google 로 계속"',
         'good': '앱의 다른 단추·아이콘과 결이 같다. 색이 디자인 값 안에 있다',
         'bad': 'Google 규정 위반: 단추의 G 는 표준 색 G 여야 하고, 흑백 G 나 직접 만든 아이콘은 쓰지 말라고 되어 있다'}),
@@ -73,7 +73,7 @@ MODES_B = [
         'bad': '단추 하나만 디자인 값 밖의 색과 모양(모서리 4px)이 된다(예외로 적어 둠). 글꼴은 Google Sans Medium 14 로 정해져 있다(여기 시안은 시스템 글꼴)'}),
 ]
 MODES_M = [
-    ('M1', 'Google G(지금 앱)', {
+    ('M1', 'Google G(이전 앱)', {
         'what': 'G5 가운데에 Google 선 아이콘 G 하나가 흐렸다가 또렷해진다',
         'good': '"Google 에 다녀온다"가 마크로 바로 보인다',
         'bad': 'Google 규정: 단추 테두리와 글 없이 Google 로고만 따로 쓰지 말 것, 규정에 없는 쓰임은 Google 의 서면 허락이 필요. 공식 색 G 로 바꿔도 같은 문제이고, 흐림은 로고를 바꾸는 것이라 더 어렵다'}),
@@ -537,8 +537,8 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
     <div><p class="cap">MAC · 1040 × 760</p>{device(False)}</div>
     <div><p class="cap">PHONE · 390</p>{device(True)}</div>
     <div class="rail">
-      <div class="rplate"><div class="h">BUTTON<span>Google 단추 · 고를 것</span></div>{chips('B')}{spec('B')}</div>
-      <div class="rplate"><div class="h">MARK<span>G5 가운데 마크 · 고를 것</span></div>{chips('M')}{spec('M')}</div>
+      <div class="rplate"><div class="h">BUTTON<span>Google 단추 · 정함 B1</span></div>{chips('B')}{spec('B')}</div>
+      <div class="rplate"><div class="h">MARK<span>G5 가운데 마크 · 정함 M2</span></div>{chips('M')}{spec('M')}</div>
       <div class="rplate done"><div class="h">GOOGLE · SIGN OUT<span>정함: G5 · O2</span></div>{chips('G')}{chips('O')}</div>
       <div class="same"><p><b>기기별로 다른 것</b> · 맥은 macOS 의 로그인 창(ASWebAuthenticationSession)이 앱 위에 따로 뜨고 끝나면 스스로 닫힌다. 처음에 macOS 가 "supabase.co 를 사용하려 합니다" 확인을 띄우는지는 기기에서 확인 전. 휴대폰(Android)은 시스템 계정 고르기 판이 아래에서 올라온다. 두 Google 쪽 화면은 앱이 그리지 않는다(밝은 판은 자리 표시).</p><p><b>Google 규정</b>(Sign in with Google 브랜드 안내, 2026-12-03 읽음) · 단추의 G 는 표준 색 G 이고 크기·색을 바꾸지 않는다. 흑백 G·직접 만든 G 는 안 된다. 바탕은 밝음·어두움·중간 셋만. 단추 테두리와 글 없이 Google 로고만 따로 쓰지 않는다. 규정에 없는 쓰임은 Google 의 서면 허락이 필요하다.</p><p><b>모든 안에서 같은 것</b> · 취소는 Google 쪽에 있을 때만 된다(돌아온 뒤 확인 중에는 서버 일이라 되돌릴 수 없음). 글은 "Google 에서 로그인하세요 → 계정 확인 중 → 로그인됨" 세 가지. 시간 200·300·440 ms 와 곡선 하나, 움직임 줄이기가 켜져 있으면 멈춘 모습과 글만.</p></div>
     </div>
@@ -551,7 +551,7 @@ const TITLES = {{ choose: ['Google 에서 로그인하세요', '끝나면 이 �
 class Component extends DCLogic {{
   renderVals() {{
     const st = this.state || {{}};
-    const g = st.g || 'G5', o = st.o || 'O2', b = st.b || 'B0', mk = st.m || 'M1', step = st.step || 'form', k = st.k || 1, tick = st.tick || 0;
+    const g = st.g || 'G5', o = st.o || 'O2', b = st.b || 'B1', mk = st.m || 'M2', step = st.step || 'form', k = st.k || 1, tick = st.tick || 0;
     const nt = () => ((this.state && this.state.tick) || 0) + 1;
     const later = (ms, fn) => {{ clearTimeout(this._t); this._t = setTimeout(fn, ms * ((this.state && this.state.k) || 1)); }};
     const set = (patch) => {{ clearTimeout(this._t); this.setState({{ ...patch, tick: nt() }}); }};
@@ -607,8 +607,8 @@ class Component extends DCLogic {{
       signedIn: onBar && !st.out, signedOut: onBar && !!st.out,
       isB0: b === 'B0', isB1: b === 'B1', isM1: mk === 'M1', isM2: mk === 'M2', isM3: mk === 'M3',
       specB: pick(b), specM: pick(mk),
-      modesB: DATA.modesB.map((m) => ({{ ...m, cls: [m.k === b ? 'on' : '', m.k === 'B0' ? 'now' : '', m.k === 'B1' ? 'rec' : ''].join(' '), pick: () => toStep('form', {{ b: m.k }}) }})),
-      modesM: DATA.modesM.map((m) => ({{ ...m, cls: [m.k === mk ? 'on' : '', m.k === 'M1' ? 'now' : '', m.k === 'M2' ? 'rec' : ''].join(' '), pick: () => toStep('choose', {{ m: m.k, g: 'G5', asked: true }}) }})),
+      modesB: DATA.modesB.map((m) => ({{ ...m, cls: [m.k === b ? 'on' : '', m.k === 'B1' ? 'now' : ''].join(' '), pick: () => toStep('form', {{ b: m.k }}) }})),
+      modesM: DATA.modesM.map((m) => ({{ ...m, cls: [m.k === mk ? 'on' : '', m.k === 'M2' ? 'now' : ''].join(' '), pick: () => toStep('choose', {{ m: m.k, g: 'G5', asked: true }}) }})),
       isO1: o === 'O1', isO2: o === 'O2', isO3: o === 'O3',
       syncMenu: st.menu === 'sync', acctMenu: st.menu === 'acct', confirmOut: !!st.confirmOut,
       openSync: () => set({{ menu: 'sync', confirmOut: false }}),

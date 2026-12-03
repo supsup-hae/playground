@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/google_button.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/sync/google_auth.dart';
@@ -439,7 +440,7 @@ class _SignInDialogState extends State<SignInDialog>
     });
   }
 
-  /// The session is there: the corners snap in green, with the mark's
+  /// The session is there: the corners snap in green, with the icon's
   /// frame inside.
   Future<void> _lockOn() async {
     _blink
@@ -450,7 +451,7 @@ class _SignInDialogState extends State<SignInDialog>
       _linked = true;
     });
     if (_still) return;
-    // Long enough for the Google mark to come fully into focus.
+    // Long enough for the account icon to come fully into focus.
     await Future.wait([
       _lock.forward(from: 0),
       Future<void>.delayed(AppMotion.slide),
@@ -873,23 +874,12 @@ class _SignInDialogState extends State<SignInDialog>
     );
   }
 
-  /// L1: the large Google button on top of the form.
-  Widget _googleButton(bool busy) => OutlinedButton(
+  /// L1: the large Google button on top of the form, Google's own dark
+  /// button (B1).
+  Widget _googleButton(bool busy) => GoogleSignInButton(
     key: SignInDialog.googleKey,
+    label: _signUp ? 'Google 로 가입' : 'Google 로 계속',
     onPressed: busy ? null : _google,
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size.fromHeight(AppControl.touchMin),
-      foregroundColor: AppColors.text,
-      side: const BorderSide(color: AppColors.lineStrong),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.sm,
-      children: [
-        const Icon(AppIcons.googleLogo, size: 20),
-        Text(_signUp ? 'Google 로 가입' : 'Google 로 계속'),
-      ],
-    ),
   );
 
   Widget _orEmail() => const Padding(
@@ -1344,8 +1334,9 @@ final _tall = ButtonStyle(
   minimumSize: WidgetStateProperty.all(const Size(0, AppControl.touchMin)),
 );
 
-/// Where a Google sign-in is, drawn as Google's mark coming into focus
-/// (G5). While the person signs in at Google the mark is soft and the
+/// Where a Google sign-in is, drawn as the account coming into focus
+/// (G5 with the account icon, M2; Google's logo may not stand alone outside
+/// its button). While the person signs in at Google the icon is soft and the
 /// corner marks around it hunt for focus; once Google sends them back it
 /// sharpens part way and the marks close in; signed in, it is sharp and the
 /// marks snap in once and turn green.
@@ -1500,8 +1491,8 @@ class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
                           sigmaY: look.blur,
                         ),
                         child: const Icon(
-                          AppIcons.googleLogo,
-                          size: 36,
+                          AppIcons.userCircle,
+                          size: 38,
                           color: AppColors.text,
                         ),
                       ),

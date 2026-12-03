@@ -90,6 +90,11 @@
   - G5: 점과 두 고리를 지우고 가운데 Google 마크 하나와 그 둘레의 모서리 틀. Google 에 가 있는 동안 마크가 흐리고(흐림 6→3 사이를 1.3초에 오감) 틀이 움찔거린다. 돌아오면 조금 또렷해지고(흐림 2) 틀이 다가오며, 로그인되면 또렷해지고 틀이 한 번 맞물려 초록. 로그인 창의 바깥 모서리는 Google 단계에서 더 이상 움찔거리지 않고(두 곳이 함께 움직이지 않게) 로그인될 때만 맞물린다. 마크가 끝까지 또렷해지도록 맞물린 뒤 셔터까지 440ms 를 기다린다
   - Google 마크: 글자 "G" 를 넣은 동그라미 대신 앱 아이콘 글꼴의 Phosphor `google-logo` 선 아이콘(Google 단추와 G5 마크 모두). 색은 디자인 값(`AppColors.text`) 그대로
   - O2: 로그아웃 아이콘 대신 계정 아이콘(`user-circle`). 누르면 메뉴에 이메일과 "Google 계정"·"이메일 계정", 그 아래 "로그아웃". 고르면 확인 창
+- Google 규정에 맞춤(2026-12-03): 단추 B1, G5 가운데 M2
+  - Google 로그인 단추에는 색 있는 공식 G 를 그대로 써야 하고(한 색·직접 그린 G 안 됨), G 를 단추 밖에 따로 쓰면 안 된다(https://developers.google.com/identity/branding-guidelines). 위의 Phosphor 선 G 는 이 규정에 맞지 않아 바꿈
+  - B1: Google 의 어두운 단추(바탕 `#131314`, 1px 테두리 `#8E918F`, 글자 `#E3E3E3`, 반경 4, G 20px, 사이 10px, 좌우 12px). 공식 G 는 Google 이 주는 `signin-assets.zip` 의 PNG 를 자르기만 해서 `assets/google/` 에 둠(`assets/google/README.md`). 이 단추만 디자인 값 밖의 색·반경을 쓴다
+  - M2: G5 가운데 마크는 Google G 대신 계정 아이콘(`user-circle`). 흐림·초점·틀 움직임은 그대로
+  - 글꼴: Google 은 Google Sans Medium 14 를 권하지만 넣지 않고 앱 기본 글꼴 14 를 씀
 
 ## 확인할 것 (아직 모름)
 
