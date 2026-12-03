@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -77,6 +78,11 @@ class AppIconButton extends StatelessWidget {
           IconButtonLook.plate || IconButtonLook.solid => AppColors.plateText,
           _ => AppColors.text,
         };
+    final background = switch (look) {
+      IconButtonLook.photo => AppColors.background.withValues(alpha: 0.7),
+      IconButtonLook.solid => AppColors.plate,
+      _ => null,
+    };
     return IconButton.styleFrom(
       fixedSize: side,
       minimumSize: side,
@@ -85,15 +91,28 @@ class AppIconButton extends StatelessWidget {
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: shape,
       foregroundColor: foreground,
-      disabledForegroundColor: color,
-      backgroundColor: switch (look) {
-        IconButtonLook.photo => AppColors.background.withValues(alpha: 0.7),
-        IconButtonLook.solid => AppColors.plate,
-        _ => null,
-      },
+      backgroundColor: background,
       side: look == IconButtonLook.outline
           ? const BorderSide(color: AppColors.line)
           : null,
+    ).copyWith(
+      // Under a mouse the glyph (and a solid or photo disc) brightens
+      // instead of a veil, like every other button.
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? (color ?? foreground.withValues(alpha: 0.38))
+            : states.contains(WidgetState.hovered)
+            ? hoverBright(foreground)
+            : foreground,
+      ),
+      backgroundColor: background == null
+          ? null
+          : WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.hovered)
+                  ? hoverBright(background)
+                  : background,
+            ),
+      overlayColor: noHoverVeil,
     );
   }
 

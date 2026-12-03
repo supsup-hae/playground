@@ -1011,11 +1011,13 @@ class _RecipeRow extends StatelessWidget {
                   if (slot case final slot?)
                     Text(
                       'C$slot',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppType.dialFamily,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.accent,
+                        // Red on the red-tinted selected row is under 4.5:1;
+                        // the red bar already marks the selection.
+                        color: selected ? AppColors.text : AppColors.accent,
                       ),
                     ),
                   if (editing)

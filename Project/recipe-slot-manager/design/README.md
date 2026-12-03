@@ -22,6 +22,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/motion_lens.py` | 움직임 2차 보드(`MotionAudit`·`WaitLens`·`SignInLens`·`RestLens`): 스킬 기준 전역 검수와 EMIL·JAKUB·JHEY 관점별 시안. `python3 tools/motion_lens.py canvas` |
 | `tools/motion_final.py` | 움직임 확정안 보드(`FinalWait`·`FinalSignIn`·`FinalRest`·`FinalPopup`·`FinalWb`). `python3 tools/motion_final.py canvas` |
 | `tools/google_handoff.py` | Google 로그인 진행·로그아웃 보드(`GoogleHandoff`). `python3 tools/google_handoff.py <게시본 작업 폴더> [<공식 G svg>]`. 공식 G 는 Google 의 `signin-assets.zip` 안 Dark·Show text=No·Square svg 를 넘긴다(저장소에 두지 않음) |
+| `tools/account_link.py` | 계정 잇기 보드(`AccountLink`): 계정 메뉴 세 상태, LINK·PASSWORD 창, 연결 끊기 물음. `python3 tools/account_link.py <게시본 작업 폴더> [<공식 G svg>]` |
 | `tools/recipe_view.py`·`drive_sync.py` | 레시피 넓은 창 보드(`RecipeView`), 드라이브 사진 폴더 보드(`DriveSync`). `python3 tools/drive_sync.py <게시본 작업 폴더>` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
@@ -83,6 +84,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `FinalWait`·`FinalSignIn`·`FinalRest`·`FinalPopup`·`FinalWb` | 움직임 확정안(2026-12-01): 연결 대기 J1+J2, 로그인 V1·회원가입 U1, 앱 시작 K1·사진 띠 H·나머지 JAKUB, 팝업 지금 유지, WB B1(맥 격자 직접·휴대폰 축 단추). 게시본 ⓪ 확정안 페이지에만, 2026-12-01 앱 반영 | WB B1 화면만: [넓은 창 TONE·WB 판](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=198-3364) · [모바일 WB 판](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=195-2133) (2026-12-02). FinalSignIn 은 V1 이전의 H1 이라 옮기지 않음, 로그인·가입은 위 두 줄 |
 | `DriveSync` | 드라이브 사진 폴더·Google 로그인·로그인 뒤 다시 연결: 장면 로그인·사진 출처·드라이브 폴더 고르기·새 맥에서 로그인한 뒤, 읽는 방법 D1–D3·Google 단추 자리 L1–L2·다시 연결 R1–R3(`docs/plans/drive-sync.plan.md`). 2026-12-02, 게시본 ⓪ 드라이브 페이지에만 | — |
 | `GoogleHandoff` | Google 로그인 진행 표시 G1 두 고리와 점(이전 앱)·G2 초점 틀이 옮겨 감·G3 창 모서리만·G4 마크가 다녀옴·G5 Google 마크 하나가 흐렸다가 로그인되며 초점이 맞음(G2 의견 반영), 로그아웃 자리 O1 로그아웃 아이콘(이전 앱)·O2 계정 아이콘 → 메뉴·O3 동기화 메뉴 안. 맥 창과 휴대폰에서 같은 흐름(맥 시스템 로그인 창, 휴대폰 계정 고르기 판)을 함께 재생. G5·O2 로 정해 2026-12-03 앱 반영(Google 마크는 Phosphor 선 아이콘). 이어서 Google 규정에 맞춘 단추 B0 선 G·B1 공식 어두운 단추, G5 가운데 마크 M1 Google G·M2 계정·M3 앱 마크를 견줌. B1·M2 로 정해 2026-12-03 앱 반영. 게시본 ⓪ Google 페이지에만 | — |
+| `AccountLink` | 계정 잇기(2026-12-03 앱 반영): 계정 메뉴 이메일만·Google 만·둘 다, 이메일 계정에 Google 잇기 LINK 창(준비·Google 에서 로그인 중·이어짐·다른 계정의 Google), Google 계정에 비밀번호 만들기 PASSWORD 창(메일 보내기·코드와 새 비밀번호), Google 연결 끊기 물음. 앱 모습 그대로, 게시본 ⓪ Google 페이지에만 | — |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |
@@ -138,10 +140,10 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `film/*` | 필름 통 C1–C7 칸 색 15개(`film/provia` … `film/unknown`, 2026-11-27 더함). 앱은 `filmColor()`(`lib/design/film_canister.dart`) |
 | `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
-| `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
+| `type/*` | 글자 크기 12–48(`type/size-28` 다이얼 값은 2026-12-03 더함), `type/dial-family`(Barlow Condensed) |
 | `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring·swing·drawer(곡선, swing·drawer 는 2026-12-01 더함), waveMs·waveRise·tabTurn(물결 간격·떠오름·탭 회전, 2026-12-01), pressScale·rise·dialogScale·arriveScale(크기, arriveScale 0.96 은 2026-12-02 연결 실패 카드). Figma 에 2026-12-02 더함: `motion/swing`·`motion/drawer`·`motion/tab-turn`(move 를 가리킴)·`motion/wave-rise`·`motion/wave-ms/0`–`6`·`motion/arrive-scale`. 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`(0.9, 2026-11-24 저장 팝업과 맞춤)·`motion/rise` (2026-11-13 더함), 역할 별칭 `motion/open`·`close`·`cover-in`·`cover-out`·`advance` 는 각각 slide·move·move·fade·move 변수를 가리킨다(2026-11-23 더함) |
-| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·touchMin·inputHeight·focusWidth, `AppColors.onChip`·`focus` |
-| `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
+| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·buttonHeight·touchMin·inputHeight·focusWidth·hoverBrightness(1.15, 2026-12-03 더함), `AppColors.onChip`·`focus` |
+| `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight·split·wide·sideColumn·maxBody(split–maxBody 는 2026-12-03 더함) |
 
 ### 디자인 시스템 페이지
 
@@ -150,7 +152,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | 자리 | 내용 |
 |---|---|
 | 색 팔레트 | `color/*` 변수 견본, 필름 색(`film/*`) 견본 |
-| 글자 | 글자 스타일 `Text/*`·`Dial/*`, 효과 스타일 `Shadow/Popup`·`Shadow/Dial`·`Inset/Plate` |
+| 글자 | 글자 스타일 `Text/*`·`Dial/*`, 효과 스타일 `Shadow/Popup`(앱 `AppDecor.popupShadow`, 2026-12-03 값 대조함)·`Shadow/Dial`·`Inset/Plate` |
 | 컴포넌트 원본 | 기본 부품 9개: Button, Option, Change Chip, Compare Badge, Search Field, Recipe Select, Section Header, Value Row, Slot Tab. 그리고 `Film Canister`(변형 `Size=Shelf·Row` × `Selected=Off·On`, 글자 속성 `Count`) |
 | 화면 부품 | 화면별 부품 32개(아래) |
 
@@ -174,11 +176,14 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 | 글자 | 본문 `#EDEDEB` · 보조 `#9C9A96` · 흐림 `#8A8781`(4.5:1 이상) · 꺼짐 `#5E5C59`(비활성 전용) |
 | 실버 상판 | `linear-gradient(180deg, #F1EFEA, #DCD9D2)`, 단추 `#E6E3DD`, 판 위 글자 `#131210` |
 | 빨강 | 점·막대·글자 `#E85A47`(채도 78%, 어두운 면에서 4.7:1) · 작은 칩 바탕 `#B8331F` · 고른 줄 바탕 `#3B1E1A` |
-| 글자 크기 | 12 · 14 · 16 · 18 · 20 · 24 · 30 · 48 (한글 본문은 시스템 글꼴, 카메라 값·번호는 Barlow Condensed) |
+| 글자 크기 | 12 · 14 · 16 · 18 · 20 · 24 · 28 · 30 · 48 (한글 본문은 시스템 글꼴, 카메라 값·번호는 Barlow Condensed. 28 은 다이얼 값 `AppType.dialValue`) |
+| 단계 밖 예외 | 실물을 그린 것만 단계 밖 값을 쓴다: 다이얼 손잡이 금속(`dial_knob_painter.dart`·`dial_knob.dart`), 앱 마크 몸체(`brand_mark.dart`), 필름 통 각인(통 크기에 맞춰 줄어듦), 대표 색 고르기의 색상 띠, Google 단추(B1). 그 밖에 지도 맞춤 여백 48, 다이얼 값 입력칸 세로 여백 6, 저장 팝업 C1–C7 꺼진 점 `#4A4845` |
 | 간격 | 2 · 4 · 8 · 12 · 16 · 24 · 64 |
 | 반경 | 2 · 4 · 8 · 12 · 16 · 24 · 원형. 안쪽 반경 = 바깥 반경 − 간격 |
 | 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름. 차례로 나타남(물결): 0·30·55·75·90·100·105ms 에 8px 떠오르며 300ms(드문 무리는 4px + 흐림 2px: 빈 상태, 읽은 슬롯 카드 일곱). 제자리에 나타나는 카드(연결 실패)는 96% 에서 흐림과 함께 커짐. 작업 중 표시는 빨간 점만 1.6초에 한 번 숨쉼(45% 에 1.35배·투명 0.8). 탭 바꿈 다이얼 회전 300ms. 날아감 `cubic-bezier(0.77, 0, 0.175, 1)`(시작 로고·로그인 성공), 서랍 `cubic-bezier(0.32, 0.72, 0, 1)` 620ms(레시피 사진 띠). 누름: 120ms 에 98%, 뗄 때 튀어나옴 곡선. 값 바뀜: 200ms 에 아래에서 올라옴 |
-| 누르기 | 물결 효과 없음, 마우스 올림 밝기 1.15, 누름 98%, 폰 폭에서 누르는 영역 44px 이상 |
+| 누르기 | 물결 효과 없음, 마우스 올림 밝기 1.15(회색 덮개 없이 색만, `AppControl.hoverBrightness`), 누름 98%, 폰 폭에서 누르는 영역 44px 이상 |
+| 단추 자리 | 카드·창·대화상자의 단추는 오른쪽 끝에 이름 폭으로 [보조][주], 사이 8, 위험한 것은 왼쪽 끝(`ActionRow`). 안내 글은 왼쪽 정렬 |
+| 단추 높이·본문 폭 | 화면 단추(채움·테·글자) 40, 휴대폰 44(2026-12-03 정함, `AppControl.buttonHeight`). 작은 조절(세그먼트·다이얼 손잡이) 32. 로그인 창 단추 44. 본문은 1920 까지만 넓어지고 넘으면 가운데(`AppBreakpoints.maxBody`), 카메라 막대·기록 줄은 창 폭 |
 | 아이콘 | Phosphor Regular (앱은 `lib/design/app_icons.dart`) |
 | 필름 색 | 필름 통의 C1–C7 칸에만. 필름 시뮬레이션마다 하나: PROVIA `#3F6FA8` · Velvia `#C8553D` · ASTIA `#B85C7A` · CLASSIC CHROME `#7A8C8E` · REALA ACE `#5C8F6E` · PRO Neg. Hi `#C98F6B` · PRO Neg. Std `#B9A58A` · CLASSIC Neg. `#8C9A4B` · NOSTALGIC Neg. `#D98A3A` · ETERNA `#3E8A8A` · ETERNA BLEACH BYPASS `#6E7780` · ACROS `#B4B4B4` · MONOCHROME `#8A8A8A` · SEPIA `#A07850` · 모름 `#8F8B85`. 찬 칸은 `#8A8781` 테두리(몸체와 3:1 이상). 앱은 `lib/design/film_canister.dart` |
 

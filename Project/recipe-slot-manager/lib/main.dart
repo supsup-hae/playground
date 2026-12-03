@@ -108,6 +108,7 @@ Future<void> main() async {
     MaterialApp(
       title: 'Recipe Slot Manager',
       theme: buildAppTheme(),
+      builder: appThemeBuilder,
       scrollBehavior: const AppScrollBehavior(),
       home: AppShell(
         session: session,

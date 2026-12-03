@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// A page pushed over the current screen. Opening takes [AppMotion.open],
@@ -13,6 +14,11 @@ class AppPageRoute<T> extends MaterialPageRoute<T> {
   /// Where the page grows from, in screen coordinates; null to come forward
   /// from the middle.
   final Rect? origin;
+
+  /// Pages stop at the same width as the tabs behind them.
+  @override
+  Widget buildContent(BuildContext context) =>
+      MaxBodyWidth(child: super.buildContent(context));
 
   @override
   Duration get transitionDuration =>

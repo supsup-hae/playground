@@ -140,6 +140,7 @@ class TestApp {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
+        builder: appThemeBuilder,
         home: AppShell(
           session: session,
           library: library,
@@ -160,7 +161,9 @@ class TestApp {
     Size size = largeWindow,
   }) async {
     useWindow(tester, size);
-    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: page));
+    await tester.pumpWidget(
+      MaterialApp(theme: buildAppTheme(), builder: appThemeBuilder, home: page),
+    );
   }
 
   /// 가짜 카메라 응답과 실제 파일 입출력이 끝날 때까지 기다린다.

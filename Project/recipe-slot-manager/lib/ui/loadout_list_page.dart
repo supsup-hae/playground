@@ -608,10 +608,6 @@ class _LoadoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonSize = Size(
-      0,
-      AppBreakpoints.tapHeight(context, AppControl.desktopHeight),
-    );
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -659,7 +655,6 @@ class _LoadoutCard extends StatelessWidget {
                   final save = FilledButton.icon(
                     onPressed: onSave,
                     style: FilledButton.styleFrom(
-                      minimumSize: buttonSize,
                       padding: _buttonPadding,
                       textStyle: DefaultTextStyle.of(context).style
                           .merge(_buttonText),

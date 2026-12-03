@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 
 void main() {
   Future<void> pumpTile(WidgetTester tester, Size size, Widget tile) async {
@@ -76,5 +77,103 @@ void main() {
     await tester.tap(find.byTooltip('이전 화면으로'));
     await tester.pumpAndSettle();
     expect(find.text('열기'), findsOneWidget);
+  });
+
+  testWidgets('본문은 1920 까지만 넓어지고 넘으면 가운데, 안쪽 MediaQuery 폭도 1920', (
+    tester,
+  ) async {
+    double? seen;
+    final body = MaxBodyWidth(
+      child: Builder(
+        builder: (context) {
+          seen = MediaQuery.sizeOf(context).width;
+          return const SizedBox.expand(key: Key('body'));
+        },
+      ),
+    );
+    tester.view.physicalSize = const Size(2560, 1440);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: body));
+    final rect = tester.getRect(find.byKey(const Key('body')));
+    expect(rect.width, 1920);
+    expect(rect.left, 320);
+    expect(seen, 1920);
+
+    tester.view.physicalSize = const Size(1440, 900);
+    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: body));
+    expect(tester.getRect(find.byKey(const Key('body'))).width, 1440);
+    expect(seen, 1440);
+  });
+
+  testWidgets('단추는 넓은 창에서 40, 휴대폰에서 44', (tester) async {
+    Future<double> height(Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          builder: appThemeBuilder,
+          home: Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FilledButton(onPressed: () {}, child: const Text('주')),
+                  OutlinedButton(onPressed: () {}, child: const Text('보조')),
+                  TextButton(onPressed: () {}, child: const Text('글자')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final heights = {
+        for (final type in [FilledButton, OutlinedButton, TextButton])
+          // The drawn button, not the tap target padding around it.
+          tester
+              .getSize(
+                find
+                    .descendant(
+                      of: find.byType(type),
+                      matching: find.byType(Material),
+                    )
+                    .first,
+              )
+              .height,
+      };
+      expect(heights, hasLength(1));
+      return heights.single;
+    }
+
+    addTearDown(tester.view.reset);
+    expect(await height(const Size(1280, 800)), 40);
+    expect(await height(const Size(400, 800)), 44);
+  });
+
+  testWidgets('ActionRow: 단추는 오른쪽 끝에 [보조][주], 위험한 것은 왼쪽 끝', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            child: ActionRow(
+              danger: TextButton(onPressed: () {}, child: const Text('삭제')),
+              children: [
+                OutlinedButton(onPressed: () {}, child: const Text('닫기')),
+                FilledButton(onPressed: () {}, child: const Text('저장')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final danger = tester.getRect(find.widgetWithText(TextButton, '삭제'));
+    final close = tester.getRect(find.widgetWithText(OutlinedButton, '닫기'));
+    final save = tester.getRect(find.widgetWithText(FilledButton, '저장'));
+    expect(danger.left, 0);
+    expect(save.right, 400);
+    expect(close.right, lessThan(save.left));
+    expect(save.left - close.right, AppSpacing.sm);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +17,7 @@ Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
 );
 
 void main() {
-  testWidgets('맥에서도 버튼 높이가 줄지 않는다', (tester) async {
+  testWidgets('맥에서도 버튼 높이가 40 아래로 줄지 않는다', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     try {
       await _pump(
@@ -44,7 +45,7 @@ void main() {
         );
         expect(
           tester.getSize(button).height,
-          AppControl.desktopHeight,
+          AppControl.buttonHeight,
           reason: label,
         );
       }
@@ -208,5 +209,43 @@ void main() {
             .topLeft
             .x;
     expect(radius, AppRadius.xl);
+  });
+
+  testWidgets('마우스를 올리면 단추가 1.15 배 밝아지고 회색 덮개는 없다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: Center(
+            child: FilledButton(onPressed: () {}, child: const Text('저장')),
+          ),
+        ),
+      ),
+    );
+    Color fill() => tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(FilledButton),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color!;
+    expect(fill(), AppColors.plate);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+    expect(fill(), hoverBright(AppColors.plate));
+    expect(hoverBright(AppColors.plate), isNot(AppColors.plate));
+    final style = Theme.of(tester.element(find.byType(FilledButton)))
+        .filledButtonTheme
+        .style!;
+    expect(
+      style.overlayColor!.resolve({WidgetState.hovered}),
+      Colors.transparent,
+    );
   });
 }

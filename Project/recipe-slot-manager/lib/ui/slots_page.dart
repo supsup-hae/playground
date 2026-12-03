@@ -795,7 +795,7 @@ class _SlotsPageState extends State<SlotsPage> {
                     'C${snapshot.slot}',
                     style: TextStyle(
                       fontFamily: AppType.dialFamily,
-                      fontSize: 22,
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: on ? AppColors.accent : AppColors.textMuted,
                     ),

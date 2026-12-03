@@ -81,6 +81,14 @@ abstract final class AppDecor {
     border: Border.fromBorderSide(BorderSide(color: AppColors.line)),
   );
 
+  /// The deep shadow under a raised popup (the save popup, the colour
+  /// picker).
+  static const popupShadow = BoxShadow(
+    color: Color(0xA6000000),
+    blurRadius: 64,
+    offset: Offset(0, 24),
+  );
+
   /// The silver plate head, lighter at the top.
   static const plate = LinearGradient(
     begin: Alignment.topCenter,
@@ -133,6 +141,10 @@ abstract final class AppBreakpoints {
   static const wide = 1200.0;
   static const sideColumn = 1600.0;
 
+  /// The screen body stops growing here; wider windows centre it (decided
+  /// 2026-12-03). The camera bar and log line still span the window.
+  static const maxBody = 1920.0;
+
   /// The window is wide enough for a side column ([sideColumn]).
   static bool hasSideColumn(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= sideColumn;
@@ -149,10 +161,18 @@ abstract final class AppRadius {
 
 /// Control sizes (Figma `control/*`).
 abstract final class AppControl {
+  /// Small controls on large windows (segment chips, dial caps).
   static const desktopHeight = 32.0;
+
+  /// Screen buttons (filled, outlined, text) on large windows; phones use
+  /// [touchMin].
+  static const buttonHeight = 40.0;
   static const touchMin = 44.0;
   static const inputHeight = 40.0;
   static const focusWidth = 2.0;
+
+  /// A mouse over a button brightens it by this much, in place of a veil.
+  static const hoverBrightness = 1.15;
 }
 
 /// Motion. Position and size decelerate on [ease]; [spring] overshoots and is

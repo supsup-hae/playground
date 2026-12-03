@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/google_button.dart';
@@ -29,6 +31,47 @@ Future<bool> showSignIn(
   return done == true || auth.currentSession != null;
 }
 
+/// Adds Google to the account signed in (account menu, 2026-12-03): the
+/// same window, headed LINK, with only Google's button; the trip to Google
+/// is the sign-in's (G5). True once linked.
+Future<bool> showLinkGoogle(
+  BuildContext context,
+  GoTrueClient auth, {
+  required GoogleSignInFlow google,
+}) async =>
+    await showAppDialog<bool>(
+      context: context,
+      builder: (_) => SignInDialog(
+        auth: auth,
+        google: google,
+        purpose: SignInPurpose.linkGoogle,
+      ),
+    ) ==
+    true;
+
+/// Gives an account made with Google a password, so its email signs in too
+/// (account menu). It is the reset in the same window, on the account's own
+/// email: a mailed code, then the new password. True once saved.
+Future<bool> showSetPassword(BuildContext context, GoTrueClient auth) async =>
+    await showAppDialog<bool>(
+      context: context,
+      builder: (_) =>
+          SignInDialog(auth: auth, purpose: SignInPurpose.setPassword),
+    ) ==
+    true;
+
+/// What [SignInDialog] opens for.
+enum SignInPurpose {
+  /// Sign in or sign up.
+  signIn,
+
+  /// Add Google to the account signed in.
+  linkGoogle,
+
+  /// Give the account signed in a password.
+  setPassword,
+}
+
 /// Sign-in and sign-up in one window that is a camera viewfinder
 /// (board `SignInViewfinder` V1, `SignUp` U1; 2026-12-01):
 ///
@@ -48,17 +91,26 @@ Future<bool> showSignIn(
 ///   window, then it signs in like a sign-in (2026-12-02);
 /// * every other change inside the window comes into focus in place (no
 ///   sideways slides); a refusal shakes the field it is about;
-/// * with [google], a large "Google 로 계속" button tops the form (L1,
-///   2026-12-02). Linking has its own motion: the corner marks hunt in and
-///   out like a lens searching for focus while Google's chooser or the
-///   browser is open (LINKING), three steps light up as they finish, and
-///   the corners snap in green (LINKED) before the usual click and flight.
-///   Backing out lets the corners relax back to the form.
+/// * with [google], Google's own dark button (B1) tops the form (L1,
+///   2026-12-02). While Google's chooser or the Mac's sign-in window is open
+///   (LINKING) the account icon is out of focus and a frame around it hunts;
+///   it sharpens when Google answers and snaps in green (LINKED) before the
+///   usual click and flight (G5 with M2, 2026-12-03). Backing out brings the
+///   form back;
+/// * [purpose] opens the same window to add Google to the account signed in
+///   (LINK) or to give it a password (PASSWORD, the reset on its own email).
 class SignInDialog extends StatefulWidget {
-  const SignInDialog({super.key, required this.auth, this.flyTo, this.google});
+  const SignInDialog({
+    super.key,
+    required this.auth,
+    this.flyTo,
+    this.google,
+    this.purpose = SignInPurpose.signIn,
+  });
 
   final GoTrueClient auth;
   final Rect? flyTo;
+  final SignInPurpose purpose;
 
   /// Google sign-in for this platform; null hides the button.
   final GoogleSignInFlow? google;
@@ -92,7 +144,7 @@ class SignInDialog extends StatefulWidget {
 enum _Phase { idle, busy, saved, sent, refused }
 
 /// What the window is for. The head names it.
-enum _Mode { signIn, signUp, reset }
+enum _Mode { signIn, signUp, reset, link }
 
 class _SignInDialogState extends State<SignInDialog>
     with TickerProviderStateMixin {
@@ -157,9 +209,21 @@ class _SignInDialogState extends State<SignInDialog>
 
   bool get _still => AppMotion.reduced(context);
 
+  /// Setting a password: the email is the account's own and stays put.
+  bool get _ownEmail => widget.purpose == SignInPurpose.setPassword;
+
   @override
   void initState() {
     super.initState();
+    switch (widget.purpose) {
+      case SignInPurpose.signIn:
+        break;
+      case SignInPurpose.linkGoogle:
+        _mode = _Mode.link;
+      case SignInPurpose.setPassword:
+        _mode = _Mode.reset;
+        _email.text = widget.auth.currentUser?.email ?? '';
+    }
     for (final c in [_email, _password, _confirm, _code]) {
       c.addListener(_typed);
     }
@@ -221,6 +285,7 @@ class _SignInDialogState extends State<SignInDialog>
       _Mode.signUp => SignInDialog.emailLooksRight(email) && _newPasswordReady,
       _Mode.reset when !_mailSent => SignInDialog.emailLooksRight(email),
       _Mode.reset => (_verified || _codeReady) && _newPasswordReady,
+      _Mode.link => false,
     };
   }
 
@@ -413,6 +478,7 @@ class _SignInDialogState extends State<SignInDialog>
         onStep: (step) {
           if (current()) setState(() => _googleStep = step);
         },
+        link: _mode == _Mode.link,
       );
       if (!current()) return;
       if (!signedIn) return _relax();
@@ -468,7 +534,7 @@ class _SignInDialogState extends State<SignInDialog>
         border: Border.all(color: AppColors.line),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x80000000),
+            color: AppColors.scrim,
             blurRadius: 48,
             offset: Offset(0, 20),
           ),
@@ -528,13 +594,13 @@ class _SignInDialogState extends State<SignInDialog>
         children: [
           const SizedBox(width: AppSpacing.lg),
           Text(
-            _linking
-                ? 'GOOGLE'
-                : switch (_mode) {
-                    _Mode.signIn => 'SIGN IN',
-                    _Mode.signUp => 'SIGN UP',
-                    _Mode.reset => 'RESET',
-                  },
+            switch (_mode) {
+              _Mode.link => 'LINK',
+              _ when _linking => 'GOOGLE',
+              _Mode.signIn => 'SIGN IN',
+              _Mode.signUp => 'SIGN UP',
+              _Mode.reset => _ownEmail ? 'PASSWORD' : 'RESET',
+            },
             style: const TextStyle(
               fontFamily: AppType.dialFamily,
               fontSize: 14,
@@ -614,6 +680,7 @@ class _SignInDialogState extends State<SignInDialog>
                         _Mode.signIn => 'ACCOUNT',
                         _Mode.signUp => 'NEW ACCOUNT',
                         _Mode.reset => 'PASSWORD',
+                        _Mode.link => 'GOOGLE ACCOUNT',
                       },
                 style: label,
               ),
@@ -641,6 +708,10 @@ class _SignInDialogState extends State<SignInDialog>
                 _ when _linking => KeyedSubtree(
                   key: const ValueKey('google'),
                   child: _linkSteps(),
+                ),
+                (_Mode.link, _) => KeyedSubtree(
+                  key: const ValueKey('link'),
+                  child: _linkView(busy),
                 ),
                 (_Mode.reset, true) => KeyedSubtree(
                   key: const ValueKey('code'),
@@ -902,6 +973,36 @@ class _SignInDialogState extends State<SignInDialog>
     key: SignInDialog.linkStepsKey,
     step: _googleStep ?? GoogleStep.choose,
     linked: _linked,
+    adding: _mode == _Mode.link,
+  );
+
+  /// Adding Google: whose account it is, and Google's button.
+  Widget _linkView(bool busy) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    spacing: AppSpacing.md,
+    children: [
+      Row(
+        spacing: AppSpacing.sm,
+        children: [
+          const Icon(AppIcons.userCircle, size: 20, color: AppColors.textMuted),
+          Expanded(
+            child: Text(
+              widget.auth.currentUser?.email ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, color: AppColors.text),
+            ),
+          ),
+        ],
+      ),
+      GoogleSignInButton(
+        key: SignInDialog.googleKey,
+        label: 'Google 로 계속',
+        onPressed: busy ? null : _google,
+      ),
+      if (_message != null) _hint(_message!, false),
+    ],
   );
 
   /// The password rules, ticked as they are met, and the confirm field: for
@@ -952,7 +1053,7 @@ class _SignInDialogState extends State<SignInDialog>
             key: SignInDialog.emailKey,
             label: '이메일',
             controller: _email,
-            enabled: !busy,
+            enabled: !busy && !_ownEmail,
             keyboard: TextInputType.emailAddress,
             hints: const [AutofillHints.email],
             state: _refusedField == _Field.email
@@ -1077,15 +1178,19 @@ class _SignInDialogState extends State<SignInDialog>
       return _buttons(
         '취소',
         _googleStep == GoogleStep.choose ? _cancelGoogle : null,
-        _linked ? '로그인됨' : '연결 중',
+        _linked ? _doneWord : '연결 중',
         null,
       );
     }
+    void close() => Navigator.of(context).pop(false);
+    // Adding Google: its button is the only action, so just a way out.
+    if (_mode == _Mode.link) return _buttons('닫기', close, null, null);
     VoidCallback? go(_Mode mode) => busy ? null : () => _to(mode);
     final (String secondary, VoidCallback? onSecondary) = switch (_mode) {
       _ when _mailSent => ('메일 다시 보내기', busy ? null : _resend),
       _Mode.signIn => ('계정 만들기', go(_Mode.signUp)),
-      _Mode.signUp || _Mode.reset => ('로그인으로', go(_Mode.signIn)),
+      _Mode.reset when _ownEmail => ('닫기', busy ? null : close),
+      _Mode.signUp || _Mode.reset || _Mode.link => ('로그인으로', go(_Mode.signIn)),
     };
     final String primary;
     final VoidCallback? onPrimary;
@@ -1099,12 +1204,13 @@ class _SignInDialogState extends State<SignInDialog>
           _Mode.reset when _mailSent => '바꾸는 중',
           _ => '보내는 중',
         },
-        _Phase.saved => '로그인됨',
+        _Phase.saved => _doneWord,
         _ => switch (_mode) {
           _Mode.signIn => '로그인',
           _Mode.signUp => '계정 만들기',
+          _Mode.reset when _mailSent && _ownEmail => '비밀번호 만들기',
           _Mode.reset when _mailSent => '비밀번호 바꾸기',
-          _Mode.reset => '메일 보내기',
+          _Mode.reset || _Mode.link => '메일 보내기',
         },
       };
       // Stays lit while busy so the word reads; _submit ignores presses.
@@ -1112,6 +1218,13 @@ class _SignInDialogState extends State<SignInDialog>
     }
     return _buttons(secondary, onSecondary, primary, onPrimary);
   }
+
+  /// The button's word once it worked.
+  String get _doneWord => switch (widget.purpose) {
+    SignInPurpose.signIn => '로그인됨',
+    SignInPurpose.linkGoogle => '이어짐',
+    SignInPurpose.setPassword => '저장됨',
+  };
 
   /// Backs out of a Google sign-in that went to the browser; the phone's
   /// chooser is closed by Google's own back. A late answer to it is ignored.
@@ -1121,10 +1234,11 @@ class _SignInDialogState extends State<SignInDialog>
     _relax();
   }
 
+  /// [primary] null leaves only the secondary button.
   Widget _buttons(
     String secondary,
     VoidCallback? onSecondary,
-    String primary,
+    String? primary,
     VoidCallback? onPrimary,
   ) {
     return Padding(
@@ -1134,25 +1248,25 @@ class _SignInDialogState extends State<SignInDialog>
         AppSpacing.lg,
         AppSpacing.lg,
       ),
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          alignment: WrapAlignment.end,
-          children: [
-            OutlinedButton(
-              style: _tall,
-              onPressed: onSecondary,
-              child: Text(secondary),
-            ),
+      child: ActionRow(
+        children: [
+          OutlinedButton(
+            style: _tall,
+            onPressed: onSecondary,
+            child: Text(secondary),
+          ),
+          if (primary != null)
             FilledButton(
               style: _tall,
               onPressed: onPrimary,
-              child: Text(primary),
+              // A new word (로그인 → 로그인됨) rolls up into place.
+              child: RollSwitcher(
+                alignment: Alignment.center,
+                hug: true,
+                child: Text(primary, key: ValueKey(primary)),
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -1289,6 +1403,8 @@ enum _Field { email, password, code, none }
   'otp_expired' => ('코드가 맞지 않거나 시간이 지났습니다. 메일을 다시 보내 보세요', _Field.code),
   'same_password' => ('전과 다른 비밀번호를 쓰세요', _Field.password),
   'user_not_found' => ('가입하지 않은 이메일입니다', _Field.email),
+  'identity_already_exists' => ('이 Google 계정은 이미 다른 계정에 이어져 있습니다', _Field.none),
+  'manual_linking_disabled' => ('서버에서 계정 잇기가 꺼져 있습니다', _Field.none),
   _ => ('로그인하지 못했습니다 (${e.code ?? e.statusCode ?? '알 수 없음'})', _Field.none),
 };
 
@@ -1341,10 +1457,18 @@ final _tall = ButtonStyle(
 /// sharpens part way and the marks close in; signed in, it is sharp and the
 /// marks snap in once and turn green.
 class _Handoff extends StatefulWidget {
-  const _Handoff({super.key, required this.step, required this.linked});
+  const _Handoff({
+    super.key,
+    required this.step,
+    required this.linked,
+    this.adding = false,
+  });
 
   final GoogleStep step;
   final bool linked;
+
+  /// Google is being added to the account signed in, not signing in.
+  final bool adding;
 
   /// The side of the focus frame around the mark.
   static const frame = 96.0;
@@ -1447,6 +1571,7 @@ class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final back = widget.step == GoogleStep.confirm;
     final (title, note) = switch ((widget.linked, back)) {
+      (true, _) when widget.adding => ('계정 이어짐', '이제 Google 로도 로그인됩니다'),
       (true, _) => ('로그인됨', '동기화를 이어갑니다'),
       (_, true) => ('계정 확인 중', 'Google 에서 돌아왔습니다'),
       _ => ('Google 에서 로그인하세요', '끝나면 이 창으로 돌아옵니다'),
@@ -1513,7 +1638,7 @@ class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
@@ -1521,7 +1646,7 @@ class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
                 Text(
                   note,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     color: AppColors.textDim,
                   ),
                 ),

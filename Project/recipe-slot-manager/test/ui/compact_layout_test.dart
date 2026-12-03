@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ui/log_panel.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
+import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
@@ -311,5 +312,37 @@ void main() {
 
     expect(find.byKey(ShutterBar.buttonKey), findsOneWidget);
     expect(find.byType(NotchNavBar), findsNothing);
+  });
+
+  testWidgets('탭을 옮기면 촬영 단추도 그 탭 것으로 바뀌고, 돌아오면 다시 보인다', (tester) async {
+    await tester.runAsync(app.session.connect);
+    await app.pumpShell(tester, index: 2);
+    await TestApp.settle(tester);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(SlotsPage.slotKey(5)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(SlotsPage.slotKey(5)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(SlotsPage.rowKey('grain')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(SlotsPage.rowKey('grain')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(KnobSelector<double>),
+        matching: find.text('OFF'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(ShutterBar.buttonKey), findsOneWidget, reason: '카메라 탭');
+
+    await tester.tap(find.byKey(NotchNavBar.cellKey(0)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ShutterBar.buttonKey), findsNothing, reason: '레시피 탭');
+
+    await tester.tap(find.byKey(NotchNavBar.cellKey(2)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ShutterBar.buttonKey), findsOneWidget, reason: '다시 카메라');
   });
 }

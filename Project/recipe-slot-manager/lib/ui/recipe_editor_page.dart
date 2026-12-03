@@ -682,7 +682,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
           Wrap(
             spacing: AppSpacing.sm,
             children: [
-              ChangeChip(text: changeText(changes.first), onTap: () {}),
+              ChangeChip(text: changeText(changes.first)),
               if (changes.length > 1)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.sm),

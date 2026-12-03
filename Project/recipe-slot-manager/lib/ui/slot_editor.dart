@@ -299,13 +299,7 @@ class SlotHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final save = FilledButton(
-      onPressed: onSave,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, AppControl.touchMin),
-      ),
-      child: Text('C$slot에 저장'),
-    );
+    final save = FilledButton(onPressed: onSave, child: Text('C$slot에 저장'));
     final number = SlotNumber(slot);
     // Under the shell the shutter above the bottom bar saves instead.
     final ownSave = ShutterScope.maybeOf(context) == null;
@@ -446,17 +440,19 @@ class SlotHeader extends StatelessWidget {
 
 /// Silver pill naming one changed value (`HIGHLIGHT −1 → +0.5`).
 class ChangeChip extends StatelessWidget {
-  const ChangeChip({super.key, required this.text, required this.onTap});
+  const ChangeChip({super.key, required this.text, this.onTap});
 
   final String text;
-  final VoidCallback onTap;
+
+  /// Null for a chip that only shows a change: it is then not a button.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final body = DefaultTextStyle.of(context).style.fontFamily;
-    // 보이는 칩은 30 높이, 누르는 영역은 44 높이.
+    // The chip shows 30 tall; the tap area is the full control height.
     return Semantics(
-      button: true,
+      button: onTap != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -473,7 +469,7 @@ class ChangeChip extends StatelessWidget {
               color: AppColors.plate,
               shape: StadiumBorder(),
             ),
-            // 화살표는 Barlow 에 없어 본문 글꼴로 그린다.
+            // Barlow has no arrow, so it is drawn in the body font.
             child: Text.rich(
               TextSpan(
                 children: [

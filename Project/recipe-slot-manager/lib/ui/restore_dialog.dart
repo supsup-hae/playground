@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/slot_backup_store.dart';
 import 'package:recipe_slot_manager/design/brand_spinner.dart';
@@ -112,9 +113,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
                 decoration: const BoxDecoration(
                   border: Border(top: BorderSide(color: AppColors.divider)),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  spacing: AppSpacing.sm,
+                child: ActionRow(
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),

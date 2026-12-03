@@ -142,10 +142,15 @@ class RollSwitcher extends StatelessWidget {
     super.key,
     required this.child,
     this.alignment = Alignment.centerRight,
+    this.hug = false,
   });
 
   final Widget child;
   final Alignment alignment;
+
+  /// Takes only the width of [child] (a button's label) instead of all the
+  /// room it is given.
+  final bool hug;
 
   @override
   Widget build(BuildContext context) {
@@ -153,8 +158,12 @@ class RollSwitcher extends StatelessWidget {
       duration: AppMotion.of(context, AppMotion.fade),
       reverseDuration: Duration.zero,
       switchInCurve: AppMotion.ease,
-      layoutBuilder: (current, previous) =>
-          Align(alignment: alignment, child: current),
+      layoutBuilder: (current, previous) => Align(
+        alignment: alignment,
+        widthFactor: hug ? 1 : null,
+        heightFactor: hug ? 1 : null,
+        child: current,
+      ),
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: SlideTransition(

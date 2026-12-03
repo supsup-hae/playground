@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/film_canister.dart';
+import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 /// The recipe colour dot beside its name. Tapping it opens [RecipeColorPicker]:
@@ -247,21 +249,15 @@ class _RecipeColorPickerState extends State<RecipeColorPicker> {
         // Figma effect style Shadow/Popup, as on the save popup.
         decoration: AppDecor.panel.copyWith(
           color: AppColors.surfaceRaised,
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0xA6000000),
-              blurRadius: 64,
-              offset: Offset(0, 24),
-            ),
-          ],
+          boxShadow: const [AppDecor.popupShadow],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              height: 32,
-              padding: const EdgeInsets.only(left: AppSpacing.md),
+              height: PlateCard.headHeight,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               decoration: const BoxDecoration(gradient: AppDecor.plate),
               child: Row(
                 children: [
@@ -280,12 +276,11 @@ class _RecipeColorPickerState extends State<RecipeColorPicker> {
                     ),
                   ),
                   if (widget.onClose case final close?)
-                    IconButton(
-                      tooltip: '닫기',
+                    AppIconButton(
+                      look: IconButtonLook.plate,
+                      label: '닫기',
                       onPressed: close,
-                      iconSize: 16,
-                      color: AppColors.plateText,
-                      icon: const Icon(AppIcons.x),
+                      icon: const Icon(AppIcons.x, size: 16),
                     ),
                 ],
               ),
