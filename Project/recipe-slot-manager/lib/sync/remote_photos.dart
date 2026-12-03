@@ -1,3 +1,4 @@
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/place_log.dart';
 import 'package:recipe_slot_manager/sync/remote_library.dart';
@@ -50,6 +51,15 @@ abstract interface class RemotePhotos {
 
   /// id 가 같은 행은 덮어쓴다.
   Future<void> upsertLogs(List<PlaceLog> logs);
+
+  /// Bodies of the account's photo folders (`supabase/photo-sources.sql`).
+  Future<List<Object?>> fetchSources();
+
+  /// Rows with the same id are overwritten.
+  Future<void> upsertSources(List<AccountSource> sources);
+
+  /// Takes folders off the account.
+  Future<void> deleteSources(List<String> ids);
 }
 
 /// `supabase/photo-log.sql` 의 `photos`·`place_logs` 테이블을 쓰는 구현. 행의 `user_id` 는
@@ -87,4 +97,24 @@ class SupabaseRemotePhotos implements RemotePhotos {
             'logged_at': log.loggedAt.toUtc().toIso8601String(),
           },
       ], onConflict: 'user_id,id');
+
+  @override
+  Future<List<Object?>> fetchSources() =>
+      fetchSupabaseBodies(_client, 'photo_sources', orderBy: 'id');
+
+  @override
+  Future<void> upsertSources(List<AccountSource> sources) async {
+    if (sources.isEmpty) return;
+    final now = DateTime.now().toUtc().toIso8601String();
+    await upsertSupabaseChunked(_client, 'photo_sources', [
+      for (final source in sources)
+        {'id': source.id, 'body': source.toJson(), 'updated_at': now},
+    ], onConflict: 'user_id,id');
+  }
+
+  @override
+  Future<void> deleteSources(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _client.from('photo_sources').delete().inFilter('id', ids);
+  }
 }

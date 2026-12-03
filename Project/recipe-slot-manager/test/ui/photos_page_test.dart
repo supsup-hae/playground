@@ -12,6 +12,7 @@ import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 import 'package:recipe_slot_manager/ui/photo_filters.dart';
+import 'package:recipe_slot_manager/ui/photo_list_view.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 
@@ -159,7 +160,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder countText(String text) => find.text(text);
+  /// The count above the results (day heads in the list also count).
+  Finder countText(String text) => find.byElementPredicate(
+    (e) =>
+        e.widget is Text &&
+        (e.widget as Text).data == text &&
+        e.findAncestorWidgetOfExactType<PhotoListView>() == null,
+  );
 
   /// A filter panel row by its label.
   Finder row(String label) => find.widgetWithText(PhotoFilterRow, label);
@@ -208,7 +215,7 @@ void main() {
     await pumpPhotos(tester, photos: false);
 
     expect(find.text('사진 출처를 추가하세요'), findsNothing);
-    expect(find.text('1장'), findsOneWidget);
+    expect(countText('1장'), findsOneWidget);
     expect(find.text('다른 기기'), findsOneWidget);
   });
 

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/sync/google_auth.dart';
 import 'package:recipe_slot_manager/ui/sign_in_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -120,6 +121,31 @@ AuthResponse _signedIn() => AuthResponse(
     ),
   ),
 );
+
+/// A Google sign-in that waits until [result] completes.
+class _FakeGoogle implements GoogleSignInFlow {
+  _FakeGoogle({this.cancelEnds = true});
+
+  var result = Completer<bool>();
+  void Function(GoogleStep step)? onStep;
+  var canceled = 0;
+
+  /// False like the phone, whose sign-in keeps going after a cancel.
+  final bool cancelEnds;
+
+  @override
+  Future<bool> signIn({void Function(GoogleStep step)? onStep}) {
+    this.onStep = onStep;
+    onStep?.call(GoogleStep.choose);
+    return result.future;
+  }
+
+  @override
+  void cancel() {
+    canceled++;
+    if (cancelEnds && !result.isCompleted) result.complete(false);
+  }
+}
 
 void main() {
   Future<_PendingAuth> pumpDialog(WidgetTester tester) async {
@@ -497,5 +523,161 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);
     expect(result, isTrue);
+  });
+
+  group('Google 로 계속 (L1)', () {
+    Future<bool?> Function() open(WidgetTester tester, _FakeGoogle google) {
+      bool? result;
+      final auth = _PendingAuth();
+      return () async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async =>
+                    result = await showSignIn(context, auth, google: google),
+                child: const Text('열기'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('열기'));
+        await tester.pumpAndSettle();
+        return result;
+      };
+    }
+
+    testWidgets('Google 단추는 맨 위, 그 아래 "또는 이메일"', (tester) async {
+      final google = _FakeGoogle();
+      await open(tester, google)();
+      final button = tester.getRect(find.byKey(SignInDialog.googleKey));
+      final email = tester.getRect(find.byKey(SignInDialog.emailKey));
+      expect(button.bottom, lessThan(email.top));
+      expect(find.text('Google 로 계속'), findsOneWidget);
+      expect(find.text('또는 이메일'), findsOneWidget);
+    });
+
+    testWidgets('Google 이 없으면 단추도 없다', (tester) async {
+      await pumpDialog(tester);
+      expect(find.byKey(SignInDialog.googleKey), findsNothing);
+      expect(find.text('또는 이메일'), findsNothing);
+    });
+
+    testWidgets('연결 중: GOOGLE · LINKING, 세 단계가 차례로 끝나고 LINKED 뒤 true 로 닫힌다', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final google = _FakeGoogle();
+      bool? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showSignIn(
+                context,
+                _PendingAuth(),
+                google: google,
+              ),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('GOOGLE'), findsOneWidget);
+      expect(find.text('LINKING'), findsOneWidget);
+      expect(find.byKey(SignInDialog.linkStepsKey), findsOneWidget);
+      expect(find.bySemanticsLabel('Google 계정 고르기 중'), findsOneWidget);
+      expect(find.bySemanticsLabel('계정 확인 기다림'), findsOneWidget);
+      expect(lamp(tester), AppColors.accent);
+
+      google.onStep!(GoogleStep.confirm);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.bySemanticsLabel('Google 계정 고르기 끝'), findsOneWidget);
+      expect(find.bySemanticsLabel('계정 확인 중'), findsOneWidget);
+
+      google.result.complete(true);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('LINKED'), findsOneWidget);
+      expect(find.bySemanticsLabel('동기화 이어가기 끝'), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(result, isTrue);
+      semantics.dispose();
+    });
+
+    testWidgets('취소하면 모서리가 풀리고 이메일 칸이 돌아온다', (tester) async {
+      final google = _FakeGoogle();
+      await open(tester, google)();
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(SignInDialog.emailKey), findsNothing);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, '취소'));
+      await tester.pumpAndSettle();
+      expect(google.canceled, 1);
+      expect(find.text('SIGN IN'), findsOneWidget);
+      expect(find.text('READY'), findsOneWidget);
+      expect(find.byKey(SignInDialog.emailKey), findsOneWidget);
+      expect(lamp(tester), AppColors.textMuted);
+    });
+
+    testWidgets('취소한 뒤 늦게 온 성공은 창을 움직이지 않는다', (tester) async {
+      final google = _FakeGoogle(cancelEnds: false);
+      await open(tester, google)();
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(OutlinedButton, '취소'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(SignInDialog.emailKey), findsOneWidget);
+
+      google.result.complete(true);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('LINKED'), findsNothing);
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byKey(SignInDialog.emailKey), findsOneWidget);
+    });
+
+    testWidgets('계정 확인 중에는 취소할 수 없다', (tester) async {
+      final google = _FakeGoogle();
+      await open(tester, google)();
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      OutlinedButton cancel() => tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, '취소'),
+      );
+      expect(cancel().onPressed, isNotNull);
+      google.onStep!(GoogleStep.confirm);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(cancel().onPressed, isNull);
+      google.result.complete(false);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('서버가 거부하면 ERROR 와 한국어 문구, 폼으로 돌아온다', (tester) async {
+      final google = _FakeGoogle();
+      await open(tester, google)();
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      google.result.completeError(Exception('network'));
+      await tester.pumpAndSettle();
+      expect(find.text('ERROR'), findsOneWidget);
+      expect(find.text('Google 로 로그인하지 못했습니다'), findsOneWidget);
+      expect(find.byKey(SignInDialog.googleKey), findsOneWidget);
+    });
   });
 }

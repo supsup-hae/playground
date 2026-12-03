@@ -11,6 +11,10 @@ enum PhotoSourceKind {
 
   /// 휴대폰 내부 저장소의 폴더 (Android MediaStore). 위치는 `Pictures/FUJIFILM XApp/` 같은 상대 경로.
   mediaFolder,
+
+  /// A Google Drive folder the app reads over the Drive API, on any device
+  /// signed in to the same account. The location is the Drive folder id.
+  drive,
 }
 
 /// 색인할 사진이 있는 곳.
@@ -22,6 +26,7 @@ final class PhotoSource {
     required this.location,
     this.bookmark,
     this.indexedAt,
+    this.shownPath,
   });
 
   static const _errorMessage = '사진 출처 형식 오류';
@@ -43,6 +48,7 @@ final class PhotoSource {
         location: location,
         bookmark: optionalJsonString(json, 'bookmark', _errorMessage),
         indexedAt: optionalUtcDateTime(json, 'indexedAt', _errorMessage),
+        shownPath: optionalJsonString(json, 'shownPath', _errorMessage),
       );
     }
     throw FormatException(_errorMessage, json);
@@ -63,6 +69,19 @@ final class PhotoSource {
   /// 마지막으로 색인을 마친 시각.
   final DateTime? indexedAt;
 
+  /// Where the folder is, as people read it (a Drive folder's path such as
+  /// `내 드라이브 › 사진 › Fujifilm`). Null: [location] reads well enough.
+  final String? shownPath;
+
+  /// Path prefix of the folders Google Drive for desktop shows on a Mac.
+  static const macDriveMarker = '/Library/CloudStorage/GoogleDrive-';
+
+  /// Photos kept in Google Drive: read over the Drive API, or a Mac folder
+  /// that Google Drive for desktop keeps (D1).
+  bool get isDrive =>
+      kind == PhotoSourceKind.drive ||
+      (kind == PhotoSourceKind.folder && location.contains(macDriveMarker));
+
   PhotoSource copyWith({
     String? location,
     String? bookmark,
@@ -74,6 +93,7 @@ final class PhotoSource {
     location: location ?? this.location,
     bookmark: bookmark ?? this.bookmark,
     indexedAt: indexedAt ?? this.indexedAt,
+    shownPath: shownPath,
   );
 
   Map<String, Object> toJson() => {
@@ -83,6 +103,7 @@ final class PhotoSource {
     'location': location,
     'bookmark': ?bookmark,
     if (indexedAt case final at?) 'indexedAt': at.toUtc().toIso8601String(),
+    'shownPath': ?shownPath,
   };
 }
 

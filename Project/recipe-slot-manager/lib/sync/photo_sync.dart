@@ -1,4 +1,5 @@
 import 'package:recipe_slot_manager/camera/camera_log.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_index_store.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -12,6 +13,9 @@ import 'package:recipe_slot_manager/sync/remote_photos.dart';
 ///   다른 행만 올린다. 촬영 시각이 없는 사진은 올리지 않는다
 /// - 기록: 없는 id 만 받고, 원격에 없거나 위치가 지금 올릴 값과 다른 기록만 올린다
 /// - 위치는 [sync] 의 shareLocation 이 켜져 있을 때만 약 100m 로 반올림해 올린다
+/// - Photo folders (with [device]): this device's folders go up, the ones
+///   dropped here come off, and the account's list is kept for the sources
+///   panel. A missing table only fails this part.
 ///
 /// 원격에 닿지 못하면 예외를 그대로 던진다.
 class PhotoSync {
@@ -20,7 +24,20 @@ class PhotoSync {
     required this.logs,
     required this.remote,
     required this.log,
+    this.device,
+    this.home,
+    this.afterSources,
   });
+
+  /// Runs once the account's folders are known (the phone adds the account's
+  /// Drive folders here).
+  final Future<void> Function()? afterSources;
+
+  /// This install; without it photo folders are not synced.
+  final DeviceIdentity? device;
+
+  /// The home folder written as `~` in paths that go up (tests).
+  final String? home;
 
   final PhotoIndexStore photos;
   final PlaceLogStore logs;
@@ -117,6 +134,70 @@ class PhotoSync {
       '사진 동기화: 사진 받음 ${remotePhotos.length}, 올림 ${upPhotos.length}, '
       '기록 받음 $added, 올림 ${upLogs.length}, 건너뜀 $skipped, '
       '위치 ${shareLocation ? '올림(약 100m)' : '안 올림'}',
+    );
+    if (device case final device?) {
+      try {
+        await _syncSources(device);
+        await afterSources?.call();
+      } on Exception catch (e) {
+        log.add('사진 폴더 동기화 실패: $e');
+      }
+    }
+  }
+
+  Future<void> _syncSources(DeviceIdentity device) async {
+    final removed = photos.removedSources;
+    final retired = photos.retiredAccountIds;
+    final gone = {
+      for (final s in removed) AccountSource.idOf(s, device),
+      ...retired,
+    };
+    // A Drive folder still added here under another source stays.
+    final kept = {
+      for (final s in photos.sources) AccountSource.idOf(s, device),
+    };
+    gone.removeAll(kept);
+    await remote.deleteSources(gone.toList());
+    await photos.forgetRemoved(removed, retired: retired);
+
+    final up = [
+      for (final s in photos.sources)
+        AccountSource.of(
+          s,
+          device,
+          count: photos.photosOf(s.id).length,
+          home: home,
+        ),
+    ];
+    final rows = <String, AccountSource>{};
+    var skipped = 0;
+    for (final body in await remote.fetchSources()) {
+      try {
+        final row = AccountSource.fromJson(body);
+        if (!gone.contains(row.id)) rows[row.id] = row;
+      } on FormatException {
+        skipped++;
+      }
+    }
+    // A Drive folder keeps the folder id another device found for it.
+    final merged = [
+      for (final row in up)
+        switch (rows[row.id]?.driveFolderId) {
+          final id? when row.driveFolderId == null => AccountSource.fromJson({
+            ...row.toJson(),
+            'driveFolderId': id,
+          }),
+          _ => row,
+        },
+    ];
+    await remote.upsertSources(merged);
+    for (final row in merged) {
+      rows[row.id] = row;
+    }
+    await photos.replaceAccountSources(rows.values.toList());
+    log.add(
+      '사진 폴더 동기화: 계정 ${rows.length}, 올림 ${merged.length}, '
+      '뺌 ${gone.length}, 건너뜀 $skipped',
     );
   }
 }

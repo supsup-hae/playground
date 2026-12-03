@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_index_store.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -154,7 +155,7 @@ void main() {
     );
   });
 
-  group('같은 사진(파일 이름 + 촬영 시각)은 한 번만', () {
+  group('같은 사진(파일 이름 기준)은 한 번만', () {
     final shot = DateTime.utc(2026, 10, 11, 15, 26, 10);
 
     IndexedPhoto copy(
@@ -230,22 +231,154 @@ void main() {
       expect(read.photos, hasLength(1));
     });
 
-    test('촬영 시각이 없으면 이름이 같아도 합치지 않는다', () async {
+    test('촬영 시각이 없으면 이름과 크기가 같을 때만 하나로 본다', () async {
       final store = await storeWith(
         [copy('s1', 'a', 'IMG_0001.JPG')],
         [copy('s2', 'b', 'IMG_0001.JPG')],
       );
+      expect(store.photos, hasLength(1));
 
-      expect(store.photos, hasLength(2));
+      await store.replacePhotos('s2', [
+        IndexedPhoto(
+          sourceId: 's2',
+          file: (id: 'b', name: 'IMG_0001.JPG', size: 555, modifiedMs: 1),
+          info: const PhotoInfo(),
+        ),
+      ]);
+      expect(store.photos, hasLength(2), reason: '크기가 다르면 다른 사진');
     });
 
-    test('읽지 못한 사진은 합치지 않는다', () async {
+    test('읽지 못한 사진은 크기가 다르면 같은 이름 사진 뒤에 숨지 않는다', () async {
+      final store = await storeWith(
+        [copy('s1', 'a', 'DSCF0003.JPG', shotAt: shot)],
+        [
+          const IndexedPhoto(
+            sourceId: 's2',
+            file: (id: 'b', name: 'DSCF0003.JPG', size: 9, modifiedMs: 1),
+            error: '깨짐',
+          ),
+        ],
+      );
+      expect(store.photos, hasLength(2));
+      expect(store.summary.failed, 1);
+    });
+
+    test('읽지 못한 사본보다 읽은 사본을 쓴다', () async {
       final store = await storeWith(
         [photo('s1', 'DSCF0002.JPG', error: '깨짐')],
-        [photo('s2', 'DSCF0002.JPG', error: '깨짐')],
+        [copy('s2', 'b', 'DSCF0002.JPG', shotAt: shot)],
       );
 
-      expect(store.photos, hasLength(2));
+      expect(store.photos.single.sourceId, 's2');
+    });
+
+    test('Google 드라이브 출처가 가장 먼저, 위치는 다른 사본에서 빌린다', () async {
+      const drive = PhotoSource(
+        id: 'd1',
+        kind: PhotoSourceKind.drive,
+        name: 'Fujifilm',
+        location: 'folder-id',
+      );
+      final store = await storeWith([
+        copy(
+          's1',
+          '/m/DSCF1422.JPG',
+          'DSCF1422.JPG',
+          shotAt: shot,
+          location: (latitude: 35.6, longitude: 139.7),
+        ),
+      ], const []);
+      await store.saveSource(drive);
+      await store.replacePhotos('d1', [
+        copy('d1', 'drive-file', 'DSCF1422.JPG', shotAt: shot),
+      ]);
+      await store.replaceOtherDevice([
+        IndexedPhoto(
+          sourceId: otherDeviceSourceId,
+          file: (id: 'k', name: 'DSCF1422.JPG', size: 0, modifiedMs: 0),
+          info: PhotoInfo(shotAt: shot),
+        ),
+      ]);
+
+      final shown = store.photos.single;
+      expect(shown.sourceId, 'd1');
+      expect(shown.info?.location, (latitude: 35.6, longitude: 139.7));
+      expect(store.localPhotos.single.sourceId, 'd1');
+    });
+
+    test('맥의 Google Drive 폴더도 드라이브로 본다', () {
+      const mac = PhotoSource(
+        id: 'm',
+        kind: PhotoSourceKind.folder,
+        name: 'Fujifilm',
+        location: '/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive/Fujifilm',
+      );
+      expect(mac.isDrive, isTrue);
+      expect(folder.isDrive, isFalse);
+    });
+  });
+
+  group('계정 폴더 기록', () {
+    const drive = PhotoSource(
+      id: 'd1',
+      kind: PhotoSourceKind.drive,
+      name: 'Fujifilm',
+      location: 'F1',
+      shownPath: '사진/Fujifilm',
+    );
+    const driveRow = AccountSource(
+      id: 'drive:사진/fujifilm',
+      kind: PhotoSourceKind.drive,
+      name: 'Fujifilm',
+      deviceId: 'm1',
+      deviceName: 'MacBook',
+      platform: 'macos',
+      drivePath: '사진/Fujifilm',
+    );
+
+    test('동기화한 적이 없으면 뺀 폴더를 기록하지 않는다', () async {
+      final store = newStore();
+      await store.saveSource(folder);
+      await store.removeSource('s1');
+      expect(store.removedSources, isEmpty);
+    });
+
+    test('동기화한 뒤 뺀 폴더는 기록하고, 다시 읽어도 남는다', () async {
+      final store = newStore();
+      await store.saveSource(folder);
+      await store.replaceAccountSources([driveRow]);
+      await store.removeSource('s1');
+      expect(store.removedSources.single.id, 's1');
+
+      final read = newStore();
+      await read.load();
+      expect(read.removedSources.single.id, 's1');
+    });
+
+    test('이 기기에서 뺀 드라이브 폴더는 계정에 있어도 다시 보이지 않고, 손으로 더하면 돌아온다', () async {
+      final store = newStore();
+      await store.saveSource(drive);
+      await store.replaceAccountSources([driveRow]);
+      await store.removeSource('d1');
+      expect(store.accountSources, isEmpty);
+
+      final read = newStore();
+      await read.load();
+      expect(read.accountSources, isEmpty);
+
+      await read.saveSource(drive);
+      expect(read.accountSources.single.id, driveRow.id);
+    });
+
+    test('다시 연결로 바뀐 기록은 숨기고, 계정에서 지운 뒤 잊는다', () async {
+      final store = newStore();
+      await store.replaceAccountSources([driveRow]);
+      await store.retireAccountRecord(driveRow.id);
+      expect(store.accountSources, isEmpty);
+      expect(store.retiredAccountIds, {driveRow.id});
+
+      await store.forgetRemoved(const [], retired: [driveRow.id]);
+      expect(store.retiredAccountIds, isEmpty);
     });
   });
 

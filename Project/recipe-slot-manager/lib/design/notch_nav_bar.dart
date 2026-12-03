@@ -6,19 +6,28 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 /// 하단 막대의 칸 하나. [label] 은 칸에 보이는 짧은 이름, [tooltip] 은 화면 읽기와
 /// 마우스를 올렸을 때 보이는 전체 이름(없으면 [label]).
 class NotchNavItem {
-  const NotchNavItem({required this.icon, required this.label, this.tooltip});
+  const NotchNavItem({
+    required this.icon,
+    required this.label,
+    this.tooltip,
+    this.notice,
+  });
 
   final IconData icon;
   final String label;
   final String? tooltip;
 
+  /// Something waiting there (an amber dot on the icon), said this way.
+  final String? notice;
+
   String get fullLabel => tooltip ?? label;
 
   /// What a screen reader says: the full name, led by the visible [label]
   /// so a name heard matches the name seen.
-  String get spokenLabel => tooltip == null || tooltip!.contains(label)
-      ? fullLabel
-      : '$label $tooltip';
+  String get spokenLabel => [
+    tooltip == null || tooltip!.contains(label) ? fullLabel : '$label $tooltip',
+    ?notice,
+  ].join(', ');
 }
 
 /// 화면 아래에 파인 홈(앱 마크의 슬롯)에 칸을 둔 하단 막대. 고른 칸에는 화면 바탕이 흘러내려
@@ -27,6 +36,8 @@ class NotchNavItem {
 /// 맥·안드로이드 같은 짜임이다. [dock] 이면(넓은 창) 칸 묶음이 가운데 [dockWidth] 까지만 넓어지고,
 /// 아니면(휴대폰) 폭을 똑같이 나눈다. 아래 여백(제스처 막대)까지 홈 색으로 채운다.
 class NotchNavBar extends StatelessWidget {
+  static const noticeKey = ValueKey('nav-notice');
+
   const NotchNavBar({
     super.key,
     required this.items,
@@ -172,12 +183,32 @@ class _Cell extends StatelessWidget {
             TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: color),
               duration: fade,
-              builder: (context, c, _) => MotionIcon(
-                item.icon,
-                size: compact ? 22 : 20,
-                color: c,
-                motion: IconMotion.hop,
-                active: selected,
+              builder: (context, c, _) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  MotionIcon(
+                    item.icon,
+                    size: compact ? 22 : 20,
+                    color: c,
+                    motion: IconMotion.hop,
+                    active: selected,
+                  ),
+                  if (item.notice != null)
+                    const Positioned(
+                      top: -2,
+                      right: -4,
+                      child: SizedBox.square(
+                        key: NotchNavBar.noticeKey,
+                        dimension: 6,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.danger,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.xs),

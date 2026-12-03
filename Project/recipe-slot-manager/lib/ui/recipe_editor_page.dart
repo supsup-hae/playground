@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -382,11 +383,70 @@ class _RecipeEditorState extends State<RecipeEditor> {
         ],
       ],
     );
+    // Large windows: the plates are fitted to the height, so the page does
+    // not scroll (2026-12-02). Extras that would sit under the plates keep
+    // the scrolling list.
+    final fitted = !compact;
+    // Without a side column the versions and photos open from the head
+    // instead of sitting under the plates.
+    final folded = fitted && !beside && extras.isNotEmpty;
+    final main = !fitted
+        ? list
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _header(
+                  changes,
+                  !ownSave ? null : save,
+                  tools: folded ? _folded(extras) : const [],
+                ),
+                if (widget.note case final note?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Text(
+                      note,
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.sm),
+                Expanded(
+                  child: !_platesReady
+                      ? const SizedBox.shrink()
+                      : Reveal(
+                          child: SettingsPlates(
+                            fit: true,
+                            // The shutter strip is clear at its top, so
+                            // the plates may end right where it starts.
+                            bottomInset: math.max(
+                              AppSpacing.md,
+                              ShutterBar.insetOf(context),
+                            ),
+                            values: _values,
+                            camera: widget.recipe.values,
+                            picked: _picked,
+                            rowKey: (id) => ValueKey('row-$id'),
+                            onPick: (plate, id) =>
+                                setState(() => _picked[plate] = id),
+                            onChanged: _set,
+                            onClear: (field) => _set(field, null),
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          );
     final body = beside
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: list),
+              Expanded(child: main),
               SizedBox(
                 width: RecipeEditorPage.asideWidth,
                 child: ListView(
@@ -406,7 +466,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
               ),
             ],
           )
-        : list;
+        : main;
     // Something new to save puts the shutter above the bottom bar.
     final offered = SaveOfferer(
       offer: widget.isNew || _dirty
@@ -450,7 +510,56 @@ class _RecipeEditorState extends State<RecipeEditor> {
 
   /// `v3  CAFE-ETERNA / Eterna · #카페 #실내`, the changed values, delete and
   /// [save] (on phones the save button sits at the bottom instead).
-  Widget _header(List<SlotChange> changes, Widget? save) {
+  /// The versions and photos as buttons in the head, each opening its
+  /// plate in a sheet.
+  List<Widget> _folded(List<Widget> extras) => [
+    if (_versions.isNotEmpty)
+      AppIconButton(
+        key: const ValueKey('recipe-versions'),
+        label: '버전 ${_versions.length}개',
+        count: _versions.length,
+        onPressed: () => _sheet(
+          _VersionList(
+            versions: _versions,
+            viewing: _viewing,
+            onPick: (i) {
+              Navigator.of(context).pop();
+              _load(i);
+            },
+          ),
+        ),
+        icon: const MotionIcon(AppIcons.clockCounterClockwise),
+      ),
+    if (extras.whereType<RecipePhotosPlate>().firstOrNull case final plate?)
+      AppIconButton(
+        key: const ValueKey('recipe-photos'),
+        label: '이 레시피로 찍은 사진 ${widget.shot?.length ?? 0}장',
+        count: widget.shot?.length ?? 0,
+        onPressed: () => _sheet(plate),
+        icon: const MotionIcon(AppIcons.images),
+      ),
+  ];
+
+  void _sheet(Widget plate) => showAppSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+      ),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [plate],
+      ),
+    ),
+  );
+
+  Widget _header(
+    List<SlotChange> changes,
+    Widget? save, {
+    List<Widget> tools = const [],
+  }) {
     final film = filmOf(_values);
     final version = widget.isNew
         ? null
@@ -540,6 +649,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
             ],
           ),
         ),
+        ...tools,
         if (widget.session case final session?)
           AppIconButton(
             key: const ValueKey('recipe-put-in-slot'),

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/camera/camera_log.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_index_store.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -38,6 +39,32 @@ class FakeRemotePhotos implements RemotePhotos {
       uploadedLogs.add(log.id);
       logRows[log.id] = log.toJson();
     }
+  }
+
+  final sourceRows = <String, Object?>{};
+  final deletedSources = <String>[];
+
+  /// Set to make the photo folder table look missing.
+  Exception? sourcesError;
+
+  @override
+  Future<List<Object?>> fetchSources() async {
+    if (sourcesError case final e?) throw e;
+    return sourceRows.values.toList();
+  }
+
+  @override
+  Future<void> upsertSources(List<AccountSource> sources) async {
+    for (final s in sources) {
+      sourceRows[s.id] = s.toJson();
+    }
+  }
+
+  @override
+  Future<void> deleteSources(List<String> ids) async {
+    if (sourcesError case final e?) throw e;
+    deletedSources.addAll(ids);
+    ids.forEach(sourceRows.remove);
   }
 }
 
@@ -244,5 +271,205 @@ void main() {
       log.entries.last.$2,
       '사진 동기화: 사진 받음 0, 올림 0, 기록 받음 1, 올림 1, 건너뜀 0, 위치 안 올림',
     );
+  });
+
+  group('사진 폴더 목록(계정)', () {
+    const mac = DeviceIdentity(id: 'm1', name: 'MacBook', platform: 'macos');
+    const drivePath =
+        '/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive/사진/Fujifilm';
+
+    setUp(() {
+      sync = PhotoSync(
+        photos: photos,
+        logs: logs,
+        remote: remote,
+        log: log,
+        device: mac,
+        home: '/Users/me',
+      );
+    });
+
+    test('이 기기 폴더는 ~ 경로로, 드라이브 폴더는 드라이브 안 경로로 올린다', () async {
+      await photos.saveSource(
+        const PhotoSource(
+          id: 'a',
+          kind: PhotoSourceKind.folder,
+          name: 'X-T5',
+          location: '/Users/me/Pictures/X-T5',
+          bookmark: 'secret-bookmark',
+        ),
+      );
+      await photos.saveSource(
+        const PhotoSource(
+          id: 'b',
+          kind: PhotoSourceKind.folder,
+          name: 'Fujifilm',
+          location: drivePath,
+        ),
+      );
+
+      await sync.sync();
+
+      final device = remote.sourceRows['dev:m1:a']! as Map<String, Object?>;
+      expect(device['path'], '~/Pictures/X-T5');
+      expect(device.toString(), isNot(contains('secret-bookmark')));
+      final drive =
+          remote.sourceRows['drive:사진/fujifilm']! as Map<String, Object?>;
+      expect(drive['drivePath'], '사진/Fujifilm');
+      expect(drive['kind'], 'drive');
+      expect(photos.accountSources, hasLength(2));
+    });
+
+    test('목록에서 뺀 폴더는 계정에서도 지운다', () async {
+      await photos.saveSource(
+        const PhotoSource(
+          id: 'a',
+          kind: PhotoSourceKind.folder,
+          name: 'X-T5',
+          location: '/Users/me/Pictures/X-T5',
+        ),
+      );
+      await sync.sync();
+      await photos.removeSource('a');
+      await sync.sync();
+
+      expect(remote.deletedSources, ['dev:m1:a']);
+      expect(remote.sourceRows, isEmpty);
+      expect(photos.removedSources, isEmpty);
+    });
+
+    test('다른 기기가 찾은 드라이브 폴더 id 는 남긴다', () async {
+      remote.sourceRows['drive:사진/fujifilm'] = const AccountSource(
+        id: 'drive:사진/fujifilm',
+        kind: PhotoSourceKind.drive,
+        name: 'Fujifilm',
+        deviceId: 'p1',
+        deviceName: 'Android 휴대폰',
+        platform: 'android',
+        drivePath: '사진/Fujifilm',
+        driveFolderId: 'F123',
+      ).toJson();
+      await photos.saveSource(
+        const PhotoSource(
+          id: 'b',
+          kind: PhotoSourceKind.folder,
+          name: 'Fujifilm',
+          location: drivePath,
+        ),
+      );
+
+      await sync.sync();
+
+      final row = remote.sourceRows['drive:사진/fujifilm']! as Map;
+      expect(row['driveFolderId'], 'F123');
+      expect(row['deviceId'], 'm1');
+    });
+
+    test('폴더 표가 없어도 사진 동기화는 끝나고 로그에 남긴다', () async {
+      remote.sourcesError = Exception(
+        'relation "photo_sources" does not exist',
+      );
+      await putLocal([local('DSCF0001.JPG')]);
+
+      await sync.sync();
+
+      expect(remote.uploadedPhotos, hasLength(1));
+      expect(log.entries.last.$2, contains('사진 폴더 동기화 실패'));
+    });
+
+    test('나누기: 드라이브와 다시 설치 전 이 기기 폴더는 다시 연결, 나머지는 다른 기기', () {
+      const reinstalled = DeviceIdentity(
+        id: 'm2',
+        name: 'MacBook',
+        platform: 'macos',
+      );
+      AccountSource row(String id, String device, {String? drive}) =>
+          AccountSource(
+            id: id,
+            kind: drive == null
+                ? PhotoSourceKind.folder
+                : PhotoSourceKind.drive,
+            name: id,
+            deviceId: device,
+            deviceName: device == 'p1' ? 'Android 휴대폰' : 'MacBook',
+            platform: device == 'p1' ? 'android' : 'macos',
+            drivePath: drive,
+          );
+      final groups = groupAccountSources(
+        [
+          row('drive:a', 'p1', drive: 'a'),
+          row('dev:m1:x', 'm1'),
+          row('dev:p1:y', 'p1'),
+        ],
+        const [],
+        reinstalled,
+      );
+      expect([for (final r in groups.reconnect) r.id], ['drive:a', 'dev:m1:x']);
+      expect([for (final r in groups.otherDevices) r.id], ['dev:p1:y']);
+    });
+
+    test('휴대폰은 이름이 모두 같으므로 다른 휴대폰 폴더는 다른 기기로 본다', () {
+      const phoneB = DeviceIdentity(
+        id: 'p2',
+        name: 'Android 휴대폰',
+        platform: 'android',
+      );
+      expect(phoneB.hasOwnName, isFalse);
+      final groups = groupAccountSources(
+        const [
+          AccountSource(
+            id: 'dev:p1:y',
+            kind: PhotoSourceKind.mediaFolder,
+            name: 'Camera',
+            deviceId: 'p1',
+            deviceName: 'Android 휴대폰',
+            platform: 'android',
+          ),
+        ],
+        const [],
+        phoneB,
+      );
+      expect(groups.reconnect, isEmpty);
+      expect([for (final r in groups.otherDevices) r.id], ['dev:p1:y']);
+    });
+
+    test('다시 연결로 바뀐 예전 기록은 계정에서 지운다', () async {
+      remote.sourceRows['dev:old:x'] = const AccountSource(
+        id: 'dev:old:x',
+        kind: PhotoSourceKind.folder,
+        name: 'X-T5',
+        deviceId: 'old',
+        deviceName: 'MacBook',
+        platform: 'macos',
+        path: '~/Pictures/X-T5',
+      ).toJson();
+      await sync.sync();
+      expect(photos.accountSources, hasLength(1));
+
+      await photos.retireAccountRecord('dev:old:x');
+      await sync.sync();
+
+      expect(remote.deletedSources, contains('dev:old:x'));
+      expect(remote.sourceRows.containsKey('dev:old:x'), isFalse);
+      expect(photos.retiredAccountIds, isEmpty);
+    });
+
+    test('드라이브 경로: 이름 속 / 는 이스케이프해 같은 이름으로 돌아온다', () {
+      const names = ['2024/10', '50%', '사진'];
+      final path = DrivePath.join(names);
+      expect(path, '2024%2F10/50%25/사진');
+      expect(DrivePath.split(path), names);
+      expect(
+        AccountSource.drivePathOf(
+          const PhotoSource(
+            id: 'm',
+            kind: PhotoSourceKind.folder,
+            name: 'x',
+            location: '/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive/a%b/c',
+          ),
+        ),
+        'a%25b/c',
+      );
+    });
   });
 }

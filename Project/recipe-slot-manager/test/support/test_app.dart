@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -96,6 +97,10 @@ class TestApp {
   PhotosSetup photos({
     Future<PhotoSource?> Function(BuildContext context)? addSource,
     Future<void> Function()? allowLocation,
+    DeviceIdentity? device,
+    Future<PhotoSource?> Function(BuildContext context)? addDrive,
+    Future<PhotoSource?> Function(BuildContext context, AccountSource row)?
+    reconnect,
   }) => (
     store: photoStore,
     indexer: photoIndexer,
@@ -106,6 +111,9 @@ class TestApp {
     addSource: addSource ?? (_) async => null,
     allowLocation: allowLocation,
     mapTiles: false,
+    device: device,
+    addDrive: addDrive,
+    reconnect: reconnect,
   );
 
   void dispose() => root.deleteSync(recursive: true);

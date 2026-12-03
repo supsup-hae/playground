@@ -23,6 +23,7 @@ import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 
 /// 화면 목적지. 넓은 창의 독은 전부, 휴대폰 막대는 [onPhone] 인 것만 보인다.
 /// 막대 칸에는 [short] 를 보이고 화면 읽기·마우스 올림에는 [label] 을 쓴다.
@@ -328,21 +329,39 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
               ? const SizedBox(width: double.infinity)
               : bar,
         ),
-        child: NotchNavBar(
-          dock: !compact,
-          selected: visible.indexOf(shown),
-          onSelected: (i) => _select(visible[i]),
-          shortcutLabel: compact
-              ? null
-              : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
-          items: [
-            for (final i in visible)
-              NotchNavItem(
-                icon: _destinations[i].icon,
-                label: _destinations[i].short,
-                tooltip: _destinations[i].label,
-              ),
-          ],
+        // R2: an amber dot on 사진 while a folder kept in the account can be
+        // connected here.
+        child: ListenableBuilder(
+          listenable: widget.photos.store,
+          builder: (context, _) {
+            final device = widget.photos.device;
+            final waiting =
+                device != null &&
+                groupAccountSources(
+                  widget.photos.store.accountSources,
+                  widget.photos.store.sources,
+                  device,
+                ).reconnect.isNotEmpty;
+            return NotchNavBar(
+              dock: !compact,
+              selected: visible.indexOf(shown),
+              onSelected: (i) => _select(visible[i]),
+              shortcutLabel: compact
+                  ? null
+                  : (i) => '${mac ? '⌘' : 'Ctrl+'}${i + 1}',
+              items: [
+                for (final i in visible)
+                  NotchNavItem(
+                    icon: _destinations[i].icon,
+                    label: _destinations[i].short,
+                    tooltip: _destinations[i].label,
+                    notice: i == _photosIndex && waiting
+                        ? '다시 연결할 폴더 있음'
+                        : null,
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );

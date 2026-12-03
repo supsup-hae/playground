@@ -139,4 +139,31 @@ void main() {
     expect(bar.bottom, 800);
     expect(bar.height, NotchNavBar.compactHeight + 24);
   });
+
+  testWidgets('R2: 알림이 있는 칸은 아이콘에 점, 읽을 때 함께 말한다', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          bottomNavigationBar: NotchNavBar(
+            items: const [
+              NotchNavItem(icon: AppIcons.filmStrip, label: '레시피'),
+              NotchNavItem(
+                icon: AppIcons.images,
+                label: '사진',
+                notice: '다시 연결할 폴더 있음',
+              ),
+            ],
+            selected: 0,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(NotchNavBar.noticeKey), findsOneWidget);
+    expect(find.bySemanticsLabel('사진, 다시 연결할 폴더 있음'), findsOneWidget);
+    semantics.dispose();
+  });
 }

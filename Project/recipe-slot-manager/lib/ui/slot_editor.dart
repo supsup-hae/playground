@@ -518,7 +518,18 @@ class SlotSection extends StatelessWidget {
     this.unsetText = '카메라 값을 읽지 못했습니다',
     this.onClear,
     this.unknown = const {},
+    this.rowHeight,
+    this.fill = false,
   });
+
+  /// Height of a value row; null is the usual 40 (taller on phones). A
+  /// recipe editor fitted to the window sets it between 32 and 40.
+  final double? rowHeight;
+
+  /// Laid out at a height it is given (a fitted editor): the rows scroll
+  /// inside the card when they do not all fit, and the editor keeps its
+  /// place beside them.
+  final bool fill;
 
   /// Raw codes the camera holds that the app cannot name, by field id.
   final Map<String, int> unknown;
@@ -577,68 +588,75 @@ class SlotSection extends StatelessWidget {
                     ),
                   ),
                 ),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    // Narrow cards open the editor right under the picked row.
-                    if (constraints.maxWidth < rowsWidth + editorMinWidth) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final field in fields)
-                            _Unfolding(
-                              row: _row(context, field, narrow: true),
-                              closeSlowly:
-                                  fields.indexWhere((f) => f.id == picked) <
-                                  fields.indexOf(field),
-                              editor: field.id != picked
-                                  ? null
-                                  : DecoratedBox(
-                                      key: _openEditorKey,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.background,
-                                        border: Border(
-                                          top: BorderSide(
-                                            color: AppColors.divider,
+                _filling(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Narrow cards open the editor right under the picked row.
+                      if (constraints.maxWidth < rowsWidth + editorMinWidth) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final field in fields)
+                              _Unfolding(
+                                row: _row(context, field, narrow: true),
+                                closeSlowly:
+                                    fields.indexWhere((f) => f.id == picked) <
+                                    fields.indexOf(field),
+                                editor: field.id != picked
+                                    ? null
+                                    : DecoratedBox(
+                                        key: _openEditorKey,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.background,
+                                          border: Border(
+                                            top: BorderSide(
+                                              color: AppColors.divider,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(
-                                          AppSpacing.md,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(
+                                            AppSpacing.md,
+                                          ),
+                                          child: _editor(narrow: true),
                                         ),
-                                        child: _editor(narrow: true),
                                       ),
-                                    ),
-                            ),
+                              ),
+                          ],
+                        );
+                      }
+                      final rows = Column(
+                        children: [
+                          for (final field in fields) _row(context, field),
                         ],
                       );
-                    }
-                    final rows = Column(
-                      children: [
-                        for (final field in fields) _row(context, field),
-                      ],
-                    );
-                    final editor = Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: _editor(),
-                    );
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(width: rowsWidth, child: rows),
-                        Expanded(
-                          child: DecoratedBox(
-                            decoration: const BoxDecoration(
-                              border: Border(
-                                left: BorderSide(color: AppColors.divider),
-                              ),
-                            ),
-                            child: editor,
+                      final editor = Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: _editor(),
+                      );
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: rowsWidth,
+                            child: fill
+                                ? SingleChildScrollView(child: rows)
+                                : rows,
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                          Expanded(
+                            child: DecoratedBox(
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(color: AppColors.divider),
+                                ),
+                              ),
+                              child: editor,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ],
             ),
@@ -660,6 +678,9 @@ class SlotSection extends StatelessWidget {
   }
 
   static const _openEditorKey = ValueKey('open-editor');
+
+  /// With [fill] the rows and the editor take the card's height.
+  Widget _filling(Widget child) => fill ? Expanded(child: child) : child;
 
   /// Narrow cards: the editor open above [tapped] closes at once, which
   /// would pull the tapped row up by its height. Scrolling back by as much
@@ -717,7 +738,7 @@ class SlotSection extends StatelessWidget {
           duration: AppMotion.of(context, AppMotion.fade),
           curve: AppMotion.ease,
           constraints: BoxConstraints(
-            minHeight: AppBreakpoints.tapHeight(context, 40),
+            minHeight: rowHeight ?? AppBreakpoints.tapHeight(context, 40),
           ),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
