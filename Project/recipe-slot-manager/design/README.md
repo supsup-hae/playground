@@ -140,11 +140,10 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `film/*` | 필름 통 C1–C7 칸 색 15개(`film/provia` … `film/unknown`, 2026-11-27 더함). 앱은 `filmColor()`(`lib/design/film_canister.dart`) |
 | `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
-| `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
+| `type/*` | 글자 크기 12–48(`type/size-28` 다이얼 값은 2026-12-03 더함), `type/dial-family`(Barlow Condensed) |
 | `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring·swing·drawer(곡선, swing·drawer 는 2026-12-01 더함), waveMs·waveRise·tabTurn(물결 간격·떠오름·탭 회전, 2026-12-01), pressScale·rise·dialogScale·arriveScale(크기, arriveScale 0.96 은 2026-12-02 연결 실패 카드). Figma 에 2026-12-02 더함: `motion/swing`·`motion/drawer`·`motion/tab-turn`(move 를 가리킴)·`motion/wave-rise`·`motion/wave-ms/0`–`6`·`motion/arrive-scale`. 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`(0.9, 2026-11-24 저장 팝업과 맞춤)·`motion/rise` (2026-11-13 더함), 역할 별칭 `motion/open`·`close`·`cover-in`·`cover-out`·`advance` 는 각각 slide·move·move·fade·move 변수를 가리킨다(2026-11-23 더함) |
-| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·buttonHeight·touchMin·inputHeight·focusWidth·hoverBrightness, `AppColors.onChip`·`focus`. `buttonHeight`(40)·`hoverBrightness`(1.15)는 2026-12-03 앱에 더했고 Figma 변수는 아직 맞추지 않음(Figma 연결에 로그인 필요) |
-| `breakpoint/*` 밖 | `AppBreakpoints.maxBody`(1920, 2026-12-03)도 Figma 변수는 아직. 앱 `AppDecor.popupShadow`(검정 65%, 흐림 64, 아래 24)와 Figma 효과 스타일 `Shadow/Popup` 의 값은 아직 대조하지 않음 |
-| `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
+| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·buttonHeight·touchMin·inputHeight·focusWidth·hoverBrightness(1.15, 2026-12-03 더함), `AppColors.onChip`·`focus` |
+| `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight·split·wide·sideColumn·maxBody(split–maxBody 는 2026-12-03 더함) |
 
 ### 디자인 시스템 페이지
 
@@ -153,7 +152,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | 자리 | 내용 |
 |---|---|
 | 색 팔레트 | `color/*` 변수 견본, 필름 색(`film/*`) 견본 |
-| 글자 | 글자 스타일 `Text/*`·`Dial/*`, 효과 스타일 `Shadow/Popup`·`Shadow/Dial`·`Inset/Plate` |
+| 글자 | 글자 스타일 `Text/*`·`Dial/*`, 효과 스타일 `Shadow/Popup`(앱 `AppDecor.popupShadow`, 2026-12-03 값 대조함)·`Shadow/Dial`·`Inset/Plate` |
 | 컴포넌트 원본 | 기본 부품 9개: Button, Option, Change Chip, Compare Badge, Search Field, Recipe Select, Section Header, Value Row, Slot Tab. 그리고 `Film Canister`(변형 `Size=Shelf·Row` × `Selected=Off·On`, 글자 속성 `Count`) |
 | 화면 부품 | 화면별 부품 32개(아래) |
 
