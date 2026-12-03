@@ -9,11 +9,15 @@ class NotchNavItem {
   const NotchNavItem({
     required this.icon,
     required this.label,
+    this.selectedIcon,
     this.tooltip,
     this.notice,
   });
 
   final IconData icon;
+
+  /// Shown instead of [icon] while this cell is picked (a filled shape).
+  final IconData? selectedIcon;
   final String label;
   final String? tooltip;
 
@@ -187,7 +191,7 @@ class _Cell extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   MotionIcon(
-                    item.icon,
+                    selected ? item.selectedIcon ?? item.icon : item.icon,
                     size: compact ? 22 : 20,
                     color: c,
                     motion: IconMotion.hop,

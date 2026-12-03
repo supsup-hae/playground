@@ -24,6 +24,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/google_handoff.py` | Google 로그인 진행·로그아웃 보드(`GoogleHandoff`). `python3 tools/google_handoff.py <게시본 작업 폴더> [<공식 G svg>]`. 공식 G 는 Google 의 `signin-assets.zip` 안 Dark·Show text=No·Square svg 를 넘긴다(저장소에 두지 않음) |
 | `tools/account_link.py` | 계정 잇기 보드(`AccountLink`): 계정 메뉴 세 상태, LINK·PASSWORD 창, 연결 끊기 물음. `python3 tools/account_link.py <게시본 작업 폴더> [<공식 G svg>]` |
 | `tools/wide_choices.py` | 정할 것 A1–A4 보드(`WideChoices`): 넓은 창 배치·값 판 폭·카메라 탭 카드·탭 아이콘 채움을 지금 앱 캡처와 안으로 나란히. `python3 tools/wide_choices.py <게시본 작업 폴더> <캡처 폴더(test/capture 의 1440×900)> <탭 아이콘 윤곽 json>` |
+| `tools/wide_refine.py` | 정할 것 A 를 답에 맞춰 다듬은 보드(`WideRefine`): 카메라 탭 한 줄 머리 + 슬롯 카드 + 점 줄과 왼쪽 아래 "C1–C7 전체" 칸, 점 움직임(고르기·저장 전·쓰는 중·다 씀, 실제 속도), 세트 선반 + 넓게 펼친 카드. `wide_choices.py` 의 그리기 함수를 같이 쓴다. `python3 tools/wide_refine.py <게시본 작업 폴더>` |
 | `tools/recipe_view.py`·`drive_sync.py` | 레시피 넓은 창 보드(`RecipeView`), 드라이브 사진 폴더 보드(`DriveSync`). `python3 tools/drive_sync.py <게시본 작업 폴더>` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
@@ -87,6 +88,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `GoogleHandoff` | Google 로그인 진행 표시 G1 두 고리와 점(이전 앱)·G2 초점 틀이 옮겨 감·G3 창 모서리만·G4 마크가 다녀옴·G5 Google 마크 하나가 흐렸다가 로그인되며 초점이 맞음(G2 의견 반영), 로그아웃 자리 O1 로그아웃 아이콘(이전 앱)·O2 계정 아이콘 → 메뉴·O3 동기화 메뉴 안. 맥 창과 휴대폰에서 같은 흐름(맥 시스템 로그인 창, 휴대폰 계정 고르기 판)을 함께 재생. G5·O2 로 정해 2026-12-03 앱 반영(Google 마크는 Phosphor 선 아이콘). 이어서 Google 규정에 맞춘 단추 B0 선 G·B1 공식 어두운 단추, G5 가운데 마크 M1 Google G·M2 계정·M3 앱 마크를 견줌. B1·M2 로 정해 2026-12-03 앱 반영. 게시본 ⓪ Google 페이지에만 | — |
 | `AccountLink` | 계정 잇기(2026-12-03 앱 반영): 계정 메뉴 이메일만·Google 만·둘 다, 이메일 계정에 Google 잇기 LINK 창(준비·Google 에서 로그인 중·이어짐·다른 계정의 Google), Google 계정에 비밀번호 만들기 PASSWORD 창(메일 보내기·코드와 새 비밀번호), Google 연결 끊기 물음. 앱 모습 그대로, 게시본 ⓪ Google 페이지에만 | — |
 | `WideChoices` | 정할 것 A(2026-12-03, `docs/decisions.md`): A1 위쪽 한 줄·세트 화면 두 안·사진 고른 사진 칸, A2 세트 편집 값 판 520 과 사진 판, A3 맥 카메라 탭 슬롯 카드, A4 고른 탭 채운 아이콘. 게시본 ⓪ 정할 것 A 페이지에만 | — |
+| `WideRefine` | 정할 것 A 다듬은 안(2026-12-03): 카메라 탭 한 줄 머리·슬롯 카드·점 줄·왼쪽 아래 "C1–C7 전체" 칸, 점 움직임 네 상태, 세트 선반 + 넓게 펼친 카드. 게시본 ⓪ 정할 것 A 페이지에만 | — |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |
 | `NavOptions`, `Main`, `SilverPlate`, `IndexRing`, `Combined`, `Phone` | 앞 단계 비교안(기록용, 지금 값을 따르지 않음) | 옮기지 않음 |

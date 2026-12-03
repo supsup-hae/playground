@@ -4,6 +4,13 @@ import 'package:flutter/widgets.dart';
 /// (MIT, `assets/fonts/Phosphor-LICENSE.txt`), matching the design mockups.
 abstract final class AppIcons {
   static const _family = 'PhosphorRegular';
+  static const _fill = 'PhosphorFill';
+
+  // Filled shapes for the picked bottom tab (same code points as the lines).
+  static const filmStripFill = IconData(0xe792, fontFamily: _fill);
+  static const stackFill = IconData(0xe466, fontFamily: _fill);
+  static const cameraFill = IconData(0xe10e, fontFamily: _fill);
+  static const imagesFill = IconData(0xe836, fontFamily: _fill);
 
   static const aperture = IconData(0xe00a, fontFamily: _family);
   static const arrowLeft = IconData(0xe058, fontFamily: _family);

@@ -163,4 +163,4 @@
 | 아래 막대의 탭 아이콘 | 고를 때 위로 튄다 |
 
 - [x] 부품과 시험(`test/design/motion_icon_test.dart`), 버튼 12개 파일과 아래 막대에 적용
-- (`decisions.md` A4 로 옮김) 고른 탭의 아이콘을 채움 모양으로 바꾸기 (Phosphor 채움 글꼴이 필요하다. 실기기에서 본 뒤 정한다)
+- [x] A4(2026-12-03 정함): 하단 탭에서 고른 칸의 아이콘만 채운 모양(Phosphor Fill, `assets/fonts/Phosphor-Fill.ttf`, `AppIcons.*Fill`). 나머지 칸은 선 아이콘

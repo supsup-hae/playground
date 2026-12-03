@@ -53,8 +53,12 @@ void main() {
     expect(left('FILM SIMULATION'), lessThan(left('COLOR CHROME EFFECT')));
   });
 
-  for (final (width, beside) in [(1700.0, true), (1400.0, false)]) {
-    testWidgets('3-B 창 폭 $width: 곁 칸은 1600 이상에서만 오른쪽에', (tester) async {
+  for (final (width, beside) in [
+    (1700.0, true),
+    (1200.0, true),
+    (1100.0, false),
+  ]) {
+    testWidgets('A2 창 폭 $width: 사진 판은 1200 이상에서 값 판 520 옆에', (tester) async {
       window(tester, Size(width, 900));
       await tester.pumpWidget(
         const MaterialApp(
@@ -70,7 +74,7 @@ void main() {
       final detail = tester.getTopLeft(find.text('값'));
       final aside = tester.getTopLeft(find.text('사진'));
       if (beside) {
-        expect(aside.dx, greaterThan(detail.dx + 400));
+        expect(aside.dx - detail.dx, SlotSplit.detailWidth + 1);
         expect(aside.dy, detail.dy);
       } else {
         expect(aside.dx, detail.dx);

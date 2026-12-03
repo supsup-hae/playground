@@ -14,6 +14,7 @@ import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photo_filters.dart';
 import 'package:recipe_slot_manager/ui/photo_list_view.dart';
+import 'package:recipe_slot_manager/ui/photo_peek.dart';
 import 'package:recipe_slot_manager/ui/photo_map_view.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
@@ -63,6 +64,23 @@ class _PhotosPageState extends State<PhotosPage> {
 
   void _update(PhotoFilter Function(PhotoFilter f) change) =>
       _filter.value = change(_filter.value);
+
+  /// The photo shown beside the grid on wide windows ([PhotoPeek]).
+  PhotoEntry? _picked;
+
+  /// [_picked] when it is still among [entries], else the newest.
+  PhotoEntry? _peekOf(List<PhotoEntry> entries) {
+    final picked = _picked;
+    if (picked == null) return entries.firstOrNull;
+    return entries
+            .where(
+              (e) =>
+                  e.photo.sourceId == picked.photo.sourceId &&
+                  e.photo.file.id == picked.photo.file.id,
+            )
+            .firstOrNull ??
+        entries.firstOrNull;
+  }
 
   /// Opens [entry]; [shown] lets the detail step through the same list.
   void _open(PhotoEntry entry, List<PhotoEntry> shown) =>
@@ -137,6 +155,12 @@ class _PhotosPageState extends State<PhotosPage> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final aside = constraints.maxWidth >= _asideWidth && !none;
+            final peek =
+                constraints.maxWidth >= AppBreakpoints.wide &&
+                    _view == _View.list &&
+                    !none
+                ? _peekOf(entries)
+                : null;
             final main = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -147,7 +171,7 @@ class _PhotosPageState extends State<PhotosPage> {
                         : '${entries.length}장',
                     active,
                   ),
-                Expanded(child: _body(entries, logEntries)),
+                Expanded(child: _body(entries, logEntries, peek: peek)),
               ],
             );
             return Column(
@@ -185,6 +209,19 @@ class _PhotosPageState extends State<PhotosPage> {
                               ),
                             ),
                             Expanded(child: main),
+                            if (peek != null) ...[
+                              const VerticalDivider(width: 1),
+                              SizedBox(
+                                width: PhotoPeek.width,
+                                child: PhotoPeek(
+                                  entry: peek,
+                                  thumbnails: _setup.thumbnails,
+                                  library: widget.library,
+                                  session: widget.session,
+                                  onOpen: () => _open(peek, entries),
+                                ),
+                              ),
+                            ],
                           ],
                         )
                       : main,
@@ -236,7 +273,10 @@ class _PhotosPageState extends State<PhotosPage> {
 
   /// From this width the filter panels sit beside the results.
   static const _asideWidth = AppBreakpoints.split;
-  static const _panelWidth = 300.0;
+  static const _panelWidth = 260.0;
+
+  /// Grid cells per row beside [PhotoPeek] (A1-3).
+  static const _peekColumns = 5;
 
   /// Search, view, sources and (narrow) the filter button that opens the
   /// panels in a sheet.
@@ -399,7 +439,13 @@ class _PhotosPageState extends State<PhotosPage> {
   bool get _noPhotos =>
       _setup.store.sources.isEmpty && _setup.store.photos.isEmpty;
 
-  Widget _body(List<PhotoEntry> entries, List<PlaceLogEntry> logs) {
+  /// With [peek] (wide windows) a tapped photo shows beside the grid
+  /// instead of opening.
+  Widget _body(
+    List<PhotoEntry> entries,
+    List<PlaceLogEntry> logs, {
+    PhotoEntry? peek,
+  }) {
     if (_view == _View.logs) {
       if (_setup.logs.logs.isEmpty) {
         return const _Message('아직 기록이 없습니다');
@@ -429,7 +475,11 @@ class _PhotosPageState extends State<PhotosPage> {
       return PhotoListView(
         entries: entries,
         thumbnails: _setup.thumbnails,
-        onOpen: (entry) => _open(entry, entries),
+        columns: peek == null ? null : _peekColumns,
+        picked: peek,
+        onOpen: peek == null
+            ? (entry) => _open(entry, entries)
+            : (entry) => setState(() => _picked = entry),
       );
     }
     return PhotoMapView(

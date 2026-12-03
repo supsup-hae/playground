@@ -84,6 +84,10 @@ flutter:
     - family: PhosphorRegular
       fonts:
         - asset: assets/fonts/Phosphor.ttf
+    # Phosphor Fill (MIT, same license file): only the picked bottom tab icon.
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

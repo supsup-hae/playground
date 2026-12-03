@@ -13,6 +13,7 @@ import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
 import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 import 'package:recipe_slot_manager/ui/photo_filters.dart';
 import 'package:recipe_slot_manager/ui/photo_list_view.dart';
+import 'package:recipe_slot_manager/ui/photo_peek.dart';
 import 'package:recipe_slot_manager/ui/photos_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 
@@ -160,6 +161,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Opens photo [id]: on wide windows a tap shows it beside the grid
+  /// ([PhotoPeek]) and "크게 보기" opens it.
+  Future<void> openPhoto(WidgetTester tester, String id) async {
+    await tester.tap(find.byKey(ValueKey('photo-$id')));
+    await tester.pumpAndSettle();
+    if (find.byKey(PhotoPeek.openKey).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(PhotoPeek.openKey));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  /// [finder] inside the grid, not the picked photo beside it.
+  Finder inList(Finder finder) =>
+      find.descendant(of: find.byType(PhotoListView), matching: finder);
+
   /// The count above the results (day heads in the list also count).
   Finder countText(String text) => find.byElementPredicate(
     (e) =>
@@ -216,7 +232,7 @@ void main() {
 
     expect(find.text('사진 출처를 추가하세요'), findsNothing);
     expect(countText('1장'), findsOneWidget);
-    expect(find.text('다른 기기'), findsOneWidget);
+    expect(inList(find.text('다른 기기')), findsOneWidget);
   });
 
   testWidgets('다른 기기 사진은 썸네일 자리에 "다른 기기", 상세에 "현재 기기에 없는 사진"', (tester) async {
@@ -238,9 +254,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('다른 기기'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('photo-k')));
-    await tester.pumpAndSettle();
+    expect(inList(find.text('다른 기기')), findsOneWidget);
+    await openPhoto(tester, 'k');
 
     expect(find.text('현재 기기에 없는 사진'), findsOneWidget);
   });
@@ -354,12 +369,14 @@ void main() {
   });
 
   testWidgets('목록은 날짜별로 최신순, 날짜 줄에 장소 이름을 보인다', (tester) async {
-    await pumpPhotos(tester);
+    // Without the picked photo beside the grid (A1-3), which repeats the date.
+    await pumpPhotos(tester, size: const Size(1100, 1400));
 
     expect(countText('5장'), findsOneWidget);
     final dates = ['2026-03-01', '2025-10-14', '2025-10-12', '날짜 없음'];
     final tops = [
-      for (final d in dates) tester.getTopLeft(find.textContaining(d)).dy,
+      // The day head, after the month head that also says 날짜 없음.
+      for (final d in dates) tester.getTopLeft(find.textContaining(d).last).dy,
     ];
     expect(tops, orderedEquals([...tops]..sort()));
     expect(find.text('2025-10-12 · 시부야구, 일본'), findsOneWidget);
@@ -517,11 +534,42 @@ void main() {
     expect(find.byType(PhotoDetailPage), findsOneWidget);
   });
 
-  group('사진 상세', () {
-    Future<void> openA(WidgetTester tester) async {
+  group('A1③ 고른 사진 곁 칸', () {
+    testWidgets('넓은 창에서 사진을 누르면 상세 대신 오른쪽 360 칸에 보이고, 크게 보기로 연다', (
+      tester,
+    ) async {
+      await pumpPhotos(tester);
+      expect(find.byType(PhotoPeek), findsOneWidget);
+      expect(tester.getSize(find.byType(PhotoPeek)).width, PhotoPeek.width);
+
       await tester.tap(find.byKey(const ValueKey('photo-a.jpg')));
       await tester.pumpAndSettle();
-    }
+      expect(find.byType(PhotoDetailPage), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(PhotoListView.pickedKey),
+          matching: find.byKey(const ValueKey('photo-a.jpg')),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(PhotoPeek.openKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhotoDetailPage), findsOneWidget);
+    });
+
+    testWidgets('1200 보다 좁으면 곁 칸 없이 누르면 바로 상세', (tester) async {
+      await pumpPhotos(tester, size: const Size(1100, 900));
+      expect(find.byType(PhotoPeek), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('photo-a.jpg')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhotoDetailPage), findsOneWidget);
+    });
+  });
+
+  group('사진 상세', () {
+    Future<void> openA(WidgetTester tester) => openPhoto(tester, 'a.jpg');
 
     testWidgets('목록에서 연 상세는 몇 번째인지 보이고 이전·다음 사진으로 넘긴다', (tester) async {
       await pumpPhotos(tester);

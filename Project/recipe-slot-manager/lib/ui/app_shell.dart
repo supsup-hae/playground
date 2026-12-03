@@ -26,18 +26,38 @@ import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/photo/account_sources.dart';
 
-/// 화면 목적지. 넓은 창의 독은 전부, 휴대폰 막대는 [onPhone] 인 것만 보인다.
-/// 막대 칸에는 [short] 를 보이고 화면 읽기·마우스 올림에는 [label] 을 쓴다.
+/// Screens. The wide dock shows all of them, the phone bar only [onPhone] ones.
+/// A cell shows [short] (and [fill] while picked); screen readers and hover
+/// use [label].
 const _destinations = [
-  (icon: AppIcons.filmStrip, label: '레시피', short: '레시피', onPhone: true),
-  (icon: AppIcons.stack, label: '세트', short: '세트', onPhone: true),
+  (
+    icon: AppIcons.filmStrip,
+    fill: AppIcons.filmStripFill,
+    label: '레시피',
+    short: '레시피',
+    onPhone: true,
+  ),
+  (
+    icon: AppIcons.stack,
+    fill: AppIcons.stackFill,
+    label: '세트',
+    short: '세트',
+    onPhone: true,
+  ),
   (
     icon: AppIcons.camera,
+    fill: AppIcons.cameraFill,
     label: '카메라 (사용자 설정 C1–C7)',
     short: '카메라',
     onPhone: true,
   ),
-  (icon: AppIcons.images, label: '사진', short: '사진', onPhone: true),
+  (
+    icon: AppIcons.images,
+    fill: AppIcons.imagesFill,
+    label: '사진',
+    short: '사진',
+    onPhone: true,
+  ),
 ];
 
 /// 넓은 창에서 목적지로 가는 단축키(맥은 ⌘, 그 밖은 Ctrl + 숫자).
@@ -356,6 +376,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
                 for (final i in visible)
                   NotchNavItem(
                     icon: _destinations[i].icon,
+                    selectedIcon: _destinations[i].fill,
                     label: _destinations[i].short,
                     tooltip: _destinations[i].label,
                     notice: i == _photosIndex && waiting

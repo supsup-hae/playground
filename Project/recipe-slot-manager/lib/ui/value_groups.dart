@@ -26,8 +26,9 @@ class ValueGroups extends StatelessWidget {
   final Set<String>? tappable;
 
   /// From this width FILM sits over TONE beside WHITE BALANCE, as on the
-  /// editing screen (WideOptions 2-B).
-  static const _splitWidth = 560.0;
+  /// editing screen (WideOptions 2-B); the set editor's plates are this wide
+  /// beside its photos (A2).
+  static const _splitWidth = SlotSplit.plateWidth;
 
   @override
   Widget build(BuildContext context) {

@@ -123,11 +123,16 @@ class SlotSplit extends StatelessWidget {
   final Widget slots;
   final Widget detail;
 
-  /// Goes under [detail], or in a column of its own on the right when the
-  /// window has room for one ([AppBreakpoints.sideColumn]).
+  /// Goes under [detail], or beside it from [AppBreakpoints.wide]: then
+  /// [detail] keeps [detailWidth] and [aside] takes the rest (decided A2,
+  /// 2026-12-03).
   final Widget? aside;
 
-  static const asideWidth = 420.0;
+  /// The value plates' width when [aside] sits beside them.
+  static const plateWidth = 520.0;
+
+  /// [plateWidth] plus the scroll padding on both sides.
+  static const detailWidth = plateWidth + AppSpacing.md * 2;
 
   /// 슬롯 줄과 고른 슬롯을 나란히 두는 폭.
   static const sideBySideWidth = AppBreakpoints.split;
@@ -165,7 +170,8 @@ class SlotSplit extends StatelessWidget {
           AppSpacing.md,
           AppSpacing.md + under,
         );
-        final beside = aside != null && AppBreakpoints.hasSideColumn(context);
+        final beside =
+            aside != null && constraints.maxWidth >= AppBreakpoints.wide;
         // One frame around the slots and the picked slot (Figma 25:2, 27:2).
         return Padding(
           padding: _edge,
@@ -178,15 +184,15 @@ class SlotSplit extends StatelessWidget {
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
+                      SizedBox(
+                        width: detailWidth,
                         child: SingleChildScrollView(
                           padding: scrollPadding,
                           child: detail,
                         ),
                       ),
                       const VerticalDivider(width: 1),
-                      SizedBox(
-                        width: asideWidth,
+                      Expanded(
                         child: SingleChildScrollView(
                           padding: scrollPadding,
                           child: aside,
