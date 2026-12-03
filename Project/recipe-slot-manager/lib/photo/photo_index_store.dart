@@ -37,8 +37,27 @@ class PhotoIndexStore extends ChangeNotifier {
   /// Folders dropped here whose account record is still to be taken off.
   final _removed = <PhotoSource>[];
 
-  List<AccountSource> get accountSources => List.unmodifiable(_account);
+  /// Account records replaced here (a folder connected again under a new
+  /// record) that are still to be taken off.
+  final _retired = <String>{};
+
+  /// Drive folders (account ids) dropped on this device. Another device may
+  /// still keep them in the account; here they are not offered or added again
+  /// until the folder is added by hand.
+  final _dismissed = <String>{};
+
+  /// At most this many removals wait for a sync.
+  static const _removedCap = 100;
+
+  /// The account's photo folders, without Drive folders dropped here or
+  /// records replaced here.
+  List<AccountSource> get accountSources => List.unmodifiable(
+    _account.where(
+      (a) => !_dismissed.contains(a.id) && !_retired.contains(a.id),
+    ),
+  );
   List<PhotoSource> get removedSources => List.unmodifiable(_removed);
+  Set<String> get retiredAccountIds => Set.unmodifiable(_retired);
 
   /// 저장이 겹쳐도 쓰는 시점의 최신 상태를 순서대로 쓴다.
   final _writes = SerialQueue();
@@ -74,8 +93,9 @@ class PhotoIndexStore extends ChangeNotifier {
 
   /// One photo per file name (case ignored), in first-seen order. Copies
   /// whose shot times are both known and differ stay apart (camera file
-  /// numbers start again after 9999); a copy without a time joins the first
-  /// copy of that name. Of the copies the one read without an error wins,
+  /// numbers start again after 9999); a copy without a time joins a copy of
+  /// that name only when the file sizes match (the same file), and otherwise
+  /// stays a photo of its own. Of the copies the one read without an error wins,
   /// then the lowest [rank], then one with a location, then the first seen.
   @visibleForTesting
   static List<IndexedPhoto> pickOne(
@@ -113,7 +133,13 @@ class PhotoIndexStore extends ChangeNotifier {
     }
     for (final photo in untimed) {
       final name = photo.file.name.toLowerCase();
-      (byName[name]?.firstOrNull ?? open(name)).add(photo);
+      final size = photo.file.size;
+      final same = size <= 0
+          ? null
+          : byName[name]
+                ?.where((c) => c.any((copy) => copy.file.size == size))
+                .firstOrNull;
+      (same ?? open(name)).add(photo);
     }
 
     int compare(IndexedPhoto a, IndexedPhoto b) {
@@ -225,6 +251,12 @@ class PhotoIndexStore extends ChangeNotifier {
     _removed
       ..clear()
       ..addAll(read?.removed ?? const []);
+    _retired
+      ..clear()
+      ..addAll(read?.retired ?? const []);
+    _dismissed
+      ..clear()
+      ..addAll(read?.dismissed ?? const []);
     for (final photo in read?.photos ?? const <IndexedPhoto>[]) {
       if (photo.fromOtherDevice) {
         _otherDevice.add(photo);
@@ -240,6 +272,8 @@ class PhotoIndexStore extends ChangeNotifier {
     List<IndexedPhoto> photos,
     List<AccountSource> account,
     List<PhotoSource> removed,
+    List<String> retired,
+    List<String> dismissed,
   })
   _parse(Object? json) {
     if (json case {
@@ -257,22 +291,49 @@ class PhotoIndexStore extends ChangeNotifier {
           final List<dynamic> rows => rows.map(PhotoSource.fromJson).toList(),
           _ => const [],
         },
+        retired: _strings(json['retiredAccountIds']),
+        dismissed: _strings(json['dismissedDrive']),
       );
     }
     throw FormatException('사진 색인 파일 형식 오류', json);
   }
 
-  /// 출처를 더하거나 바꾼다.
+  static List<String> _strings(Object? json) => switch (json) {
+    final List<dynamic> list => list.whereType<String>().toList(),
+    _ => const [],
+  };
+
+  /// Adds or changes a source. A Drive folder added by hand is offered and
+  /// kept in the account again.
   Future<void> saveSource(PhotoSource source) async {
     _sources[source.id] = source;
+    if (AccountSource.driveIdOf(source) case final id?) _dismissed.remove(id);
     await _write();
   }
 
-  /// 출처와 그 출처의 항목을 지운다. 사진 파일은 건드리지 않는다.
+  /// Drops a source and its photos; the photo files are not touched. The
+  /// account record goes at the next sync (only once the account has been
+  /// synced, so a device without sync keeps no list). A Drive folder is not
+  /// offered or added again on this device.
   Future<void> removeSource(String sourceId) async {
     final source = _sources.remove(sourceId);
-    if (source != null) _removed.add(source);
+    if (source != null) {
+      if (_account.isNotEmpty) {
+        _removed.add(source);
+        if (_removed.length > _removedCap) {
+          _removed.removeRange(0, _removed.length - _removedCap);
+        }
+      }
+      if (AccountSource.driveIdOf(source) case final id?) _dismissed.add(id);
+    }
     _photos.remove(sourceId);
+    await _write();
+  }
+
+  /// The account record [id] was replaced here (its folder connected again):
+  /// it is hidden now and taken off at the next sync.
+  Future<void> retireAccountRecord(String id) async {
+    if (!_retired.add(id)) return;
     await _write();
   }
 
@@ -284,10 +345,15 @@ class PhotoIndexStore extends ChangeNotifier {
     await _write();
   }
 
-  /// The account no longer has [sources] (their records were taken off).
-  Future<void> forgetRemoved(Iterable<PhotoSource> sources) async {
+  /// The account no longer has [sources] or the [retired] records (they
+  /// were taken off).
+  Future<void> forgetRemoved(
+    Iterable<PhotoSource> sources, {
+    Iterable<String> retired = const [],
+  }) async {
     final ids = {for (final s in sources) s.id};
     _removed.removeWhere((s) => ids.contains(s.id));
+    _retired.removeAll(retired);
     await _write();
   }
 
@@ -322,6 +388,8 @@ class PhotoIndexStore extends ChangeNotifier {
           'account': [for (final a in _account) a.toJson()],
         if (_removed.isNotEmpty)
           'removedSources': [for (final s in _removed) s.toJson()],
+        if (_retired.isNotEmpty) 'retiredAccountIds': [..._retired],
+        if (_dismissed.isNotEmpty) 'dismissedDrive': [..._dismissed],
       }),
     );
     notifyListeners();

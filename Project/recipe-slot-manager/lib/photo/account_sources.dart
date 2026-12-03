@@ -50,11 +50,36 @@ final class DeviceIdentity {
     return DeviceIdentity(id: id, name: called, platform: here);
   }
 
+  static const _androidName = 'Android 휴대폰';
+
   static String _nameOf(String platform) => switch (platform) {
     'macos' => Platform.localHostname.replaceAll('.local', ''),
-    'android' => 'Android 휴대폰',
+    'android' => _androidName,
     _ => platform,
   };
+
+  /// Whether [name] tells this device apart from others of its platform
+  /// (a Mac's own name does; the stand-in name every phone gets does not).
+  bool get hasOwnName =>
+      name.isNotEmpty && name != _androidName && name != platform;
+}
+
+/// A folder's place inside My Drive, written as names joined by `/`. A `/`
+/// or `%` inside a name is escaped so the path splits back into the same
+/// names.
+abstract final class DrivePath {
+  static String join(Iterable<String> names) =>
+      [for (final n in names) n.replaceAll('%', '%25').replaceAll('/', '%2F')]
+          .join('/');
+
+  static List<String> split(String path) => [
+    for (final part in path.split('/'))
+      if (part.isNotEmpty)
+        part
+            .replaceAll('%2F', '/')
+            .replaceAll('%2f', '/')
+            .replaceAll('%25', '%'),
+  ];
 }
 
 /// A photo folder as the account keeps it, so another device can show it,
@@ -91,7 +116,7 @@ final class AccountSource {
   /// Where it is on that device, home as `~` (folders only).
   final String? path;
 
-  /// Where it is in My Drive, `사진/Fujifilm` (Drive folders).
+  /// Where it is in My Drive, `사진/Fujifilm` (Drive folders, [DrivePath]).
   final String? drivePath;
 
   /// The Drive folder's id, once a device that reads Drive knows it.
@@ -182,10 +207,14 @@ final class AccountSource {
   }
 
   static String idOf(PhotoSource source, DeviceIdentity device) =>
-      switch (drivePathOf(source)) {
-        final path? => 'drive:${path.toLowerCase()}',
-        null => 'dev:${device.id}:${source.id}',
-      };
+      driveIdOf(source) ?? 'dev:${device.id}:${source.id}';
+
+  /// The account id of a Drive folder (the same from every device), or null
+  /// when [source] is not in My Drive.
+  static String? driveIdOf(PhotoSource source) => switch (drivePathOf(source)) {
+    final path? => 'drive:${path.toLowerCase()}',
+    null => null,
+  };
 
   /// The folder's path inside My Drive, or null when it is not in Drive (or
   /// is in a shared drive, which other devices cannot find by path).
@@ -198,7 +227,7 @@ final class AccountSource {
       source.location.substring(at + PhotoSource.macDriveMarker.length),
     );
     if (parts.length < 2 || !myDriveNames.contains(parts[1])) return null;
-    return parts.skip(2).join('/');
+    return DrivePath.join(parts.skip(2));
   }
 
   /// What Google Drive for desktop calls My Drive.
@@ -232,7 +261,8 @@ final class AccountSource {
 /// The account's folders split for the sources panel.
 typedef SourceGroups = ({
   /// Folders kept in the account that this device can connect: Drive
-  /// folders, and this device's own folders from before a reinstall.
+  /// folders, and this device's own folders from before a reinstall (told by
+  /// the device's own name, so never for phones, which share one name).
   List<AccountSource> reconnect,
 
   /// Folders on other devices: shown, their photos come with sync.
@@ -252,11 +282,13 @@ SourceGroups groupAccountSources(
     if (here.contains(row.id)) continue;
     if (row.isDrive) {
       reconnect.add(row);
-    } else if (row.deviceId == device.id ||
-        (row.platform == device.platform && row.deviceName == device.name)) {
-      // This device before a reinstall, or a row whose folder was dropped
-      // on this device without syncing yet.
-      if (row.deviceId != device.id) reconnect.add(row);
+    } else if (row.deviceId == device.id) {
+      // Dropped on this device; its record goes at the next sync.
+    } else if (device.hasOwnName &&
+        row.platform == device.platform &&
+        row.deviceName == device.name) {
+      // This device before a reinstall.
+      reconnect.add(row);
     } else {
       others.add(row);
     }

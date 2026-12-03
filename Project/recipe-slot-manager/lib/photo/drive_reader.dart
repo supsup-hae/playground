@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:recipe_slot_manager/import/jpeg_exif.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 
 /// A folder in Google Drive.
@@ -48,6 +49,16 @@ class DriveClient {
     return {'Authorization': 'Bearer $token', ...?more};
   }
 
+  /// A GET with the kept token. On 401 (the token ran out early) the token
+  /// is dropped and the request is made once more with a new one.
+  Future<http.Response> _get(Uri uri, {Map<String, String>? more}) async {
+    final response = await _http.get(uri, headers: await _headers(more: more));
+    if (response.statusCode != 401) return response;
+    _kept = null;
+    _keptAt = null;
+    return _http.get(uri, headers: await _headers(more: more));
+  }
+
   /// Every page of a files.list query.
   Future<List<Map<String, Object?>>> _list(String q, String fields) async {
     final out = <Map<String, Object?>>[];
@@ -62,7 +73,7 @@ class DriveClient {
           'pageToken': ?page,
         },
       );
-      final response = await _http.get(uri, headers: await _headers());
+      final response = await _get(uri);
       if (response.statusCode != 200) {
         throw PhotoSourceException('드라이브를 읽지 못했습니다 (${response.statusCode})');
       }
@@ -96,10 +107,10 @@ class DriveClient {
     return list;
   }
 
-  /// The folder at [path] in My Drive (`사진/Fujifilm`), or null.
+  /// The folder at [path] in My Drive (`사진/Fujifilm`, [DrivePath]), or null.
   Future<String?> findPath(String path) async {
     var at = 'root';
-    for (final part in path.split('/').where((s) => s.isNotEmpty)) {
+    for (final part in DrivePath.split(path)) {
       final match = (await folders(at))
           .where((f) => f.name.toLowerCase() == part.toLowerCase());
       if (match.isEmpty) return null;
@@ -150,10 +161,7 @@ class DriveClient {
   Future<Uint8List> head(String fileId, int length) async {
     final uri = Uri.parse('$_api/$fileId')
         .replace(queryParameters: {'alt': 'media'});
-    final response = await _http.get(
-      uri,
-      headers: await _headers(more: {'Range': 'bytes=0-${length - 1}'}),
-    );
+    final response = await _get(uri, more: {'Range': 'bytes=0-${length - 1}'});
     if (response.statusCode != 200 && response.statusCode != 206) {
       throw PhotoSourceException('드라이브 사진을 읽지 못했습니다 (${response.statusCode})');
     }

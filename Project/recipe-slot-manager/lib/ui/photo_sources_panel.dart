@@ -88,30 +88,44 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
   }
 
   /// Adds the source [pick] gives, unless it is there already, and reads it.
-  Future<void> _keep(Future<PhotoSource?> Function() pick) async {
+  /// The source added, or null.
+  Future<PhotoSource?> _keep(Future<PhotoSource?> Function() pick) async {
     final PhotoSource? source;
     try {
       source = await pick();
     } on PhotoSourceException catch (e) {
-      return _tell(e.message);
+      _tell(e.message);
+      return null;
     }
-    if (source == null || !mounted) return;
+    if (source == null || !mounted) return null;
     final same = _store.sources.where((s) => s.kind == source!.kind);
     if (same.any((s) => s.location == source!.location)) {
-      return _tell('이미 추가한 폴더입니다');
+      _tell('이미 추가한 폴더입니다');
+      return null;
     }
     if (source.kind != PhotoSourceKind.drive &&
         same.any((s) => _overlaps(s.location, source!.location))) {
-      return _tell('이미 추가한 폴더와 겹칩니다');
+      _tell('이미 추가한 폴더와 겹칩니다');
+      return null;
     }
     await _store.saveSource(source);
     unawaited(_indexAll());
+    return source;
   }
 
   Future<void> _reconnect(AccountSource row) async {
     final reconnect = widget.setup.reconnect;
+    final device = widget.setup.device;
     if (reconnect == null) return;
-    await _keep(() => reconnect(context, row));
+    final added = await _keep(() => reconnect(context, row));
+    // A folder from before a reinstall comes back under a new record; the old
+    // one goes so it is not offered again.
+    if (added != null &&
+        device != null &&
+        !row.isDrive &&
+        AccountSource.idOf(added, device) != row.id) {
+      await _store.retireAccountRecord(row.id);
+    }
   }
 
   Future<void> _remove(PhotoSource source) async {
@@ -310,7 +324,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
   /// from before can be connected again; other devices' are only shown.
   Widget _accountTile(AccountSource row, {bool? reconnect}) {
     final where = row.isDrive
-        ? ['내 드라이브', ...row.drivePath!.split('/')].join(' › ')
+        ? ['내 드라이브', ...DrivePath.split(row.drivePath!)].join(' › ')
         : '${row.deviceName} · ${row.path ?? ''}';
     return ListTile(
       contentPadding: EdgeInsets.zero,

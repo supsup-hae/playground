@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/photo_index_store.dart';
 import 'package:recipe_slot_manager/photo/photo_info.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
@@ -230,13 +231,36 @@ void main() {
       expect(read.photos, hasLength(1));
     });
 
-    test('촬영 시각이 없어도 이름이 같으면 하나로 본다', () async {
+    test('촬영 시각이 없으면 이름과 크기가 같을 때만 하나로 본다', () async {
       final store = await storeWith(
         [copy('s1', 'a', 'IMG_0001.JPG')],
         [copy('s2', 'b', 'IMG_0001.JPG')],
       );
-
       expect(store.photos, hasLength(1));
+
+      await store.replacePhotos('s2', [
+        IndexedPhoto(
+          sourceId: 's2',
+          file: (id: 'b', name: 'IMG_0001.JPG', size: 555, modifiedMs: 1),
+          info: const PhotoInfo(),
+        ),
+      ]);
+      expect(store.photos, hasLength(2), reason: '크기가 다르면 다른 사진');
+    });
+
+    test('읽지 못한 사진은 크기가 다르면 같은 이름 사진 뒤에 숨지 않는다', () async {
+      final store = await storeWith(
+        [copy('s1', 'a', 'DSCF0003.JPG', shotAt: shot)],
+        [
+          const IndexedPhoto(
+            sourceId: 's2',
+            file: (id: 'b', name: 'DSCF0003.JPG', size: 9, modifiedMs: 1),
+            error: '깨짐',
+          ),
+        ],
+      );
+      expect(store.photos, hasLength(2));
+      expect(store.summary.failed, 1);
     });
 
     test('읽지 못한 사본보다 읽은 사본을 쓴다', () async {
@@ -291,6 +315,70 @@ void main() {
       );
       expect(mac.isDrive, isTrue);
       expect(folder.isDrive, isFalse);
+    });
+  });
+
+  group('계정 폴더 기록', () {
+    const drive = PhotoSource(
+      id: 'd1',
+      kind: PhotoSourceKind.drive,
+      name: 'Fujifilm',
+      location: 'F1',
+      shownPath: '사진/Fujifilm',
+    );
+    const driveRow = AccountSource(
+      id: 'drive:사진/fujifilm',
+      kind: PhotoSourceKind.drive,
+      name: 'Fujifilm',
+      deviceId: 'm1',
+      deviceName: 'MacBook',
+      platform: 'macos',
+      drivePath: '사진/Fujifilm',
+    );
+
+    test('동기화한 적이 없으면 뺀 폴더를 기록하지 않는다', () async {
+      final store = newStore();
+      await store.saveSource(folder);
+      await store.removeSource('s1');
+      expect(store.removedSources, isEmpty);
+    });
+
+    test('동기화한 뒤 뺀 폴더는 기록하고, 다시 읽어도 남는다', () async {
+      final store = newStore();
+      await store.saveSource(folder);
+      await store.replaceAccountSources([driveRow]);
+      await store.removeSource('s1');
+      expect(store.removedSources.single.id, 's1');
+
+      final read = newStore();
+      await read.load();
+      expect(read.removedSources.single.id, 's1');
+    });
+
+    test('이 기기에서 뺀 드라이브 폴더는 계정에 있어도 다시 보이지 않고, 손으로 더하면 돌아온다', () async {
+      final store = newStore();
+      await store.saveSource(drive);
+      await store.replaceAccountSources([driveRow]);
+      await store.removeSource('d1');
+      expect(store.accountSources, isEmpty);
+
+      final read = newStore();
+      await read.load();
+      expect(read.accountSources, isEmpty);
+
+      await read.saveSource(drive);
+      expect(read.accountSources.single.id, driveRow.id);
+    });
+
+    test('다시 연결로 바뀐 기록은 숨기고, 계정에서 지운 뒤 잊는다', () async {
+      final store = newStore();
+      await store.replaceAccountSources([driveRow]);
+      await store.retireAccountRecord(driveRow.id);
+      expect(store.accountSources, isEmpty);
+      expect(store.retiredAccountIds, {driveRow.id});
+
+      await store.forgetRemoved(const [], retired: [driveRow.id]);
+      expect(store.retiredAccountIds, isEmpty);
     });
   });
 

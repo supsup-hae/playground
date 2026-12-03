@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/drive_reader.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
@@ -55,7 +56,7 @@ class _DriveFolderSheetState extends State<DriveFolderSheet> {
         kind: PhotoSourceKind.drive,
         name: at.name,
         location: at.id,
-        shownPath: [for (final f in _path.skip(1)) f.name].join('/'),
+        shownPath: DrivePath.join([for (final f in _path.skip(1)) f.name]),
       ),
     );
   }

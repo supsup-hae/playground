@@ -122,8 +122,9 @@ Future<void> main() async {
   );
 }
 
-/// 사진 색인·장소·세트 저장 기록을 불러오고 자동 색인을 시작한다. On the
-/// phone with Google set up, Drive folders are read over the Drive API.
+/// Loads the photo index, places and loadout logs and starts indexing on
+/// its own. On the phone with Google set up, Drive folders are read over
+/// the Drive API.
 Future<(PhotosSetup, PlaceLogger, DriveClient?)> _openPhotos(
   Directory support,
   CameraLog log,

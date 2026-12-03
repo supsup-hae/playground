@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -98,32 +99,59 @@ class NativeGoogleSignIn implements GoogleSignInFlow {
 /// Mac: Google in the browser, back through [GoogleConfig.macRedirect];
 /// Supabase turns the link into a session.
 class BrowserGoogleSignIn implements GoogleSignInFlow {
-  BrowserGoogleSignIn(this._auth);
+  BrowserGoogleSignIn(GoTrueClient auth)
+    : this.using(
+        events: () => auth.onAuthStateChange,
+        session: () => auth.currentSession,
+        open: () => auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: GoogleConfig.macRedirect,
+          authScreenLaunchMode: LaunchMode.externalApplication,
+        ),
+      );
 
-  final GoTrueClient _auth;
+  /// [events] replays what happened before it is listened to (Supabase's
+  /// stream does), so only what comes after the browser opened counts.
+  @visibleForTesting
+  BrowserGoogleSignIn.using({
+    required this._events,
+    required this._session,
+    required this._open,
+  });
+
+  final Stream<AuthState> Function() _events;
+  final Session? Function() _session;
+  final Future<bool> Function() _open;
   Completer<bool>? _waiting;
 
   @override
   Future<bool> signIn({void Function(GoogleStep step)? onStep}) async {
     final waiting = _waiting = Completer<bool>();
-    final events = _auth.onAuthStateChange.listen(
+    final before = _session()?.accessToken;
+    // Old events and errors replay as soon as the stream is listened to;
+    // they arrive before the browser has even opened and are skipped.
+    var live = false;
+    final events = _events().listen(
       (state) {
-        if (state.event == AuthChangeEvent.signedIn && !waiting.isCompleted) {
-          onStep?.call(GoogleStep.confirm);
-          waiting.complete(true);
+        final now = _session();
+        if (!live ||
+            state.event != AuthChangeEvent.signedIn ||
+            now == null ||
+            now.accessToken == before ||
+            waiting.isCompleted) {
+          return;
         }
+        onStep?.call(GoogleStep.confirm);
+        waiting.complete(true);
       },
       onError: (Object e) {
-        if (!waiting.isCompleted) waiting.completeError(e);
+        if (live && !waiting.isCompleted) waiting.completeError(e);
       },
     );
     try {
       onStep?.call(GoogleStep.choose);
-      final opened = await _auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: GoogleConfig.macRedirect,
-        authScreenLaunchMode: LaunchMode.externalApplication,
-      );
+      final opened = await _open();
+      live = true;
       if (!opened && !waiting.isCompleted) waiting.complete(false);
       return await waiting.future;
     } finally {

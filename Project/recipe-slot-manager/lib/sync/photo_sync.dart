@@ -147,14 +147,18 @@ class PhotoSync {
 
   Future<void> _syncSources(DeviceIdentity device) async {
     final removed = photos.removedSources;
-    final gone = {for (final s in removed) AccountSource.idOf(s, device)};
+    final retired = photos.retiredAccountIds;
+    final gone = {
+      for (final s in removed) AccountSource.idOf(s, device),
+      ...retired,
+    };
     // A Drive folder still added here under another source stays.
     final kept = {
       for (final s in photos.sources) AccountSource.idOf(s, device),
     };
     gone.removeAll(kept);
     await remote.deleteSources(gone.toList());
-    await photos.forgetRemoved(removed);
+    await photos.forgetRemoved(removed, retired: retired);
 
     final up = [
       for (final s in photos.sources)

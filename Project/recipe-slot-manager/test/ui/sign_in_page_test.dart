@@ -124,9 +124,14 @@ AuthResponse _signedIn() => AuthResponse(
 
 /// A Google sign-in that waits until [result] completes.
 class _FakeGoogle implements GoogleSignInFlow {
+  _FakeGoogle({this.cancelEnds = true});
+
   var result = Completer<bool>();
   void Function(GoogleStep step)? onStep;
   var canceled = 0;
+
+  /// False like the phone, whose sign-in keeps going after a cancel.
+  final bool cancelEnds;
 
   @override
   Future<bool> signIn({void Function(GoogleStep step)? onStep}) {
@@ -138,7 +143,7 @@ class _FakeGoogle implements GoogleSignInFlow {
   @override
   void cancel() {
     canceled++;
-    if (!result.isCompleted) result.complete(false);
+    if (cancelEnds && !result.isCompleted) result.complete(false);
   }
 }
 
@@ -624,6 +629,42 @@ void main() {
       expect(find.text('READY'), findsOneWidget);
       expect(find.byKey(SignInDialog.emailKey), findsOneWidget);
       expect(lamp(tester), AppColors.textMuted);
+    });
+
+    testWidgets('취소한 뒤 늦게 온 성공은 창을 움직이지 않는다', (tester) async {
+      final google = _FakeGoogle(cancelEnds: false);
+      await open(tester, google)();
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(OutlinedButton, '취소'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(SignInDialog.emailKey), findsOneWidget);
+
+      google.result.complete(true);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('LINKED'), findsNothing);
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byKey(SignInDialog.emailKey), findsOneWidget);
+    });
+
+    testWidgets('계정 확인 중에는 취소할 수 없다', (tester) async {
+      final google = _FakeGoogle();
+      await open(tester, google)();
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      OutlinedButton cancel() => tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, '취소'),
+      );
+      expect(cancel().onPressed, isNotNull);
+      google.onStep!(GoogleStep.confirm);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(cancel().onPressed, isNull);
+      google.result.complete(false);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('서버가 거부하면 ERROR 와 한국어 문구, 폼으로 돌아온다', (tester) async {

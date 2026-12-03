@@ -123,7 +123,19 @@ class PhotoListView extends StatefulWidget {
 class _PhotoListViewState extends State<PhotoListView> {
   final _scroll = ScrollController();
   final _foldedDays = <String>{};
-  final _openSessions = <(String, int)>{};
+
+  /// Sessions opened past their folded rows, by [_sessionKey].
+  final _openSessions = <String>{};
+
+  /// A session by its earliest photo, so new photos coming in (newest first)
+  /// do not move the open state to another session.
+  static String _sessionKey(String day, PhotoSession s) {
+    final earliest = s.entries.last.photo;
+    return '$day|${earliest.sourceId}/${earliest.file.id}';
+  }
+
+  bool _isOpen(String day, PhotoSession s) =>
+      _openSessions.contains(_sessionKey(day, s));
 
   @override
   void dispose() {
@@ -141,7 +153,7 @@ class _PhotoListViewState extends State<PhotoListView> {
   /// rest.
   (int, bool) _shown(String day, int index, PhotoSession s, int columns) {
     final cap = PhotoListView.foldedRows * columns;
-    if (s.entries.length <= cap || _openSessions.contains((day, index))) {
+    if (s.entries.length <= cap || _isOpen(day, s)) {
       return (s.entries.length, false);
     }
     return (cap, true);
@@ -166,7 +178,7 @@ class _PhotoListViewState extends State<PhotoListView> {
           (heads ? PhotoListView.sessionHeight : 0) +
           _gridHeight(count, cell, columns) +
           AppSpacing.sm;
-      if (_foldable(s, columns) && _openSessions.contains((day.label, i))) {
+      if (_foldable(s, columns) && _isOpen(day.label, s)) {
         extent += PhotoListView.foldHeight;
       }
     }
@@ -262,8 +274,7 @@ class _PhotoListViewState extends State<PhotoListView> {
               ),
             ),
           _grid(day.label, i, session, columns),
-          if (_foldable(session, columns) &&
-              _openSessions.contains((day.label, i)))
+          if (_foldable(session, columns) && _isOpen(day.label, session))
             SliverToBoxAdapter(
               child: SizedBox(
                 height: PhotoListView.foldHeight,
@@ -274,8 +285,11 @@ class _PhotoListViewState extends State<PhotoListView> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
-                      onPressed: () =>
-                          setState(() => _openSessions.remove((day.label, i))),
+                      onPressed: () => setState(
+                        () => _openSessions.remove(
+                          _sessionKey(day.label, session),
+                        ),
+                      ),
                       icon: const RotatedBox(
                         quarterTurns: 2,
                         child: Icon(AppIcons.caretDown, size: 14),
@@ -319,7 +333,8 @@ class _PhotoListViewState extends State<PhotoListView> {
           return _MoreCell(
             key: PhotoListView.moreKey(day, index),
             rest: rest,
-            onTap: () => setState(() => _openSessions.add((day, index))),
+            onTap: () =>
+                setState(() => _openSessions.add(_sessionKey(day, session))),
             child: thumb,
           );
         },

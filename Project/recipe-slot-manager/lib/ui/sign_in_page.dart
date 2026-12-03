@@ -156,6 +156,10 @@ class _SignInDialogState extends State<SignInDialog>
   var _linked = false;
   bool get _linking => _googleStep != null;
 
+  /// Counts Google attempts; an attempt backed out of (or replaced) no
+  /// longer moves the window when its answer comes late.
+  var _googleTry = 0;
+
   bool get _still => AppMotion.reduced(context);
 
   @override
@@ -401,6 +405,8 @@ class _SignInDialogState extends State<SignInDialog>
     if (google == null || _phase == _Phase.busy || _phase == _Phase.saved) {
       return;
     }
+    final attempt = ++_googleTry;
+    bool current() => mounted && attempt == _googleTry;
     setState(() {
       _googleStep = GoogleStep.choose;
       _linked = false;
@@ -412,18 +418,20 @@ class _SignInDialogState extends State<SignInDialog>
     try {
       final signedIn = await google.signIn(
         onStep: (step) {
-          if (mounted) setState(() => _googleStep = step);
+          if (current()) setState(() => _googleStep = step);
         },
       );
-      if (!mounted) return;
+      if (!current()) return;
       if (!signedIn) return _relax();
       await _lockOn();
-      if (mounted) await _signedIn();
+      if (current()) await _signedIn();
     } on AuthException catch (e) {
+      if (!current()) return;
       _relax();
       final (message, _) = _refusalOf(e);
       _refuse(message, _Field.none);
     } on Exception {
+      if (!current()) return;
       _relax();
       _refuse('Google 로 로그인하지 못했습니다', _Field.none);
     }
@@ -1131,9 +1139,11 @@ class _SignInDialogState extends State<SignInDialog>
 
   Widget _footer(bool busy) {
     if (_linking) {
+      // Once Google has answered, the server is checking the account and
+      // that cannot be called back.
       return _buttons(
         '취소',
-        _linked ? null : _cancelGoogle,
+        _googleStep == GoogleStep.choose ? _cancelGoogle : null,
         _linked ? '로그인됨' : '연결 중',
         null,
       );
@@ -1171,8 +1181,9 @@ class _SignInDialogState extends State<SignInDialog>
   }
 
   /// Backs out of a Google sign-in that went to the browser; the phone's
-  /// chooser is closed by Google's own back.
+  /// chooser is closed by Google's own back. A late answer to it is ignored.
   void _cancelGoogle() {
+    _googleTry++;
     widget.google?.cancel();
     _relax();
   }

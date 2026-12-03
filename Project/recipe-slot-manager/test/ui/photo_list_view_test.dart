@@ -95,6 +95,28 @@ void main() {
       expect(find.text('+29'), findsOneWidget);
     });
 
+    testWidgets('펼친 묶음은 새 사진이 앞에 들어와도 그대로 펼쳐져 있다', (tester) async {
+      final a = burst('a', DateTime(2026, 11, 3, 15), 20);
+      final b = burst('b', DateTime(2026, 11, 3, 11), 25);
+      await pump(tester, [...a, ...b]);
+      await tester.pumpAndSettle();
+      expect(find.text('+9'), findsOneWidget);
+
+      await tester.tap(find.byKey(PhotoListView.moreKey('2026-11-03', 1)));
+      await tester.pumpAndSettle();
+      expect(find.text('+14'), findsNothing);
+
+      await pump(tester, [
+        ...burst('c', DateTime(2026, 11, 3, 18), 30),
+        ...a,
+        ...b,
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('+19'), findsOneWidget);
+      expect(find.text('+9'), findsOneWidget);
+      expect(find.text('+14'), findsNothing);
+    });
+
     testWidgets('날 머리를 누르면 그날을 접는다', (tester) async {
       await pump(tester, [
         ...burst('a', DateTime(2026, 11, 3, 18), 3),

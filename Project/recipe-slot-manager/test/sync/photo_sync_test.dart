@@ -407,5 +407,69 @@ void main() {
       expect([for (final r in groups.reconnect) r.id], ['drive:a', 'dev:m1:x']);
       expect([for (final r in groups.otherDevices) r.id], ['dev:p1:y']);
     });
+
+    test('휴대폰은 이름이 모두 같으므로 다른 휴대폰 폴더는 다른 기기로 본다', () {
+      const phoneB = DeviceIdentity(
+        id: 'p2',
+        name: 'Android 휴대폰',
+        platform: 'android',
+      );
+      expect(phoneB.hasOwnName, isFalse);
+      final groups = groupAccountSources(
+        const [
+          AccountSource(
+            id: 'dev:p1:y',
+            kind: PhotoSourceKind.mediaFolder,
+            name: 'Camera',
+            deviceId: 'p1',
+            deviceName: 'Android 휴대폰',
+            platform: 'android',
+          ),
+        ],
+        const [],
+        phoneB,
+      );
+      expect(groups.reconnect, isEmpty);
+      expect([for (final r in groups.otherDevices) r.id], ['dev:p1:y']);
+    });
+
+    test('다시 연결로 바뀐 예전 기록은 계정에서 지운다', () async {
+      remote.sourceRows['dev:old:x'] = const AccountSource(
+        id: 'dev:old:x',
+        kind: PhotoSourceKind.folder,
+        name: 'X-T5',
+        deviceId: 'old',
+        deviceName: 'MacBook',
+        platform: 'macos',
+        path: '~/Pictures/X-T5',
+      ).toJson();
+      await sync.sync();
+      expect(photos.accountSources, hasLength(1));
+
+      await photos.retireAccountRecord('dev:old:x');
+      await sync.sync();
+
+      expect(remote.deletedSources, contains('dev:old:x'));
+      expect(remote.sourceRows.containsKey('dev:old:x'), isFalse);
+      expect(photos.retiredAccountIds, isEmpty);
+    });
+
+    test('드라이브 경로: 이름 속 / 는 이스케이프해 같은 이름으로 돌아온다', () {
+      const names = ['2024/10', '50%', '사진'];
+      final path = DrivePath.join(names);
+      expect(path, '2024%2F10/50%25/사진');
+      expect(DrivePath.split(path), names);
+      expect(
+        AccountSource.drivePathOf(
+          const PhotoSource(
+            id: 'm',
+            kind: PhotoSourceKind.folder,
+            name: 'x',
+            location: '/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive/a%b/c',
+          ),
+        ),
+        'a%25b/c',
+      );
+    });
   });
 }

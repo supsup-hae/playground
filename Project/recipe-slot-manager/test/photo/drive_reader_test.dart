@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/photo/drive_reader.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 
@@ -96,6 +97,54 @@ void main() {
     await drive.folders('root');
     await drive.folders('P');
     expect(tokens, 1);
+  });
+
+  test('401 이면 토큰을 새로 받아 한 번 더 묻는다', () async {
+    final given = ['stale', 'fresh'];
+    final seen = <String>[];
+    final drive = DriveClient(
+      ({ask = false}) async => given.removeAt(0),
+      client: MockClient((request) async {
+        final auth = request.headers['Authorization']!;
+        seen.add(auth);
+        if (auth == 'Bearer stale') return http.Response('', 401);
+        return http.Response(
+          jsonEncode({'files': <Object>[]}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    expect(await drive.folders('root'), isEmpty);
+    expect(seen, ['Bearer stale', 'Bearer fresh']);
+
+    await drive.folders('root');
+    expect(seen.last, 'Bearer fresh', reason: '새 토큰을 계속 쓴다');
+  });
+
+  test('이름에 / 가 있는 폴더도 경로로 찾는다', () async {
+    final drive = DriveClient(
+      ({ask = false}) async => 'tok',
+      client: MockClient((request) async {
+        final q = request.url.queryParameters['q']!;
+        final parent = RegExp(r"^'([^']+)' in parents").firstMatch(q)!.group(1);
+        final files = parent == 'root'
+            ? [
+                {
+                  'id': 'Y',
+                  'name': '2024/10',
+                  'mimeType': DriveClient.folderType,
+                },
+              ]
+            : <Object>[];
+        return http.Response(
+          jsonEncode({'files': files}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    expect(await drive.findPath(DrivePath.join(['2024/10'])), 'Y');
   });
 
   test('허용하지 않았으면 한국어로 알린다', () async {
