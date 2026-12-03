@@ -140,7 +140,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
 | `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring·swing·drawer(곡선, swing·drawer 는 2026-12-01 더함), waveMs·waveRise·tabTurn(물결 간격·떠오름·탭 회전, 2026-12-01), pressScale·rise·dialogScale·arriveScale(크기, arriveScale 0.96 은 2026-12-02 연결 실패 카드). Figma 에 2026-12-02 더함: `motion/swing`·`motion/drawer`·`motion/tab-turn`(move 를 가리킴)·`motion/wave-rise`·`motion/wave-ms/0`–`6`·`motion/arrive-scale`. 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`(0.9, 2026-11-24 저장 팝업과 맞춤)·`motion/rise` (2026-11-13 더함), 역할 별칭 `motion/open`·`close`·`cover-in`·`cover-out`·`advance` 는 각각 slide·move·move·fade·move 변수를 가리킨다(2026-11-23 더함) |
-| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·touchMin·inputHeight·focusWidth, `AppColors.onChip`·`focus` |
+| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·buttonHeight·touchMin·inputHeight·focusWidth, `AppColors.onChip`·`focus` |
 | `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
 
 ### 디자인 시스템 페이지
@@ -179,6 +179,7 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 | 반경 | 2 · 4 · 8 · 12 · 16 · 24 · 원형. 안쪽 반경 = 바깥 반경 − 간격 |
 | 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름. 차례로 나타남(물결): 0·30·55·75·90·100·105ms 에 8px 떠오르며 300ms(드문 무리는 4px + 흐림 2px: 빈 상태, 읽은 슬롯 카드 일곱). 제자리에 나타나는 카드(연결 실패)는 96% 에서 흐림과 함께 커짐. 작업 중 표시는 빨간 점만 1.6초에 한 번 숨쉼(45% 에 1.35배·투명 0.8). 탭 바꿈 다이얼 회전 300ms. 날아감 `cubic-bezier(0.77, 0, 0.175, 1)`(시작 로고·로그인 성공), 서랍 `cubic-bezier(0.32, 0.72, 0, 1)` 620ms(레시피 사진 띠). 누름: 120ms 에 98%, 뗄 때 튀어나옴 곡선. 값 바뀜: 200ms 에 아래에서 올라옴 |
 | 누르기 | 물결 효과 없음, 마우스 올림 밝기 1.15, 누름 98%, 폰 폭에서 누르는 영역 44px 이상 |
+| 단추 높이·본문 폭 | 화면 단추(채움·테·글자) 40, 휴대폰 44(2026-12-03 정함, `AppControl.buttonHeight`). 작은 조절(세그먼트·다이얼 손잡이) 32. 로그인 창 단추 44. 본문은 1920 까지만 넓어지고 넘으면 가운데(`AppBreakpoints.maxBody`), 카메라 막대·기록 줄은 창 폭 |
 | 아이콘 | Phosphor Regular (앱은 `lib/design/app_icons.dart`) |
 | 필름 색 | 필름 통의 C1–C7 칸에만. 필름 시뮬레이션마다 하나: PROVIA `#3F6FA8` · Velvia `#C8553D` · ASTIA `#B85C7A` · CLASSIC CHROME `#7A8C8E` · REALA ACE `#5C8F6E` · PRO Neg. Hi `#C98F6B` · PRO Neg. Std `#B9A58A` · CLASSIC Neg. `#8C9A4B` · NOSTALGIC Neg. `#D98A3A` · ETERNA `#3E8A8A` · ETERNA BLEACH BYPASS `#6E7780` · ACROS `#B4B4B4` · MONOCHROME `#8A8A8A` · SEPIA `#A07850` · 모름 `#8F8B85`. 찬 칸은 `#8A8781` 테두리(몸체와 3:1 이상). 앱은 `lib/design/film_canister.dart` |
 

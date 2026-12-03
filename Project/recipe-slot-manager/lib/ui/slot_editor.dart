@@ -299,13 +299,7 @@ class SlotHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final save = FilledButton(
-      onPressed: onSave,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, AppControl.touchMin),
-      ),
-      child: Text('C$slot에 저장'),
-    );
+    final save = FilledButton(onPressed: onSave, child: Text('C$slot에 저장'));
     final number = SlotNumber(slot);
     // Under the shell the shutter above the bottom bar saves instead.
     final ownSave = ShutterScope.maybeOf(context) == null;

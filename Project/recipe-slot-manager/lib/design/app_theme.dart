@@ -49,7 +49,10 @@ class _FocusRingState extends State<FocusRing> {
 }
 
 /// 앱 전체 테마. 색과 모서리는 [AppColors]·[AppRadius] 에서만 가져온다.
-ThemeData buildAppTheme() {
+/// The app theme. [phone] raises every button to the touch minimum (44)
+/// instead of the screen button height (40). Use [appThemeBuilder] to pick
+/// it by window size.
+ThemeData buildAppTheme({bool phone = false}) {
   const scheme = ColorScheme.dark(
     primary: AppColors.plate,
     onPrimary: AppColors.plateText,
@@ -67,8 +70,11 @@ ThemeData buildAppTheme() {
   final shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(AppRadius.md),
   );
-  // Material's minimum width, with the app's control height.
-  const buttonMin = Size(64, AppControl.desktopHeight);
+  // Material's minimum width, with the app's button height.
+  final buttonMin = Size(
+    64,
+    phone ? AppControl.touchMin : AppControl.buttonHeight,
+  );
   return ThemeData(
     useMaterial3: true,
     // Desktop defaults to compact, which takes 8px off every button that
@@ -201,4 +207,15 @@ ThemeData buildAppTheme() {
       unselectedLabelTextStyle: TextStyle(color: AppColors.textMuted),
     ),
   );
+}
+
+final _phoneTheme = buildAppTheme(phone: true);
+
+/// For `MaterialApp.builder`: in the phone layout, buttons take the phone
+/// theme so every one is a full touch target. Dialogs and menus follow,
+/// as they sit under the builder.
+Widget appThemeBuilder(BuildContext context, Widget? child) {
+  final body = child ?? const SizedBox.shrink();
+  if (!AppBreakpoints.isCompact(context)) return body;
+  return Theme(data: _phoneTheme, child: body);
 }

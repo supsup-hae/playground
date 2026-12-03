@@ -16,7 +16,7 @@ Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
 );
 
 void main() {
-  testWidgets('맥에서도 버튼 높이가 줄지 않는다', (tester) async {
+  testWidgets('맥에서도 버튼 높이가 40 아래로 줄지 않는다', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     try {
       await _pump(
@@ -44,7 +44,7 @@ void main() {
         );
         expect(
           tester.getSize(button).height,
-          AppControl.desktopHeight,
+          AppControl.buttonHeight,
           reason: label,
         );
       }

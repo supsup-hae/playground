@@ -262,3 +262,32 @@ class _BackTileState extends State<BackTile> {
     );
   }
 }
+
+/// Keeps [child] at most [AppBreakpoints.maxBody] wide, centred on the
+/// home colour. Below the cap it passes [child] through. The narrower size
+/// is handed down in [MediaQuery] too, so screens that lay out by window
+/// width see the width they really get.
+class MaxBodyWidth extends StatelessWidget {
+  const MaxBodyWidth({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    if (size.width <= AppBreakpoints.maxBody) return child;
+    return ColoredBox(
+      color: AppColors.background,
+      child: Center(
+        child: SizedBox(
+          width: AppBreakpoints.maxBody,
+          child: MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(size: Size(AppBreakpoints.maxBody, size.height)),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}

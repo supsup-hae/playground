@@ -12,6 +12,7 @@ import 'package:recipe_slot_manager/design/brand_spinner.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
@@ -252,52 +253,54 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
         Expanded(
           // Screens already opened stay alive behind the one shown, so edits
           // not saved yet survive a trip to another tab.
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              for (final index in {..._opened, shown})
-                Offstage(
-                  key: ValueKey('tab-$index'),
-                  offstage: index != shown && index != _leaving,
-                  // A hidden screen must not keep the keyboard.
-                  child: ExcludeFocus(
-                    excluding: index != shown,
-                    child: TickerMode(
-                      enabled: index == shown,
-                      child: IgnorePointer(
-                        ignoring: index != shown,
-                        child: ScreenTurn(
-                          // At rest (1) for every screen but the two turning.
-                          turn: index == shown || index == _leaving
-                              ? _turn
-                              : kAlwaysCompleteAnimation,
-                          toward: _toward,
-                          entering: index != _leaving,
-                          child: ShutterScope(
-                            slot: _shutterOf(index),
-                            child: pageOf(index),
+          child: MaxBodyWidth(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                for (final index in {..._opened, shown})
+                  Offstage(
+                    key: ValueKey('tab-$index'),
+                    offstage: index != shown && index != _leaving,
+                    // A hidden screen must not keep the keyboard.
+                    child: ExcludeFocus(
+                      excluding: index != shown,
+                      child: TickerMode(
+                        enabled: index == shown,
+                        child: IgnorePointer(
+                          ignoring: index != shown,
+                          child: ScreenTurn(
+                            // At rest (1) for every screen but the two turning.
+                            turn: index == shown || index == _leaving
+                                ? _turn
+                                : kAlwaysCompleteAnimation,
+                            toward: _toward,
+                            entering: index != _leaving,
+                            child: ShutterScope(
+                              slot: _shutterOf(index),
+                              child: pageOf(index),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              // Over the end of the screen in front, not a band of its own.
-              // On a phone the bar below gives way to it, so it keeps
-              // clear of the gesture bar itself.
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    bottom: compact
-                        ? MediaQuery.viewPaddingOf(context).bottom
-                        : 0,
+                // Over the end of the screen in front, not a band of its own.
+                // On a phone the bar below gives way to it, so it keeps
+                // clear of the gesture bar itself.
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: compact
+                          ? MediaQuery.viewPaddingOf(context).bottom
+                          : 0,
+                    ),
+                    child: ShutterBar(slot: _shutterOf(shown)),
                   ),
-                  child: ShutterBar(slot: _shutterOf(shown)),
                 ),
-              ),
-              ConnectingVeil(session: widget.session),
-            ],
+                ConnectingVeil(session: widget.session),
+              ],
+            ),
           ),
         ),
         LogPanel(log: widget.session.log, quiet: compact && !_logShown),
@@ -926,11 +929,6 @@ class _ConnectFailed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tall = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(
-        Size(0, AppBreakpoints.tapHeight(context, AppControl.desktopHeight)),
-      ),
-    );
     return Semantics(
       container: true,
       liveRegion: true,
@@ -964,13 +962,8 @@ class _ConnectFailed extends StatelessWidget {
                   runSpacing: AppSpacing.sm,
                   alignment: WrapAlignment.end,
                   children: [
-                    OutlinedButton(
-                      style: tall,
-                      onPressed: onClose,
-                      child: const Text('닫기'),
-                    ),
+                    OutlinedButton(onPressed: onClose, child: const Text('닫기')),
                     FilledButton(
-                      style: tall,
                       onPressed: onRetry,
                       child: const Text('다시 연결'),
                     ),
