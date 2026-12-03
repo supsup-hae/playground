@@ -254,6 +254,12 @@ void main() {
       encodePtpString('Night'),
     );
     expect(app.backups.directory.listSync(), hasLength(1));
+    final backups = (await tester.runAsync(app.backups.list))!;
+    final backup = (await tester.runAsync(
+      () => app.backups.load(backups.single),
+    ))!;
+    expect(backup.slots[1].name, 'Recipe 2', reason: '쓰기 전 값');
+    expect(backup.reason, '세트 "야간" 저장 전');
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   });
