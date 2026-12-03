@@ -304,7 +304,7 @@ Android 전송 시험은 가짜 처리기가 bulk IN 패킷 목록을 차례로 
 - [x] 컨테이너가 패킷 경계와 어긋남
 - [x] 동시 명령 - Dart 쪽 `SerialQueue` 로 하나씩 보낸다 (`android_ptp_transport_test.dart` 에서 확인)
 - [x] 권한 거부 - 플랫폼 오류 변환으로 확인
-- [ ] 케이블 분리 중 쓰기 - 실기기 필요
+- 케이블 분리 중 쓰기 - `unverified.md` 2
 
 ---
 
@@ -321,10 +321,10 @@ flutter build apk --debug --dart-define-from-file=supabase.example.json   # 묶�
 EXPECT: 문제 없음, 전부 통과(Skipped 0), 두 빌드 성공
 
 ### Manual Validation
-- [ ] 에뮬레이터(S26 울트라 크기): 아래 탭, 가로 회전, 로그 펼침, 로그인·동기화
-- [ ] S26 울트라 실기기(카메라 없이): 앱 설치, 디자인 갤러리의 화면 크기 기록
+- 에뮬레이터(S26 울트라 크기): 아래 탭, 가로 회전, 로그 펼침, 로그인·동기화 - `unverified.md` 7·9
+- [x] S26 울트라 실기기(카메라 없이): 앱 설치(2026-11-17 `flutter run`). 화면 크기 기록은 `unverified.md` 4
 - [x] 에뮬레이터: 연결 시 카메라 없음 오류가 로그에 남음 (아래 Task D1)
-- [ ] (실기기, 미확인으로 남김) 휴대폰 + X-T5: 권한 대화상자 → 7슬롯 읽기 → 묶음 쓰기 30초 안
+- 휴대폰 + X-T5: 권한 대화상자 → 7슬롯 읽기 → 묶음 쓰기 30초 안 - `unverified.md` 1·2
 
 ---
 

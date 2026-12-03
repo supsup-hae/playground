@@ -54,7 +54,7 @@
 
 ## X-T5 카메라 슬롯 프로토콜 (공개 자료 기준)
 
-출처: [eggricesoy/filmkit](https://github.com/eggricesoy/filmkit) (MIT, X100VI에서 확인). rawji, fudge, libgphoto2와 X RAW Studio의 USB 캡처를 바탕으로 정리된 자료다. 2026-10-25 X-T5 실기기로 C1–C7 을 읽어 속성 코드와 값 인코딩이 이 표와 같음을 확인했다(`unverified.md` 1단계).
+출처: [eggricesoy/filmkit](https://github.com/eggricesoy/filmkit) (MIT, X100VI에서 확인). rawji, fudge, libgphoto2와 X RAW Studio의 USB 캡처를 바탕으로 정리된 자료다. 2026-10-25 X-T5 실기기로 C1–C7 을 읽어 속성 코드와 값 인코딩이 이 표와 같음을 확인했다(커밋 `68cb576` 의 `unverified.md` 1단계).
 
 - 연결: USB 케이블. 카메라 메뉴 `PC 연결 모드 → USB RAW 변환/백업 복원`. USB vendor ID `0x04CB`.
 - 명령: 표준 PTP만 쓴다. `OpenSession 0x1002`, `GetDevicePropValue 0x1015`, `SetDevicePropValue 0x1016`, `CloseSession 0x1003`.

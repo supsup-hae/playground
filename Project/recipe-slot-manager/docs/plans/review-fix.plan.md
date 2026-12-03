@@ -81,14 +81,7 @@
 
 ## 결정 필요 (이번에 하지 않음)
 
-- 세트를 비교 없이 바로 C1–C7 에 쓰는 길에 확인 대화상자를 둘지 (편의 계획 #3·4·5 와 부딪힘)
-- 판 제목 영어 각인 글씨(SAVE TO·RESTORE·SOURCES 등)를 한국어로 바꿀지 (Figma 시안과 같이 바꿔야 함)
-- 슬롯 코드가 확인되지 않은 WB CUSTOM 1–3·DR AUTO 를 막을지
-- 서버의 사진 위치·위치 기록 삭제(삭제 정책, 앱의 삭제·로그아웃), 다른 계정 로그인 때 로컬 데이터 처리, 사용자별 행 수 상한
-- macOS `device.camera` 권한이 ImageCaptureCore 에 필요한지 (실기기 빌드로 확인)
-- 지도 타일·주소 변환 끄기 설정, release 서명 키
-- 레시피 고르기 칸 세 가지 모양을 공용 부품 하나로, 빈 상태·오류 표시 통일, 밀어 넣은 화면 제목 통일 (범위가 커서 따로)
-- `AppSpacing.xxl = 32`·`dialValue 28` 을 README·Figma 단계에 넣을지
+`docs/decisions.md` 로 옮겼다: 세트 바로 쓰기 확인 C1, 판 제목 한국어 C3, CUSTOM·DR AUTO C2, 서버 삭제·다른 계정·행 상한 D1–D3, 지도·주소 끄기 D4, release 서명 키 D5, 공용 부품 통일 C4, `xxl 32` E1(`dialValue 28` 은 2026-12-03 README 글자 단계에 넣음). macOS `device.camera` 권한은 `unverified.md` 1.
 
 ## 이 컨테이너에서 못 하는 것
 

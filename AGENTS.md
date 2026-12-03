@@ -20,7 +20,7 @@
 |---|---|
 | `Project/recipe-slot-manager` | Flutter 앱 (Dart SDK ^3.13.5, macOS·Android) |
 | `…/lib` | `camera`·`ptp`(카메라 연결), `recipe`·`library`·`import`, `photo`, `sync`(Supabase), `ui`, `design`(디자인 토큰·공용 부품), `util` |
-| `…/docs` | `prd.md`, `photo-log.prd.md`, `plans/`, `unverified.md`, `analysis.md`, `bluetooth-research.md` |
+| `…/docs` | `prd.md`, `photo-log.prd.md`, `plans/`, `decisions.md`(사람이 정할 것), `unverified.md`(실기기 확인), `analysis.md`, `bluetooth-research.md` |
 | `…/design` | 시안을 만들고 브라우저에서 미리 보고 Figma 로 옮기는 도구(`tools/`), 디자인 값·Figma 프레임 링크(`README.md`). `canvas/` 는 2026-12-01 까지의 게시본 사본(기록) |
 
 ## 작업 흐름
@@ -31,7 +31,7 @@
 4. 커밋 메시지는 `feat:`·`fix:`·`docs:`·`chore:`·`refactor:` + 한국어 요약, 본문은 바뀐 것 목록이다.
 5. PR 제목은 한국어다. 본문 첫 줄에 `Closes #이슈번호` 를 넣고(오케스트레이터가 이것으로 작업과 PR 을 잇는다), 계획 파일, 바뀐 것, 확인(검사 결과), 확인하지 못한 것을 적는다.
 6. PR 을 열면 Copilot 이 자동으로 리뷰한다(저장소 설정). 리뷰가 오지 않으면(사용량 부족 등) PR 의 Reviewers 에서 Copilot 을 다시 요청하고, 그래도 오지 않으면 CodeRabbit 리뷰나 사람 리뷰로 대신한다. 지적을 반영한 뒤 병합은 사람이 한다.
-7. 실제 카메라·기기로 확인하지 못한 동작은 `docs/unverified.md` 에 남긴다.
+7. 실제 카메라·기기로 확인하지 못한 동작은 `docs/unverified.md` 의 분야별 절에, 사람이 골라야 진행할 것은 `docs/decisions.md` 에 남긴다. 확인·결정이 끝난 줄은 지운다.
 
 ## 검사
 
