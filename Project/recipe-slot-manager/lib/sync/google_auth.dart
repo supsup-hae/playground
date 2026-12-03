@@ -167,6 +167,18 @@ class BrowserGoogleSignIn implements GoogleSignInFlow {
   }
 }
 
+/// Forgets the Google account picked on the phone (and its Drive access),
+/// after signing out. Nothing to do elsewhere.
+Future<void> googleSignOut() async {
+  if (!GoogleConfig.isConfigured || !Platform.isAndroid) return;
+  try {
+    await NativeGoogleSignIn.ready();
+    await GoogleSignIn.instance.signOut();
+  } on Exception {
+    // Signed out of the app already; Google keeping the account is harmless.
+  }
+}
+
 /// A Drive token on Android from Google's own authorization; with [ask] it
 /// may show Google's consent. Null when Drive is not allowed (or was
 /// declined).
