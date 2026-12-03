@@ -44,8 +44,13 @@ enum GoogleStep {
 abstract interface class GoogleSignInFlow {
   /// Signs in. [onStep] tells where it is. True once signed in, false when
   /// the person backed out; anything else throws ([AuthException] when the
-  /// server refused).
-  Future<bool> signIn({void Function(GoogleStep step)? onStep});
+  /// server refused). With [link] the Google account is added to the
+  /// account already signed in instead (Supabase manual linking), so either
+  /// way of signing in reaches the same recipes.
+  Future<bool> signIn({
+    void Function(GoogleStep step)? onStep,
+    bool link = false,
+  });
 
   /// Stops waiting for a sign-in that went to the browser.
   void cancel();
@@ -73,7 +78,10 @@ class NativeGoogleSignIn implements GoogleSignInFlow {
   );
 
   @override
-  Future<bool> signIn({void Function(GoogleStep step)? onStep}) async {
+  Future<bool> signIn({
+    void Function(GoogleStep step)? onStep,
+    bool link = false,
+  }) async {
     await ready();
     onStep?.call(GoogleStep.choose);
     final GoogleSignInAccount account;
@@ -91,10 +99,15 @@ class NativeGoogleSignIn implements GoogleSignInFlow {
       throw const AuthException('Google ID 토큰이 없습니다');
     }
     onStep?.call(GoogleStep.confirm);
-    final response = await _auth.signInWithIdToken(
-      provider: OAuthProvider.google,
-      idToken: idToken,
-    );
+    final response = link
+        ? await _auth.linkIdentityWithIdToken(
+            provider: OAuthProvider.google,
+            idToken: idToken,
+          )
+        : await _auth.signInWithIdToken(
+            provider: OAuthProvider.google,
+            idToken: idToken,
+          );
     return response.session != null;
   }
 
@@ -113,6 +126,10 @@ class BrowserGoogleSignIn implements GoogleSignInFlow {
           provider: OAuthProvider.google,
           redirectTo: GoogleConfig.macRedirect,
         )).url,
+        linkUrl: () async => (await auth.getLinkIdentityUrl(
+          OAuthProvider.google,
+          redirectTo: GoogleConfig.macRedirect,
+        )).url,
         authenticate: (url) => FlutterWebAuth2.authenticate(
           url: url,
           callbackUrlScheme: GoogleConfig.macScheme,
@@ -123,12 +140,16 @@ class BrowserGoogleSignIn implements GoogleSignInFlow {
   @visibleForTesting
   BrowserGoogleSignIn.using({
     required this._signInUrl,
+    required this._linkUrl,
     required this._authenticate,
     required this._exchange,
   });
 
   /// Google's sign-in address through Supabase.
   final Future<String> Function() _signInUrl;
+
+  /// The same for adding Google to the account signed in.
+  final Future<String> Function() _linkUrl;
 
   /// Opens the sign-in window at the address; the address it came back to.
   final Future<String> Function(String url) _authenticate;
@@ -139,11 +160,14 @@ class BrowserGoogleSignIn implements GoogleSignInFlow {
   Completer<String?>? _waiting;
 
   @override
-  Future<bool> signIn({void Function(GoogleStep step)? onStep}) async {
+  Future<bool> signIn({
+    void Function(GoogleStep step)? onStep,
+    bool link = false,
+  }) async {
     final waiting = _waiting = Completer<String?>();
     try {
       onStep?.call(GoogleStep.choose);
-      final url = await _signInUrl();
+      final url = await (link ? _linkUrl() : _signInUrl());
       if (waiting.isCompleted) return false;
       unawaited(
         _authenticate(url).then(
@@ -214,4 +238,24 @@ Future<String?> androidDriveToken({bool ask = false}) async {
     if (e.code == GoogleSignInExceptionCode.canceled) return null;
     rethrow;
   }
+}
+
+/// How the account signed in can sign in: with Google, with its email and a
+/// password, or both once linked.
+typedef SignInMethods = ({bool google, bool email});
+
+/// The ways [user] can sign in, from its identities (or, before they are
+/// loaded, the providers in its app metadata).
+SignInMethods signInMethodsOf(User? user) {
+  final providers = <String>{
+    for (final identity in user?.identities ?? const <UserIdentity>[])
+      identity.provider,
+    if (user?.appMetadata['providers'] case final List<dynamic> list)
+      for (final p in list) '$p',
+    if (user?.appMetadata['provider'] case final String p) p,
+  };
+  return (
+    google: providers.contains('google'),
+    email: providers.contains('email'),
+  );
 }

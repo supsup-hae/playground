@@ -39,7 +39,8 @@ secret 키나 service_role 키는 넣지 않는다.
 1. Google Cloud 에서 OAuth 동의 화면과 클라이언트 id 를 만든다: 웹(Supabase 용), Android(패키지 이름과 서명 키 SHA-1). 휴대폰에서 드라이브 폴더를 읽으려면 `drive.readonly` 범위를 더한다
 2. 웹 클라이언트의 "승인된 리디렉션 URI" 에 Supabase 의 Google 공급자 화면에 나오는 Callback URL(`https://<프로젝트>.supabase.co/auth/v1/callback`)을 넣는다. 빠지면 Google 이 `redirect_uri_mismatch` 를 낸다
 3. Supabase 의 Authentication → Providers → Google 에 웹 클라이언트 id·비밀을 넣는다. Authentication → URL Configuration 의 Redirect URLs 에 `dev.supsuphae.recipeslotmanager://login-callback`(맥 로그인 창이 닫히며 앱으로 돌아오는 주소)을 더한다. 빠지면 Site URL(`localhost:3000`)로 가 버린다
-4. `supabase.json` 에 `"GOOGLE_SERVER_CLIENT_ID": "<웹 클라이언트 id>"` 를 더하고 `--dart-define-from-file=supabase.json` 으로 실행한다(값을 바꾸면 다시 실행). 비어 있으면 Google 단추와 휴대폰 드라이브 읽기가 숨는다
+4. 계정 잇기(계정 메뉴의 "Google 계정 잇기"): Supabase 프로젝트의 수동 계정 잇기(manual linking, 설정 이름 `GOTRUE_SECURITY_MANUAL_LINKING_ENABLED`)를 켠다. 대시보드에서 어느 화면인지는 아직 확인하지 않았다. 꺼져 있으면 잇기를 누를 때 "서버에서 계정 잇기가 꺼져 있습니다" 가 뜬다. Google 계정의 "비밀번호 만들기" 는 비밀번호 재설정 메일(코드 `{{ .Token }}`)을 쓴다
+5. `supabase.json` 에 `"GOOGLE_SERVER_CLIENT_ID": "<웹 클라이언트 id>"` 를 더하고 `--dart-define-from-file=supabase.json` 으로 실행한다(값을 바꾸면 다시 실행). 비어 있으면 Google 단추와 휴대폰 드라이브 읽기가 숨는다
 
 맥은 드라이브를 Google Drive 데스크톱 앱 폴더(`~/Library/CloudStorage/GoogleDrive-…`)로 읽으므로 API 권한이 필요 없다.
 

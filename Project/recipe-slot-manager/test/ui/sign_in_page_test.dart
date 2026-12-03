@@ -68,6 +68,9 @@ class _PendingAuth extends Fake implements GoTrueClient {
   Session? currentSession;
 
   @override
+  User? get currentUser => currentSession?.user;
+
+  @override
   Future<void> resetPasswordForEmail(
     String email, {
     String? redirectTo,
@@ -134,8 +137,15 @@ class _FakeGoogle implements GoogleSignInFlow {
   /// False like the phone, whose sign-in keeps going after a cancel.
   final bool cancelEnds;
 
+  /// Whether the last call added Google to the account signed in.
+  var linked = false;
+
   @override
-  Future<bool> signIn({void Function(GoogleStep step)? onStep}) {
+  Future<bool> signIn({
+    void Function(GoogleStep step)? onStep,
+    bool link = false,
+  }) {
+    linked = link;
     this.onStep = onStep;
     onStep?.call(GoogleStep.choose);
     return result.future;
@@ -714,6 +724,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ERROR'), findsOneWidget);
       expect(find.text('Google 로 로그인하지 못했습니다'), findsOneWidget);
+      expect(find.byKey(SignInDialog.googleKey), findsOneWidget);
+    });
+
+    testWidgets('계정 잇기(LINK): 다른 계정의 Google 이면 한국어로 알리고 단추로 돌아온다', (
+      tester,
+    ) async {
+      final google = _FakeGoogle();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showLinkGoogle(context, _PendingAuth(), google: google),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+      expect(find.text('LINK'), findsOneWidget);
+      expect(find.text('또는 이메일'), findsNothing);
+      await tester.tap(find.byKey(SignInDialog.googleKey));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(google.linked, isTrue);
+      google.result.completeError(
+        const AuthException('exists', code: 'identity_already_exists'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('이 Google 계정은 이미 다른 계정에 이어져 있습니다'), findsOneWidget);
       expect(find.byKey(SignInDialog.googleKey), findsOneWidget);
     });
   });

@@ -95,6 +95,13 @@
   - B1: Google 의 어두운 단추(바탕 `#131314`, 1px 테두리 `#8E918F`, 글자 `#E3E3E3`, 반경 4, G 20px, 사이 10px, 좌우 12px). 공식 G 는 Google 이 주는 `signin-assets.zip` 의 PNG 를 자르기만 해서 `assets/google/` 에 둠(`assets/google/README.md`). 이 단추만 디자인 값 밖의 색·반경을 쓴다
   - M2: G5 가운데 마크는 Google G 대신 계정 아이콘(`user-circle`). 흐림·초점·틀 움직임은 그대로
   - 글꼴: Google 은 Google Sans Medium 14 를 권하지만 넣지 않고 앱 기본 글꼴 14 를 씀
+- 계정 잇기(2026-12-03, 사람: "계정 잇기 필요", 게시본 `AccountLink`)
+  - 계정 메뉴(O2)에 로그인 방법을 보이고("Google · 이메일로 로그인", "Google 계정", "이메일 계정") 그에 맞는 항목을 둔다
+  - 이메일 계정: "Google 계정 잇기" → 로그인 창과 같은 창, 머리 LINK, 가운데 G5·M2 진행. 맥은 `getLinkIdentityUrl` → 로그인 창 → 코드 교환, Android 는 `linkIdentityWithIdToken`
+  - Google 계정: "비밀번호 만들기" → 머리 PASSWORD, 내 이메일로 재설정 메일 코드를 받아 새 비밀번호(재설정 흐름 그대로, 이메일 칸은 고칠 수 없음)
+  - 둘 다 이어짐: "Google 연결 끊기" → 물음 → `unlinkIdentity`. 방법이 하나뿐이면 항목이 없다(서버도 `single_identity_not_deletable` 로 막음)
+  - 서버 거절 문구: `identity_already_exists` "이 Google 계정은 이미 다른 계정에 이어져 있습니다", `manual_linking_disabled` "서버에서 계정 잇기가 꺼져 있습니다"
+  - Supabase 수동 계정 잇기를 켜야 한다(앱 `README.md` 4단계)
 
 ## 확인할 것 (아직 모름)
 
@@ -112,4 +119,4 @@
 | `drive.readonly` 검증·보안 평가가 무겁다 | 높음 | 높음 | D1 먼저(D3). D2 는 `drive.file` 로 되는지 먼저 시험 |
 | 스트리밍 모드에서 색인이 전부 내려받기를 일으킨다 | 중간 | 중간 | 안내 문구, 색인은 앞부분만 읽음 |
 | 새 기기에서 기기 폴더를 다시 골라야 하는 것이 번거롭다 | 높음 | 낮음 | 이름·경로를 보여 주고 같은 폴더를 바로 고르게 함 |
-| 계정 둘(이메일·Google)이 따로 생긴다 | 중간 | 중간 | 확인 뒤 계정 잇기 화면 여부 결정 |
+| 계정 둘(이메일·Google)이 따로 생긴다 | 중간 | 중간 | 계정 메뉴에서 잇기·비밀번호 만들기(2026-12-03 구현) |

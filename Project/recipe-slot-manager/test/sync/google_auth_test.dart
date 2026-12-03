@@ -11,9 +11,16 @@ void main() {
     late List<String> exchanged;
     late List<GoogleStep> steps;
 
+    late List<String> opened;
+
     BrowserGoogleSignIn flow() => BrowserGoogleSignIn.using(
       signInUrl: () async => 'https://example.supabase.co/auth/v1/authorize',
-      authenticate: (url) => back.future,
+      linkUrl: () async =>
+          'https://example.supabase.co/auth/v1/user/identities/authorize',
+      authenticate: (url) {
+        opened.add(url);
+        return back.future;
+      },
       exchange: (code) async => exchanged.add(code),
     );
 
@@ -21,6 +28,16 @@ void main() {
       back = Completer<String>();
       exchanged = [];
       steps = [];
+      opened = [];
+    });
+
+    test('잇기는 계정 잇기 주소를 열고, 돌아온 코드로 세션을 받는다', () async {
+      final result = flow().signIn(link: true);
+      await pumpEventQueue();
+      expect(opened.single, endsWith('/user/identities/authorize'));
+      back.complete('${GoogleConfig.macRedirect}?code=xyz');
+      expect(await result, isTrue);
+      expect(exchanged, ['xyz']);
     });
 
     test('창이 돌려준 주소의 코드로 로그인한다', () async {
@@ -62,6 +79,62 @@ void main() {
       back.complete('${GoogleConfig.macRedirect}?code=late');
       await pumpEventQueue();
       expect(exchanged, isEmpty);
+    });
+  });
+
+  group('로그인 방법', () {
+    User user({
+      List<String> identities = const [],
+      Map<String, dynamic>? meta,
+    }) => User(
+      id: 'u',
+      appMetadata: meta ?? const {},
+      userMetadata: const {},
+      aud: '',
+      createdAt: '',
+      identities: [
+        for (final p in identities)
+          UserIdentity(
+            id: p,
+            userId: 'u',
+            identityData: const {},
+            identityId: 'i-$p',
+            provider: p,
+            createdAt: '',
+            lastSignInAt: '',
+            updatedAt: '',
+          ),
+      ],
+    );
+
+    test('이메일만, Google 만, 둘 다', () {
+      expect(signInMethodsOf(user(identities: ['email'])), (
+        google: false,
+        email: true,
+      ));
+      expect(signInMethodsOf(user(identities: ['google'])), (
+        google: true,
+        email: false,
+      ));
+      expect(signInMethodsOf(user(identities: ['email', 'google'])), (
+        google: true,
+        email: true,
+      ));
+    });
+
+    test('정체가 아직 없으면 app metadata 의 providers 로', () {
+      expect(
+        signInMethodsOf(
+          user(
+            meta: {
+              'provider': 'email',
+              'providers': ['email', 'google'],
+            },
+          ),
+        ),
+        (google: true, email: true),
+      );
+      expect(signInMethodsOf(null), (google: false, email: false));
     });
   });
 }

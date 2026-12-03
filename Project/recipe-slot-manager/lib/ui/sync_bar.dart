@@ -13,11 +13,20 @@ import 'package:recipe_slot_manager/design/motion.dart';
 /// sign-in (press to sign in), turning arrows while syncing, a checked cloud
 /// once synced (the time is in its label). Signed in, a press opens a small
 /// menu: sync now, and whether photo and set-record locations go up. Beside
-/// it an account icon opens a menu with the account and sign-out, which asks
-/// first (O2).
+/// it an account icon opens a menu (O2): the account and how it signs in,
+/// linking (add Google, give a Google account a password, unlink Google
+/// while the email still signs in), and sign-out, which asks first.
 /// Disabled without a Supabase setup.
 class SyncBar extends StatelessWidget {
-  const SyncBar({super.key, required this.sync, required this.auth});
+  const SyncBar({
+    super.key,
+    required this.sync,
+    required this.auth,
+    this.googleFor = googleSignInFor,
+  });
+
+  /// Google sign-in for this platform, if any.
+  final GoogleSignInFlow? Function(GoTrueClient auth) googleFor;
 
   static const controlKey = ValueKey('sync-control');
 
@@ -56,7 +65,7 @@ class SyncBar extends StatelessWidget {
                 context,
                 auth,
                 flyTo: at,
-                google: googleSignInFor(auth),
+                google: googleFor(auth),
               )) {
                 await sync.sync();
               }
@@ -93,12 +102,7 @@ class SyncBar extends StatelessWidget {
                 icon: AppIcons.userCircle,
                 color: AppColors.textMuted,
                 label: email == null || email.isEmpty ? '계정' : '계정 · $email',
-                onPressed: () => _account(
-                  context,
-                  auth,
-                  email,
-                  google: user?.appMetadata['provider'] == 'google',
-                ),
+                onPressed: () => _account(context, auth, email),
               ),
             ),
           ],
@@ -110,6 +114,10 @@ class SyncBar extends StatelessWidget {
   static const shareLocationKey = ValueKey('sync-share-location');
   static const accountKey = ValueKey('sync-account');
   static const signOutKey = ValueKey('sync-sign-out');
+  static const linkGoogleKey = ValueKey('sync-link-google');
+  static const setPasswordKey = ValueKey('sync-set-password');
+  static const unlinkGoogleKey = ValueKey('sync-unlink-google');
+  static const confirmUnlinkKey = ValueKey('sync-confirm-unlink');
   static const confirmSignOutKey = ValueKey('sync-confirm-sign-out');
 
   /// Where a menu opens: just under the control in [context].
@@ -124,13 +132,28 @@ class SyncBar extends StatelessWidget {
     );
   }
 
-  /// The account menu: who is signed in, and sign-out (asked first).
+  /// The account menu: who is signed in and how, linking, and sign-out
+  /// (asked first).
   Future<void> _account(
     BuildContext context,
     GoTrueClient auth,
-    String? email, {
-    required bool google,
-  }) async {
+    String? email,
+  ) async {
+    final methods = signInMethodsOf(auth.currentUser);
+    final google = googleFor(auth);
+    PopupMenuItem<String> item(
+      Key key,
+      String value,
+      IconData icon,
+      String text,
+    ) => PopupMenuItem(
+      key: key,
+      value: value,
+      child: Row(
+        spacing: AppSpacing.sm,
+        children: [Icon(icon, size: 18), Text(text)],
+      ),
+    );
     final choice = await showMenu<String>(
       context: context,
       position: _under(context),
@@ -152,25 +175,85 @@ class SyncBar extends StatelessWidget {
                 ),
               ),
               Text(
-                google ? 'Google 계정' : '이메일 계정',
+                switch (methods) {
+                  (google: true, email: true) => 'Google · 이메일로 로그인',
+                  (google: true, email: false) => 'Google 계정',
+                  _ => '이메일 계정',
+                },
                 style: const TextStyle(fontSize: 12, color: AppColors.textDim),
               ),
             ],
           ),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
-          key: signOutKey,
-          value: 'signOut',
-          child: Row(
-            spacing: AppSpacing.sm,
-            children: [Icon(AppIcons.signOut, size: 18), Text('로그아웃')],
-          ),
-        ),
+        if (!methods.google && google != null)
+          item(linkGoogleKey, 'link', AppIcons.link, 'Google 계정 잇기'),
+        if (methods.google && !methods.email)
+          item(setPasswordKey, 'password', AppIcons.password, '비밀번호 만들기'),
+        if (methods.google && methods.email)
+          item(unlinkGoogleKey, 'unlink', AppIcons.linkBreak, 'Google 연결 끊기'),
+        item(signOutKey, 'signOut', AppIcons.signOut, '로그아웃'),
       ],
     );
-    if (choice != 'signOut' || !context.mounted) return;
-    if (await confirmSignOut(context)) await signOutOf(auth);
+    if (!context.mounted) return;
+    switch (choice) {
+      case 'link' when google != null:
+        await showLinkGoogle(context, auth, google: google);
+      case 'password':
+        await showSetPassword(context, auth);
+      case 'unlink':
+        if (await _confirmUnlink(context) && context.mounted) {
+          await _unlinkGoogle(context, auth);
+        }
+      case 'signOut':
+        if (await confirmSignOut(context)) await signOutOf(auth);
+    }
+  }
+
+  Future<bool> _confirmUnlink(BuildContext context) async =>
+      await showAppDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Google 연결 끊기'),
+          content: const Text('이메일과 비밀번호로는 그대로 로그인됩니다.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('취소'),
+            ),
+            TextButton(
+              key: confirmUnlinkKey,
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('연결 끊기'),
+            ),
+          ],
+        ),
+      ) ==
+      true;
+
+  /// Removes the Google identity, then refreshes the session so the menu
+  /// shows one way of signing in. A refusal is shown as a short note.
+  Future<void> _unlinkGoogle(BuildContext context, GoTrueClient auth) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final identities = await auth.getUserIdentities();
+      final google = identities.where((i) => i.provider == 'google');
+      if (google.isEmpty) return;
+      await auth.unlinkIdentity(google.first);
+      await auth.refreshSession();
+    } on AuthException catch (e) {
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            e.code == 'single_identity_not_deletable'
+                ? '로그인 방법이 하나뿐이라 끊을 수 없습니다'
+                : 'Google 연결을 끊지 못했습니다',
+          ),
+        ),
+      );
+    } on Exception {
+      messenger?.showSnackBar(const SnackBar(content: Text('서버에 연결하지 못했습니다')));
+    }
   }
 
   Future<void> _menu(BuildContext context, SyncService sync) async {
