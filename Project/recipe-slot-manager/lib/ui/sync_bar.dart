@@ -12,8 +12,10 @@ import 'package:recipe_slot_manager/design/motion.dart';
 /// Sync on the top bar as one icon control: a struck-out cloud before
 /// sign-in (press to sign in), turning arrows while syncing, a checked cloud
 /// once synced (the time is in its label). Signed in, a press opens a small
-/// menu: sync now, whether photo and set-record locations go up, and the
-/// account with a sign-out. Disabled without a Supabase setup.
+/// menu: sync now, and whether photo and set-record locations go up. Beside
+/// it an account icon opens a menu with the account and sign-out, which asks
+/// first (O2).
+/// Disabled without a Supabase setup.
 class SyncBar extends StatelessWidget {
   const SyncBar({super.key, required this.sync, required this.auth});
 
@@ -61,7 +63,9 @@ class SyncBar extends StatelessWidget {
             },
           );
         }
-        return ListenableBuilder(
+        final user = auth.currentUser;
+        final email = user?.email;
+        final syncIcon = ListenableBuilder(
           listenable: sync,
           builder: (context, _) => StateIcon(
             key: controlKey,
@@ -76,34 +80,103 @@ class SyncBar extends StatelessWidget {
               (_, final at?) => '동기화 ${formatTime(at.toLocal())} · 지금 동기화',
               _ => '지금 동기화',
             },
-            onPressed: sync.syncing ? null : () => _menu(context, sync, auth),
+            onPressed: sync.syncing ? null : () => _menu(context, sync),
           ),
+        );
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            syncIcon,
+            Builder(
+              builder: (context) => StateIcon(
+                key: accountKey,
+                icon: AppIcons.userCircle,
+                color: AppColors.textMuted,
+                label: email == null || email.isEmpty ? '계정' : '계정 · $email',
+                onPressed: () => _account(
+                  context,
+                  auth,
+                  email,
+                  google: user?.appMetadata['provider'] == 'google',
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
   }
 
   static const shareLocationKey = ValueKey('sync-share-location');
+  static const accountKey = ValueKey('sync-account');
   static const signOutKey = ValueKey('sync-sign-out');
   static const confirmSignOutKey = ValueKey('sync-confirm-sign-out');
 
-  Future<void> _menu(
-    BuildContext context,
-    SyncService sync,
-    GoTrueClient auth,
-  ) async {
-    final email = auth.currentUser?.email;
+  /// Where a menu opens: just under the control in [context].
+  static RelativeRect _under(BuildContext context) {
     final box = context.findRenderObject()! as RenderBox;
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final at = RelativeRect.fromRect(
+    return RelativeRect.fromRect(
       box.localToGlobal(Offset(0, box.size.height), ancestor: overlay) &
           box.size,
       Offset.zero & overlay.size,
     );
+  }
+
+  /// The account menu: who is signed in, and sign-out (asked first).
+  Future<void> _account(
+    BuildContext context,
+    GoTrueClient auth,
+    String? email, {
+    required bool google,
+  }) async {
     final choice = await showMenu<String>(
       context: context,
-      position: at,
+      position: _under(context),
+      popUpAnimationStyle: coverAnimation(context),
+      items: [
+        PopupMenuItem(
+          enabled: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 2,
+            children: [
+              Text(
+                email == null || email.isEmpty ? '로그인됨' : email,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.text,
+                ),
+              ),
+              Text(
+                google ? 'Google 계정' : '이메일 계정',
+                style: const TextStyle(fontSize: 12, color: AppColors.textDim),
+              ),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          key: signOutKey,
+          value: 'signOut',
+          child: Row(
+            spacing: AppSpacing.sm,
+            children: [Icon(AppIcons.signOut, size: 18), Text('로그아웃')],
+          ),
+        ),
+      ],
+    );
+    if (choice != 'signOut' || !context.mounted) return;
+    if (await confirmSignOut(context)) await signOutOf(auth);
+  }
+
+  Future<void> _menu(BuildContext context, SyncService sync) async {
+    final choice = await showMenu<String>(
+      context: context,
+      position: _under(context),
       popUpAnimationStyle: coverAnimation(context),
       items: [
         const PopupMenuItem(value: 'sync', child: Text('지금 동기화')),
@@ -113,21 +186,6 @@ class SyncBar extends StatelessWidget {
           checked: sync.shareLocation,
           child: const Text('사진·세트 기록의 위치도 올리기 (약 100m)'),
         ),
-        const PopupMenuDivider(),
-        if (email != null && email.isNotEmpty)
-          PopupMenuItem(
-            enabled: false,
-            child: Text(
-              email,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-        const PopupMenuItem(
-          key: signOutKey,
-          value: 'signOut',
-          child: Text('로그아웃'),
-        ),
       ],
     );
     if (!context.mounted) return;
@@ -136,8 +194,6 @@ class SyncBar extends StatelessWidget {
         await sync.sync();
       case 'location':
         await sync.setShareLocation(!sync.shareLocation);
-      case 'signOut':
-        if (await confirmSignOut(context)) await signOutOf(auth);
     }
   }
 }

@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/google_button.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/sync/google_auth.dart';
@@ -141,12 +142,6 @@ class _SignInDialogState extends State<SignInDialog>
     duration: const Duration(milliseconds: 300),
   );
 
-  /// Linking with Google: the corners searching for focus, in and out.
-  late final _hunt = AnimationController(
-    vsync: this,
-    duration: AppMotion.slide,
-  );
-
   /// Linked: the corners snap in once and settle (focus locked).
   late final _lock = AnimationController(vsync: this, duration: AppMotion.move);
 
@@ -188,7 +183,6 @@ class _SignInDialogState extends State<SignInDialog>
     _shutter.dispose();
     _fly.dispose();
     _shake.dispose();
-    _hunt.dispose();
     _lock.dispose();
     super.dispose();
   }
@@ -414,7 +408,6 @@ class _SignInDialogState extends State<SignInDialog>
       _refusedField = null;
     });
     _setBusy(true);
-    if (!_still) _hunt.repeat(reverse: true);
     try {
       final signedIn = await google.signIn(
         onStep: (step) {
@@ -437,11 +430,9 @@ class _SignInDialogState extends State<SignInDialog>
     }
   }
 
-  /// Backed out or failed: the corners ease back and the form returns.
+  /// Backed out or failed: the form returns.
   void _relax() {
     if (!mounted) return;
-    _hunt.stop();
-    _still ? _hunt.value = 0 : _hunt.animateBack(0, curve: AppMotion.ease);
     _setBusy(false);
     setState(() {
       _googleStep = null;
@@ -449,28 +440,22 @@ class _SignInDialogState extends State<SignInDialog>
     });
   }
 
-  /// The session is there: the last step lights, the corners stop hunting
-  /// and snap in green.
+  /// The session is there: the corners snap in green, with the icon's
+  /// frame inside.
   Future<void> _lockOn() async {
     _blink
       ..stop()
       ..value = 0;
-    _hunt.stop();
     setState(() {
       _googleStep = GoogleStep.confirm;
       _linked = true;
     });
-    if (_still) {
-      _hunt.value = 0;
-      return;
-    }
-    await _hunt.animateBack(
-      0,
-      duration: AppMotion.press,
-      curve: AppMotion.ease,
-    );
-    if (!mounted) return;
-    await _lock.forward(from: 0);
+    if (_still) return;
+    // Long enough for the account icon to come fully into focus.
+    await Future.wait([
+      _lock.forward(from: 0),
+      Future<void>.delayed(AppMotion.slide),
+    ]);
   }
 
   @override
@@ -686,16 +671,14 @@ class _SignInDialogState extends State<SignInDialog>
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedBuilder(
-              animation: Listenable.merge([_power, _hunt, _lock]),
+              animation: Listenable.merge([_power, _lock]),
               builder: (context, _) {
                 final t = AppMotion.ease.transform(
                   ((_power.value * 460 - 260) / 200).clamp(0.0, 1.0),
                 );
-                // Hunting pulls the marks inward and back; the lock dips
-                // them in once more and lets them settle.
+                // The lock dips the marks in once and lets them settle.
                 final inset =
-                    _Corners.rest +
-                    _Corners.huntReach * AppMotion.ease.transform(_hunt.value) -
+                    _Corners.rest -
                     _Corners.lockDip * math.sin(math.pi * _lock.value);
                 return Opacity(
                   opacity: t,
@@ -891,40 +874,12 @@ class _SignInDialogState extends State<SignInDialog>
     );
   }
 
-  /// L1: the large Google button on top of the form.
-  Widget _googleButton(bool busy) => OutlinedButton(
+  /// L1: the large Google button on top of the form, Google's own dark
+  /// button (B1).
+  Widget _googleButton(bool busy) => GoogleSignInButton(
     key: SignInDialog.googleKey,
+    label: _signUp ? 'Google 로 가입' : 'Google 로 계속',
     onPressed: busy ? null : _google,
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size.fromHeight(AppControl.touchMin),
-      foregroundColor: AppColors.text,
-      side: const BorderSide(color: AppColors.lineStrong),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.sm,
-      children: [
-        Container(
-          width: 20,
-          height: 20,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.text,
-            shape: BoxShape.circle,
-          ),
-          child: const Text(
-            'G',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.recess,
-              height: 1,
-            ),
-          ),
-        ),
-        Text(_signUp ? 'Google 로 가입' : 'Google 로 계속'),
-      ],
-    ),
   );
 
   Widget _orEmail() => const Padding(
@@ -942,34 +897,12 @@ class _SignInDialogState extends State<SignInDialog>
     ),
   );
 
-  /// Linking with Google: three steps that light up as they finish.
-  Widget _linkSteps() {
-    final at = switch (_googleStep) {
-      _ when _linked => 3,
-      GoogleStep.confirm => 1,
-      _ => 0,
-    };
-    const steps = ['Google 계정 고르기', '계정 확인', '동기화 이어가기'];
-    return Column(
-      key: SignInDialog.linkStepsKey,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.sm,
-      children: [
-        for (final (i, step) in steps.indexed)
-          _LinkStep(
-            number: i + 1,
-            label: step,
-            state: i < at
-                ? _StepState.done
-                : i == at
-                ? _StepState.active
-                : _StepState.waiting,
-            blink: _blink,
-          ),
-      ],
-    );
-  }
+  /// Linking with Google: the trip out to Google and back, then signed in.
+  Widget _linkSteps() => _Handoff(
+    key: SignInDialog.linkStepsKey,
+    step: _googleStep ?? GoogleStep.choose,
+    linked: _linked,
+  );
 
   /// The password rules, ticked as they are met, and the confirm field: for
   /// a new account and for a new password.
@@ -1366,9 +1299,8 @@ class _Corners extends CustomPainter {
   final Color color;
   final double inset;
 
-  /// The marks at rest, how far a focus hunt pulls them in, and the lock's
-  /// dip.
-  static const rest = 8.0, huntReach = 14.0, lockDip = 4.0;
+  /// The marks at rest and the lock's dip.
+  static const rest = 8.0, lockDip = 4.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1402,97 +1334,201 @@ final _tall = ButtonStyle(
   minimumSize: WidgetStateProperty.all(const Size(0, AppControl.touchMin)),
 );
 
-enum _StepState { waiting, active, done }
+/// Where a Google sign-in is, drawn as the account coming into focus
+/// (G5 with the account icon, M2; Google's logo may not stand alone outside
+/// its button). While the person signs in at Google the icon is soft and the
+/// corner marks around it hunt for focus; once Google sends them back it
+/// sharpens part way and the marks close in; signed in, it is sharp and the
+/// marks snap in once and turn green.
+class _Handoff extends StatefulWidget {
+  const _Handoff({super.key, required this.step, required this.linked});
 
-/// One step of linking with Google: a numbered mark (blinking while it is
-/// the one under way, a green tick once done) and its name.
-class _LinkStep extends StatelessWidget {
-  const _LinkStep({
-    required this.number,
-    required this.label,
-    required this.state,
-    required this.blink,
-  });
+  final GoogleStep step;
+  final bool linked;
 
-  final int number;
-  final String label;
-  final _StepState state;
-  final Animation<double> blink;
+  /// The side of the focus frame around the mark.
+  static const frame = 96.0;
+
+  @override
+  State<_Handoff> createState() => _HandoffState();
+}
+
+/// How the mark looks at one moment: blur sigma, opacity, frame scale.
+typedef _Focus = ({double blur, double opacity, double scale});
+
+class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
+  /// Hunting for focus at Google: from soft and wide to less soft, and back.
+  late final _hunt = AnimationController(
+    vsync: this,
+    duration: AppMotion.slide * 3,
+  );
+
+  /// Easing from the look before a step to the look of the new step.
+  late final _settle = AnimationController(
+    vsync: this,
+    duration: AppMotion.slide,
+    value: 1,
+  );
+
+  /// Signed in: the frame snaps in once and settles.
+  late final _lock = AnimationController(vsync: this, duration: AppMotion.move);
+
+  /// The look the mark had when the step changed.
+  _Focus? _from;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncHunt();
+  }
+
+  @override
+  void didUpdateWidget(_Handoff old) {
+    super.didUpdateWidget(old);
+    if (old.step == widget.step && old.linked == widget.linked) return;
+    _from = _shown(old.step, old.linked);
+    _syncHunt();
+    if (AppMotion.reduced(context)) {
+      _settle.value = 1;
+      return;
+    }
+    _settle.forward(from: 0);
+    if (widget.linked && !old.linked) _lock.forward(from: 0);
+  }
+
+  void _syncHunt() {
+    final hunting =
+        !widget.linked &&
+        widget.step == GoogleStep.choose &&
+        !AppMotion.reduced(context);
+    if (!hunting) {
+      _hunt.stop();
+    } else if (!_hunt.isAnimating) {
+      _hunt.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _hunt.dispose();
+    _settle.dispose();
+    _lock.dispose();
+    super.dispose();
+  }
+
+  /// The resting look of a step; at Google it follows the hunt.
+  _Focus _target(GoogleStep step, bool linked) {
+    if (linked) return (blur: 0, opacity: 1, scale: 1);
+    if (step == GoogleStep.confirm) return (blur: 2, opacity: .85, scale: .96);
+    final t = Curves.easeInOut.transform(_hunt.value);
+    return (
+      blur: _lerp(6, 3, t),
+      opacity: _lerp(.6, .75, t),
+      scale: _lerp(1, .9, t),
+    );
+  }
+
+  /// What is on screen for a step, on the way from the previous look.
+  _Focus _shown(GoogleStep step, bool linked) {
+    final to = _target(step, linked);
+    final from = _from;
+    if (from == null || _settle.value >= 1) return to;
+    final t = AppMotion.ease.transform(_settle.value);
+    return (
+      blur: _lerp(from.blur, to.blur, t),
+      opacity: _lerp(from.opacity, to.opacity, t),
+      scale: _lerp(from.scale, to.scale, t),
+    );
+  }
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (state) {
-      _StepState.waiting => AppColors.faint,
-      _StepState.active => AppColors.accent,
-      _StepState.done => AppColors.success,
+    final back = widget.step == GoogleStep.confirm;
+    final (title, note) = switch ((widget.linked, back)) {
+      (true, _) => ('로그인됨', '동기화를 이어갑니다'),
+      (_, true) => ('계정 확인 중', 'Google 에서 돌아왔습니다'),
+      _ => ('Google 에서 로그인하세요', '끝나면 이 창으로 돌아옵니다'),
     };
-    final mark = AnimatedContainer(
-      duration: AppMotion.of(context, AppMotion.fade),
-      width: 22,
-      height: 22,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 1.5),
-      ),
-      child: AnimatedSwitcher(
-        duration: AppMotion.of(context, AppMotion.fade),
-        child: state == _StepState.done
-            ? const Icon(
-                AppIcons.check,
-                key: ValueKey('done'),
-                size: 12,
-                color: AppColors.success,
-              )
-            : Text(
-                '$number',
-                key: const ValueKey('number'),
-                style: AppType.numeric.copyWith(
-                  fontFamily: AppType.dialFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
-              ),
-      ),
-    );
     return Semantics(
       container: true,
-      label: switch (state) {
-        _StepState.waiting => '$label 기다림',
-        _StepState.active => '$label 중',
-        _StepState.done => '$label 끝',
-      },
+      liveRegion: true,
+      label: title,
       excludeSemantics: true,
-      child: SizedBox(
-        height: 32,
-        child: Row(
-          spacing: AppSpacing.md,
-          children: [
-            if (state == _StepState.active)
-              FadeTransition(
-                opacity: Tween(begin: 1.0, end: 0.35).animate(blink),
-                child: mark,
-              )
-            else
-              mark,
-            Expanded(
-              child: AnimatedDefaultTextStyle(
-                duration: AppMotion.of(context, AppMotion.fade),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: state == _StepState.active
-                      ? FontWeight.w600
-                      : FontWeight.w400,
-                  color: state == _StepState.waiting
-                      ? AppColors.textMuted
-                      : AppColors.text,
-                ),
-                child: Text(label),
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: _Handoff.frame,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_hunt, _settle, _lock]),
+              builder: (context, _) {
+                final look = _shown(widget.step, widget.linked);
+                final dip = 1 - 0.06 * math.sin(math.pi * _lock.value);
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: Transform.scale(
+                        scale: look.scale * dip,
+                        child: CustomPaint(
+                          painter: _Corners(
+                            widget.linked
+                                ? AppColors.success
+                                : AppColors.accent,
+                            inset: 0,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Opacity(
+                      opacity: look.opacity,
+                      child: ImageFiltered(
+                        enabled: look.blur > 0.05,
+                        imageFilter: ImageFilter.blur(
+                          sigmaX: look.blur,
+                          sigmaY: look.blur,
+                        ),
+                        child: const Icon(
+                          AppIcons.userCircle,
+                          size: 38,
+                          color: AppColors.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AnimatedSwitcher(
+            duration: AppMotion.of(context, AppMotion.fade),
+            child: Column(
+              key: ValueKey(title),
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.xs,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                Text(
+                  note,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textDim,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

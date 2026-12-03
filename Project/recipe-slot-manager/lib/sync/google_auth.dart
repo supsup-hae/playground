@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,10 +18,14 @@ abstract final class GoogleConfig {
 
   static bool get isConfigured => serverClientId.isNotEmpty;
 
-  /// Where the browser comes back to the Mac app after Google
-  /// (`CFBundleURLTypes` in `macos/Runner/Info.plist`). It must also be in
-  /// Supabase's redirect URL list.
-  static const macRedirect = 'dev.supsuphae.recipeslotmanager://login-callback';
+  /// Where Supabase sends the Mac's sign-in window after Google; the window
+  /// closes on it. It must be in Supabase's redirect URL list. The scheme is
+  /// also in `CFBundleURLTypes` (`macos/Runner/Info.plist`), so a link opened
+  /// elsewhere still comes back to the app.
+  static const macRedirect = '$macScheme://login-callback';
+
+  /// The address scheme the Mac's sign-in window waits for.
+  static const macScheme = 'dev.supsuphae.recipeslotmanager';
 
   /// Read-only Drive access, asked for only when a Drive folder is added.
   static const driveScope = 'https://www.googleapis.com/auth/drive.readonly';
@@ -96,74 +102,87 @@ class NativeGoogleSignIn implements GoogleSignInFlow {
   void cancel() {}
 }
 
-/// Mac: Google in the browser, back through [GoogleConfig.macRedirect];
-/// Supabase turns the link into a session.
+/// Mac: Google in the system's sign-in window (an
+/// `ASWebAuthenticationSession` sheet over the app). The window closes by
+/// itself once Google sends it back to [GoogleConfig.macRedirect]; the code
+/// in that address is turned into a session.
 class BrowserGoogleSignIn implements GoogleSignInFlow {
   BrowserGoogleSignIn(GoTrueClient auth)
     : this.using(
-        events: () => auth.onAuthStateChange,
-        session: () => auth.currentSession,
-        open: () => auth.signInWithOAuth(
-          OAuthProvider.google,
+        signInUrl: () async => (await auth.getOAuthSignInUrl(
+          provider: OAuthProvider.google,
           redirectTo: GoogleConfig.macRedirect,
-          authScreenLaunchMode: LaunchMode.externalApplication,
+        )).url,
+        authenticate: (url) => FlutterWebAuth2.authenticate(
+          url: url,
+          callbackUrlScheme: GoogleConfig.macScheme,
         ),
+        exchange: (code) => auth.exchangeCodeForSession(code),
       );
 
-  /// [events] replays what happened before it is listened to (Supabase's
-  /// stream does), so only what comes after the browser opened counts.
   @visibleForTesting
   BrowserGoogleSignIn.using({
-    required this._events,
-    required this._session,
-    required this._open,
+    required this._signInUrl,
+    required this._authenticate,
+    required this._exchange,
   });
 
-  final Stream<AuthState> Function() _events;
-  final Session? Function() _session;
-  final Future<bool> Function() _open;
-  Completer<bool>? _waiting;
+  /// Google's sign-in address through Supabase.
+  final Future<String> Function() _signInUrl;
+
+  /// Opens the sign-in window at the address; the address it came back to.
+  final Future<String> Function(String url) _authenticate;
+
+  /// Turns the code Supabase sent back into a session.
+  final Future<Object?> Function(String code) _exchange;
+
+  Completer<String?>? _waiting;
 
   @override
   Future<bool> signIn({void Function(GoogleStep step)? onStep}) async {
-    final waiting = _waiting = Completer<bool>();
-    final before = _session()?.accessToken;
-    // Old events and errors replay as soon as the stream is listened to;
-    // they arrive before the browser has even opened and are skipped.
-    var live = false;
-    final events = _events().listen(
-      (state) {
-        final now = _session();
-        if (!live ||
-            state.event != AuthChangeEvent.signedIn ||
-            now == null ||
-            now.accessToken == before ||
-            waiting.isCompleted) {
-          return;
-        }
-        onStep?.call(GoogleStep.confirm);
-        waiting.complete(true);
-      },
-      onError: (Object e) {
-        if (live && !waiting.isCompleted) waiting.completeError(e);
-      },
-    );
+    final waiting = _waiting = Completer<String?>();
     try {
       onStep?.call(GoogleStep.choose);
-      final opened = await _open();
-      live = true;
-      if (!opened && !waiting.isCompleted) waiting.complete(false);
-      return await waiting.future;
+      final url = await _signInUrl();
+      if (waiting.isCompleted) return false;
+      unawaited(
+        _authenticate(url).then(
+          (back) {
+            if (!waiting.isCompleted) waiting.complete(back);
+          },
+          onError: (Object e, StackTrace stack) {
+            if (waiting.isCompleted) return;
+            // The person closed the window.
+            if (e is PlatformException && e.code == 'CANCELED') {
+              waiting.complete(null);
+            } else {
+              waiting.completeError(e, stack);
+            }
+          },
+        ),
+      );
+      final back = await waiting.future;
+      if (back == null) return false;
+      final query = Uri.parse(back).queryParameters;
+      if (query['error'] case final error?) {
+        throw AuthException(query['error_description'] ?? error);
+      }
+      final code = query['code'];
+      if (code == null || code.isEmpty) {
+        throw const AuthException('Google 로그인 코드가 없습니다');
+      }
+      onStep?.call(GoogleStep.confirm);
+      await _exchange(code);
+      return true;
     } finally {
-      await events.cancel();
-      _waiting = null;
+      if (identical(_waiting, waiting)) _waiting = null;
     }
   }
 
   @override
   void cancel() {
     final waiting = _waiting;
-    if (waiting != null && !waiting.isCompleted) waiting.complete(false);
+    if (waiting != null && !waiting.isCompleted) waiting.complete(null);
   }
 }
 

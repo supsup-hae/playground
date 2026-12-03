@@ -37,8 +37,9 @@ secret 키나 service_role 키는 넣지 않는다.
 ### Google 로그인·드라이브 (선택)
 
 1. Google Cloud 에서 OAuth 동의 화면과 클라이언트 id 를 만든다: 웹(Supabase 용), Android(패키지 이름과 서명 키 SHA-1). 휴대폰에서 드라이브 폴더를 읽으려면 `drive.readonly` 범위를 더한다
-2. Supabase 의 Authentication → Providers → Google 에 웹 클라이언트 id·비밀을 넣고, Redirect URLs 에 `dev.supsuphae.recipeslotmanager://login-callback`(맥 로그인 뒤 돌아올 주소)을 더한다
-3. `supabase.json` 에 `"GOOGLE_SERVER_CLIENT_ID": "<웹 클라이언트 id>"` 를 더한다. 비어 있으면 Google 단추와 휴대폰 드라이브 읽기가 숨는다
+2. 웹 클라이언트의 "승인된 리디렉션 URI" 에 Supabase 의 Google 공급자 화면에 나오는 Callback URL(`https://<프로젝트>.supabase.co/auth/v1/callback`)을 넣는다. 빠지면 Google 이 `redirect_uri_mismatch` 를 낸다
+3. Supabase 의 Authentication → Providers → Google 에 웹 클라이언트 id·비밀을 넣는다. Authentication → URL Configuration 의 Redirect URLs 에 `dev.supsuphae.recipeslotmanager://login-callback`(맥 로그인 창이 닫히며 앱으로 돌아오는 주소)을 더한다. 빠지면 Site URL(`localhost:3000`)로 가 버린다
+4. `supabase.json` 에 `"GOOGLE_SERVER_CLIENT_ID": "<웹 클라이언트 id>"` 를 더하고 `--dart-define-from-file=supabase.json` 으로 실행한다(값을 바꾸면 다시 실행). 비어 있으면 Google 단추와 휴대폰 드라이브 읽기가 숨는다
 
 맥은 드라이브를 Google Drive 데스크톱 앱 폴더(`~/Library/CloudStorage/GoogleDrive-…`)로 읽으므로 API 권한이 필요 없다.
 

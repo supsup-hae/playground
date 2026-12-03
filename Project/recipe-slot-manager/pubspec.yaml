@@ -44,6 +44,7 @@ dependencies:
   pasteboard: ^0.6.0
   google_sign_in: ^7.2.0
   http: ^1.6.0
+  flutter_web_auth_2: ^6.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -65,6 +66,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Google's own colour G for the sign-in button, cut unchanged from Google's
+  # sign-in asset bundle (assets/google/README.md).
+  assets:
+    - assets/google/
 
   # 다이얼 이름·눈금·값에 쓰는 좁은 각인 글꼴 (SIL OFL 1.1, assets/fonts/OFL.txt)
   fonts:
