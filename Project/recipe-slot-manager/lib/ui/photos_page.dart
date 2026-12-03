@@ -337,7 +337,7 @@ class _PhotosPageState extends State<PhotosPage> {
     // The head stays put while the screen under it turns.
     return StillChrome(
       child: Padding(
-        padding: TabHead.pagePadding,
+        padding: TabHead.padOf(context),
         child: LayoutBuilder(
           builder: (context, constraints) => constraints.maxWidth >= _oneLine
               ? Row(

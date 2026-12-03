@@ -21,6 +21,7 @@ import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
+import 'package:recipe_slot_manager/ui/loadout_aside.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
@@ -257,7 +258,17 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
                   -1 => const SizedBox(width: double.infinity, height: gap),
                   final at => _Unfold(
                     pointAt: at * (item + gap) + item / 2,
-                    child: _card(picked, latest, stagger: true, columns: 2),
+                    child: _card(
+                      picked,
+                      latest,
+                      stagger: true,
+                      columns: 2,
+                      // Wide windows: the set's photos under it and what it
+                      // means for the camera beside it (A1-2).
+                      wide:
+                          MediaQuery.sizeOf(context).width >=
+                          AppBreakpoints.wide,
+                    ),
                   ),
                 },
               ),
@@ -345,8 +356,10 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
     bool head = true,
     bool stagger = false,
     int columns = 1,
+    bool wide = false,
   }) {
     final recipes = widget.library.slotRecipes(loadout);
+    final photos = widget.photos;
     // Editing or applying the set grows out of its card.
     return OpenFrom(
       child: _LoadoutCard(
@@ -354,6 +367,26 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
         head: head,
         stagger: stagger,
         columns: columns,
+        photos: wide && photos != null
+            ? LoadoutPhotos(
+                recipes: recipes,
+                photos: photos,
+                library: widget.library,
+                session: widget.session,
+              )
+            : null,
+        aside: wide
+            ? LoadoutAside(
+                recipes: recipes,
+                camera: widget.session.lastSlots,
+                logs: [
+                  for (final log
+                      in widget.placeLogger?.store.logs ?? const <PlaceLog>[])
+                    if (log.loadoutId == loadout.id) log,
+                ],
+                photos: photos,
+              )
+            : null,
         name: loadout.name,
         recipes: recipes,
         onCamera: loadoutOnCamera(recipes, widget.session.lastSlots),
@@ -404,56 +437,62 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Laid out by hand so the actions wrap under the title on narrow
-    // screens; the padding and the title band match TabHead.
-    return StillChrome(
-      child: Padding(
-        padding: TabHead.pagePadding,
-        child: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.start,
-          alignment: WrapAlignment.spaceBetween,
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.sm,
+    final oneRow = BarInset.maybeOf(context) != null;
+    final title = TabHead.band(
+      context,
+      Text.rich(
+        TextSpan(
+          text: '세트 ',
           children: [
-            TabHead.band(
-              context,
-              Text.rich(
-                TextSpan(
-                  text: '세트 ',
-                  children: [
-                    TextSpan(
-                      text: '$count',
-                      style: const TextStyle(
-                        fontFamily: AppType.dialFamily,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
+            TextSpan(
+              text: '$count',
+              style: const TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
               ),
-            ),
-            Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _SortToggle(value: sort, onChanged: onSort),
-                AppIconButton(
-                  look: IconButtonLook.outline,
-                  label: '새 세트',
-                  onPressed: onCreate,
-                  icon: const MotionIcon(AppIcons.plus),
-                ),
-              ],
             ),
           ],
         ),
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      ),
+    );
+    final actions = Wrap(
+      spacing: AppSpacing.md,
+      runSpacing: AppSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _SortToggle(value: sort, onChanged: onSort, dense: oneRow),
+        AppIconButton(
+          look: IconButtonLook.outline,
+          label: '새 세트',
+          onPressed: onCreate,
+          icon: const MotionIcon(AppIcons.plus),
+        ),
+      ],
+    );
+    // Laid out by hand so the actions wrap under the title on narrow
+    // screens; the padding and the title band match TabHead. In the camera
+    // bar's row (A1-1) they stay on the title's row.
+    return StillChrome(
+      child: Padding(
+        padding: TabHead.padOf(context),
+        child: oneRow
+            ? Row(
+                spacing: AppSpacing.md,
+                children: [
+                  Expanded(child: title),
+                  actions,
+                ],
+              )
+            : Wrap(
+                crossAxisAlignment: WrapCrossAlignment.start,
+                alignment: WrapAlignment.spaceBetween,
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.sm,
+                children: [title, actions],
+              ),
       ),
     );
   }
@@ -461,10 +500,20 @@ class _Header extends StatelessWidget {
 
 /// 최근 저장·이름 정렬 세그먼트. 고른 쪽은 작은 칩 빨강.
 class _SortToggle extends StatelessWidget {
-  const _SortToggle({required this.value, required this.onChanged});
+  const _SortToggle({
+    required this.value,
+    required this.onChanged,
+    this.dense = false,
+  });
 
   final _Sort value;
   final ValueChanged<_Sort> onChanged;
+
+  /// Low enough to sit in the camera bar's row (A1-1).
+  final bool dense;
+
+  /// With the panel's padding as tall as an icon button.
+  static const _denseHeight = 32.0;
 
   @override
   Widget build(BuildContext context) {
@@ -489,11 +538,14 @@ class _SortToggle extends StatelessWidget {
                   style: TextButton.styleFrom(
                     minimumSize: Size(
                       0,
-                      AppBreakpoints.tapHeight(
-                        context,
-                        AppControl.desktopHeight,
-                      ),
+                      dense
+                          ? _denseHeight
+                          : AppBreakpoints.tapHeight(
+                              context,
+                              AppControl.desktopHeight,
+                            ),
                     ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                     ),
@@ -532,7 +584,15 @@ class _LoadoutCard extends StatelessWidget {
     this.head = true,
     this.stagger = false,
     this.columns = 1,
+    this.photos,
+    this.aside,
   });
+
+  /// Under the C1–C7 lines on wide windows: the set's photos (A1-2).
+  final Widget? photos;
+
+  /// At the right of the card on wide windows (A1-2), [LoadoutAside.width].
+  final Widget? aside;
 
   /// The silver head with the name; off under a phone row that shows it.
   final bool head;
@@ -580,25 +640,41 @@ class _LoadoutCard extends StatelessWidget {
   static const _minTimeWidth = 64.0;
 
   Widget _lines() {
+    // Beside the aside the slots are cards (A1-2).
+    final boxed = aside != null;
+    Widget line(int i) => boxed
+        ? _SlotCard(slot: i + 1, recipe: recipes[i])
+        : _SlotLine(slot: i + 1, recipe: recipes[i]);
     final lines = [
       for (var i = 0; i < recipes.length; i++)
-        stagger
-            ? Reveal(
-                index: i,
-                child: _SlotLine(slot: i + 1, recipe: recipes[i]),
-              )
-            : _SlotLine(slot: i + 1, recipe: recipes[i]),
+        stagger ? Reveal(index: i, child: line(i)) : line(i),
     ];
     if (columns < 2) return Column(children: lines);
     final split = (lines.length + 1) ~/ 2;
-    return Row(
+    final gap = boxed ? AppSpacing.sm : 0.0;
+    final rows = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.xl,
+      spacing: boxed ? AppSpacing.sm : AppSpacing.xl,
       children: [
-        Expanded(child: Column(children: lines.sublist(0, split))),
-        Expanded(child: Column(children: lines.sublist(split))),
+        Expanded(
+          child: Column(spacing: gap, children: lines.sublist(0, split)),
+        ),
+        Expanded(
+          child: Column(spacing: gap, children: lines.sublist(split)),
+        ),
       ],
     );
+    return boxed
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              0,
+            ),
+            child: rows,
+          )
+        : rows;
   }
 
   static const _buttonText = TextStyle(
@@ -621,93 +697,138 @@ class _LoadoutCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (head) _CardHead(name: name, recipes: recipes, onCamera: onCamera),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: _lines(),
-          ),
-          DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.divider)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              // Large text or a narrow card: the time goes on a line of its
-              // own so the buttons keep their room.
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final time = Text(
-                    last,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: AppType.dialFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                      color: AppColors.textMuted,
+          _withAside(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: _lines(),
+                ),
+                if (photos case final photos?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.md,
                     ),
-                  );
-                  final save = FilledButton.icon(
-                    onPressed: onSave,
-                    style: FilledButton.styleFrom(
-                      padding: _buttonPadding,
-                      textStyle: DefaultTextStyle.of(context).style
-                          .merge(_buttonText),
-                    ),
-                    icon: const MotionIcon(AppIcons.camera, size: 18),
-                    label: const Text(
-                      '카메라에 저장',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  );
-                  final buttons = [
-                    AppIconButton(
-                      label: '편집',
-                      onPressed: onEdit,
-                      icon: const MotionIcon(AppIcons.pencilSimple),
-                    ),
-                    AppIconButton(
-                      label: '비교',
-                      onPressed: onApply,
-                      icon: const MotionIcon(AppIcons.arrowsLeftRight),
-                    ),
-                    Flexible(child: save),
-                  ];
-                  if (constraints.maxWidth >= _rowWidth(context)) {
-                    return Row(
-                      spacing: AppSpacing.sm,
-                      // The row has room for all of it, so the buttons keep
-                      // to the right edge however wide the card is.
-                      children: [
-                        Expanded(child: time),
-                        ...buttons.take(2),
-                        save,
-                      ],
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.xs,
-                    children: [
-                      time,
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        spacing: AppSpacing.sm,
-                        children: buttons,
-                      ),
-                    ],
-                  );
-                },
-              ),
+                    child: photos,
+                  ),
+                _footer(),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// [main] with [aside] at its right, a line between them as tall as the
+  /// taller of the two.
+  Widget _withAside(Widget main) {
+    final aside = this.aside;
+    if (aside == null) return main;
+    return Stack(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: main),
+            SizedBox(width: LoadoutAside.width, child: aside),
+          ],
+        ),
+        const Positioned(
+          top: 0,
+          bottom: 0,
+          right: LoadoutAside.width,
+          child: VerticalDivider(width: 1),
+        ),
+      ],
+    );
+  }
+
+  Widget _footer() {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        // Large text or a narrow card: the time goes on a line of its
+        // own so the buttons keep their room.
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final time = Text(
+              last,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.3,
+                color: AppColors.textMuted,
+              ),
+            );
+            final save = FilledButton.icon(
+              onPressed: onSave,
+              style: FilledButton.styleFrom(
+                padding: _buttonPadding,
+                textStyle: DefaultTextStyle.of(context).style
+                    .merge(_buttonText),
+              ),
+              icon: const MotionIcon(AppIcons.camera, size: 18),
+              label: const Text(
+                '카메라에 저장',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+            final buttons = [
+              AppIconButton(
+                label: '편집',
+                onPressed: onEdit,
+                icon: const MotionIcon(AppIcons.pencilSimple),
+              ),
+              AppIconButton(
+                label: '비교',
+                onPressed: onApply,
+                icon: const MotionIcon(AppIcons.arrowsLeftRight),
+              ),
+              Flexible(child: save),
+            ];
+            if (constraints.maxWidth >= _rowWidth(context)) {
+              return Row(
+                spacing: AppSpacing.sm,
+                // The row has room for all of it, so the buttons keep
+                // to the right edge however wide the card is.
+                children: [
+                  Expanded(child: time),
+                  ...buttons.take(2),
+                  save,
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.xs,
+              children: [
+                time,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  spacing: AppSpacing.sm,
+                  children: buttons,
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -898,6 +1019,101 @@ class _SlotLine extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One of an unfolded set's C1–C7 as a card on wide windows (A1-2): the C
+/// number, the recipe's colour and name over its film. An empty slot has a
+/// quiet border.
+class _SlotCard extends StatelessWidget {
+  const _SlotCard({required this.slot, required this.recipe});
+
+  final int slot;
+  final Recipe? recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final recipe = this.recipe;
+    final color = recipe == null ? null : filmColor(recipe);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: recipe == null ? null : AppColors.surfaceRaised,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: recipe == null ? AppColors.divider : AppColors.line,
+        ),
+      ),
+      child: Row(
+        spacing: AppSpacing.md,
+        children: [
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(22),
+            child: Text(
+              'C$slot',
+              style: const TextStyle(
+                fontFamily: AppType.dialFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDim,
+              ),
+            ),
+          ),
+          Expanded(
+            child: recipe == null
+                ? const Text(
+                    '비워 둠',
+                    style: TextStyle(fontSize: 14, color: AppColors.textDim),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Row(
+                        spacing: AppSpacing.sm,
+                        children: [
+                          if (color != null)
+                            SizedBox.square(
+                              dimension: 8,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          Flexible(
+                            child: Text(
+                              recipe.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        filmOf(recipe.values),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textDim,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }

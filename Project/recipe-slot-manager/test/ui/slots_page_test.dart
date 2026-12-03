@@ -14,6 +14,7 @@ import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/notch_nav_bar.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/ptp/ptp_string.dart';
@@ -368,6 +369,18 @@ void main() {
     await closePopup(tester);
 
     expect(find.text('Night'), findsWidgets, reason: '새로 읽은 C2');
+    // A3: the written slot's dot rippled once; the block under the cards
+    // names the set now on the camera.
+    final column = tester.widget<SlotColumn>(find.byType(SlotColumn));
+    expect(column.writing, isNull);
+    expect(column.done, {2});
+    expect(
+      find.descendant(
+        of: find.byKey(SlotsPage.wholeKey),
+        matching: find.text('야간'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(SlotsPage.moreKey));
     await tester.pumpAndSettle();
     expect(
@@ -375,6 +388,44 @@ void main() {
       isFalse,
       reason: '이미 카메라에 있다',
     );
+  });
+
+  group('A3 넓은 창 슬롯 카드', () {
+    testWidgets('1200 이상이면 카드와 C1–C7 전체 칸, 바꾼 슬롯의 점에 고리를 단다', (tester) async {
+      await connectAndRead(tester);
+
+      expect(tester.widget<SlotColumn>(find.byType(SlotColumn)).cards, isTrue);
+      expect(find.byKey(SlotsPage.wholeKey), findsOneWidget);
+      expect(find.text('같은 세트 없음'), findsOneWidget);
+      expect(find.byKey(SlotColumn.ringKey(5)), findsNothing);
+
+      await selectSlot(tester, 5);
+      await choose(tester, 'grain', 'OFF');
+      expect(find.byKey(SlotColumn.ringKey(5)), findsOneWidget);
+
+      // Below 1200 the slots are rows again; the ring stays.
+      TestApp.useWindow(tester, const Size(1100, 900));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SlotColumn>(find.byType(SlotColumn)).cards, isFalse);
+      expect(find.byKey(SlotsPage.wholeKey), findsNothing);
+      expect(find.byKey(SlotColumn.ringKey(5)), findsOneWidget);
+      expect(await shutter(tester, 'C5에 저장'), isTrue, reason: '수정이 남는다');
+    });
+
+    testWidgets('한 슬롯을 쓰면 그 점이 쓰는 동안 켜지고, 다 쓰면 물결 하나', (tester) async {
+      await connectAndRead(tester);
+      await selectSlot(tester, 3);
+      await selectSlot(tester, 5);
+      await choose(tester, 'grain', 'OFF');
+
+      await tapAndWait(tester, find.text('C5에 저장'));
+
+      final column = tester.widget<SlotColumn>(find.byType(SlotColumn));
+      expect(column.writing, isNull);
+      expect(column.done, {5});
+      expect(column.pending, isEmpty);
+      await closePopup(tester);
+    });
   });
 
   testWidgets('다른 화면이 슬롯을 바꿔 쓰면 그 슬롯의 저장하지 않은 수정은 버린다', (tester) async {
@@ -694,6 +745,17 @@ void main() {
       await menu(tester, SlotsPage.keepAllKey);
       expect(app.library.recipes, hasLength(count));
       expect(app.session.log.entries.last.$2, contains('그대로 $count'));
+    });
+
+    testWidgets('넓은 창 왼쪽 아래 칸의 두 단추도 ⋯ 메뉴와 같은 일을 한다', (tester) async {
+      await connectAndRead(tester);
+
+      await tapAndWait(tester, find.byKey(SlotsPage.wholeKeepAllKey));
+      await saved(tester);
+      expect(app.library.recipes, isNotEmpty);
+
+      await tapAndWait(tester, find.byKey(SlotsPage.wholeSaveAsSetKey));
+      expect(find.byType(LoadoutEditorPage), findsOneWidget);
     });
 
     testWidgets('슬롯 하나는 레시피 메뉴 옆 단추로 저장한다', (tester) async {

@@ -68,6 +68,19 @@ class SlotsPage extends StatefulWidget {
   static const saveAsSetKey = ValueKey('slots-save-as-set');
   static const keepSlotKey = ValueKey('slots-keep-slot');
 
+  /// The "C1–C7 전체" block under the slot cards on wide windows (A3) and
+  /// its two buttons, the same actions as the "more" menu's.
+  static const wholeKey = ValueKey('slots-whole');
+  static const wholeKeepAllKey = ValueKey('slots-whole-keep-all');
+  static const wholeSaveAsSetKey = ValueKey('slots-whole-save-as-set');
+
+  /// The camera tab's own width from which the slots are cards with the
+  /// "C1–C7 전체" block under them (A3).
+  static const cardsWidth = AppBreakpoints.wide;
+
+  /// The slot cards' column on wide windows.
+  static const cardsSideWidth = 380.0;
+
   /// 왼쪽 슬롯 줄을 두는 폭. 좁으면 위쪽 탭으로 바꾼다.
   static const _columnWidth = AppBreakpoints.split;
 
@@ -90,6 +103,34 @@ class _SlotsPageState extends State<SlotsPage> {
 
   /// Phones: the picked slot's editor is open over the C1–C7 list.
   var _editing = false;
+
+  /// The slot the camera is writing now, and the slots the last write
+  /// finished: the dot track blinks on the one and ripples once on these.
+  int? _writing;
+  final _done = <int>{};
+
+  void _startWriting() => setState(() {
+    _writing = null;
+    _done.clear();
+  });
+
+  void _writingSlot(int slot) {
+    if (!mounted) return;
+    setState(() {
+      if (_writing case final last?) _done.add(last);
+      _writing = slot;
+    });
+  }
+
+  /// Ends a write: the last slot joins [_done] when it [finished].
+  void _endWriting({required bool finished}) {
+    if (!mounted) return;
+    setState(() {
+      if (_writing case final last? when finished) _done.add(last);
+      if (!finished) _done.clear();
+      _writing = null;
+    });
+  }
 
   /// 슬롯 번호 → 카메라 값. 지금 의미 없는 필드도 둔다(설정을 바꿔 볼 때 보이도록).
   var _camera = <int, Map<String, double>>{};
@@ -223,6 +264,7 @@ class _SlotsPageState extends State<SlotsPage> {
     var name = rename ?? _snapshot(slot)?.name;
     var started = false;
     String? problem;
+    _startWriting();
     final failure = await _run('C$slot에 저장', () async {
       // 형식 오류는 백업을 남기기 전에 알린다.
       if (_snapshot(slot) case final shown?) {
@@ -233,11 +275,13 @@ class _SlotsPageState extends State<SlotsPage> {
       final target = encodeValues(rename ?? '', written, base: current);
       name = target.name;
       started = true;
+      _writingSlot(slot);
       final result = await _session.camera.writeSlot(target, current: current);
       _forgetWritten(slot, written, rename, result);
       _session.logWriteWarnings([result]);
       problem = _session.checkWrite([result], await _reload());
     }, clearSlotsIf: () => started);
+    _endWriting(finished: failure == null && problem == null);
     if (!mounted) return;
     final reason = failure ?? problem;
     if (reason == null) {
@@ -414,7 +458,8 @@ class _SlotsPageState extends State<SlotsPage> {
         builder: (context, constraints) {
           if (_slots.isEmpty) return _empty();
           final wide = constraints.maxWidth >= SlotsPage._columnWidth;
-          return wide ? _wide() : _compact();
+          if (!wide) return _compact();
+          return _wide(cards: constraints.maxWidth >= SlotsPage.cardsWidth);
         },
       ),
     );
@@ -432,13 +477,7 @@ class _SlotsPageState extends State<SlotsPage> {
     return PopupMenuItem(
       key: SlotsPage.loadoutKey(set.id),
       enabled: !onCamera && !empty,
-      value: () => saveLoadout(
-        context,
-        session: _session,
-        library: widget.library,
-        loadout: set,
-        placeLogger: widget.placeLogger,
-      ),
+      value: () => _writeSet(set),
       child: Semantics(
         label: onCamera ? '${set.name}, 카메라에 있음' : '${set.name} 세트를 카메라에 저장',
         child: ExcludeSemantics(
@@ -452,6 +491,20 @@ class _SlotsPageState extends State<SlotsPage> {
         ),
       ),
     );
+  }
+
+  /// Writes [set] to C1–C7; the dot follows the slot being written.
+  Future<void> _writeSet(Loadout set) async {
+    _startWriting();
+    final saved = await saveLoadout(
+      context,
+      session: _session,
+      library: widget.library,
+      loadout: set,
+      placeLogger: widget.placeLogger,
+      onSlot: _writingSlot,
+    );
+    _endWriting(finished: saved != null);
   }
 
   /// Screen-wide actions at the right of the title: read C1–C7 again as an
@@ -634,70 +687,176 @@ class _SlotsPageState extends State<SlotsPage> {
 
   String get _subtitle => [?_session.model, '사용자 설정 C1–C7'].join(' · ');
 
-  /// 넓은 화면(Figma 23:2): 화면 제목 아래 한 틀 안에 왼쪽 C1–C7 줄과 단추, 오른쪽 고른 슬롯.
-  Widget _wide() {
+  /// Wide (Figma 23:2): under the screen title, one frame with C1–C7 at
+  /// the left and the picked slot at the right. From [SlotsPage.cardsWidth]
+  /// the slots are cards, with the "C1–C7 전체" block under them (A3).
+  Widget _wide({required bool cards}) {
     return TitledScreen(
       title: _title,
       subtitle: _subtitle,
       trailing: _headActions(),
       child: FramedSplit(
-        side: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: SlotColumn(
-                    reveal: true,
-                    selected: _selected,
-                    onSelect: (slot) => setState(() => _selected = slot),
-                    slots: [for (final s in _slots) _slotCell(s)],
-                  ),
+        sideWidth: cards
+            ? SlotsPage.cardsSideWidth
+            : FramedSplit.defaultSideWidth,
+        side: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: SlotColumn(
+                  reveal: true,
+                  cards: cards,
+                  selected: _selected,
+                  onSelect: (slot) => setState(() => _selected = slot),
+                  pending: {
+                    for (final s in _slots)
+                      if (_hasChanges(s)) s.slot,
+                  },
+                  writing: _writing,
+                  done: _done,
+                  slots: [for (final s in _slots) _slotCell(s, cards: cards)],
                 ),
               ),
-            ],
-          ),
+            ),
+            if (cards) _whole(),
+          ],
         ),
         main: _pane(),
       ),
     );
   }
 
-  SlotCell _slotCell(SlotSnapshot snapshot) {
+  SlotCell _slotCell(SlotSnapshot snapshot, {required bool cards}) {
     final name = _names[snapshot.slot] ?? snapshot.name;
+    final values = _valuesOf(snapshot);
     return (
       filled: true,
       child: KeyedSubtree(
         key: SlotsPage.slotKey(snapshot.slot),
-        child: Row(
+        child: Column(
+          mainAxisAlignment: cards
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name.isEmpty ? '이름 없는 설정' : name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+            Text(
+              name.isEmpty ? '이름 없는 설정' : name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Text(
+              filmOf(values),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
+            if (cards) ...[
+              const SizedBox(height: AppSpacing.xs),
+              // One line of values; what does not fit is cut, not wrapped.
+              Expanded(
+                child: ClipRect(
+                  child: Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      for (final (label, value) in slotHighlights(values))
+                        ValueChip(label: label, value: value),
+                    ],
                   ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Under the slot cards (A3): the set that matches C1–C7 as they are, and
+  /// the two ways to keep all seven. Both stay in the "more" menu too.
+  Widget _whole() {
+    return ListenableBuilder(
+      listenable: widget.library,
+      builder: (context, _) {
+        final same = [
+          for (final set in widget.library.loadouts)
+            if (loadoutOnCamera(
+              widget.library.slotRecipes(set),
+              _slots,
+              names: true,
+            ))
+              set.name,
+        ].firstOrNull;
+        return Container(
+          key: SlotsPage.wholeKey,
+          // Clear of the shutter strip, which runs the full width.
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md + ShutterBar.insetOf(context),
+          ),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.line)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.sm,
+            children: [
+              Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  const Text('C1–C7 전체', style: AppType.label),
+                  const Spacer(),
                   Text(
-                    filmOf(_valuesOf(snapshot)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    same == null ? '같은 세트 없음' : '같은 세트',
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: AppColors.textMuted,
+                    ),
+                  ),
+                  if (same != null)
+                    Flexible(
+                      child: Text(
+                        same,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.text,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: SlotsPage.wholeSaveAsSetKey,
+                      onPressed: _idle ? _saveAsSet : null,
+                      child: const Text('세트로 저장'),
+                    ),
+                  ),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: SlotsPage.wholeKeepAllKey,
+                      onPressed: _idle ? _keepAll : null,
+                      child: const Text('레시피로 모두 저장'),
                     ),
                   ),
                 ],
               ),
-            ),
-            if (_hasChanges(snapshot)) const _PendingDot(),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 
