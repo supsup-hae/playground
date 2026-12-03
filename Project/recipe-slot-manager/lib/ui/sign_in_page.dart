@@ -942,34 +942,12 @@ class _SignInDialogState extends State<SignInDialog>
     ),
   );
 
-  /// Linking with Google: three steps that light up as they finish.
-  Widget _linkSteps() {
-    final at = switch (_googleStep) {
-      _ when _linked => 3,
-      GoogleStep.confirm => 1,
-      _ => 0,
-    };
-    const steps = ['Google 계정 고르기', '계정 확인', '동기화 이어가기'];
-    return Column(
-      key: SignInDialog.linkStepsKey,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.sm,
-      children: [
-        for (final (i, step) in steps.indexed)
-          _LinkStep(
-            number: i + 1,
-            label: step,
-            state: i < at
-                ? _StepState.done
-                : i == at
-                ? _StepState.active
-                : _StepState.waiting,
-            blink: _blink,
-          ),
-      ],
-    );
-  }
+  /// Linking with Google: the trip out to Google and back, then signed in.
+  Widget _linkSteps() => _Handoff(
+    key: SignInDialog.linkStepsKey,
+    step: _googleStep ?? GoogleStep.choose,
+    linked: _linked,
+  );
 
   /// The password rules, ticked as they are met, and the confirm field: for
   /// a new account and for a new password.
@@ -1402,98 +1380,181 @@ final _tall = ButtonStyle(
   minimumSize: WidgetStateProperty.all(const Size(0, AppControl.touchMin)),
 );
 
-enum _StepState { waiting, active, done }
+/// Where a Google sign-in is, drawn as a trip: this app on the left,
+/// Google on the right, and a row of dots between them. While the person
+/// signs in at Google the dots run out to Google; once Google sends them
+/// back they run home; signed in, the row turns green and the app's mark
+/// ticks.
+class _Handoff extends StatefulWidget {
+  const _Handoff({super.key, required this.step, required this.linked});
 
-/// One step of linking with Google: a numbered mark (blinking while it is
-/// the one under way, a green tick once done) and its name.
-class _LinkStep extends StatelessWidget {
-  const _LinkStep({
-    required this.number,
-    required this.label,
-    required this.state,
-    required this.blink,
-  });
+  final GoogleStep step;
+  final bool linked;
 
-  final int number;
-  final String label;
-  final _StepState state;
-  final Animation<double> blink;
+  static const dots = 5;
+
+  @override
+  State<_Handoff> createState() => _HandoffState();
+}
+
+class _HandoffState extends State<_Handoff>
+    with SingleTickerProviderStateMixin {
+  /// One run of the dots across the trail, three slides long.
+  late final _run = AnimationController(
+    vsync: this,
+    duration: AppMotion.slide * 3,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Handoff old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.linked || AppMotion.reduced(context)) {
+      _run
+        ..stop()
+        ..value = 0;
+    } else if (!_run.isAnimating) {
+      _run.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (state) {
-      _StepState.waiting => AppColors.faint,
-      _StepState.active => AppColors.accent,
-      _StepState.done => AppColors.success,
+    final back = widget.step == GoogleStep.confirm;
+    final (title, note) = switch ((widget.linked, back)) {
+      (true, _) => ('로그인됨', '동기화를 이어갑니다'),
+      (_, true) => ('계정 확인 중', 'Google 에서 돌아왔습니다'),
+      _ => ('Google 에서 로그인하세요', '끝나면 이 창으로 돌아옵니다'),
     };
-    final mark = AnimatedContainer(
-      duration: AppMotion.of(context, AppMotion.fade),
-      width: 22,
-      height: 22,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 1.5),
-      ),
-      child: AnimatedSwitcher(
-        duration: AppMotion.of(context, AppMotion.fade),
-        child: state == _StepState.done
-            ? const Icon(
-                AppIcons.check,
-                key: ValueKey('done'),
-                size: 12,
-                color: AppColors.success,
-              )
-            : Text(
-                '$number',
-                key: const ValueKey('number'),
-                style: AppType.numeric.copyWith(
-                  fontFamily: AppType.dialFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
-              ),
-      ),
-    );
+    final appColor = widget.linked
+        ? AppColors.success
+        : back
+        ? AppColors.accent
+        : AppColors.textMuted;
+    final googleColor = widget.linked || back
+        ? AppColors.textMuted
+        : AppColors.accent;
     return Semantics(
       container: true,
-      label: switch (state) {
-        _StepState.waiting => '$label 기다림',
-        _StepState.active => '$label 중',
-        _StepState.done => '$label 끝',
-      },
+      liveRegion: true,
+      label: title,
       excludeSemantics: true,
-      child: SizedBox(
-        height: 32,
-        child: Row(
-          spacing: AppSpacing.md,
-          children: [
-            if (state == _StepState.active)
-              FadeTransition(
-                opacity: Tween(begin: 1.0, end: 0.35).animate(blink),
-                child: mark,
-              )
-            else
-              mark,
-            Expanded(
-              child: AnimatedDefaultTextStyle(
-                duration: AppMotion.of(context, AppMotion.fade),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: state == _StepState.active
-                      ? FontWeight.w600
-                      : FontWeight.w400,
-                  color: state == _StepState.waiting
-                      ? AppColors.textMuted
-                      : AppColors.text,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                _HandoffMark(
+                  icon: widget.linked ? AppIcons.check : AppIcons.aperture,
+                  color: appColor,
                 ),
-                child: Text(label),
-              ),
+                Expanded(
+                  child: AnimatedBuilder(
+                    animation: _run,
+                    builder: (context, _) => _trail(back),
+                  ),
+                ),
+                _HandoffMark(icon: AppIcons.googleLogo, color: googleColor),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AnimatedSwitcher(
+            duration: AppMotion.of(context, AppMotion.fade),
+            child: Column(
+              key: ValueKey(title),
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.xs,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                Text(
+                  note,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textDim,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  /// The dots between the two marks; the lit one runs toward Google, or
+  /// home once Google answered.
+  Widget _trail(bool back) {
+    const n = _Handoff.dots;
+    final at = (_run.value * n).floor().clamp(0, n - 1);
+    final lit = back ? n - 1 - at : at;
+    final still = AppMotion.reduced(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        for (var i = 0; i < n; i++)
+          AnimatedContainer(
+            duration: AppMotion.of(context, AppMotion.fade),
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: widget.linked
+                  ? AppColors.success
+                  : !still && i == lit
+                  ? AppColors.accent
+                  : AppColors.faint,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One end of the trip: an icon in a ring.
+class _HandoffMark extends StatelessWidget {
+  const _HandoffMark({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: AppMotion.of(context, AppMotion.fade),
+    width: 44,
+    height: 44,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: color, width: 1.5),
+    ),
+    child: AnimatedSwitcher(
+      duration: AppMotion.of(context, AppMotion.fade),
+      child: Icon(icon, key: ValueKey(icon), size: 20, color: color),
+    ),
+  );
 }

@@ -81,13 +81,13 @@ void main() {
       return auth;
     }
 
-    testWidgets('메뉴에 계정과 로그아웃, 물은 뒤 로그아웃하면 로그인 단추로 돌아온다', (tester) async {
+    testWidgets('동기화 옆 로그아웃 아이콘: 계정을 이름에 두고, 물은 뒤 로그아웃하면 로그인 아이콘만 남는다', (
+      tester,
+    ) async {
       final auth = await pump(tester);
       expect(find.byTooltip('지금 동기화'), findsOneWidget);
+      expect(find.byTooltip('로그아웃 · me@example.com'), findsOneWidget);
 
-      await tester.tap(find.byKey(SyncBar.controlKey));
-      await tester.pumpAndSettle();
-      expect(find.text('me@example.com'), findsOneWidget);
       await tester.tap(find.byKey(SyncBar.signOutKey));
       await tester.pumpAndSettle();
       expect(find.text('이 기기의 레시피와 사진 색인은 그대로 남습니다.'), findsOneWidget);
@@ -97,12 +97,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(auth.currentSession, isNull);
       expect(find.byTooltip('로그인'), findsOneWidget);
+      expect(find.byKey(SyncBar.signOutKey), findsNothing);
     });
 
     testWidgets('취소하면 로그인된 채로 남는다', (tester) async {
       final auth = await pump(tester);
-      await tester.tap(find.byKey(SyncBar.controlKey));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(SyncBar.signOutKey));
       await tester.pumpAndSettle();
       await tester.tap(find.text('취소'));

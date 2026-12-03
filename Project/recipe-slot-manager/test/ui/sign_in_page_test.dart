@@ -563,55 +563,61 @@ void main() {
       expect(find.text('또는 이메일'), findsNothing);
     });
 
-    testWidgets('연결 중: GOOGLE · LINKING, 세 단계가 차례로 끝나고 LINKED 뒤 true 로 닫힌다', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      final google = _FakeGoogle();
-      bool? result;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => result = await showSignIn(
-                context,
-                _PendingAuth(),
-                google: google,
+    testWidgets(
+      '연결 중: GOOGLE · LINKING, Google 로 갔다가 돌아오고 LINKED 뒤 true 로 닫힌다',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final google = _FakeGoogle();
+        bool? result;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => result = await showSignIn(
+                  context,
+                  _PendingAuth(),
+                  google: google,
+                ),
+                child: const Text('열기'),
               ),
-              child: const Text('열기'),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.text('열기'));
-      await tester.pumpAndSettle();
+        );
+        await tester.tap(find.text('열기'));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(SignInDialog.googleKey));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('GOOGLE'), findsOneWidget);
-      expect(find.text('LINKING'), findsOneWidget);
-      expect(find.byKey(SignInDialog.linkStepsKey), findsOneWidget);
-      expect(find.bySemanticsLabel('Google 계정 고르기 중'), findsOneWidget);
-      expect(find.bySemanticsLabel('계정 확인 기다림'), findsOneWidget);
-      expect(lamp(tester), AppColors.accent);
+        await tester.tap(find.byKey(SignInDialog.googleKey));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('GOOGLE'), findsOneWidget);
+        expect(find.text('LINKING'), findsOneWidget);
+        expect(find.byKey(SignInDialog.linkStepsKey), findsOneWidget);
+        expect(find.bySemanticsLabel('Google 에서 로그인하세요'), findsOneWidget);
+        expect(find.text('끝나면 이 창으로 돌아옵니다'), findsOneWidget);
+        expect(lamp(tester), AppColors.accent);
 
-      google.onStep!(GoogleStep.confirm);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.bySemanticsLabel('Google 계정 고르기 끝'), findsOneWidget);
-      expect(find.bySemanticsLabel('계정 확인 중'), findsOneWidget);
+        google.onStep!(GoogleStep.confirm);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.bySemanticsLabel('계정 확인 중'), findsOneWidget);
 
-      google.result.complete(true);
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('LINKED'), findsOneWidget);
-      expect(find.bySemanticsLabel('동기화 이어가기 끝'), findsOneWidget);
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
-      expect(result, isTrue);
-      semantics.dispose();
-    });
+        google.result.complete(true);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('LINKED'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(SignInDialog.linkStepsKey),
+            matching: find.text('동기화를 이어갑니다'),
+          ),
+          findsOneWidget,
+        );
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
+        expect(result, isTrue);
+        semantics.dispose();
+      },
+    );
 
     testWidgets('취소하면 모서리가 풀리고 이메일 칸이 돌아온다', (tester) async {
       final google = _FakeGoogle();

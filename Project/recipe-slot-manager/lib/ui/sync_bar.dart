@@ -12,8 +12,9 @@ import 'package:recipe_slot_manager/design/motion.dart';
 /// Sync on the top bar as one icon control: a struck-out cloud before
 /// sign-in (press to sign in), turning arrows while syncing, a checked cloud
 /// once synced (the time is in its label). Signed in, a press opens a small
-/// menu: sync now, whether photo and set-record locations go up, and the
-/// account with a sign-out. Disabled without a Supabase setup.
+/// menu: sync now, and whether photo and set-record locations go up; beside
+/// it a sign-out icon (its label names the account) asks, then signs out.
+/// Disabled without a Supabase setup.
 class SyncBar extends StatelessWidget {
   const SyncBar({super.key, required this.sync, required this.auth});
 
@@ -61,7 +62,8 @@ class SyncBar extends StatelessWidget {
             },
           );
         }
-        return ListenableBuilder(
+        final email = auth.currentUser?.email;
+        final syncIcon = ListenableBuilder(
           listenable: sync,
           builder: (context, _) => StateIcon(
             key: controlKey,
@@ -76,8 +78,23 @@ class SyncBar extends StatelessWidget {
               (_, final at?) => '동기화 ${formatTime(at.toLocal())} · 지금 동기화',
               _ => '지금 동기화',
             },
-            onPressed: sync.syncing ? null : () => _menu(context, sync, auth),
+            onPressed: sync.syncing ? null : () => _menu(context, sync),
           ),
+        );
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            syncIcon,
+            StateIcon(
+              key: signOutKey,
+              icon: AppIcons.signOut,
+              color: AppColors.textMuted,
+              label: email == null || email.isEmpty ? '로그아웃' : '로그아웃 · $email',
+              onPressed: () async {
+                if (await confirmSignOut(context)) await signOutOf(auth);
+              },
+            ),
+          ],
         );
       },
     );
@@ -87,12 +104,7 @@ class SyncBar extends StatelessWidget {
   static const signOutKey = ValueKey('sync-sign-out');
   static const confirmSignOutKey = ValueKey('sync-confirm-sign-out');
 
-  Future<void> _menu(
-    BuildContext context,
-    SyncService sync,
-    GoTrueClient auth,
-  ) async {
-    final email = auth.currentUser?.email;
+  Future<void> _menu(BuildContext context, SyncService sync) async {
     final box = context.findRenderObject()! as RenderBox;
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
@@ -113,21 +125,6 @@ class SyncBar extends StatelessWidget {
           checked: sync.shareLocation,
           child: const Text('사진·세트 기록의 위치도 올리기 (약 100m)'),
         ),
-        const PopupMenuDivider(),
-        if (email != null && email.isNotEmpty)
-          PopupMenuItem(
-            enabled: false,
-            child: Text(
-              email,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textMuted),
-            ),
-          ),
-        const PopupMenuItem(
-          key: signOutKey,
-          value: 'signOut',
-          child: Text('로그아웃'),
-        ),
       ],
     );
     if (!context.mounted) return;
@@ -136,8 +133,6 @@ class SyncBar extends StatelessWidget {
         await sync.sync();
       case 'location':
         await sync.setShareLocation(!sync.shareLocation);
-      case 'signOut':
-        if (await confirmSignOut(context)) await signOutOf(auth);
     }
   }
 }

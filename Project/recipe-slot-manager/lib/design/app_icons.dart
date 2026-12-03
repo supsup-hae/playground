@@ -32,6 +32,7 @@ abstract final class AppIcons {
   static const folderOpen = IconData(0xe256, fontFamily: _family);
   static const folderSimple = IconData(0xe25a, fontFamily: _family);
   static const funnel = IconData(0xe266, fontFamily: _family);
+  static const googleLogo = IconData(0xe292, fontFamily: _family);
   static const image = IconData(0xe2ca, fontFamily: _family);
   static const images = IconData(0xe836, fontFamily: _family);
   static const linkBreak = IconData(0xe2e4, fontFamily: _family);
@@ -43,6 +44,7 @@ abstract final class AppIcons {
   static const plugsConnected = IconData(0xeb5a, fontFamily: _family);
   static const plus = IconData(0xe3d4, fontFamily: _family);
   static const power = IconData(0xe3da, fontFamily: _family);
+  static const signOut = IconData(0xe42a, fontFamily: _family);
   static const squaresFour = IconData(0xe464, fontFamily: _family);
   static const stack = IconData(0xe466, fontFamily: _family);
   static const textAa = IconData(0xe6ee, fontFamily: _family);
