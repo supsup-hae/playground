@@ -37,6 +37,10 @@ MODES_G = [
         'what': '앱 마크 하나가 오른쪽 Google 자리로 미끄러져 가서 G 로 바뀌고, 돌아올 때 다시 왼쪽으로 와서 체크로 바뀐다. 길에는 흐린 점선',
         'good': '"다녀온다"가 가장 분명하다. 움직임이 한 번씩만 일어나 반복이 없다',
         'bad': '기다리는 동안 화면이 멈춰 있어 오래 걸리면 멈춘 것처럼 보일 수 있다'}),
+    ('G5', 'Google 마크 초점 맞춤', {
+        'what': '가운데 Google 마크 하나와 그것을 감싼 뷰파인더 모서리 틀. Google 에 가 있는 동안 마크가 흐리고 틀이 초점을 찾듯 움찔거린다. 돌아오면 조금 또렷해지고, 로그인되는 순간 또렷하게 맞으며 틀이 한 번 맞물리고 초록이 된다',
+        'good': 'G2 의 초점 틀 말을 쓰면서 부품이 마크 하나뿐이라 가장 단순하다. "초점이 잡힘 = 로그인됨"이 카메라 앱 결과 맞는다',
+        'bad': '앱에서 Google 로 "다녀온다"는 방향은 보이지 않고 글로만 알린다. 흐림(blur)은 맥·휴대폰에서 그리는 값이 든다(작은 마크 하나라 부담은 적음)'}),
 ]
 MODES_O = [
     ('O1', '지금 앱: 로그아웃 아이콘', {
@@ -104,6 +108,8 @@ def handoff():
     g4 = ('<div class="g4"><span class="track"></span><span class="home"></span>'
           '<span class="mover"><span class="m-app">' + icon('aperture', 20) + '</span>'
           '<span class="m-g gm">G</span><span class="m-ok">' + icon('check', 20) + '</span></span></div>')
+    g5 = ('<div class="g5"><span class="frame">' + corners() + '</span>'
+          '<span class="gm g5m">G</span></div>')
     app_icons = {'aperture': icon('aperture', 20), 'check': icon('check', 20)}
     g1 = g1.replace('{{appIconA}}', '<span class="ai-a">' + app_icons['aperture'] + '</span><span class="ai-c">' + app_icons['check'] + '</span>')
     return (f'<div class="ho {{{{hoCls}}}}">'
@@ -111,6 +117,7 @@ def handoff():
             f'<sc-if value="{{{{isG2}}}}" hint-placeholder-val="{{{{ false }}}}">{g2}</sc-if>'
             f'<sc-if value="{{{{isG3}}}}" hint-placeholder-val="{{{{ false }}}}">{g3}</sc-if>'
             f'<sc-if value="{{{{isG4}}}}" hint-placeholder-val="{{{{ false }}}}">{g4}</sc-if>'
+            f'<sc-if value="{{{{isG5}}}}" hint-placeholder-val="{{{{ false }}}}">{g5}</sc-if>'
             f'{words()}</div>')
 
 
@@ -333,6 +340,22 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 .s-linked .m-ok{{opacity:1}}
 @keyframes goG{{from{{left:0}}to{{left:calc(100% - 44px)}}}}
 @keyframes goApp{{from{{left:calc(100% - 44px)}}to{{left:0}}}}
+/* G5 one Google mark that comes into focus */
+.g5{{position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center}}
+.g5 .frame{{position:absolute;inset:0;top:0;left:0;width:auto;height:auto}}
+.g5 .frame .c{{border-color:#6E6B66}}
+.g5m{{width:56px;height:56px;font-size:28px;transition:filter 440ms {EASE},opacity 440ms {EASE}}}
+.s-choose .g5 .frame{{animation:hunt 1320ms ease-in-out infinite alternate}}
+.s-choose .g5 .frame .c{{border-color:#E85A47}}
+.s-choose .g5m{{animation:blurHunt 1320ms ease-in-out infinite alternate}}
+.s-confirm .g5 .frame .c{{border-color:#E85A47}}
+.s-confirm .g5 .frame{{animation:closeIn 440ms {EASE} both}}
+.s-confirm .g5m{{filter:blur(2px);opacity:.85}}
+.s-linked .g5 .frame{{animation:lock 300ms {EASE} both}}
+.s-linked .g5 .frame .c{{border-color:#3FB27F}}
+.s-linked .g5m{{filter:none;opacity:1}}
+@keyframes blurHunt{{from{{filter:blur(6px);opacity:.6}}to{{filter:blur(3px);opacity:.75}}}}
+@keyframes closeIn{{from{{transform:scale(.9)}}to{{transform:scale(.96)}}}}
 /* camera bar menus and confirm */
 .scrim{{position:absolute;inset:-200px -16px;z-index:3}}
 .phone .scrim{{inset:-200px -16px -100px;background:rgba(0,0,0,.5);animation:fadeIn 200ms {EASE} both}}
@@ -426,7 +449,7 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 <div class="page" style="{{{{pageStyle}}}}">
   <div class="top">
     <div><div class="eyebrow">SIGN IN · GOOGLE · SIGN OUT</div><h1 class="title">Google 로그인 진행 · 로그아웃<small>{{{{specG.title}}}} · {{{{specO.title}}}}</small></h1></div>
-    <p class="lede">맥과 휴대폰에서 같은 흐름을 함께 돌린다. 창 안의 <b>[Google 로 계속]</b>을 누르면 Google 쪽 창이 뜨고, 계정을 고르면 돌아와 확인한 뒤 로그인된다. 로그인 뒤 카메라 막대의 아이콘으로 로그아웃해 본다. <b>G1·O1 은 지금 앱(23d9065)</b>이다.</p>
+    <p class="lede">맥과 휴대폰에서 같은 흐름을 함께 돌린다. 창 안의 <b>[Google 로 계속]</b>을 누르면 Google 쪽 창이 뜨고, 계정을 고르면 돌아와 확인한 뒤 로그인된다. 로그인 뒤 카메라 막대의 아이콘으로 로그아웃해 본다. <b>G1·O1 은 지금 앱(23d9065)</b>이다. <b>G5</b> 는 G2 를 보고 받은 의견(마크 하나가 초점을 잡으며 로그인)이다.</p>
   </div>
   <div class="ctl">
     <button type="button" class="scene {{{{sceneLoginCls}}}}" onClick="{{{{toLogin}}}}">① 로그인 진행</button>
@@ -504,7 +527,7 @@ class Component extends DCLogic {{
       busyLabel: step === 'linked' ? '로그인됨' : '연결 중',
       hoCls: hs, hTitle, hNote,
       stepTick0: linking && tick % 2 === 0, stepTick1: linking && tick % 2 === 1,
-      isG1: g === 'G1', isG2: g === 'G2', isG3: g === 'G3', isG4: g === 'G4',
+      isG1: g === 'G1', isG2: g === 'G2', isG3: g === 'G3', isG4: g === 'G4', isG5: g === 'G5',
       macSheet: step === 'choose', macAsk: step === 'choose' && !st.asked, macPick: step === 'choose' && !!st.asked,
       phoneSheet: step === 'choose',
       signedIn: onBar && !st.out, signedOut: onBar && !!st.out,
@@ -517,7 +540,7 @@ class Component extends DCLogic {{
       signOut: () => set({{ menu: '', confirmOut: false, out: true }}),
       reopen: () => toStep('form'),
       specG: pick(g), specO: pick(o),
-      modesG: DATA.modesG.map((m) => ({{ ...m, cls: [m.k === g ? 'on' : '', m.k === 'G1' ? 'now' : '', m.k === 'G2' ? 'rec' : ''].join(' '), pick: () => toStep('choose', {{ g: m.k, asked: true }}) }})),
+      modesG: DATA.modesG.map((m) => ({{ ...m, cls: [m.k === g ? 'on' : '', m.k === 'G1' ? 'now' : '', m.k === 'G5' ? 'rec' : ''].join(' '), pick: () => toStep('choose', {{ g: m.k, asked: true }}) }})),
       modesO: DATA.modesO.map((m) => ({{ ...m, cls: [m.k === o ? 'on' : '', m.k === 'O1' ? 'now' : '', m.k === 'O2' ? 'rec' : ''].join(' '), pick: () => toStep('bar', {{ o: m.k, out: false }}) }})),
     }};
   }}
