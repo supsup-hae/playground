@@ -249,13 +249,7 @@ class _RecipeColorPickerState extends State<RecipeColorPicker> {
         // Figma effect style Shadow/Popup, as on the save popup.
         decoration: AppDecor.panel.copyWith(
           color: AppColors.surfaceRaised,
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0xA6000000),
-              blurRadius: 64,
-              offset: Offset(0, 24),
-            ),
-          ],
+          boxShadow: const [AppDecor.popupShadow],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

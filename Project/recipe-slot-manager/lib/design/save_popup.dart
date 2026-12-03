@@ -245,13 +245,7 @@ class _SavePopupState extends State<SavePopup> with TickerProviderStateMixin {
                 color: AppColors.surfaceRaised,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(color: AppColors.line),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0xA6000000),
-                    blurRadius: 64,
-                    offset: Offset(0, 24),
-                  ),
-                ],
+                boxShadow: const [AppDecor.popupShadow],
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(

@@ -237,8 +237,8 @@ class _Cell extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         splashColor: Colors.transparent,
-        highlightColor: const Color(0x0FFFFFFF),
-        hoverColor: const Color(0x0AFFFFFF),
+        highlightColor: AppColors.text.withValues(alpha: 0.06),
+        hoverColor: AppColors.text.withValues(alpha: 0.04),
         child: ExcludeSemantics(child: content),
       ),
     );

@@ -81,6 +81,14 @@ abstract final class AppDecor {
     border: Border.fromBorderSide(BorderSide(color: AppColors.line)),
   );
 
+  /// The deep shadow under a raised popup (the save popup, the colour
+  /// picker).
+  static const popupShadow = BoxShadow(
+    color: Color(0xA6000000),
+    blurRadius: 64,
+    offset: Offset(0, 24),
+  );
+
   /// The silver plate head, lighter at the top.
   static const plate = LinearGradient(
     begin: Alignment.topCenter,

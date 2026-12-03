@@ -142,7 +142,8 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48, `type/dial-family`(Barlow Condensed) |
 | `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring·swing·drawer(곡선, swing·drawer 는 2026-12-01 더함), waveMs·waveRise·tabTurn(물결 간격·떠오름·탭 회전, 2026-12-01), pressScale·rise·dialogScale·arriveScale(크기, arriveScale 0.96 은 2026-12-02 연결 실패 카드). Figma 에 2026-12-02 더함: `motion/swing`·`motion/drawer`·`motion/tab-turn`(move 를 가리킴)·`motion/wave-rise`·`motion/wave-ms/0`–`6`·`motion/arrive-scale`. 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`(0.9, 2026-11-24 저장 팝업과 맞춤)·`motion/rise` (2026-11-13 더함), 역할 별칭 `motion/open`·`close`·`cover-in`·`cover-out`·`advance` 는 각각 slide·move·move·fade·move 변수를 가리킨다(2026-11-23 더함) |
-| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·buttonHeight·touchMin·inputHeight·focusWidth, `AppColors.onChip`·`focus` |
+| `control/*`, `color/onChip`, `color/focus` | `AppControl` desktopHeight·buttonHeight·touchMin·inputHeight·focusWidth·hoverBrightness, `AppColors.onChip`·`focus`. `buttonHeight`(40)·`hoverBrightness`(1.15)는 2026-12-03 앱에 더했고 Figma 변수는 아직 맞추지 않음(Figma 연결에 로그인 필요) |
+| `breakpoint/*` 밖 | `AppBreakpoints.maxBody`(1920, 2026-12-03)도 Figma 변수는 아직. 앱 `AppDecor.popupShadow`(검정 65%, 흐림 64, 아래 24)와 Figma 효과 스타일 `Shadow/Popup` 의 값은 아직 대조하지 않음 |
 | `breakpoint/*` | `AppBreakpoints` compactWidth·compactHeight |
 
 ### 디자인 시스템 페이지
@@ -176,7 +177,8 @@ redesign-skill(elayadesign) 점검을 반영한 값. 시안의 값은 모두 아
 | 글자 | 본문 `#EDEDEB` · 보조 `#9C9A96` · 흐림 `#8A8781`(4.5:1 이상) · 꺼짐 `#5E5C59`(비활성 전용) |
 | 실버 상판 | `linear-gradient(180deg, #F1EFEA, #DCD9D2)`, 단추 `#E6E3DD`, 판 위 글자 `#131210` |
 | 빨강 | 점·막대·글자 `#E85A47`(채도 78%, 어두운 면에서 4.7:1) · 작은 칩 바탕 `#B8331F` · 고른 줄 바탕 `#3B1E1A` |
-| 글자 크기 | 12 · 14 · 16 · 18 · 20 · 24 · 30 · 48 (한글 본문은 시스템 글꼴, 카메라 값·번호는 Barlow Condensed) |
+| 글자 크기 | 12 · 14 · 16 · 18 · 20 · 24 · 28 · 30 · 48 (한글 본문은 시스템 글꼴, 카메라 값·번호는 Barlow Condensed. 28 은 다이얼 값 `AppType.dialValue`) |
+| 단계 밖 예외 | 실물을 그린 것만 단계 밖 값을 쓴다: 다이얼 손잡이 금속(`dial_knob_painter.dart`·`dial_knob.dart`), 앱 마크 몸체(`brand_mark.dart`), 필름 통 각인(통 크기에 맞춰 줄어듦), 대표 색 고르기의 색상 띠, Google 단추(B1). 그 밖에 지도 맞춤 여백 48, 다이얼 값 입력칸 세로 여백 6, 저장 팝업 C1–C7 꺼진 점 `#4A4845` |
 | 간격 | 2 · 4 · 8 · 12 · 16 · 24 · 64 |
 | 반경 | 2 · 4 · 8 · 12 · 16 · 24 · 원형. 안쪽 반경 = 바깥 반경 − 간격 |
 | 움직임 | 기본 `cubic-bezier(0.22, 1, 0.36, 1)`, 점 튀어나옴 `cubic-bezier(0.34, 1.56, 0.64, 1)`, 색 전환 200ms 이상, transform·opacity 만 움직임, 움직임 줄이기 설정 따름. 차례로 나타남(물결): 0·30·55·75·90·100·105ms 에 8px 떠오르며 300ms(드문 무리는 4px + 흐림 2px: 빈 상태, 읽은 슬롯 카드 일곱). 제자리에 나타나는 카드(연결 실패)는 96% 에서 흐림과 함께 커짐. 작업 중 표시는 빨간 점만 1.6초에 한 번 숨쉼(45% 에 1.35배·투명 0.8). 탭 바꿈 다이얼 회전 300ms. 날아감 `cubic-bezier(0.77, 0, 0.175, 1)`(시작 로고·로그인 성공), 서랍 `cubic-bezier(0.32, 0.72, 0, 1)` 620ms(레시피 사진 띠). 누름: 120ms 에 98%, 뗄 때 튀어나옴 곡선. 값 바뀜: 200ms 에 아래에서 올라옴 |

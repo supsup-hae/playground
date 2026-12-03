@@ -135,7 +135,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
     ),
   );
 
-  static const _dim = TextStyle(fontSize: 13, color: AppColors.textMuted);
+  static const _dim = TextStyle(fontSize: 12, color: AppColors.textMuted);
 
   Widget _note() => const Row(
     spacing: AppSpacing.sm,
@@ -201,7 +201,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
         foregroundColor: AppColors.textMuted,
         padding: EdgeInsets.zero,
         // Keeps the theme's font; only the size changes.
-        textStyle: DefaultTextStyle.of(context).style.copyWith(fontSize: 13),
+        textStyle: DefaultTextStyle.of(context).style.copyWith(fontSize: 12),
       ),
       icon: Icon(_help ? AppIcons.caretDown : AppIcons.caretRight, size: 14),
       label: const Text('연결이 안 될 때'),
@@ -268,7 +268,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
               'C${slot + 1}',
               style: TextStyle(
                 fontFamily: AppType.dialFamily,
-                fontSize: 22,
+                fontSize: 24,
                 fontWeight: FontWeight.w700,
                 color: Color.lerp(
                   AppColors.textDim,

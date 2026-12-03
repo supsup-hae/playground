@@ -534,7 +534,7 @@ class _SignInDialogState extends State<SignInDialog>
         border: Border.all(color: AppColors.line),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x80000000),
+            color: AppColors.scrim,
             blurRadius: 48,
             offset: Offset(0, 20),
           ),
@@ -1638,7 +1638,7 @@ class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
@@ -1646,7 +1646,7 @@ class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
                 Text(
                   note,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     color: AppColors.textDim,
                   ),
                 ),

@@ -261,7 +261,7 @@ class _StripState extends State<_Strip> {
         children: [
           // A block fixed at the bottom: clear at its top, solid by the
           // button's label, so the screen fades out under it with no edge.
-          const Positioned.fill(
+          Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -271,11 +271,11 @@ class _StripState extends State<_Strip> {
                     // Solid from just above the label, so nothing under it
                     // shows through.
                     colors: [
-                      Color(0x00131210),
-                      Color(0xCC131210),
+                      AppColors.background.withValues(alpha: 0),
+                      AppColors.background.withValues(alpha: 0.8),
                       AppColors.background,
                     ],
-                    stops: [0, 0.2, 0.35],
+                    stops: const [0, 0.2, 0.35],
                   ),
                 ),
               ),
