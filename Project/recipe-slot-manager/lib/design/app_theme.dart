@@ -15,6 +15,48 @@ WidgetStateBorderSide _sideWithFocus(BorderSide? rest) =>
       (states) => states.contains(WidgetState.focused) ? focusRing : rest,
     );
 
+/// [color] brightened as a mouse over a button shows it
+/// ([AppControl.hoverBrightness]; each channel is multiplied, as CSS
+/// `brightness()` does).
+Color hoverBright(Color color) {
+  double up(double channel) =>
+      (channel * AppControl.hoverBrightness).clamp(0.0, 1.0);
+  return Color.from(
+    alpha: color.a,
+    red: up(color.r),
+    green: up(color.g),
+    blue: up(color.b),
+  );
+}
+
+/// [rest] brightened while a mouse is over the button; null otherwise, so
+/// the button's own colour shows.
+WidgetStateProperty<Color?> hoverColor(Color rest) =>
+    WidgetStateProperty.resolveWith(
+      (states) =>
+          states.contains(WidgetState.hovered) &&
+              !states.contains(WidgetState.disabled)
+          ? hoverBright(rest)
+          : null,
+    );
+
+/// [rest] at rest and disabled-faded by Material otherwise, brightened under
+/// a mouse.
+WidgetStateProperty<Color?> _orHover(Color rest) =>
+    WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? null
+          : states.contains(WidgetState.hovered)
+          ? hoverBright(rest)
+          : rest,
+    );
+
+/// No veil under a mouse (the colours brighten instead); the focus fill
+/// stays.
+final noHoverVeil = WidgetStateProperty.resolveWith<Color?>(
+  (states) => states.contains(WidgetState.hovered) ? Colors.transparent : null,
+);
+
 /// Draws [focusRing] around [child] while it, or something in it, has
 /// keyboard focus. For pressable rows and cells that are not buttons.
 class FocusRing extends StatefulWidget {
@@ -52,7 +94,15 @@ class _FocusRingState extends State<FocusRing> {
 /// The app theme. [phone] raises every button to the touch minimum (44)
 /// instead of the screen button height (40). Use [appThemeBuilder] to pick
 /// it by window size.
-ThemeData buildAppTheme({bool phone = false}) {
+///
+/// The same theme object comes back each time, so rebuilding the app does
+/// not start a theme change animation.
+ThemeData buildAppTheme({bool phone = false}) =>
+    _themes[phone] ??= _buildTheme(phone: phone);
+
+final _themes = <bool, ThemeData>{};
+
+ThemeData _buildTheme({required bool phone}) {
   const scheme = ColorScheme.dark(
     primary: AppColors.plate,
     onPrimary: AppColors.plateText,
@@ -152,39 +202,56 @@ ThemeData buildAppTheme({bool phone = false}) {
     ),
     dividerTheme: const DividerThemeData(color: AppColors.divider),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: buttonMin,
-        shape: shape,
-        backgroundBuilder: pressGive,
-        foregroundBuilder: pressGiveForeground,
-      ).copyWith(side: _sideWithFocus(null)),
+      style:
+          FilledButton.styleFrom(
+            minimumSize: buttonMin,
+            shape: shape,
+            backgroundBuilder: pressGive,
+            foregroundBuilder: pressGiveForeground,
+          ).copyWith(
+            side: _sideWithFocus(null),
+            backgroundColor: hoverColor(AppColors.plate),
+            overlayColor: noHoverVeil,
+          ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: buttonMin,
-        shape: shape,
-        foregroundColor: AppColors.text,
-        backgroundBuilder: pressGive,
-        foregroundBuilder: pressGiveForeground,
-      ).copyWith(side: _sideWithFocus(const BorderSide(color: AppColors.line))),
+      style:
+          OutlinedButton.styleFrom(
+            minimumSize: buttonMin,
+            shape: shape,
+            foregroundColor: AppColors.text,
+            backgroundBuilder: pressGive,
+            foregroundBuilder: pressGiveForeground,
+          ).copyWith(
+            side: _sideWithFocus(const BorderSide(color: AppColors.line)),
+            foregroundColor: _orHover(AppColors.text),
+            overlayColor: noHoverVeil,
+          ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        minimumSize: buttonMin,
-        // Material's vertical 8 would make a one-line text button 36 tall.
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        backgroundBuilder: pressGive,
-        foregroundBuilder: pressGiveForeground,
-      ).copyWith(side: _sideWithFocus(null)),
+      style:
+          TextButton.styleFrom(
+            minimumSize: buttonMin,
+            // Material's vertical 8 would make a one-line text button 36 tall.
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            backgroundBuilder: pressGive,
+            foregroundBuilder: pressGiveForeground,
+          ).copyWith(
+            side: _sideWithFocus(null),
+            foregroundColor: hoverColor(AppColors.plate),
+            overlayColor: noHoverVeil,
+          ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: ButtonStyle(
         backgroundBuilder: pressGive,
         foregroundBuilder: pressGiveForeground,
         side: _sideWithFocus(null),
+        foregroundColor: hoverColor(AppColors.textMuted),
+        overlayColor: noHoverVeil,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

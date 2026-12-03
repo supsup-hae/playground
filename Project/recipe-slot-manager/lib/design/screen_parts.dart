@@ -291,3 +291,41 @@ class MaxBodyWidth extends StatelessWidget {
     );
   }
 }
+
+/// The buttons of a card, window or dialog (button-layout.plan.md): at the
+/// right end at their own width, in the order given ([secondary] ...
+/// [primary] last), [sm] apart, wrapping to a second line when narrow. A
+/// dangerous action goes in [danger], away at the left end of the line.
+class ActionRow extends StatelessWidget {
+  const ActionRow({super.key, required this.children, this.danger});
+
+  /// Secondary actions first, the one primary action last.
+  final List<Widget> children;
+
+  /// Kept apart from the others at the left end, such as delete.
+  final Widget? danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: children,
+    );
+    final danger = this.danger;
+    if (danger == null) {
+      return Align(alignment: Alignment.centerRight, child: actions);
+    }
+    return Row(
+      spacing: AppSpacing.md,
+      children: [
+        danger,
+        Expanded(
+          child: Align(alignment: Alignment.centerRight, child: actions),
+        ),
+      ],
+    );
+  }
+}

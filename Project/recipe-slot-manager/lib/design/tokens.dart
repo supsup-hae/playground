@@ -162,6 +162,9 @@ abstract final class AppControl {
   static const touchMin = 44.0;
   static const inputHeight = 40.0;
   static const focusWidth = 2.0;
+
+  /// A mouse over a button brightens it by this much, in place of a veil.
+  static const hoverBrightness = 1.15;
 }
 
 /// Motion. Position and size decelerate on [ease]; [spring] overshoots and is

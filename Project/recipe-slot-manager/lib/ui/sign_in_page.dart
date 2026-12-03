@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/google_button.dart';
@@ -1246,26 +1248,25 @@ class _SignInDialogState extends State<SignInDialog>
         AppSpacing.lg,
         AppSpacing.lg,
       ),
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          alignment: WrapAlignment.end,
-          children: [
-            OutlinedButton(
+      child: ActionRow(
+        children: [
+          OutlinedButton(
+            style: _tall,
+            onPressed: onSecondary,
+            child: Text(secondary),
+          ),
+          if (primary != null)
+            FilledButton(
               style: _tall,
-              onPressed: onSecondary,
-              child: Text(secondary),
-            ),
-            if (primary != null)
-              FilledButton(
-                style: _tall,
-                onPressed: onPrimary,
-                child: Text(primary),
+              onPressed: onPrimary,
+              // A new word (로그인 → 로그인됨) rolls up into place.
+              child: RollSwitcher(
+                alignment: Alignment.center,
+                hug: true,
+                child: Text(primary, key: ValueKey(primary)),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

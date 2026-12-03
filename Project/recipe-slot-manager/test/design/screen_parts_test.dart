@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 
 void main() {
   Future<void> pumpTile(WidgetTester tester, Size size, Widget tile) async {
@@ -148,5 +149,31 @@ void main() {
     addTearDown(tester.view.reset);
     expect(await height(const Size(1280, 800)), 40);
     expect(await height(const Size(400, 800)), 44);
+  });
+
+  testWidgets('ActionRow: 단추는 오른쪽 끝에 [보조][주], 위험한 것은 왼쪽 끝', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            child: ActionRow(
+              danger: TextButton(onPressed: () {}, child: const Text('삭제')),
+              children: [
+                OutlinedButton(onPressed: () {}, child: const Text('닫기')),
+                FilledButton(onPressed: () {}, child: const Text('저장')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final danger = tester.getRect(find.widgetWithText(TextButton, '삭제'));
+    final close = tester.getRect(find.widgetWithText(OutlinedButton, '닫기'));
+    final save = tester.getRect(find.widgetWithText(FilledButton, '저장'));
+    expect(danger.left, 0);
+    expect(save.right, 400);
+    expect(close.right, lessThan(save.left));
+    expect(save.left - close.right, AppSpacing.sm);
   });
 }

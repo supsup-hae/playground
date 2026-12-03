@@ -941,6 +941,7 @@ class _ConnectFailed extends StatelessWidget {
           decoration: AppDecor.panel,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.md,
             children: [
               const Icon(AppIcons.plugs, size: 28, color: AppColors.accent),
@@ -948,27 +949,12 @@ class _ConnectFailed extends StatelessWidget {
                 '연결 실패',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
-              Text(
-                reason,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textMuted),
-              ),
-              // Buttons in a card sit at its right edge at their own width,
-              // [secondary] [primary] (button-layout.plan.md).
-              Align(
-                alignment: Alignment.centerRight,
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  alignment: WrapAlignment.end,
-                  children: [
-                    OutlinedButton(onPressed: onClose, child: const Text('닫기')),
-                    FilledButton(
-                      onPressed: onRetry,
-                      child: const Text('다시 연결'),
-                    ),
-                  ],
-                ),
+              Text(reason, style: const TextStyle(color: AppColors.textMuted)),
+              ActionRow(
+                children: [
+                  OutlinedButton(onPressed: onClose, child: const Text('닫기')),
+                  FilledButton(onPressed: onRetry, child: const Text('다시 연결')),
+                ],
               ),
             ],
           ),
