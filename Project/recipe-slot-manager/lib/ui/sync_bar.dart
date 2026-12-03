@@ -12,8 +12,8 @@ import 'package:recipe_slot_manager/design/motion.dart';
 /// Sync on the top bar as one icon control: a struck-out cloud before
 /// sign-in (press to sign in), turning arrows while syncing, a checked cloud
 /// once synced (the time is in its label). Signed in, a press opens a small
-/// menu: sync now, and whether photo and set-record locations go up.
-/// Disabled without a Supabase setup.
+/// menu: sync now, whether photo and set-record locations go up, and the
+/// account with a sign-out. Disabled without a Supabase setup.
 class SyncBar extends StatelessWidget {
   const SyncBar({super.key, required this.sync, required this.auth});
 
@@ -76,7 +76,7 @@ class SyncBar extends StatelessWidget {
               (_, final at?) => '동기화 ${formatTime(at.toLocal())} · 지금 동기화',
               _ => '지금 동기화',
             },
-            onPressed: sync.syncing ? null : () => _menu(context, sync),
+            onPressed: sync.syncing ? null : () => _menu(context, sync, auth),
           ),
         );
       },
@@ -84,8 +84,15 @@ class SyncBar extends StatelessWidget {
   }
 
   static const shareLocationKey = ValueKey('sync-share-location');
+  static const signOutKey = ValueKey('sync-sign-out');
+  static const confirmSignOutKey = ValueKey('sync-confirm-sign-out');
 
-  Future<void> _menu(BuildContext context, SyncService sync) async {
+  Future<void> _menu(
+    BuildContext context,
+    SyncService sync,
+    GoTrueClient auth,
+  ) async {
+    final email = auth.currentUser?.email;
     final box = context.findRenderObject()! as RenderBox;
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
@@ -106,13 +113,66 @@ class SyncBar extends StatelessWidget {
           checked: sync.shareLocation,
           child: const Text('사진·세트 기록의 위치도 올리기 (약 100m)'),
         ),
+        const PopupMenuDivider(),
+        if (email != null && email.isNotEmpty)
+          PopupMenuItem(
+            enabled: false,
+            child: Text(
+              email,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
+          ),
+        const PopupMenuItem(
+          key: signOutKey,
+          value: 'signOut',
+          child: Text('로그아웃'),
+        ),
       ],
     );
+    if (!context.mounted) return;
     switch (choice) {
       case 'sync':
         await sync.sync();
       case 'location':
         await sync.setShareLocation(!sync.shareLocation);
+      case 'signOut':
+        if (await confirmSignOut(context)) await signOutOf(auth);
     }
   }
+}
+
+/// Asks before signing out. True to sign out.
+Future<bool> confirmSignOut(BuildContext context) async =>
+    await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('로그아웃'),
+        content: const Text('이 기기의 레시피와 사진 색인은 그대로 남습니다.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            key: SyncBar.confirmSignOutKey,
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('로그아웃'),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
+/// Signs out on this device. The session here goes even when the server
+/// cannot be reached (only the server's own record of it stays, and runs
+/// out by itself). On the phone, Google forgets the account picked, so the
+/// next Google sign-in asks which account again.
+Future<void> signOutOf(GoTrueClient auth) async {
+  try {
+    await auth.signOut();
+  } on Exception {
+    // The session here is already gone; the server call failed.
+  }
+  await googleSignOut();
 }
