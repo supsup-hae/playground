@@ -50,6 +50,7 @@ abstract final class AppIcons {
   static const textAa = IconData(0xe6ee, fontFamily: _family);
   static const trash = IconData(0xe4a6, fontFamily: _family);
   static const uploadSimple = IconData(0xe4c0, fontFamily: _family);
+  static const userCircle = IconData(0xe4c4, fontFamily: _family);
   static const warningCircle = IconData(0xe4e2, fontFamily: _family);
   static const x = IconData(0xe4f6, fontFamily: _family);
 }

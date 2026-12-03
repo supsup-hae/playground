@@ -595,6 +595,14 @@ void main() {
         expect(find.bySemanticsLabel('Google 에서 로그인하세요'), findsOneWidget);
         expect(find.text('끝나면 이 창으로 돌아옵니다'), findsOneWidget);
         expect(lamp(tester), AppColors.accent);
+        // G5: at Google the mark is out of focus.
+        ImageFiltered mark() => tester.widget(
+          find.descendant(
+            of: find.byKey(SignInDialog.linkStepsKey),
+            matching: find.byType(ImageFiltered),
+          ),
+        );
+        expect(mark().enabled, isTrue);
 
         google.onStep!(GoogleStep.confirm);
         await tester.pump(const Duration(milliseconds: 200));
@@ -603,6 +611,8 @@ void main() {
         google.result.complete(true);
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('LINKED'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 440));
+        expect(mark().enabled, isFalse, reason: '로그인되면 초점이 맞는다');
         expect(
           find.descendant(
             of: find.byKey(SignInDialog.linkStepsKey),

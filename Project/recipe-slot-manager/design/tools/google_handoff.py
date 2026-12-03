@@ -21,9 +21,9 @@ EASE = 'cubic-bezier(.22,1,.36,1)'
 RUN = 1320  # AppMotion.slide * 3, one run of the G1 dots
 
 MODES_G = [
-    ('G1', '지금 앱: 두 고리와 점', {
+    ('G1', '두 고리와 점(이전 앱)', {
         'what': '창 안에 앱 고리와 Google 고리, 그 사이 점 다섯. Google 에 가 있는 동안 빨간 점이 Google 쪽으로 계속 흐르고, 돌아오면 앱 쪽으로 흐른다. 로그인되면 점과 앱 고리가 초록',
-        'good': '가고 오는 방향이 보인다. 23d9065 에 이미 들어가 있다',
+        'good': '가고 오는 방향이 보인다',
         'bad': '점이 쉬지 않고 돈다(1.3초 반복). 창의 뷰파인더 모서리와 따로 노는 새 부품이다'}),
     ('G2', '초점 틀이 옮겨 감', {
         'what': '앱 카드와 Google 카드 두 장. 뷰파인더 모서리 틀이 Google 카드로 옮겨 가 기다리는 동안 숨 쉬듯 움찔거리고, 돌아오면 앱 카드로 와서 한 번 맞물린다. 로그인되면 틀이 초록',
@@ -43,9 +43,9 @@ MODES_G = [
         'bad': '앱에서 Google 로 "다녀온다"는 방향은 보이지 않고 글로만 알린다. 흐림(blur)은 맥·휴대폰에서 그리는 값이 든다(작은 마크 하나라 부담은 적음)'}),
 ]
 MODES_O = [
-    ('O1', '지금 앱: 로그아웃 아이콘', {
+    ('O1', '로그아웃 아이콘(이전 앱)', {
         'what': '카메라 막대의 동기화 아이콘 옆에 로그아웃 아이콘. 누르면 확인 창. 아이콘 위에 올리면 "로그아웃 · 이메일"',
-        'good': '한 번에 찾는다. 23d9065 에 이미 들어가 있다',
+        'good': '한 번에 찾는다',
         'bad': '자주 누르는 동기화 바로 옆이라 잘못 누르기 쉽다(확인 창이 막아 줌). 휴대폰 막대에서 한 칸을 늘 차지한다'}),
     ('O2', '계정 아이콘 → 메뉴', {
         'what': '동기화 옆에 계정 아이콘. 누르면 메뉴 맨 위에 로그인한 이메일, 그 아래 "로그아웃". 고르면 확인 창',
@@ -57,6 +57,15 @@ MODES_O = [
         'bad': '로그아웃이 동기화 메뉴 안에 숨어 찾기 어렵다(앞서 아이콘으로 바꿔 달라고 한 이유)'}),
 ]
 SPEC = {k: dict(v, title=t) for modes in (MODES_G, MODES_O) for k, t, v in modes}
+
+# Phosphor google-logo (e292), the same glyph the app draws from its icon font.
+GOOGLE = 'M224.0 128.0Q224.0 128.0 224.0 128.0Q224.0 128.0 224.0 128.0Q224.0 148.0 216.5 165.25Q209.0 182.75 195.87 195.87Q182.75 209.0 165.25 216.5Q148.0 224.0 128.0 224.0Q108.0 224.0 90.75 216.5Q73.25 209.0 60.12 195.87Q47.0 182.75 39.5 165.25Q32.0 148.0 32.0 128.0Q32.0 108.0 39.5 90.75Q47.0 73.25 60.12 60.12Q73.25 47.0 90.75 39.5Q108.0 32.0 128.0 32.0Q139.25 32.0 149.5 34.5Q160.0 37.0 169.5 41.5Q179.0 46.0 187.0 52.25Q195.25 58.75 202.0 66.75V67.0Q203.0 68.0 203.5 69.37Q204.0 70.75 204.0 72.25Q204.0 75.5 201.75 77.87Q199.5 80.25 196.0 80.25Q194.25 80.25 192.5 79.37Q190.75 78.5 189.75 77.0Q178.75 63.75 162.62 55.87Q146.5 48.0 128.0 48.0Q111.5 48.0 96.75 54.25Q82.25 60.5 71.37 71.37Q60.5 82.25 54.25 96.75Q48.0 111.5 48.0 128.0Q48.0 144.5 54.25 159.25Q60.5 173.75 71.37 184.62Q82.25 195.5 96.75 201.75Q111.5 208.0 128.0 208.0Q143.5 208.0 157.25 202.5Q171.0 197.0 181.75 187.25Q192.5 177.5 199.25 164.5Q206.0 151.5 207.5 136.25V136.0H128.0Q124.75 136.0 122.37 133.62Q120.0 131.25 120.0 128.0Q120.0 124.75 122.37 122.37Q124.75 120.0 128.0 120.0H216.0Q219.25 120.0 221.62 122.37Q224.0 124.75 224.0 128.0Z'
+
+
+def gmark(size=20):
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 256 256" aria-hidden="true">'
+            f'<path fill="currentColor" d="{GOOGLE}"/></svg>')
+
 
 ICON = {
     'aperture': '<circle cx="128" cy="128" r="96"/><path d="m128 32 32 56M224 128h-64M176 211l-32-56M80 211l32-56M32 128h64M80 45l32 56"/>',
@@ -100,16 +109,16 @@ def handoff():
     """The linking view inside the sign-in window, one block per option."""
     dots = ''.join(f'<i class="dot" style="--i:{i};--j:{4 - i}"></i>' for i in range(5))
     g1 = (f'<div class="g1"><span class="ring app">{{{{appIconA}}}}</span>'
-          f'<span class="trail">{dots}</span><span class="ring gg"><span class="gm">G</span></span></div>')
+          f'<span class="trail">{dots}</span><span class="ring gg"><span class="gm">{gmark(20)}</span></span></div>')
     g2 = ('<div class="g2"><span class="card app">' + icon('aperture', 22) + '<small>앱</small></span>'
-          '<span class="card gg"><span class="gm">G</span><small>Google</small></span>'
+          '<span class="card gg"><span class="gm">' + gmark(22) + '</span><small>Google</small></span>'
           '<span class="frame">' + corners() + '</span></div>')
     g3 = '<div class="g3">' + icon('out', 28) + '</div>'
     g4 = ('<div class="g4"><span class="track"></span><span class="home"></span>'
           '<span class="mover"><span class="m-app">' + icon('aperture', 20) + '</span>'
-          '<span class="m-g gm">G</span><span class="m-ok">' + icon('check', 20) + '</span></span></div>')
+          '<span class="m-g gm">' + gmark(20) + '</span><span class="m-ok">' + icon('check', 20) + '</span></span></div>')
     g5 = ('<div class="g5"><span class="frame">' + corners() + '</span>'
-          '<span class="gm g5m">G</span></div>')
+          '<span class="gm g5m">' + gmark(36) + '</span></div>')
     app_icons = {'aperture': icon('aperture', 20), 'check': icon('check', 20)}
     g1 = g1.replace('{{appIconA}}', '<span class="ai-a">' + app_icons['aperture'] + '</span><span class="ai-c">' + app_icons['check'] + '</span>')
     return (f'<div class="ho {{{{hoCls}}}}">'
@@ -123,7 +132,7 @@ def handoff():
 
 def sign_in_window():
     form = ('<div class="vfl"><span>ACCOUNT</span><span>READY</span></div>'
-            '<button type="button" class="gbtn" onClick="{{google}}"><span class="gm">G</span>Google 로 계속</button>'
+            '<button type="button" class="gbtn" onClick="{{google}}"><span class="gm">' + gmark(20) + '</span>Google 로 계속</button>'
             '<div class="or"><i></i>또는 이메일<i></i></div>'
             '<label>이메일</label><div class="inp">photo@example.com</div>'
             '<label>비밀번호</label><div class="inp">••••••••</div>')
@@ -162,7 +171,7 @@ def menus():
                   f'<button type="button">{icon("pin", 18)}위치 기록<span class="on-t">켬</span></button>')
     out_item = f'<button type="button" onClick="{{{{askOut}}}}">{icon("signout", 18)}로그아웃</button>'
     return f'''<sc-if value="{{{{syncMenu}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="scrim" onClick="{{{{closeMenu}}}}"></div><div class="menu">{sync_items}<sc-if value="{{{{isO3}}}}" hint-placeholder-val="{{{{ false }}}}"><hr>{out_item}</sc-if></div></sc-if>
-<sc-if value="{{{{acctMenu}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="scrim" onClick="{{{{closeMenu}}}}"></div><div class="menu"><div class="who"><span class="gm">G</span><span><b>photo@example.com</b><small>Google 로 로그인함</small></span></div><hr>{out_item}</div></sc-if>
+<sc-if value="{{{{acctMenu}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="scrim" onClick="{{{{closeMenu}}}}"></div><div class="menu"><div class="who"><span class="gm">{gmark(20)}</span><span><b>photo@example.com</b><small>Google 로 로그인함</small></span></div><hr>{out_item}</div></sc-if>
 <sc-if value="{{{{confirmOut}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="dim"></div><div class="dlg"><b>로그아웃</b><p>이 기기의 레시피와 사진 색인은 그대로 남습니다.</p><div class="dlf"><span class="sp"></span><button type="button" class="btn" onClick="{{{{closeMenu}}}}">취소</button><button type="button" class="btn pri" onClick="{{{{signOut}}}}">로그아웃</button></div></div></sc-if>'''
 
 
@@ -171,7 +180,7 @@ def mac_sheet():
   <div class="shh"><i></i><i></i><i></i><span>accounts.google.com</span></div>
   <sc-if value="{{{{macAsk}}}}" hint-placeholder-val="{{{{ true }}}}"><div class="ask"><b>"Recipe Slot Manager" 에서 로그인하려고 "supabase.co" 를 사용하려 합니다</b><p>macOS 가 띄우는 확인</p>
     <div class="dlf"><span class="sp"></span><button type="button" class="sbtn" onClick="{{{{cancel}}}}">취소</button><button type="button" class="sbtn pri" onClick="{{{{allow}}}}">계속</button></div></div></sc-if>
-  <sc-if value="{{{{macPick}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="pick"><span class="gm big">G</span><b>계정 선택</b>
+  <sc-if value="{{{{macPick}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="pick"><span class="gm big">{gmark(32)}</span><b>계정 선택</b>
     <button type="button" class="acc" onClick="{{{{choose}}}}"><span class="av">P</span><span><b>Photo</b><small>photo@example.com</small></span></button>
     <button type="button" class="acc"><span class="av o">+</span><span><b>다른 계정 사용</b></span></button>
     <button type="button" class="sl" onClick="{{{{cancel}}}}">취소</button></div></sc-if>
@@ -180,7 +189,7 @@ def mac_sheet():
 
 def phone_sheet():
     return f'''<sc-if value="{{{{phoneSheet}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="psc"></div><div class="psheet">
-  <span class="grab"></span><div class="pt"><span class="gm">G</span><b>계정 선택</b></div><small class="pn">Recipe Slot Manager 로 계속</small>
+  <span class="grab"></span><div class="pt"><span class="gm">{gmark(20)}</span><b>계정 선택</b></div><small class="pn">Recipe Slot Manager 로 계속</small>
   <button type="button" class="acc" onClick="{{{{choose}}}}"><span class="av">P</span><span><b>Photo</b><small>photo@example.com</small></span></button>
   <button type="button" class="acc"><span class="av o">+</span><span><b>다른 계정 추가</b></span></button>
   <button type="button" class="sl" onClick="{{{{cancel}}}}">취소</button>
@@ -275,9 +284,8 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 .inp{{height:40px;border-radius:8px;border:1px solid #2F2D2B;background:#131210;display:flex;align-items:center;padding:0 12px;font-size:14px}}
 .vff{{display:flex;align-items:center;gap:8px;padding:0 14px 14px}}
 .link{{font-size:12px;color:#9C9A96;text-decoration:underline}}
-.gbtn{{appearance:none;height:44px;border-radius:10px;border:1px solid #EDEDEB;background:#EDEDEB;color:#131210;display:flex;align-items:center;justify-content:center;gap:10px;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer;width:100%}}
-.gm{{width:22px;height:22px;border-radius:50%;background:#EDEDEB;color:#131210;display:inline-flex;align-items:center;justify-content:center;font:800 13px -apple-system,sans-serif;border:1px solid #CFCBC4;flex:none}}
-.gm.big{{width:36px;height:36px;font-size:18px}}
+.gbtn{{appearance:none;height:44px;border-radius:10px;border:1px solid #3B3936;background:transparent;color:#EDEDEB;display:flex;align-items:center;justify-content:center;gap:10px;font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer;width:100%}}
+.gm{{display:inline-flex;align-items:center;justify-content:center;flex:none;color:inherit}}
 .or{{display:flex;align-items:center;gap:10px;font-size:11px;color:#8A8781;margin:8px 0 2px}}
 .or i{{flex:1;height:1px;background:#262523}}
 /* handoff, shared */
@@ -344,7 +352,7 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 .g5{{position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center}}
 .g5 .frame{{position:absolute;inset:0;top:0;left:0;width:auto;height:auto}}
 .g5 .frame .c{{border-color:#6E6B66}}
-.g5m{{width:56px;height:56px;font-size:28px;transition:filter 440ms {EASE},opacity 440ms {EASE}}}
+.g5m{{color:#EDEDEB;transition:filter 440ms {EASE},opacity 440ms {EASE}}}
 .s-choose .g5 .frame{{animation:hunt 1320ms ease-in-out infinite alternate}}
 .s-choose .g5 .frame .c{{border-color:#E85A47}}
 .s-choose .g5m{{animation:blurHunt 1320ms ease-in-out infinite alternate}}
@@ -449,7 +457,7 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 <div class="page" style="{{{{pageStyle}}}}">
   <div class="top">
     <div><div class="eyebrow">SIGN IN · GOOGLE · SIGN OUT</div><h1 class="title">Google 로그인 진행 · 로그아웃<small>{{{{specG.title}}}} · {{{{specO.title}}}}</small></h1></div>
-    <p class="lede">맥과 휴대폰에서 같은 흐름을 함께 돌린다. 창 안의 <b>[Google 로 계속]</b>을 누르면 Google 쪽 창이 뜨고, 계정을 고르면 돌아와 확인한 뒤 로그인된다. 로그인 뒤 카메라 막대의 아이콘으로 로그아웃해 본다. <b>G1·O1 은 지금 앱(23d9065)</b>이다. <b>G5</b> 는 G2 를 보고 받은 의견(마크 하나가 초점을 잡으며 로그인)이다.</p>
+    <p class="lede">맥과 휴대폰에서 같은 흐름을 함께 돌린다. 창 안의 <b>[Google 로 계속]</b>을 누르면 Google 쪽 창이 뜨고, 계정을 고르면 돌아와 확인한 뒤 로그인된다. 로그인 뒤 카메라 막대의 아이콘으로 로그아웃해 본다. <b>G5·O2 로 정해 앱에 넣었다(2026-12-03)</b>. G1·O1 은 그 전 앱(23d9065)이다. Google 마크는 앱 아이콘과 같은 Phosphor 선 아이콘이다.</p>
   </div>
   <div class="ctl">
     <button type="button" class="scene {{{{sceneLoginCls}}}}" onClick="{{{{toLogin}}}}">① 로그인 진행</button>
@@ -540,8 +548,8 @@ class Component extends DCLogic {{
       signOut: () => set({{ menu: '', confirmOut: false, out: true }}),
       reopen: () => toStep('form'),
       specG: pick(g), specO: pick(o),
-      modesG: DATA.modesG.map((m) => ({{ ...m, cls: [m.k === g ? 'on' : '', m.k === 'G1' ? 'now' : '', m.k === 'G5' ? 'rec' : ''].join(' '), pick: () => toStep('choose', {{ g: m.k, asked: true }}) }})),
-      modesO: DATA.modesO.map((m) => ({{ ...m, cls: [m.k === o ? 'on' : '', m.k === 'O1' ? 'now' : '', m.k === 'O2' ? 'rec' : ''].join(' '), pick: () => toStep('bar', {{ o: m.k, out: false }}) }})),
+      modesG: DATA.modesG.map((m) => ({{ ...m, cls: [m.k === g ? 'on' : '', m.k === 'G5' ? 'now' : ''].join(' '), pick: () => toStep('choose', {{ g: m.k, asked: true }}) }})),
+      modesO: DATA.modesO.map((m) => ({{ ...m, cls: [m.k === o ? 'on' : '', m.k === 'O2' ? 'now' : ''].join(' '), pick: () => toStep('bar', {{ o: m.k, out: false }}) }})),
     }};
   }}
 }}
