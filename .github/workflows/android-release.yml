@@ -1,0 +1,125 @@
+name: Android 릴리스
+
+# Push a tag like v1.2.0 to build a signed release APK and attach it to a
+# GitHub Release of that tag (decisions D5). Pull requests that touch this
+# file or the Gradle signing setup build the APK too, without publishing.
+# Secrets and steps: Project/recipe-slot-manager/docs/release-signing.md
+
+on:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - .github/workflows/android-release.yml
+      - Project/recipe-slot-manager/android/app/build.gradle.kts
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      # Needed only by the release step, which runs on tag pushes.
+      contents: write
+    defaults:
+      run:
+        working-directory: Project/recipe-slot-manager
+    env:
+      IS_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: 태그에서 버전 읽기
+        if: env.IS_RELEASE == 'true'
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Tag must look like v1.2.0 (got $GITHUB_REF_NAME)"
+            exit 1
+          fi
+          echo "BUILD_NAME=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+
+      - name: 서명 키와 앱 설정 풀기
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SUPABASE_JSON: ${{ secrets.SUPABASE_JSON }}
+        run: |
+          missing=()
+          [ -n "$KEYSTORE_BASE64" ] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [ -n "$KEYSTORE_PASSWORD" ] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -n "$SUPABASE_JSON" ] || missing+=(SUPABASE_JSON)
+          if [ ${#missing[@]} -gt 0 ]; then
+            if [ "$IS_RELEASE" = true ]; then
+              echo "::error::Missing repository secrets: ${missing[*]}"
+              exit 1
+            fi
+            echo "::notice::Missing secrets (${missing[*]}): building with the debug key and empty app settings"
+          fi
+
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/upload-keystore.jks"
+            echo "RSM_KEYSTORE_FILE=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+          fi
+
+          if [ -n "$SUPABASE_JSON" ]; then
+            printf '%s' "$SUPABASE_JSON" > "$RUNNER_TEMP/supabase.json"
+          else
+            cp supabase.example.json "$RUNNER_TEMP/supabase.json"
+          fi
+          if ! jq -e 'type == "object"' "$RUNNER_TEMP/supabase.json" > /dev/null; then
+            echo "::error::SUPABASE_JSON is not a JSON object"
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@0ca7a949e71ae44c8e688a51c5e7e93b2c87e295 # v2.22.0
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: 의존성 받기
+        run: flutter pub get
+
+      - name: release APK 빌드
+        env:
+          RSM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RSM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          args=(--release --dart-define-from-file="$RUNNER_TEMP/supabase.json")
+          if [ "$IS_RELEASE" = true ]; then
+            # versionCode must grow with every release so phones accept the update.
+            args+=(--build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER")
+          fi
+          flutter build apk "${args[@]}"
+
+      - name: 서명 확인
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          if [ -n "${RSM_KEYSTORE_FILE:-}" ] && grep -q 'CN=Android Debug' "$RUNNER_TEMP/certs.txt"; then
+            echo "::error::APK is signed with the debug key"
+            exit 1
+          fi
+
+      - name: GitHub Release 에 붙이기
+        if: env.IS_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="$RUNNER_TEMP/recipe-slot-manager-$GITHUB_REF_NAME.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          (cd "$RUNNER_TEMP" && sha256sum "$(basename "$apk")" > "$apk.sha256")
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+              --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi
+
+      - name: 서명 키 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-keystore.jks" "$RUNNER_TEMP/supabase.json"

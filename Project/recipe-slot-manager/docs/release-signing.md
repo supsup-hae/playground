@@ -1,6 +1,6 @@
 # release 서명 키 (D5)
 
-2026-12-04 정함: 키는 맥 홈 폴더에 두고 저장소에는 올리지 않는다. 백업은 비밀번호 관리자에 둔다.
+2026-12-04 정함: 키는 맥 홈 폴더에서 만들어 저장소에는 올리지 않고, 백업은 비밀번호 관리자에 둔다. 같은 날 바꿈: 태그를 올리면 GitHub Actions 가 이 키로 release APK 를 빌드해 GitHub Release 에 붙이도록, 키와 비밀번호를 GitHub 비밀값에도 올린다. 맥에서 직접 빌드하는 것도 그대로 된다.
 
 ## 처음 한 번 (맥)
 
@@ -30,8 +30,51 @@
    keytool -list -v -keystore ~/.recipe-slot-manager/upload-keystore.jks -alias upload
    ```
 
+## GitHub 비밀값 (처음 한 번)
+
+저장소 Settings → Secrets and variables → Actions → New repository secret 에 넣는다.
+
+| 이름 | 값 |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `upload-keystore.jks` 를 base64 로 바꾼 글 |
+| `ANDROID_KEYSTORE_PASSWORD` | 키 저장소 비밀번호 |
+| `ANDROID_KEY_PASSWORD` | 키 비밀번호. 키 저장소 비밀번호와 같으면 넣지 않는다 |
+| `SUPABASE_JSON` | `supabase.json` 내용 전체(Supabase URL, publishable key, Google 웹 클라이언트 id) |
+
+맥에서 base64 를 클립보드에 담는다
+
+```bash
+base64 -i ~/.recipe-slot-manager/upload-keystore.jks | pbcopy
+```
+
+`gh` 가 있으면 저장소 폴더에서 바로 올려도 된다. 비밀번호는 묻는 칸에 붙여 넣는다
+
+```bash
+base64 -i ~/.recipe-slot-manager/upload-keystore.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set SUPABASE_JSON < Project/recipe-slot-manager/supabase.json
+```
+
+## 릴리스 (GitHub)
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+`.github/workflows/android-release.yml` 이 APK 를 빌드해 Release `v1.0.0` 에 `recipe-slot-manager-v1.0.0.apk` 와 SHA-256 파일을 붙인다. 태그는 `v숫자.숫자.숫자` 꼴이다.
+
+- 버전 이름은 태그에서, 버전 코드는 워크플로 실행 번호에서 가져온다(올릴 때마다 커져서 휴대폰이 업데이트로 받는다). `pubspec.yaml` 의 `version` 은 쓰지 않는다
+- `ANDROID_KEY_PASSWORD` 말고 비밀값이 하나라도 없거나, debug 키로 서명되면 멈춘다
+- 워크플로가 든 커밋(이 기능이 main 에 들어간 뒤)에 단 태그만 빌드된다
+- 워크플로 파일이나 `android/app/build.gradle.kts` 를 고친 PR 에서도 빌드만 해 본다(Release 에는 붙이지 않음)
+
 ## 빌드
 
-`flutter build apk --release` 또는 `flutter build appbundle`. `key.properties` 가 없으면(클라우드, CI) 지금처럼 debug 키로 서명한다.
+맥: `flutter build apk --release --dart-define-from-file=supabase.json` 또는 `flutter build appbundle …`. `key.properties` 를 읽는다.
+
+Gradle 은 환경 변수 `RSM_KEYSTORE_FILE`(와 `RSM_KEYSTORE_PASSWORD`·`RSM_KEY_PASSWORD`·`RSM_KEY_ALIAS`, 별칭 기본값 `upload`)가 있으면 그것을, 없으면 `key.properties` 를 쓴다. 둘 다 없으면(클라우드) debug 키로 서명한다.
+
+GitHub 에서 받은 APK(버전 코드가 큼)를 깐 휴대폰에는 맥에서 만든 release APK(`pubspec.yaml` 의 버전 코드)를 덮어 깔 수 없다. 맥 빌드에 `--build-number` 를 더 크게 주거나 앱을 지우고 깐다.
 
 Play 스토어에 올리면 Google 이 최종 서명 키를 맡고(Play 앱 서명), 이 키는 업로드 키가 된다.
