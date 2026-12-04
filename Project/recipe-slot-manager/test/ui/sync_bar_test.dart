@@ -293,4 +293,99 @@ void main() {
       expect(signInMethodsOf(auth.currentUser), (google: false, email: true));
     });
   });
+
+  group('계정 삭제', () {
+    late Directory root;
+
+    setUp(() => root = Directory.systemTemp.createTempSync('sync_bar_delete'));
+    tearDown(() => root.deleteSync(recursive: true));
+
+    Future<GoTrueClient> pump(
+      WidgetTester tester, {
+      required Future<void> Function()? deleteAccount,
+    }) async {
+      final auth = (await tester.runAsync(_signedIn))!;
+      final sync = SyncService(
+        library: LibraryStore(Directory(p.join(root.path, 'library'))),
+        remote: FakeRemote(),
+        log: CameraLog(),
+        stateFile: File(p.join(root.path, 'sync.json')),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SyncBar(
+                sync: sync,
+                auth: auth,
+                googleFor: (_) => null,
+                deleteAccount: deleteAccount,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return auth;
+    }
+
+    Future<void> chooseDelete(WidgetTester tester) async {
+      await tester.tap(find.byKey(SyncBar.accountKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(SyncBar.deleteAccountKey));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('물은 뒤 서버에서 계정을 지우고 이 기기에서 로그아웃한다', (tester) async {
+      var deleted = 0;
+      final auth = await pump(tester, deleteAccount: () async => deleted++);
+      await chooseDelete(tester);
+      expect(find.textContaining('되돌릴 수 없습니다'), findsOneWidget);
+
+      await tester.tap(find.byKey(SyncBar.confirmDeleteAccountKey));
+      await settle(tester);
+      expect(deleted, 1);
+      expect(auth.currentSession, isNull);
+      expect(find.text('계정을 지웠습니다'), findsOneWidget);
+      expect(find.byTooltip('로그인'), findsOneWidget);
+    });
+
+    testWidgets('취소하면 지우지 않는다', (tester) async {
+      var deleted = 0;
+      final auth = await pump(tester, deleteAccount: () async => deleted++);
+      await chooseDelete(tester);
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(deleted, 0);
+      expect(auth.currentSession, isNotNull);
+    });
+
+    testWidgets('서버가 거절하면 로그인된 채로 남고 알린다', (tester) async {
+      final auth = await pump(
+        tester,
+        deleteAccount: () async => throw Exception('no function'),
+      );
+      await chooseDelete(tester);
+      await tester.tap(find.byKey(SyncBar.confirmDeleteAccountKey));
+      await settle(tester);
+      expect(auth.currentSession, isNotNull);
+      expect(find.text('계정을 지우지 못했습니다'), findsOneWidget);
+    });
+
+    testWidgets('삭제 기능이 없으면 메뉴에 항목이 없다', (tester) async {
+      await pump(tester, deleteAccount: null);
+      await tester.tap(find.byKey(SyncBar.accountKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(SyncBar.deleteAccountKey), findsNothing);
+      expect(find.byKey(SyncBar.signOutKey), findsOneWidget);
+    });
+  });
 }

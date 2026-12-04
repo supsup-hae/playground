@@ -446,6 +446,22 @@ void main() {
       expect(log.entries.last.$2, startsWith('사진 동기화 실패'));
     });
   });
+
+  test('서버 행 수 상한 오류는 무엇이 몇 개까지인지 쉬운 말로 바꾼다', () {
+    expect(
+      describeSyncFailure(
+        Exception(
+          'PostgrestException(message: row_limit recipes: 2000, code: P0001)',
+        ),
+      ),
+      '서버에 둘 수 있는 레시피 수(2000개)를 넘었습니다',
+    );
+    expect(
+      describeSyncFailure(Exception('row_limit photos: 50000')),
+      '서버에 둘 수 있는 사진 색인 수(50000개)를 넘었습니다',
+    );
+    expect(describeSyncFailure(Exception('offline')), 'Exception: offline');
+  });
 }
 
 class RemotePhotosForTest extends FakeRemotePhotos {

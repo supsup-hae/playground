@@ -15,7 +15,8 @@ import 'package:recipe_slot_manager/design/motion.dart';
 /// menu: sync now, and whether photo and set-record locations go up. Beside
 /// it an account icon opens a menu (O2): the account and how it signs in,
 /// linking (add Google, give a Google account a password, unlink Google
-/// while the email still signs in), and sign-out, which asks first.
+/// while the email still signs in), sign-out, which asks first, and account
+/// deletion (decisions D1), which asks first and empties the server.
 /// Disabled without a Supabase setup.
 class SyncBar extends StatelessWidget {
   const SyncBar({
@@ -23,7 +24,12 @@ class SyncBar extends StatelessWidget {
     required this.sync,
     required this.auth,
     this.googleFor = googleSignInFor,
+    this.deleteAccount,
   });
+
+  /// Deletes the signed-in account on the server, and with it every row it
+  /// owns (`supabase/account-delete.sql`). No menu item without it.
+  final Future<void> Function()? deleteAccount;
 
   /// Google sign-in for this platform, if any.
   final GoogleSignInFlow? Function(GoTrueClient auth) googleFor;
@@ -119,6 +125,10 @@ class SyncBar extends StatelessWidget {
   static const unlinkGoogleKey = ValueKey('sync-unlink-google');
   static const confirmUnlinkKey = ValueKey('sync-confirm-unlink');
   static const confirmSignOutKey = ValueKey('sync-confirm-sign-out');
+  static const deleteAccountKey = ValueKey('sync-delete-account');
+  static const confirmDeleteAccountKey = ValueKey(
+    'sync-confirm-delete-account',
+  );
 
   /// Where a menu opens: just under the control in [context].
   static RelativeRect _under(BuildContext context) {
@@ -193,6 +203,10 @@ class SyncBar extends StatelessWidget {
         if (methods.google && methods.email)
           item(unlinkGoogleKey, 'unlink', AppIcons.linkBreak, 'Google 연결 끊기'),
         item(signOutKey, 'signOut', AppIcons.signOut, '로그아웃'),
+        if (deleteAccount != null) ...[
+          const PopupMenuDivider(),
+          item(deleteAccountKey, 'delete', AppIcons.trash, '계정 삭제'),
+        ],
       ],
     );
     if (!context.mounted) return;
@@ -207,6 +221,11 @@ class SyncBar extends StatelessWidget {
         }
       case 'signOut':
         if (await confirmSignOut(context)) await signOutOf(auth);
+      case 'delete':
+        if (deleteAccount case final delete?
+            when await confirmDeleteAccount(context) && context.mounted) {
+          await deleteAccountOf(context, auth, delete);
+        }
     }
   }
 
@@ -314,4 +333,52 @@ Future<void> signOutOf(GoTrueClient auth) async {
     // The session here is already gone; the server call failed.
   }
   await googleSignOut();
+}
+
+/// Asks before deleting the account. True to delete.
+Future<bool> confirmDeleteAccount(BuildContext context) async =>
+    await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('계정 삭제'),
+        content: const Text(
+          '서버의 레시피, 세트, 사진 색인, 세트 기록이 모두 지워지고 되돌릴 수 없습니다. '
+          '이 기기의 자료는 그대로 남습니다.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            key: SyncBar.confirmDeleteAccountKey,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.chip,
+              foregroundColor: AppColors.onChip,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('계정 삭제'),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
+/// Deletes the account on the server ([delete]), then signs out here. When
+/// the server refuses or cannot be reached, nothing changes and a short note
+/// says so.
+Future<void> deleteAccountOf(
+  BuildContext context,
+  GoTrueClient auth,
+  Future<void> Function() delete,
+) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    await delete();
+  } on Exception {
+    messenger?.showSnackBar(const SnackBar(content: Text('계정을 지우지 못했습니다')));
+    return;
+  }
+  await signOutOf(auth);
+  messenger?.showSnackBar(const SnackBar(content: Text('계정을 지웠습니다')));
 }
