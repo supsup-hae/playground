@@ -10,6 +10,7 @@ import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/loadout_list_page.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -234,7 +235,7 @@ void main() {
     expect(find.byType(ApplyLoadoutPage), findsOneWidget);
   });
 
-  testWidgets('카드의 저장은 비교 화면을 거치지 않고 백업을 남긴 뒤 카메라에 쓴다', (tester) async {
+  testWidgets('카드의 저장은 비교 화면 대신 확인 창을 거쳐 백업을 남긴 뒤 카메라에 쓴다', (tester) async {
     app.backups.directory.createSync(recursive: true);
     await tester.runAsync(() async {
       final night = await app.library.saveRecipe(
@@ -249,7 +250,11 @@ void main() {
     });
     await pump(tester);
 
-    await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
+    await tester.tap(find.text('카메라에 저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('"야간" 세트를 카메라에 저장'), findsOneWidget);
+    expect(find.text('C2  Night'), findsOneWidget, reason: '레시피가 든 슬롯만');
+    await TestApp.tapAndWait(tester, find.byKey(confirmLoadoutKey));
 
     expect(find.byType(ApplyLoadoutPage), findsNothing);
     expect(
@@ -297,7 +302,9 @@ void main() {
     // C2 takes its name and film, then the cable comes out on C3.
     app.transport.dropAfterWrites = 2;
 
-    await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
+    await tester.tap(find.text('카메라에 저장'));
+    await tester.pumpAndSettle();
+    await TestApp.tapAndWait(tester, find.byKey(confirmLoadoutKey));
 
     expect(find.text('저장 실패'), findsOneWidget);
     expect(
@@ -323,6 +330,34 @@ void main() {
     expect(app.backups.directory.listSync(), hasLength(2));
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('확인 창에서 취소하면 카메라에 쓰지 않고 백업도 남기지 않는다', (tester) async {
+    app.backups.directory.createSync(recursive: true);
+    await tester.runAsync(() async {
+      final night = await app.library.saveRecipe(
+        Recipe(
+          id: 'r-night',
+          name: 'Night',
+          values: const {'filmSimulation': 0x11},
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await loadout('l1', '야간', [null, night.id, null, null, null, null, null]);
+    });
+    await pump(tester);
+    final before = app.transport.slots[2]![FujiProp.presetName];
+
+    await tester.tap(find.text('카메라에 저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('취소')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('"야간" 세트를 카메라에 저장'), findsNothing);
+    expect(app.transport.slots[2]![FujiProp.presetName], before);
+    expect(app.backups.directory.listSync(), isEmpty);
   });
 
   testWidgets('레시피가 하나도 없는 세트는 저장할 수 없다', (tester) async {

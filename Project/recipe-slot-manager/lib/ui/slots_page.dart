@@ -467,7 +467,7 @@ class _SlotsPageState extends State<SlotsPage> {
 
   bool get _idle => _session.connected && !_session.busy;
 
-  /// A set as a "more" menu item, one tap from being written to C1–C7. A set
+  /// A set as a "more" menu item, written to C1–C7 after a confirm. A set
   /// already on the camera is ticked and cannot be picked.
   PopupMenuEntry<VoidCallback> _setItem(Loadout set) {
     final recipes = widget.library.slotRecipes(set);
@@ -493,8 +493,15 @@ class _SlotsPageState extends State<SlotsPage> {
     );
   }
 
-  /// Writes [set] to C1–C7; the dot follows the slot being written.
+  /// Writes [set] to C1–C7 once confirmed; the dot follows the slot being
+  /// written.
   Future<void> _writeSet(Loadout set) async {
+    final sure = await confirmLoadoutWrite(
+      context,
+      loadout: set,
+      recipes: widget.library.slotRecipes(set),
+    );
+    if (!sure || !mounted) return;
     _startWriting();
     final saved = await saveLoadout(
       context,

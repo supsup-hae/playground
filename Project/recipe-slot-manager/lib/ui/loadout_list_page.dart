@@ -410,13 +410,21 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
         // Nothing to write for an empty set, and one job at a time.
         onSave: recipes.every((r) => r == null) || widget.session.busy
             ? null
-            : () => saveLoadout(
-                context,
-                session: widget.session,
-                library: widget.library,
-                loadout: loadout,
-                placeLogger: widget.placeLogger,
-              ),
+            : () async {
+                final sure = await confirmLoadoutWrite(
+                  context,
+                  loadout: loadout,
+                  recipes: recipes,
+                );
+                if (!sure || !mounted) return;
+                await saveLoadout(
+                  context,
+                  session: widget.session,
+                  library: widget.library,
+                  loadout: loadout,
+                  placeLogger: widget.placeLogger,
+                );
+              },
       ),
     );
   }
@@ -613,7 +621,8 @@ class _LoadoutCard extends StatelessWidget {
   final String last;
   final VoidCallback onEdit;
 
-  /// Opens the compare screen; [onSave] writes to the camera right away.
+  /// Opens the compare screen; [onSave] writes to the camera after one
+  /// confirm, without the compare screen.
   final VoidCallback onApply;
   final VoidCallback? onSave;
 
