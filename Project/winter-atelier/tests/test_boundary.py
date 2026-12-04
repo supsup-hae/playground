@@ -28,8 +28,10 @@ class Boundary(unittest.TestCase):
     code,h,_=self.req(base+'/invite/redeem',{'code':token},browser)
     self.assertEqual(code,200)
     params=self.rpc.call_args.args[0];self.assertNotIn(token,str(params))
-    guest=next(v.split(';')[0] for k,v in h if k=='Set-Cookie')
-    for path,expected in [(base+'/join/state',200),('/t/'+self.b+'/join/state',403),(base+'/screen/state',403),(base+'/manage/export',401),(base+'/join/export',405)]:
+    join_cookie=next(v for k,v in h if k=='Set-Cookie' and v.startswith('winter_join='))
+    self.assertIn('Path='+base+'/join;',join_cookie)
+    guest=join_cookie.split(';')[0]
+    for path,expected in [(base+'/join',200),(base+'/join/state',200),('/t/'+self.b+'/join/state',403),(base+'/screen/state',403),(base+'/manage/export',401),(base+'/join/export',405)]:
         self.assertEqual(self.req(path,cookie=guest)[0],expected,path)
     self.assertEqual(self.req(base+'/join/moderate',{'hidden':True},guest)[0],403)
     self.assertEqual(self.req(base+'/join/letter',{'text':'x'*4097},guest)[0],413)
@@ -43,6 +45,11 @@ class Boundary(unittest.TestCase):
     code,h,_=self.req(base+'/join/letter',valid,guest)
     self.assertEqual((code,dict(h)['Retry-After']),(429,'21'))
     self.assertIn('no-store',dict(h)['Cache-Control'])
+    self.rpc.side_effect=None
+    self.rpc.return_value={'version':'v'}
+    status,h,_=self.req(base+'/screen-invite/redeem',{'code':token})
+    self.assertEqual(status,200)
+    self.assertTrue(any(k=='Set-Cookie' and 'Path='+base+'/screen;' in v for k,v in h))
  def test_login_and_preview(self):
     self.assertEqual(self.req('/create',{})[0],303)
     self.assertEqual(self.rpc.call_args.args[0]['op'],'guard')

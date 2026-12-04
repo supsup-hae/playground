@@ -41,5 +41,6 @@
     "deploymentEnabled": {
       "main": false
     }
-  }
+  },
+  "trailingSlash": false
 }

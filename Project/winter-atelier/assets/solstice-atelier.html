@@ -4286,7 +4286,7 @@ let w,h,size,dx,dy,clock=0,angle=.3,prev=0,drag,playing=!matchMedia('(prefers-re
 let twigs=[],projectTwig=null,dropScale=0,chosenTwig=null;
 function anchorOf(item){return Number.isInteger(item?.twig)&&twigs[item.twig]?twigs[item.twig]:anchors[item?.idx??0]}
 let branches=[],drawBranches=[],anchors=[],sky,scenery,atlas,atlasStep,chars,colors,rate=1;
-const weatherSeed=Array.from(location.pathname.replace(/(?:manage|join|screen)\/$/,'')).reduce((seed,ch)=>(31*seed+ch.charCodeAt(0))>>>0,17)%100000;
+const weatherSeed=Array.from(location.pathname.replace(/(?:manage|join|screen)\/?$/,'')).reduce((seed,ch)=>(31*seed+ch.charCodeAt(0))>>>0,17)%100000;
 let treeNumber=1,zoom=1;
 const paper=['#396c87','#5391a6','#80b3c5','#983f44','#c15751','#ec8c77'];
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
