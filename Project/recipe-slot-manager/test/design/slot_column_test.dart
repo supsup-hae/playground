@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/slot_column.dart';
+import 'package:recipe_slot_manager/design/tokens.dart';
 
 void main() {
   Future<void> pump(
@@ -10,19 +13,31 @@ void main() {
     ValueChanged<int>? onSelect,
     bool still = false,
     bool reveal = false,
+    bool cards = false,
+    Set<int> pending = const {},
+    int? writing,
+    Set<int> done = const {},
   }) => tester.pumpWidget(
     MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: still),
         child: Scaffold(
-          body: SlotColumn(
-            selected: selected,
-            onSelect: onSelect,
-            reveal: reveal,
-            slots: [
-              for (var i = 0; i < 7; i++)
-                (filled: i < 5, child: Text('레시피 ${i + 1}')),
-            ],
+          // The camera tab scrolls the column too; seven cards are taller
+          // than the test window.
+          body: SingleChildScrollView(
+            child: SlotColumn(
+              selected: selected,
+              onSelect: onSelect,
+              reveal: reveal,
+              cards: cards,
+              pending: pending,
+              writing: writing,
+              done: done,
+              slots: [
+                for (var i = 0; i < 7; i++)
+                  (filled: i < 5, child: Text('레시피 ${i + 1}')),
+              ],
+            ),
           ),
         ),
       ),
@@ -172,6 +187,93 @@ void main() {
       tester.getSize(find.byType(InkWell).first).height,
       closeTo(52 * 22 / 14, 0.01),
     );
+  });
+
+  group('A3 점 줄이 카메라 일을 알린다', () {
+    double lampOf(WidgetTester tester, int slot) => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.byKey(SlotColumn.dotKey(slot)),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    testWidgets('저장 전 슬롯은 점 둘레에 빨간 고리, 깜박이지 않는다', (tester) async {
+      await pump(tester, selected: 1, pending: {3});
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(SlotColumn.ringKey(3)), findsOneWidget);
+      expect(find.byKey(SlotColumn.ringKey(2)), findsNothing);
+      expect(find.bySemanticsLabel('저장하지 않은 변경'), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('쓰는 슬롯은 빨간 점이 켜지고 0.9초 박자로 깜박이되 꺼지지 않는다', (tester) async {
+      await pump(tester, selected: 1, pending: {3}, writing: 3);
+      await tester.pump();
+
+      expect(
+        tester.widget<AnimatedScale>(find.byKey(SlotColumn.dotKey(3))).scale,
+        1,
+      );
+      expect(
+        find.byKey(SlotColumn.ringKey(3)),
+        findsNothing,
+        reason: '고리 대신 깜박임',
+      );
+      expect(find.bySemanticsLabel('카메라에 쓰는 중'), findsOneWidget);
+      var low = 1.0;
+      for (var ms = 0; ms < AppMotion.lamp.inMilliseconds; ms += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+        low = math.min(low, lampOf(tester, 3));
+      }
+      expect(low, lessThan(0.5));
+      expect(low, greaterThanOrEqualTo(AppMotion.lampLow - 0.01));
+      expect(tester.hasRunningAnimations, isTrue);
+
+      // Done: the blink stops, fully lit again.
+      await pump(tester, selected: 1, done: {3});
+      await tester.pumpAndSettle();
+      expect(lampOf(tester, 3), 1);
+    });
+
+    testWidgets('움직임 줄이기면 쓰는 중에도 깜박이지 않는다', (tester) async {
+      await pump(tester, selected: 1, writing: 3, still: true);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(lampOf(tester, 3), 1);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('다 쓴 슬롯에서 물결이 한 번 퍼진다', (tester) async {
+      await pump(tester, selected: 1, writing: 3);
+      await tester.pump();
+      await pump(tester, selected: 1, done: {3});
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(Transform), findsWidgets);
+      await tester.pumpAndSettle();
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('카드로 놓으면 칸 사이가 벌어져도 점이 칸 가운데에 맞는다', (tester) async {
+      await pump(tester, selected: 5, cards: true);
+      await tester.pumpAndSettle();
+
+      final card = tester.getRect(
+        find.ancestor(
+          of: find.text('C5'),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      final dot = tester.getCenter(find.byKey(SlotColumn.dotKey(5)));
+      expect(dot.dy, moreOrLessEquals(card.center.dy, epsilon: 0.5));
+      expect(card.height, SlotColumn.cardHeight);
+    });
   });
 }
 

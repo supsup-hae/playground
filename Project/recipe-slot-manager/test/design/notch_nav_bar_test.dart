@@ -166,4 +166,49 @@ void main() {
     expect(find.bySemanticsLabel('사진, 다시 연결할 폴더 있음'), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets('A4: 고른 칸만 채운 아이콘을 쓴다', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var selected = 1;
+    late StateSetter setState;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            return Scaffold(
+              bottomNavigationBar: NotchNavBar(
+                items: const [
+                  NotchNavItem(
+                    icon: AppIcons.filmStrip,
+                    selectedIcon: AppIcons.filmStripFill,
+                    label: '레시피',
+                  ),
+                  NotchNavItem(
+                    icon: AppIcons.stack,
+                    selectedIcon: AppIcons.stackFill,
+                    label: '세트',
+                  ),
+                ],
+                selected: selected,
+                onSelected: (_) {},
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(AppIcons.stackFill), findsOneWidget);
+    expect(find.byIcon(AppIcons.stack), findsNothing);
+    expect(find.byIcon(AppIcons.filmStrip), findsOneWidget);
+
+    setState(() => selected = 0);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(AppIcons.filmStripFill), findsOneWidget);
+    expect(find.byIcon(AppIcons.stack), findsOneWidget);
+  });
 }

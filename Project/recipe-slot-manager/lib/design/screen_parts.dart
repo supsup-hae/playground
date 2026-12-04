@@ -4,6 +4,40 @@ import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/motion/screen_turn.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
+/// On wide windows the camera bar shares one row with the tab's head
+/// (decided A1-1, 2026-12-03): the bar keeps its two ends over the body and
+/// the head sits between them. [left] and [right] are how much of the body's
+/// top row those ends cover.
+class BarInset extends InheritedWidget {
+  const BarInset({
+    super.key,
+    required this.on,
+    required this.left,
+    required this.right,
+    required super.child,
+  });
+
+  /// Whether the heads share the bar's row. The shell keeps this widget in
+  /// place either way, so the tabs below keep their state when the window
+  /// crosses the width where the row is shared.
+  final bool on;
+  final double left;
+  final double right;
+
+  /// The shared row's height; a line runs under it.
+  static const rowHeight = 56.0;
+
+  /// The inset while the row is shared; null otherwise.
+  static BarInset? maybeOf(BuildContext context) {
+    final inset = context.dependOnInheritedWidgetOfExactType<BarInset>();
+    return inset != null && inset.on ? inset : null;
+  }
+
+  @override
+  bool updateShouldNotify(BarInset old) =>
+      old.on != on || old.left != left || old.right != right;
+}
+
 /// A tab's head: the title in a band as tall as an icon button, actions at
 /// its right, an optional quiet line under it. Every tab uses it, so the
 /// title sits at the same height on each; it stays put while the tab turns.
@@ -13,14 +47,16 @@ class TabHead extends StatelessWidget {
     required this.title,
     this.trailing = const [],
     this.subtitle,
-    this.padding = TabHead.pagePadding,
+    this.padding,
   });
 
   /// Usually `Text(…, style: AppType.screenTitle)`.
   final Widget title;
   final List<Widget> trailing;
   final String? subtitle;
-  final EdgeInsets padding;
+
+  /// By default [padOf].
+  final EdgeInsets? padding;
 
   /// Around a head that starts a page.
   static const pagePadding = EdgeInsets.fromLTRB(
@@ -29,6 +65,21 @@ class TabHead extends StatelessWidget {
     AppSpacing.lg,
     AppSpacing.md,
   );
+
+  /// Around a head that starts a tab: [pagePadding], or within the camera
+  /// bar's row when the bar shares it ([BarInset]), the band centred in it.
+  static EdgeInsets padOf(BuildContext context) {
+    final inset = BarInset.maybeOf(context);
+    if (inset == null) return pagePadding;
+    final top =
+        (BarInset.rowHeight - AppBreakpoints.iconTap(context).height) / 2;
+    return EdgeInsets.fromLTRB(
+      inset.left,
+      top,
+      inset.right,
+      AppSpacing.md + top,
+    );
+  }
 
   /// [title] centred in a band as tall as the actions beside it, for heads
   /// laid out by hand (a wrapping row, a search field beside the title).
@@ -39,9 +90,29 @@ class TabHead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const quiet = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    // In the camera bar's row the quiet line follows the title on its row.
+    final inline = BarInset.maybeOf(context) != null;
+    final heading = switch ((subtitle, inline)) {
+      (final subtitle?, true) => Row(
+        spacing: AppSpacing.md,
+        children: [
+          title,
+          Flexible(
+            child: Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: quiet,
+            ),
+          ),
+        ],
+      ),
+      _ => title,
+    };
     return StillChrome(
       child: Padding(
-        padding: padding,
+        padding: padding ?? padOf(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -49,18 +120,12 @@ class TabHead extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.xs,
               children: [
-                Expanded(child: band(context, title)),
+                Expanded(child: band(context, heading)),
                 ...trailing,
               ],
             ),
-            if (subtitle case final subtitle?)
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
-              ),
+            if (subtitle case final subtitle? when !inline)
+              Text(subtitle, style: quiet),
           ],
         ),
       ),

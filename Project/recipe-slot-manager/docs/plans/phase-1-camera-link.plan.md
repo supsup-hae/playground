@@ -269,7 +269,7 @@ GOTCHA: Dart는 증가하는 ID를 넣되, 응답 해석에서 ID 일치를 검�
 - [x] 미지원·거부 속성
 - [x] 동시 접근 - 화면에서 작업 중 버튼 비활성으로 막는다 (그리고 `CameraSession.run` 이 작업 중이면 새 작업을 시작하지 않는다)
 - [x] 전송 실패 (`PtpTransportException`)
-- [ ] 권한 거부 - 실기기 수동 확인
+- 권한 거부 - `unverified.md` 1
 
 ---
 
@@ -311,11 +311,11 @@ EXPECT: 빌드 성공
 ## Acceptance Criteria
 - [x] Task 0–8 완료 (PR #1)
 - [x] `flutter analyze`, `flutter test`, `flutter build macos --debug` 통과
-- [x] 실기기 수동 검증 항목 통과 (사용자 시험) — 2026-10-25–26, `unverified.md` 1단계
+- [x] 실기기 수동 검증 항목 통과 (사용자 시험) — 2026-10-25–26, 커밋 `68cb576` 의 `unverified.md` 1단계
 - [x] 측정한 왕복 시간과 X-T5 값 차이가 기록됨 — 왕복 시간은 `unverified.md` 1·2단계, 값 차이는 없음(`analysis.md`)
 
 ## Completion Checklist
-- [ ] 이 계획의 이름·오류·로그·시험 규칙을 따름
+- [x] 이 계획의 이름·오류·로그·시험 규칙을 따름
 - [x] 하드코딩된 값은 `ptp_codes.dart` 상수로만 (2단계부터 값 인코딩은 `recipe_fields.dart` 한 곳으로 바뀜)
 - [x] 2단계 이후 범위를 끌어오지 않음
 

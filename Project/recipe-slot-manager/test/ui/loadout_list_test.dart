@@ -122,7 +122,10 @@ void main() {
     expect(find.text('시부야구   10. 26  21:40'), findsOneWidget);
     await tester.tap(find.byKey(LoadoutListPage.canisterKey('b')));
     await tester.pumpAndSettle();
-    expect(find.text('08. 14  10:05'), findsOneWidget, reason: '장소를 모르면 때만');
+    // Once on the card's last line and once in the aside beside it (wide
+    // test window), which says why there is no place.
+    expect(find.text('08. 14  10:05'), findsNWidgets(2), reason: '장소를 모르면 때만');
+    expect(find.text('위치 없음'), findsOneWidget);
 
     await tester.tap(find.text('이름'));
     await tester.pumpAndSettle();

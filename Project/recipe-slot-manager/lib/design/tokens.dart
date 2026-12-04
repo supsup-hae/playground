@@ -201,6 +201,12 @@ abstract final class AppMotion {
   /// Letting go: back on [ease] with no overshoot.
   static const release = Duration(milliseconds: 200);
 
+  /// One beat of the record lamp: a slot dot while the camera writes that
+  /// slot dims to [lampLow] and back, never fully off (decided A3,
+  /// 2026-12-03). Blinking means only "the camera is working".
+  static const lamp = Duration(milliseconds: 900);
+  static const lampLow = 0.35;
+
   /// The beat between items that appear one after another, and how far
   /// each rises as it comes in.
   static const stagger = Duration(milliseconds: 40);

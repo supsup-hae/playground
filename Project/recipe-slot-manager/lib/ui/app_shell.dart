@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
@@ -26,18 +29,38 @@ import 'package:recipe_slot_manager/ui/recipe_list_page.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/photo/account_sources.dart';
 
-/// 화면 목적지. 넓은 창의 독은 전부, 휴대폰 막대는 [onPhone] 인 것만 보인다.
-/// 막대 칸에는 [short] 를 보이고 화면 읽기·마우스 올림에는 [label] 을 쓴다.
+/// Screens. The wide dock shows all of them, the phone bar only [onPhone] ones.
+/// A cell shows [short] (and [fill] while picked); screen readers and hover
+/// use [label].
 const _destinations = [
-  (icon: AppIcons.filmStrip, label: '레시피', short: '레시피', onPhone: true),
-  (icon: AppIcons.stack, label: '세트', short: '세트', onPhone: true),
+  (
+    icon: AppIcons.filmStrip,
+    fill: AppIcons.filmStripFill,
+    label: '레시피',
+    short: '레시피',
+    onPhone: true,
+  ),
+  (
+    icon: AppIcons.stack,
+    fill: AppIcons.stackFill,
+    label: '세트',
+    short: '세트',
+    onPhone: true,
+  ),
   (
     icon: AppIcons.camera,
+    fill: AppIcons.cameraFill,
     label: '카메라 (사용자 설정 C1–C7)',
     short: '카메라',
     onPhone: true,
   ),
-  (icon: AppIcons.images, label: '사진', short: '사진', onPhone: true),
+  (
+    icon: AppIcons.images,
+    fill: AppIcons.imagesFill,
+    label: '사진',
+    short: '사진',
+    onPhone: true,
+  ),
 ];
 
 /// 넓은 창에서 목적지로 가는 단축키(맥은 ⌘, 그 밖은 Ctrl + 숫자).
@@ -100,6 +123,12 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
+  /// How wide the camera bar's ends are when they share a row with the
+  /// tab's head ([BarInset]); measured, the first guesses keep the head
+  /// from jumping much.
+  final _barLeft = ValueNotifier(260.0);
+  final _barRight = ValueNotifier(120.0);
+
   late var _index = widget.initialIndex;
 
   /// Motion K1: the start mark landing in the camera bar.
@@ -156,6 +185,8 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   void dispose() {
     _turn.dispose();
     _land.dispose();
+    _barLeft.dispose();
+    _barRight.dispose();
     super.dispose();
   }
 
@@ -237,73 +268,116 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
         ),
       },
     );
-    final content = Column(
-      children: [
-        CameraBar(
-          session: widget.session,
-          actions: widget.headerActions,
-          showMark: true,
-          markKey: _markKey,
-          hideMark: _landing,
-          onStateTap: compact
-              ? () => setState(() => _logShown = !_logShown)
-              : null,
+    // Wide windows: the camera bar and the tab's head share one row
+    // (A1-1). The bar keeps its two ends over the body; the head sits
+    // between them.
+    final window = MediaQuery.sizeOf(context).width;
+    final oneRow = !compact && window >= AppBreakpoints.wide;
+    final bodyLeft = (window - math.min(window, AppBreakpoints.maxBody)) / 2;
+    CameraBar bar(CameraBarPart part) => CameraBar(
+      session: widget.session,
+      actions: widget.headerActions,
+      showMark: true,
+      markKey: _markKey,
+      hideMark: _landing,
+      part: part,
+      onStateTap: compact ? () => setState(() => _logShown = !_logShown) : null,
+    );
+    Widget end(CameraBarPart part, ValueNotifier<double> width) => SizedBox(
+      height: BarInset.rowHeight,
+      child: Center(
+        widthFactor: 1,
+        child: _WidthReport(width: width, child: bar(part)),
+      ),
+    );
+    final body = Expanded(
+      key: const ValueKey('shell-body'),
+      // Screens already opened stay alive behind the one shown, so edits
+      // not saved yet survive a trip to another tab.
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_barLeft, _barRight]),
+        // Always in the tree: wrapping only in one-row mode would rebuild
+        // every tab, losing its state, when the window crossed the width.
+        builder: (context, child) => BarInset(
+          on: oneRow,
+          left: math.max(AppSpacing.lg, _barLeft.value - bodyLeft),
+          right: math.max(AppSpacing.lg, _barRight.value - bodyLeft),
+          child: child!,
         ),
-        const Divider(height: 1),
-        Expanded(
-          // Screens already opened stay alive behind the one shown, so edits
-          // not saved yet survive a trip to another tab.
-          child: MaxBodyWidth(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                for (final index in {..._opened, shown})
-                  Offstage(
-                    key: ValueKey('tab-$index'),
-                    offstage: index != shown && index != _leaving,
-                    // A hidden screen must not keep the keyboard.
-                    child: ExcludeFocus(
-                      excluding: index != shown,
-                      child: TickerMode(
-                        enabled: index == shown,
-                        child: IgnorePointer(
-                          ignoring: index != shown,
-                          child: ScreenTurn(
-                            // At rest (1) for every screen but the two turning.
-                            turn: index == shown || index == _leaving
-                                ? _turn
-                                : kAlwaysCompleteAnimation,
-                            toward: _toward,
-                            entering: index != _leaving,
-                            child: ShutterScope(
-                              slot: _shutterOf(index),
-                              child: pageOf(index),
-                            ),
+        child: MaxBodyWidth(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final index in {..._opened, shown})
+                Offstage(
+                  key: ValueKey('tab-$index'),
+                  offstage: index != shown && index != _leaving,
+                  // A hidden screen must not keep the keyboard.
+                  child: ExcludeFocus(
+                    excluding: index != shown,
+                    child: TickerMode(
+                      enabled: index == shown,
+                      child: IgnorePointer(
+                        ignoring: index != shown,
+                        child: ScreenTurn(
+                          // At rest (1) for every screen but the two turning.
+                          turn: index == shown || index == _leaving
+                              ? _turn
+                              : kAlwaysCompleteAnimation,
+                          toward: _toward,
+                          entering: index != _leaving,
+                          child: ShutterScope(
+                            slot: _shutterOf(index),
+                            child: pageOf(index),
                           ),
                         ),
                       ),
                     ),
                   ),
-                // Over the end of the screen in front, not a band of its own.
-                // On a phone the bar below gives way to it, so it keeps
-                // clear of the gesture bar itself.
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: compact
-                          ? MediaQuery.viewPaddingOf(context).bottom
-                          : 0,
-                    ),
-                    child: ShutterBar(slot: _shutterOf(shown)),
-                  ),
                 ),
-                ConnectingVeil(session: widget.session),
-              ],
-            ),
+              // Over the end of the screen in front, not a band of its own.
+              // On a phone the bar below gives way to it, so it keeps
+              // clear of the gesture bar itself.
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: compact
+                        ? MediaQuery.viewPaddingOf(context).bottom
+                        : 0,
+                  ),
+                  child: ShutterBar(slot: _shutterOf(shown)),
+                ),
+              ),
+              ConnectingVeil(session: widget.session),
+            ],
           ),
         ),
-        LogPanel(log: widget.session.log, quiet: compact && !_logShown),
+      ),
+    );
+    final content = Stack(
+      children: [
+        Column(
+          children: [
+            if (!oneRow) ...[bar(CameraBarPart.all), const Divider(height: 1)],
+            body,
+            LogPanel(log: widget.session.log, quiet: compact && !_logShown),
+          ],
+        ),
+        if (oneRow) ...[
+          const Positioned(
+            left: 0,
+            right: 0,
+            top: BarInset.rowHeight,
+            child: Divider(height: 1),
+          ),
+          Positioned(left: 0, top: 0, child: end(CameraBarPart.left, _barLeft)),
+          Positioned(
+            right: 0,
+            top: 0,
+            child: end(CameraBarPart.right, _barRight),
+          ),
+        ],
       ],
     );
     final visible = compact ? _phoneIndexes : _allIndexes;
@@ -356,6 +430,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
                 for (final i in visible)
                   NotchNavItem(
                     icon: _destinations[i].icon,
+                    selectedIcon: _destinations[i].fill,
                     label: _destinations[i].short,
                     tooltip: _destinations[i].label,
                     notice: i == _photosIndex && waiting
@@ -504,6 +579,10 @@ class _BootLanding extends StatelessWidget {
 /// with the sync bar: no camera, connecting, connected and synced, syncing,
 /// signed out, lost (`design/canvas/SystemScreens.dc.html`).
 /// [showMark] puts the brand mark first.
+/// Which part of the [CameraBar] to draw: all of it on its own row, or one
+/// of its ends when it shares the row with a tab's head ([BarInset]).
+enum CameraBarPart { all, left, right }
+
 class CameraBar extends StatelessWidget {
   const CameraBar({
     super.key,
@@ -513,7 +592,13 @@ class CameraBar extends StatelessWidget {
     this.markKey,
     this.hideMark = false,
     this.onStateTap,
+    this.part = CameraBarPart.all,
   });
+
+  final CameraBarPart part;
+
+  /// The camera's name gives way past this in the shared row.
+  static const maxNameWidth = 160.0;
 
   /// On the brand mark, so the start mark can land on it (motion K1).
   final Key? markKey;
@@ -546,78 +631,132 @@ class CameraBar extends StatelessWidget {
         };
         final camera = session.model ?? lost?.model;
         final note = connecting ? '연결 중' : lost?.reason ?? '';
-        return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
+        final mark = [
+          if (showMark) ...[
+            Opacity(
+              opacity: hideMark ? 0 : 1,
+              child: BrandMark(key: markKey, size: 28),
+            ),
+            const SizedBox(width: AppSpacing.md),
+          ],
+        ];
+        // The dot keeps its own size; the tap area around it is a full
+        // touch target. Merged, the dot reads as one node: the state, and on
+        // phones a button that shows the log.
+        final dot = MergeSemantics(
+          child: Semantics(
+            button: onStateTap != null,
+            hint: onStateTap == null ? null : '작업 기록 보기',
+            child: InkResponse(
+              onTap: onStateTap,
+              radius: AppBreakpoints.phoneTap / 2,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
+                  minHeight: onStateTap == null ? 0 : AppBreakpoints.phoneTap,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: _StateDot(
+                    key: dotKey,
+                    label: state,
+                    color: color,
+                    pulse: connecting,
+                    log: session.log,
+                  ),
+                ),
+              ),
+            ),
           ),
+        );
+        // The camera's name rolls in when it connects or drops.
+        final name = RollSwitcher(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            camera ?? '카메라 없음',
+            key: ValueKey(camera),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: camera == null ? null : AppType.dialFamily,
+              fontSize: camera == null ? 14 : 16,
+              fontWeight: FontWeight.w700,
+              color: camera == null ? AppColors.textMuted : AppColors.text,
+            ),
+          ),
+        );
+        final buttons = Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.sm,
+          children: [
+            if (session.busy && session.connected) const BrandSpinner(),
+            ...actions,
+            // The connection as an icon control: what it shows is the
+            // state, a press connects.
+            if (!session.connected)
+              StateIcon(
+                key: CameraBar.connectKey,
+                icon: switch ((connecting, lost)) {
+                  (true, _) => AppIcons.aperture,
+                  (_, _?) => AppIcons.linkBreak,
+                  _ => AppIcons.plugs,
+                },
+                color: lost == null || connecting
+                    ? AppColors.text
+                    : AppColors.accent,
+                busy: connecting,
+                label: switch ((connecting, lost)) {
+                  (true, _) => '연결 중',
+                  (_, _?) => '다시 연결',
+                  _ => '연결',
+                },
+                onPressed: connecting ? null : session.connect,
+              ),
+          ],
+        );
+        const edge = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
+        switch (part) {
+          case CameraBarPart.left:
+            // Sharing the row with a tab's head: the note gives way (the log
+            // line still says why a connection dropped), a line parts the
+            // camera from the head.
+            return Padding(
+              padding: edge,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ...mark,
+                  dot,
+                  const SizedBox(width: AppSpacing.md),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: maxNameWidth),
+                    child: name,
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  const SizedBox(
+                    width: 1,
+                    height: 24,
+                    child: ColoredBox(color: AppColors.line),
+                  ),
+                ],
+              ),
+            );
+          case CameraBarPart.right:
+            return Padding(padding: edge, child: buttons);
+          case CameraBarPart.all:
+            break;
+        }
+        return Padding(
+          padding: edge.copyWith(top: AppSpacing.sm, bottom: AppSpacing.sm),
           child: Row(
             children: [
-              if (showMark) ...[
-                Opacity(
-                  opacity: hideMark ? 0 : 1,
-                  child: BrandMark(key: markKey, size: 28),
-                ),
-                const SizedBox(width: AppSpacing.md),
-              ],
-              // The dot keeps its own size; the tap area around it is a full
-              // touch target. Merged, the dot reads as one node: the state,
-              // and on phones a button that shows the log.
-              MergeSemantics(
-                child: Semantics(
-                  button: onStateTap != null,
-                  hint: onStateTap == null ? null : '작업 기록 보기',
-                  child: InkResponse(
-                    onTap: onStateTap,
-                    radius: AppBreakpoints.phoneTap / 2,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minWidth: onStateTap == null
-                            ? 0
-                            : AppBreakpoints.phoneTap,
-                        minHeight: onStateTap == null
-                            ? 0
-                            : AppBreakpoints.phoneTap,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: _StateDot(
-                          key: dotKey,
-                          label: state,
-                          color: color,
-                          pulse: connecting,
-                          log: session.log,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              ...mark,
+              dot,
               const SizedBox(width: AppSpacing.md),
-              Flexible(
-                // More room than the note, so "카메라 없음" is not cut short
-                // on a phone.
-                flex: 3,
-                // The camera's name rolls in when it connects or drops.
-                child: RollSwitcher(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    camera ?? '카메라 없음',
-                    key: ValueKey(camera),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: camera == null ? null : AppType.dialFamily,
-                      fontSize: camera == null ? 14 : 16,
-                      fontWeight: FontWeight.w700,
-                      color: camera == null
-                          ? AppColors.textMuted
-                          : AppColors.text,
-                    ),
-                  ),
-                ),
-              ),
+              // More room than the note, so "카메라 없음" is not cut short
+              // on a phone.
+              Flexible(flex: 3, child: name),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
@@ -630,7 +769,8 @@ class CameraBar extends StatelessWidget {
                   ),
                 ),
               ),
-              // With large text the buttons scroll sideways instead of overflowing.
+              // With large text the buttons scroll sideways instead of
+              // overflowing.
               Flexible(
                 flex: 6,
                 child: Align(
@@ -638,36 +778,7 @@ class CameraBar extends StatelessWidget {
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     reverse: true,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        if (session.busy && session.connected)
-                          const BrandSpinner(),
-                        ...actions,
-                        // The connection as an icon control: what it shows
-                        // is the state, a press connects.
-                        if (!session.connected)
-                          StateIcon(
-                            key: CameraBar.connectKey,
-                            icon: switch ((connecting, lost)) {
-                              (true, _) => AppIcons.aperture,
-                              (_, _?) => AppIcons.linkBreak,
-                              _ => AppIcons.plugs,
-                            },
-                            color: lost == null || connecting
-                                ? AppColors.text
-                                : AppColors.accent,
-                            busy: connecting,
-                            label: switch ((connecting, lost)) {
-                              (true, _) => '연결 중',
-                              (_, _?) => '다시 연결',
-                              _ => '연결',
-                            },
-                            onPressed: connecting ? null : session.connect,
-                          ),
-                      ],
-                    ),
+                    child: buttons,
                   ),
                 ),
               ),
@@ -961,5 +1072,36 @@ class _ConnectFailed extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Reports its child's laid-out width to [width] after the frame.
+class _WidthReport extends SingleChildRenderObjectWidget {
+  const _WidthReport({required this.width, super.child});
+
+  final ValueNotifier<double> width;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderWidthReport(width);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderWidthReport render) =>
+      render.width = width;
+}
+
+class _RenderWidthReport extends RenderProxyBox {
+  _RenderWidthReport(this.width);
+
+  ValueNotifier<double> width;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final measured = size.width;
+    if (measured == width.value) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      width.value = measured;
+    });
   }
 }

@@ -82,11 +82,15 @@ class PhotoThumbnail extends StatelessWidget {
     required this.thumbnails,
     this.onTap,
     this.sharp = false,
+    this.tapKey,
   });
 
   final IndexedPhoto photo;
   final PhotoThumbnails thumbnails;
   final VoidCallback? onTap;
+
+  /// The tap target's key; by default `photo-<file id>`, which tests find.
+  final Key? tapKey;
 
   /// For a large cell: the whole photo is read and drawn over the small
   /// thumbnail at the cell's size once decoded.
@@ -143,7 +147,7 @@ class PhotoThumbnail extends StatelessWidget {
       button: onTap != null,
       label: photo.file.name,
       child: InkWell(
-        key: ValueKey('photo-${photo.file.id}'),
+        key: tapKey ?? ValueKey('photo-${photo.file.id}'),
         onTap: onTap,
         child: AspectRatio(
           aspectRatio: 1,

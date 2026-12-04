@@ -330,7 +330,7 @@ await tapAndWait(tester, find.text('연결'));
 - [x] 깨진 로컬 파일·원격 행
 - [x] 네트워크 실패
 - [x] 동시 수정 - 1인용, 최근 수정 우선으로 처리 (`sync_service_test.dart` 에서 확인)
-- [ ] 로그인 거부·코드 만료 - 수동 확인
+- 로그인 거부·코드 만료 - `unverified.md` 7
 
 ---
 
@@ -357,8 +357,8 @@ flutter build macos --debug --dart-define-from-file=supabase.example.json
 - [x] Authentication → Providers → Email 이 켜져 있는지 확인 (기본값)
 - [x] `supabase.example.json` 을 `supabase.json` 으로 복사하고 URL·anon key 입력
 - [x] `flutter run -d macos --dart-define-from-file=supabase.json` → 로그인(코드 대신 이메일·비밀번호로 바뀜) → 레시피 저장 → 동기화 → Supabase 표에 행이 생김
-- [ ] 레시피 편집 화면에서 다이얼·노브 조작감 확인
-- [x] (카메라를 쓸 수 있을 때) 묶음 적용 → 카메라 메뉴에서 7슬롯 확인, 전체 시간 10초 이내 — 2026-10-26: 5슬롯 세트 12–13초로 10초를 넘어 목표를 20초로 바꿈(`unverified.md` 2단계)
+- 레시피 편집 화면에서 다이얼·노브 조작감 확인 - `unverified.md` 9
+- [x] (카메라를 쓸 수 있을 때) 묶음 적용 → 카메라 메뉴에서 7슬롯 확인, 전체 시간 10초 이내 — 2026-10-26: 5슬롯 세트 12–13초로 10초를 넘어 목표를 20초로 바꿈(커밋 `68cb576` 의 `unverified.md` 2단계)
 
 ---
 

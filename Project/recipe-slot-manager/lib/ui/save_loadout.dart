@@ -25,6 +25,7 @@ Future<LoadoutSaved?> saveLoadout(
   required LibraryStore library,
   required Loadout loadout,
   PlaceLogger? placeLogger,
+  void Function(int slot)? onSlot,
 }) async {
   final recipes = library.slotRecipes(loadout);
   // Nothing to write: no backup, no location prompt, no place record.
@@ -74,7 +75,10 @@ Future<LoadoutSaved?> saveLoadout(
     final results = await session.camera.writeSlots(
       targets,
       current: fresh,
-      onSlot: touched.add,
+      onSlot: (slot) {
+        touched.add(slot);
+        onSlot?.call(slot);
+      },
     );
     watch.stop();
     session.logWriteWarnings(results);

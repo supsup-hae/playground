@@ -99,11 +99,21 @@ class PhotoListView extends StatefulWidget {
     required this.entries,
     required this.thumbnails,
     required this.onOpen,
+    this.columns,
+    this.picked,
   });
 
   final List<PhotoEntry> entries;
   final PhotoThumbnails thumbnails;
   final void Function(PhotoEntry entry) onOpen;
+
+  /// Cells per row; by default 3 on a phone and 6 otherwise.
+  final int? columns;
+
+  /// The photo shown beside the grid ([PhotoPeek]), outlined in red.
+  final PhotoEntry? picked;
+
+  static const pickedKey = ValueKey('photo-picked');
 
   static const foldedRows = 2;
 
@@ -144,7 +154,15 @@ class _PhotoListViewState extends State<PhotoListView> {
   }
 
   int _columns(BuildContext context) =>
-      MediaQuery.sizeOf(context).width < AppBreakpoints.compactWidth ? 3 : 6;
+      widget.columns ??
+      (MediaQuery.sizeOf(context).width < AppBreakpoints.compactWidth ? 3 : 6);
+
+  bool _isPicked(PhotoEntry entry) => switch (widget.picked) {
+    final picked? =>
+      picked.photo.sourceId == entry.photo.sourceId &&
+          picked.photo.file.id == entry.photo.file.id,
+    null => false,
+  };
 
   double _cell(double width, int columns) =>
       (width - 2 * AppSpacing.lg - (columns - 1) * AppSpacing.xs) / columns;
@@ -323,11 +341,29 @@ class _PhotoListViewState extends State<PhotoListView> {
         itemCount: count,
         itemBuilder: (context, i) {
           final entry = session.entries[i];
-          final thumb = PhotoThumbnail(
+          Widget thumb = PhotoThumbnail(
             photo: entry.photo,
             thumbnails: widget.thumbnails,
             onTap: () => widget.onOpen(entry),
           );
+          if (_isPicked(entry)) {
+            thumb = Stack(
+              key: PhotoListView.pickedKey,
+              fit: StackFit.expand,
+              children: [
+                thumb,
+                const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.fromBorderSide(
+                        BorderSide(color: AppColors.accent, width: 3),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
           if (!more || i < count - 1) return OpenFrom(child: thumb);
           final rest = session.entries.length - count + 1;
           return _MoreCell(

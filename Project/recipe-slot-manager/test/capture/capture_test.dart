@@ -78,6 +78,7 @@ void main() {
       'assets/fonts/BarlowCondensed-Bold.ttf',
     ]);
     await _font('PhosphorRegular', ['assets/fonts/Phosphor.ttf']);
+    await _font('PhosphorFill', ['assets/fonts/Phosphor-Fill.ttf']);
   });
   setUp(() => app = TestApp());
   tearDown(() => app.dispose());
