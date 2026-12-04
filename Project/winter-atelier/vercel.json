@@ -25,10 +25,6 @@
       "destination": "/api/index?route=logout"
     },
     {
-      "source": "/signup",
-      "destination": "/api/index?route=signup"
-    },
-    {
       "source": "/create",
       "destination": "/api/index?route=create"
     },

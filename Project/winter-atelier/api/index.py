@@ -1,4 +1,5 @@
 """Vercel Python function. Production requires only the Python standard library."""
+import base64
 import hashlib
 import hmac
 import html
@@ -217,13 +218,33 @@ def dispatch(s):
                 if e.status!=401:raise
         return ret(home,kind='text/html')
     if path=='/account' and not post:
-        return ret(document('<h1>개설자 로그인</h1><p>가입한 이메일을 확인한 뒤 로그인해 주세요.</p><form method=post action=/login><label>이메일 <input name=email type=email required autocomplete=username></label><label>비밀번호 <input name=password type=password minlength=8 required autocomplete=current-password></label><button>로그인</button> <button formaction=/signup>계정 만들기</button></form>'),kind='text/html')
-    if post and path in ('/login','/signup'):
+        query=parse_qs(env.get('QUERY_STRING',''),keep_blank_values=True)
+        if 'code' in query or 'error' in query:
+            verifier=s.verify('oauth-google',s.origin,s.get('winter_pkce'))
+            s.cookie('winter_pkce','',path='/account',age=0)
+            codes=query.get('code',[])
+            if 'error' in query or not re.fullmatch(r'[A-Za-z0-9_-]{43}',verifier) or len(codes)!=1 or not re.fullmatch(r'[A-Za-z0-9_-]{1,256}',codes[0]):
+                return go('/account?login_error=1')
+            try:
+                result=auth('token?grant_type=pkce',{'auth_code':codes[0],'code_verifier':verifier})
+                user=result.get('user') or {}
+                if user.get('is_anonymous') or not user.get('email_confirmed_at'):
+                    return go('/account?login_error=1')
+                s.tokens(result)
+            except Failure:
+                return go('/account?login_error=1')
+            return go('/')
+        message='<p role="alert">로그인을 마치지 못했어요. 다시 시도해 주세요.</p>' if 'login_error' in query else ''
+        return ret(document('<h1>개설자 로그인</h1><p>개설자는 Google 계정으로 로그인해요. 초대받은 손님은 QR로 바로 참여할 수 있어요.</p>'+message+'<form method="post" action="/login"><button>Google로 계속하기</button></form>'),kind='text/html')
+    if post and path=='/login':
+        if env.get('HTTP_ORIGIN')!=s.origin:
+            return go(s.origin+'/account')
         call('guard')
-        creds={'email':data['email'],'password':data['password']}
-        if path=='/signup':
-            auth('signup?'+urlencode({'redirect_to':s.origin+'/account'}),creds);return ret(document('<p>이메일의 확인 링크를 열고 공방으로 돌아와 주세요.</p><a href=/account>로그인</a>'),kind='text/html')
-        s.tokens(auth('token?grant_type=password',creds));return go('/')
+        verifier=secrets.token_urlsafe(32)
+        challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode('ascii')).digest()).rstrip(b'=').decode('ascii')
+        s.cookie('winter_pkce',s.signed('oauth-google',s.origin,verifier),path='/account',age=600)
+        params={'provider':'google','redirect_to':s.origin+'/account','code_challenge':challenge,'code_challenge_method':'s256','scopes':'openid email profile'}
+        return go(os.environ['SUPABASE_URL'].rstrip('/')+'/auth/v1/authorize?'+urlencode(params))
     if path=='/logout' and post:
         if s.get('winter_auth'):
             try:auth('logout?scope=local',{},s.get('winter_auth'))
