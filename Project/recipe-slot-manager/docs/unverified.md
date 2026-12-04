@@ -40,7 +40,7 @@ Android 연결 실패 기록(2026-11-29, S26 울트라 + X-T5): "USB 응답 시�
 
 ## 3. 카메라 값 코드·표기
 
-공식 매뉴얼(IMAGE QUALITY SETTING, https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/)에 있으나 슬롯 코드를 몰라 앱이 다루지 못하는 값이다. 이 값으로 저장된 슬롯을 읽으면 그 칸이 "카메라 값을 읽지 못했습니다"로 보인다. 막을지는 `decisions.md` C2.
+공식 매뉴얼(IMAGE QUALITY SETTING, https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/)에 있으나 슬롯 코드를 몰라 앱이 다루지 못하는 값이다. 이 값으로 저장된 슬롯을 읽으면 그 칸이 "카메라 값을 읽지 못했습니다"로 보인다. WB CUSTOM 1–3 과 DR AUTO 는 확인 전까지 고를 수 없고 카메라에 쓰지 않는다(2026-12-04 C2). 슬롯에 들어 있으면 읽어서 보인다. 확인되면 `recipe_fields.dart` 의 `unconfirmed` 에서 뺀다.
 
 - [ ] WB **CUSTOM 1–3** 을 슬롯에 쓰고 읽기: 0x8008·0x8009·0x800A 는 libgphoto2 의 카메라 WB 속성 값이다. 슬롯 속성(D199)도 같은지 모른다
 - [ ] WB **WHITE PRIORITY** 의 슬롯 코드(D199). FilmKit·libgphoto2 표에 없다

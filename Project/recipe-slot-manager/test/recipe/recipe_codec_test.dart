@@ -185,6 +185,40 @@ void main() {
     });
   });
 
+  test('카메라에서 확인하지 않은 값(WB CUSTOM 1–3, DR AUTO)은 읽기만 하고 쓰지 않는다', () {
+    final slot = classicNegSlot();
+    final held = slot.copyWith(
+      props: {...slot.props, 0xD199: u16(0x8008), 0xD190: u16(800)},
+    );
+
+    expect(decodeSlot(held)['whiteBalance'], 0x8008);
+    expect(decodeSlot(held)['dynamicRange'], 800);
+    for (final values in [
+      {'whiteBalance': 0x8009.toDouble()},
+      {'dynamicRange': 800.0},
+    ]) {
+      expect(
+        () => encodeValues(slot.name, values, base: slot),
+        throwsFormatException,
+        reason: '$values',
+      );
+    }
+    expect(
+      () => encodeValues(slot.name, {'dynamicRange': 400}, base: held),
+      returnsNormally,
+      reason: '카메라에 든 값은 건드리지 않으면 그대로 둔다',
+    );
+  });
+
+  test('확인하지 않은 값은 고를 수 없고, 이미 든 값일 때만 보인다', () {
+    final dr = fieldById['dynamicRange']! as ChoiceField;
+
+    expect(dr.pickable().map((c) => c.$2), ['DR100', 'DR200', 'DR400']);
+    expect(dr.pickable(800).map((c) => c.$2), contains('AUTO'));
+    final wb = fieldById['whiteBalance']! as ChoiceField;
+    expect(wb.pickable().map((c) => c.$2), isNot(contains('CUSTOM 1')));
+  });
+
   test('범위·선택지에 맞지 않는 값이나 너무 긴 이름은 카메라 값을 만들지 않고 FormatException', () {
     final slot = classicNegSlot();
 

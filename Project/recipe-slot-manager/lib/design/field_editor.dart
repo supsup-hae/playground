@@ -12,9 +12,10 @@ bool usesDial(RecipeField field) => switch (field) {
   _ => false,
 };
 
-/// 값이 없던 필드를 처음 정할 때의 값: 선택지는 첫 항목, 눈금은 0(범위 밖이면 가운데).
+/// The value a field starts at when first set: the first pickable choice, or
+/// 0 on a scale (its middle when 0 is out of range).
 double fieldStartValue(RecipeField field) => switch (field) {
-  ChoiceField(:final choices) => choices.first.$1.toDouble(),
+  ChoiceField() => field.pickable().first.$1.toDouble(),
   ScaleField(:final min, :final max, :final step) =>
     min <= 0 && max >= 0
         ? 0
@@ -64,11 +65,14 @@ class FieldValueEditor extends StatelessWidget {
         onChanged: onChanged,
         onUnpick: onCleared,
       ),
-      ChoiceField(:final choices) => KnobSelector<double>(
+      final ChoiceField choice => KnobSelector<double>(
         label: label,
         showLabel: showLabel,
         grid: !AppBreakpoints.isCompact(context),
-        options: [for (final (code, name) in choices) (code.toDouble(), name)],
+        options: [
+          for (final (code, name) in choice.pickable(value))
+            (code.toDouble(), name),
+        ],
         value: value,
         onChanged: onChanged,
         onUnpick: onCleared,

@@ -360,11 +360,11 @@ class _WhiteBalancePlate extends StatelessWidget {
         AppSpacing.md;
   }
 
-  /// The field's modes, with FLUORESCENT LIGHT-1–3 as one row (FL 1–3 sit
-  /// under the list).
-  static final _modes = [
+  /// The field's pickable modes, with FLUORESCENT LIGHT-1–3 as one row
+  /// (FL 1–3 sit under the list). An unconfirmed mode shows only while held.
+  static List<(int, String)> _modes(int? wb) => [
     for (final (code, name)
-        in (fieldById['whiteBalance']! as ChoiceField).choices)
+        in (fieldById['whiteBalance']! as ChoiceField).pickable(wb?.toDouble()))
       if (!_fluorescent.skip(1).contains(code))
         (code, code == _fluorescent.first ? 'FLUORESCENT LIGHT' : name),
   ];
@@ -393,7 +393,7 @@ class _WhiteBalancePlate extends StatelessWidget {
       // Phones: lower rows so the list and the grid fit one screen
       // (2026-12-01, asked for despite the 44px touch rule).
       rowHeight: compact ? 30 : null,
-      options: _modes,
+      options: _modes(wb),
       value: fluorescent ? 0x8001 : wb,
       onChanged: (v) => _set('whiteBalance', v.toDouble()),
       onUnpick: onClear == null ? null : _clearAll,
