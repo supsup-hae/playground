@@ -21,6 +21,7 @@ import 'package:recipe_slot_manager/ptp/ptp_string.dart';
 import 'package:recipe_slot_manager/ptp/ptp_transport.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+import 'package:recipe_slot_manager/ui/save_loadout.dart';
 import 'package:recipe_slot_manager/ui/settings_plates.dart';
 import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/ui/waiting_slots.dart';
@@ -288,7 +289,10 @@ void main() {
 
     await openRestore(tester);
     expect(find.textContaining('저장하지 않은 변경'), findsOneWidget);
-    await tapAndWait(tester, find.text('취소'));
+    await tapAndWait(
+      tester,
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('취소')),
+    );
 
     expect(await shutter(tester, 'C5에 저장'), isTrue);
   });
@@ -338,7 +342,7 @@ void main() {
     expect(await shutter(tester, 'C5에 저장'), isTrue, reason: '바꾼 값이 그대로다');
   });
 
-  testWidgets('⋯ 메뉴에서 세트를 고르면 C1–C7 에 바로 쓰고, 카메라에 있는 세트는 고를 수 없다', (
+  testWidgets('⋯ 메뉴에서 세트를 고르면 확인 창을 거쳐 C1–C7 에 쓰고, 카메라에 있는 세트는 고를 수 없다', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -362,9 +366,26 @@ void main() {
     await connectAndRead(tester);
     final set = find.byKey(SlotsPage.loadoutKey('l1'));
 
+    // Cancel first: nothing is written.
     await tester.tap(find.byKey(SlotsPage.moreKey));
     await tester.pumpAndSettle();
-    await tapAndWait(tester, set);
+    await tester.tap(set);
+    await tester.pumpAndSettle();
+    expect(find.text('"야간" 세트를 카메라에 저장'), findsOneWidget);
+    await tapAndWait(
+      tester,
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('취소')),
+    );
+    expect(
+      transport.slots[2]![FujiProp.presetName],
+      isNot(encodePtpString('Night')),
+    );
+
+    await tester.tap(find.byKey(SlotsPage.moreKey));
+    await tester.pumpAndSettle();
+    await tester.tap(set);
+    await tester.pumpAndSettle();
+    await tapAndWait(tester, find.byKey(confirmLoadoutKey));
     expect(transport.slots[2]![FujiProp.presetName], encodePtpString('Night'));
     await closePopup(tester);
 

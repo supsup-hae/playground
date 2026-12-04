@@ -3,11 +3,53 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/photo/place_logger.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
+
+/// Key of the "저장" button in [confirmLoadoutWrite].
+const confirmLoadoutKey = ValueKey('confirm-loadout-write');
+
+/// Asks before [loadout] is written to C1–C7 without the compare screen
+/// (the set card and the camera screen's "more" menu; decisions.md C1). The
+/// slots that get a recipe are listed; the others keep what they hold. True
+/// to write. The compare screen does not ask: it already shows the change.
+Future<bool> confirmLoadoutWrite(
+  BuildContext context, {
+  required Loadout loadout,
+  required List<Recipe?> recipes,
+}) async =>
+    await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('"${loadout.name}" 세트를 카메라에 저장'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < recipes.length; i++)
+              if (recipes[i] case final recipe?)
+                Text('C${i + 1}  ${recipe.name}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            key: confirmLoadoutKey,
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('저장'),
+          ),
+        ],
+      ),
+    ) ==
+    true;
 
 /// What a set save left behind: C1–C7 as read back, and how long the write
 /// took.
