@@ -8,7 +8,8 @@ D5 를 바꿈: release 키는 맥에서 만들어 비밀번호 관리자에 백�
 - [x] 2. `.github/workflows/release.yml`(처음 이름 `android-release.yml`): `v*` 태그 푸시 → 비밀값 확인 → keystore 풀기 → `flutter build apk --release`(버전 이름은 태그, 버전 코드는 실행 번호, 앱 설정은 `SUPABASE_JSON`) → `apksigner` 로 debug 키가 아닌지 확인 → Release 만들기(있으면 파일 바꾸기). 워크플로·Gradle 파일을 고친 PR 은 빌드만
 - [x] 3. `release-signing.md` 에 비밀값 이름, base64 명령, 릴리스 방법. `review-fix.plan.md` 의 D5 기록, `unverified.md` 확인 항목
 - [x] 4. 같은 태그 릴리스에 맥 앱도 붙인다(사람 요청). `macos` 작업이 `macos-latest` 에서 `flutter build macos --release` → `codesign --verify` → `.app` 과 응용 프로그램 폴더 바로가기를 담은 DMG(`hdiutil create -format UDZO`, 처음에는 zip 이었다가 사람 요청으로 바꿈) → Release 에 붙이기. 서명은 지금처럼 ad-hoc(`CODE_SIGN_IDENTITY = "-"`)이고 공증은 하지 않는다. 두 작업이 동시에 Release 를 만들 수 있어 `.github/scripts/attach-to-release.sh` 가 올리기 → 없으면 만들기 → 그사이 생겼으면 다시 올리기 순으로 한다
-- [ ] 5. 사람: 비밀값 올리기, 병합 뒤 첫 태그로 확인
+- [x] 5. main 병합마다 자동 릴리스(사람 요청, 2026-12-04). `version` 작업이 버전을 정한다: 태그 푸시는 그 태그, main 푸시는 바뀐 파일에 앱 파일이 없으면 건너뛰고, 병합한 PR 라벨(`release:skip`·`release:minor`·`release:major`, 없으면 패치)로 최근 `v*` 태그에서 다음 번호를 골라 병합 커밋에 태그를 단다(이미 단 태그가 있으면 그것). `GITHUB_TOKEN` 으로 만든 태그는 워크플로를 다시 부르지 않아서 같은 실행에서 빌드·릴리스한다. `pubspec.yaml` 은 main 이 보호되어 있어 고쳐 올리지 않는다. 앱 파일 거르기를 `paths` 로 하지 않은 것은 같은 `push` 아래 태그 푸시까지 걸러질 수 있어서다
+- [ ] 6. 사람: 비밀값 올리기, 병합 뒤 첫 태그로 확인
 
 ## 맥 앱 서명·공증 (하지 않음)
 
