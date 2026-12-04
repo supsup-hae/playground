@@ -106,6 +106,25 @@ void main() {
     expect(seen, 1440);
   });
 
+  testWidgets('창이 1920 을 넘나들어도 본문 상태가 남는다', (tester) async {
+    tester.view.physicalSize = const Size(2560, 1440);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: const MaxBodyWidth(child: Scaffold(body: TextField())),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '고치던 값');
+
+    for (final size in [const Size(1440, 900), const Size(2560, 1440)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(find.text('고치던 값'), findsOneWidget, reason: '$size');
+    }
+  });
+
   testWidgets('단추는 넓은 창에서 40, 휴대폰에서 44', (tester) async {
     Future<double> height(Size size) async {
       tester.view.physicalSize = size;
