@@ -1,28 +1,32 @@
-name: 릴리스 (Android·macOS)
+name: 레시피 앱 릴리스 (Android·macOS)
 
+# Recipe Slot Manager (Project/recipe-slot-manager) only. Other projects in
+# this repository have their own workflows, tags and labels.
+#
 # Builds a signed release APK (decisions D5) and a macOS app (ad-hoc signed,
 # not notarized) and attaches both to a GitHub Release.
-# - Merge to main that changes the app (lib, android, macos, assets, pubspec): the next version is taken from the
-#   latest v* tag (patch +1, or minor/major with the PR label release:minor /
-#   release:major; release:skip skips), tagged on the merge commit, released.
-# - Push a tag like v1.2.0 by hand: released as that version.
+# - Merge to main that changes the app (lib, android, macos, assets, pubspec):
+#   the next version is taken from the latest recipe-v* tag (patch +1, or
+#   minor/major with the PR label recipe-release:minor / recipe-release:major;
+#   recipe-release:skip skips), tagged on the merge commit, released.
+# - Push a tag like recipe-v1.2.0 by hand: released as that version.
 # - Pull requests that touch this file or the Gradle signing setup: build only.
 # Secrets and steps: Project/recipe-slot-manager/docs/release-signing.md
 
 on:
   push:
     tags:
-      - 'v*'
+      - 'recipe-v*'
     branches:
       - main
   pull_request:
     paths:
-      - .github/workflows/release.yml
+      - .github/workflows/recipe-slot-manager-release.yml
       - .github/scripts/attach-to-release.sh
       - Project/recipe-slot-manager/android/app/build.gradle.kts
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: recipe-slot-manager-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -47,7 +51,10 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; echo "$1=$2"; }
-          semver='^v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+          semver='^recipe-v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+          # v1.0.0 was released before tags had the app prefix.
+          legacy='^v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+          version_of() { [[ "$1" =~ $semver || "$1" =~ $legacy ]] && echo "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"; }
 
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             out release false; out skip false; out tag ""; out build_name ""
@@ -56,11 +63,11 @@ jobs:
 
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             if [[ ! "$GITHUB_REF_NAME" =~ $semver ]]; then
-              echo "::error::Tag must look like v1.2.0 (got $GITHUB_REF_NAME)"
+              echo "::error::Tag must look like recipe-v1.2.0 (got $GITHUB_REF_NAME)"
               exit 1
             fi
             out release true; out skip false; out tag "$GITHUB_REF_NAME"
-            out build_name "${GITHUB_REF_NAME#v}"
+            out build_name "$(version_of "$GITHUB_REF_NAME")"
             exit 0
           fi
 
@@ -78,7 +85,7 @@ jobs:
           labels="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
             --jq '[.[] | select(.merged_at != null) | .labels[].name] | join(" ")')"
           echo "PR labels: ${labels:-none}"
-          if [[ " $labels " == *" release:skip "* ]]; then
+          if [[ " $labels " == *" recipe-release:skip "* ]]; then
             out release false; out skip true; out tag ""; out build_name ""
             exit 0
           fi
@@ -87,28 +94,28 @@ jobs:
           # A re-run of the same merge keeps the tag it already made.
           existing="$(git tag --points-at "$GITHUB_SHA" | grep -E "$semver" | head -n 1 || true)"
           if [ -n "$existing" ]; then
-            out release true; out skip false; out tag "$existing"; out build_name "${existing#v}"
+            out release true; out skip false; out tag "$existing"; out build_name "$(version_of "$existing")"
             exit 0
           fi
-          latest="$(git tag -l 'v*' --sort=-v:refname | grep -E "$semver" | head -n 1 || true)"
+          latest="$(git tag -l 'recipe-v*' --sort=-v:refname | grep -E "$semver" | head -n 1 || true)"
+          [ -n "$latest" ] || latest="$(git tag -l 'v*' --sort=-v:refname | grep -E "$legacy" | head -n 1 || true)"
           if [ -z "$latest" ]; then
             # No release yet: start from the version in pubspec.yaml.
-            next="v$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' Project/recipe-slot-manager/pubspec.yaml)"
+            next="recipe-v$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' Project/recipe-slot-manager/pubspec.yaml)"
           else
-            [[ "$latest" =~ $semver ]]
-            major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
-            if [[ " $labels " == *" release:major "* ]]; then
-              next="v$((major + 1)).0.0"
-            elif [[ " $labels " == *" release:minor "* ]]; then
-              next="v$major.$((minor + 1)).0"
+            IFS=. read -r major minor patch <<< "$(version_of "$latest")"
+            if [[ " $labels " == *" recipe-release:major "* ]]; then
+              next="recipe-v$((major + 1)).0.0"
+            elif [[ " $labels " == *" recipe-release:minor "* ]]; then
+              next="recipe-v$major.$((minor + 1)).0"
             else
-              next="v$major.$minor.$((patch + 1))"
+              next="recipe-v$major.$minor.$((patch + 1))"
             fi
           fi
           echo "Latest: ${latest:-none} -> next: $next"
 
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$next" -f sha="$GITHUB_SHA" > /dev/null
-          out release true; out skip false; out tag "$next"; out build_name "${next#v}"
+          out release true; out skip false; out tag "$next"; out build_name "$(version_of "$next")"
 
   apk:
     needs: version
@@ -177,7 +184,9 @@ jobs:
           args=(--release --dart-define-from-file="$RUNNER_TEMP/supabase.json")
           if [ "$IS_RELEASE" = true ]; then
             # versionCode must grow with every release so phones accept the update.
-            args+=(--build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER")
+            # The run number restarted when this file was renamed from
+            # release.yml (last versionCode 3), so it is offset by 100.
+            args+=(--build-name="$BUILD_NAME" --build-number="$((GITHUB_RUN_NUMBER + 100))")
           fi
           flutter build apk "${args[@]}"
 
@@ -196,7 +205,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="$RUNNER_TEMP/recipe-slot-manager-$TAG.apk"
+          apk="$RUNNER_TEMP/recipe-slot-manager-v$BUILD_NAME.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
           (cd "$RUNNER_TEMP" && sha256sum "$(basename "$apk")" > "$apk.sha256")
           ../../.github/scripts/attach-to-release.sh "$apk" "$apk.sha256"
@@ -253,7 +262,7 @@ jobs:
         run: |
           args=(--release --dart-define-from-file="$RUNNER_TEMP/supabase.json")
           if [ "$IS_RELEASE" = true ]; then
-            args+=(--build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER")
+            args+=(--build-name="$BUILD_NAME" --build-number="$((GITHUB_RUN_NUMBER + 100))")
           fi
           flutter build macos "${args[@]}"
 
@@ -267,7 +276,7 @@ jobs:
           rm -rf "$stage" && mkdir -p "$stage"
           ditto "$app" "$stage/$(basename "$app")"
           ln -s /Applications "$stage/Applications"
-          name="recipe-slot-manager-${TAG:-test}-macos.dmg"
+          name="recipe-slot-manager-v${BUILD_NAME:-0.0.0}-macos.dmg"
           # hdiutil sometimes fails with "Resource busy" on hosted runners.
           for attempt in 1 2 3; do
             hdiutil create -volname "Recipe Slot Manager" -srcfolder "$stage" \
