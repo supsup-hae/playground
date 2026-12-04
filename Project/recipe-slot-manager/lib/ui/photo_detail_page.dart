@@ -4,18 +4,15 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:recipe_slot_manager/design/app_icon_button.dart';
-import 'package:recipe_slot_manager/design/motion_icon.dart';
-import 'package:recipe_slot_manager/design/screen_parts.dart';
-import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
-import 'package:path/path.dart' as p;
+import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_spinner.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
+import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/import/recipe_import.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -27,10 +24,14 @@ import 'package:recipe_slot_manager/photo/recipe_match.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/photo_map_view.dart';
+import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/put_in_slot.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:path/path.dart' as p;
 
 /// One photo, and with [siblings] the photos around it on a film strip:
 /// the head stays still while the strip winds to the next or previous photo
@@ -345,23 +346,26 @@ class _PhotoViewState extends State<_PhotoView> {
     );
   }
 
-  Widget _photo() => Container(
-    key: PhotoDetailPage.imageKey,
-    color: AppColors.recess,
-    child: FutureBuilder(
-      future: _image,
-      builder: (context, snapshot) => switch (snapshot.data) {
-        final bytes? => Image.memory(
-          bytes,
-          fit: BoxFit.contain,
-          cacheWidth: _decodeWidth,
-          errorBuilder: (_, _, _) => _NoImage(entry.photo),
-        ),
-        null =>
-          snapshot.connectionState == ConnectionState.done
-              ? _NoImage(entry.photo)
-              : const Center(child: BrandSpinner(size: 28)),
-      },
+  Widget _photo() => PhotoHero(
+    photo: entry.photo,
+    child: Container(
+      key: PhotoDetailPage.imageKey,
+      color: AppColors.recess,
+      child: FutureBuilder(
+        future: _image,
+        builder: (context, snapshot) => switch (snapshot.data) {
+          final bytes? => Image.memory(
+            bytes,
+            fit: BoxFit.contain,
+            cacheWidth: _decodeWidth,
+            errorBuilder: (_, _, _) => _NoImage(entry.photo),
+          ),
+          null =>
+            snapshot.connectionState == ConnectionState.done
+                ? _NoImage(entry.photo)
+                : const Center(child: BrandSpinner(size: 28)),
+        },
+      ),
     ),
   );
 
@@ -488,7 +492,7 @@ class _PhotoViewState extends State<_PhotoView> {
     };
     return PlateCard(
       key: PhotoDetailPage.placeKey,
-      title: 'PLACE',
+      title: '장소',
       fill: true,
       child: location == null
           ? Center(

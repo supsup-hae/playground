@@ -173,7 +173,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             PlateCard(
-              title: 'SOURCES',
+              title: '사진 출처',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

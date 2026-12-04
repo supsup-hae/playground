@@ -103,7 +103,6 @@ abstract final class AppSpacing {
   static const md = 12.0;
   static const lg = 16.0;
   static const xl = 24.0;
-  static const xxl = 32.0;
 }
 
 /// 휴대폰 배치로 바꾸는 기준. 폭이 [compactWidth] 보다 좁거나 높이가 [compactHeight] 보다 낮으면

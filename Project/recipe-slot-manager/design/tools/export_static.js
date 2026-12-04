@@ -59,7 +59,10 @@ server.listen(0, '127.0.0.1', async () => {
         };
         // 원뿔 그라데이션·회전 기준점으로 그린 다이얼은 다이얼 통째로 그림으로 바꾼다.
         for (const el of document.querySelectorAll('[style*="conic-gradient"]')) {
-          mark(el.closest('[role="slider"]') || el.parentElement);
+          // Inside an SVG (e.g. a foreignObject in the Google mark), rasterize the outermost SVG instead.
+          let svg = el.closest('svg');
+          while (svg && svg.parentElement && svg.parentElement.closest('svg')) svg = svg.parentElement.closest('svg');
+          mark(svg || el.closest('[role="slider"]') || el.parentElement);
         }
         // 그라데이션·잘라내기·요소가 많은 SVG(마크·지도)도 그림으로 바꾼다.
         for (const svg of document.querySelectorAll('svg')) {

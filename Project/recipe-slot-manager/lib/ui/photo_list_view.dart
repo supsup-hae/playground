@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
-import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
@@ -341,10 +340,13 @@ class _PhotoListViewState extends State<PhotoListView> {
         itemCount: count,
         itemBuilder: (context, i) {
           final entry = session.entries[i];
-          Widget thumb = PhotoThumbnail(
+          Widget thumb = PhotoHero(
             photo: entry.photo,
-            thumbnails: widget.thumbnails,
-            onTap: () => widget.onOpen(entry),
+            child: PhotoThumbnail(
+              photo: entry.photo,
+              thumbnails: widget.thumbnails,
+              onTap: () => widget.onOpen(entry),
+            ),
           );
           if (_isPicked(entry)) {
             thumb = Stack(
@@ -364,7 +366,9 @@ class _PhotoListViewState extends State<PhotoListView> {
               ],
             );
           }
-          if (!more || i < count - 1) return OpenFrom(child: thumb);
+          // The photo itself carries over to its page (PhotoHero), so the
+          // page does not also grow out of the cell.
+          if (!more || i < count - 1) return thumb;
           final rest = session.entries.length - count + 1;
           return _MoreCell(
             key: PhotoListView.moreKey(day, index),

@@ -165,7 +165,7 @@ class _SlotPickerState extends State<_SlotPicker>
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
         child: PlateCard(
-          title: 'SAVE TO',
+          title: '저장할 슬롯',
           child: Material(
             type: MaterialType.transparency,
             child: ListView(

@@ -12,7 +12,7 @@ import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
-import 'package:recipe_slot_manager/design/motion.dart';
+import 'package:recipe_slot_manager/ui/recipe_pick.dart';
 
 /// 슬롯 화면의 값 묶음. 시안(`design/canvas/SlotsScreen.dc.html`)의 FILM·WHITE BALANCE·TONE.
 const slotSections = <(String, List<String>)>[
@@ -366,82 +366,18 @@ class SlotHeader extends StatelessWidget {
     );
   }
 
-  Widget _recipeMenu(BuildContext context) {
-    final loaded = onCamera != null;
-    final edge = loaded ? Colors.transparent : AppColors.line;
-    return PopupMenuButton<Recipe>(
-      popUpAnimationStyle: coverAnimation(context),
-      key: menuKey,
-      tooltip: '레시피로 바꾸기',
-      position: PopupMenuPosition.under,
-      onSelected: onLoad,
-      itemBuilder: (context) => [
-        if (recipes.isEmpty)
-          const PopupMenuItem(enabled: false, child: Text('저장한 레시피가 없습니다')),
-        for (final recipe in recipes)
-          PopupMenuItem(
-            value: recipe,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(recipe.name, overflow: TextOverflow.ellipsis),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Text(
-                  filmOf(recipe.values),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-      child: AnimatedContainer(
-        duration: AppMotion.of(context, AppMotion.fade),
-        curve: AppMotion.ease,
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        decoration: BoxDecoration(
-          color: loaded ? AppColors.selectedTint : AppColors.background,
-          border: Border(
-            left: BorderSide(
-              color: loaded ? AppColors.accent : AppColors.line,
-              width: loaded ? 4 : 1,
-            ),
-            top: BorderSide(color: edge),
-            right: BorderSide(color: edge),
-            bottom: BorderSide(color: edge),
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: Text(
-                film,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            const Icon(AppIcons.caretDown, size: 16),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _recipeMenu(BuildContext context) => RecipePick(
+    key: menuKey,
+    name: name,
+    film: film,
+    recipes: recipes,
+    currentId: recipes.where((r) => r.name == name).firstOrNull?.id,
+    pending: onCamera != null,
+    tooltip: '레시피로 바꾸기',
+    onPicked: (recipe) {
+      if (recipe != null) onLoad(recipe);
+    },
+  );
 }
 
 /// Silver pill naming one changed value (`HIGHLIGHT −1 → +0.5`).

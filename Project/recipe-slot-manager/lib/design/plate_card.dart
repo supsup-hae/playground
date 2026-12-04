@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
-/// 실버 판 머리가 달린 값 묶음 카드. 머리 왼쪽에 [title](FILM 같은 묶음 이름), 오른쪽에 [trailing].
+/// A value group under a silver head: [title] on the left (a camera value
+/// name such as FILM in English capitals, or what the app does in Korean,
+/// decision C3), [trailing] on the right.
 class PlateCard extends StatelessWidget {
   const PlateCard({
     super.key,
@@ -31,6 +33,17 @@ class PlateCard extends StatelessWidget {
     color: AppColors.plateText,
   );
 
+  /// [titleStyle] for English capitals; Korean titles keep the body font
+  /// without the stamp's letter spacing (the dial font has no Hangul).
+  static TextStyle titleStyleFor(String title) =>
+      title.codeUnits.every((c) => c < 0x80)
+      ? titleStyle
+      : const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: AppColors.plateText,
+        );
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -52,7 +65,7 @@ class PlateCard extends StatelessWidget {
                   child: Text(
                     title,
                     overflow: TextOverflow.ellipsis,
-                    style: titleStyle,
+                    style: titleStyleFor(title),
                   ),
                 ),
                 ?trailing,

@@ -25,6 +25,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/account_link.py` | 계정 잇기 보드(`AccountLink`): 계정 메뉴 세 상태, LINK·PASSWORD 창, 연결 끊기 물음. `python3 tools/account_link.py <게시본 작업 폴더> [<공식 G svg>]` |
 | `tools/wide_choices.py` | 정할 것 A1–A4 보드(`WideChoices`): 넓은 창 배치·값 판 폭·카메라 탭 카드·탭 아이콘 채움을 지금 앱 캡처와 안으로 나란히. `python3 tools/wide_choices.py <게시본 작업 폴더> <캡처 폴더(test/capture 의 1440×900)> <탭 아이콘 윤곽 json>` |
 | `tools/wide_refine.py` | 정할 것 A 를 답에 맞춰 다듬은 보드(`WideRefine`): 카메라 탭 한 줄 머리 + 슬롯 카드 + 점 줄과 왼쪽 아래 "C1–C7 전체" 칸, 점 움직임(고르기·저장 전·쓰는 중·다 씀, 실제 속도), 세트 선반 + 넓게 펼친 카드. `wide_choices.py` 의 그리기 함수를 같이 쓴다. `python3 tools/wide_refine.py <게시본 작업 폴더>` |
+| `tools/pending_choices.py` | 남은 결정 보드(`PendMotion` B2 이어지는 전환·`PendLabels` C3 판 제목 글씨·`PendParts` C4 레시피 고르기 칸·`PendSpacing` E1 간격 32). `--index` 를 주면 게시본 `canvas.json` 에 "⓪ 남은 결정" 페이지와 보드·메모를 더한다. `python3 tools/pending_choices.py <게시본 작업 폴더> --index` |
 | `tools/recipe_view.py`·`drive_sync.py` | 레시피 넓은 창 보드(`RecipeView`), 드라이브 사진 폴더 보드(`DriveSync`). `python3 tools/drive_sync.py <게시본 작업 폴더>` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
@@ -142,7 +143,7 @@ node tools/audit.js canvas audit.json SlotsScreen.dc.html ImportScreen.dc.html
 |---|---|
 | `color/*` | `AppColors` (`color/background`, `color/accent` …). `color/scrim`(팝업 뒤 가림막, 검정 50%)은 2026-11-24 더함 |
 | `film/*` | 필름 통 C1–C7 칸 색 15개(`film/provia` … `film/unknown`, 2026-11-27 더함). 앱은 `filmColor()`(`lib/design/film_canister.dart`) |
-| `space/*` | `AppSpacing` xs·sm·md·lg·xl·xxl |
+| `space/*` | `AppSpacing` xs·sm·md·lg·xl (xxl 32 은 2026-12-04 E1 로 지움) |
 | `radius/*` | `AppRadius` sm·md·lg·xl·pill |
 | `type/*` | 글자 크기 12–48(`type/size-28` 다이얼 값은 2026-12-03 더함), `type/dial-family`(Barlow Condensed) |
 | `motion/*` | `AppMotion` fade·move·slide·press·stagger(시간), ease·spring·swing·drawer(곡선, swing·drawer 는 2026-12-01 더함), waveMs·waveRise·tabTurn(물결 간격·떠오름·탭 회전, 2026-12-01), pressScale·rise·dialogScale·arriveScale(크기, arriveScale 0.96 은 2026-12-02 연결 실패 카드). lamp 900ms·lampLow 0.35(카메라 탭 점 줄의 쓰는 중 깜박임, 2026-12-03 A3. Figma 변수 `motion/lamp`·`motion/lamp-low` 는 아직 더하지 않음). Figma 에 2026-12-02 더함: `motion/swing`·`motion/drawer`·`motion/tab-turn`(move 를 가리킴)·`motion/wave-rise`·`motion/wave-ms/0`–`6`·`motion/arrive-scale`. 역할 별칭(2026-11-21): open=slide, close=move, coverIn=move, coverOut=fade, advance=move (`MotionSystem` 보드, 코드는 `lib/design/motion/`). Figma 에서는 `motion/press`·`motion/stagger`·`motion/press-scale`·`motion/dialog-scale`(0.9, 2026-11-24 저장 팝업과 맞춤)·`motion/rise` (2026-11-13 더함), 역할 별칭 `motion/open`·`close`·`cover-in`·`cover-out`·`advance` 는 각각 slide·move·move·fade·move 변수를 가리킨다(2026-11-23 더함) |

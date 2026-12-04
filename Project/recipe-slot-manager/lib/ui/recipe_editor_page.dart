@@ -722,7 +722,7 @@ class _VersionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PlateCard(
-      title: 'VERSIONS',
+      title: '버전',
       child: Column(
         children: [
           for (var i = versions.length - 1; i >= 0; i--)
