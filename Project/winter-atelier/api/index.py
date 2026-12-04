@@ -133,7 +133,7 @@ def landing(kind, base):
     return document('<base href="'+base+'"><main><h1>'+label+'</h1><p role=status>초대장을 확인하고 있어요.</p></main>'+"""
 <script>(async()=>{
  const code=location.hash.slice(1);history.replaceState(null,'',location.pathname);
- const destination='../'+(document.baseURI.endsWith('/screen-invite/')?'screen/':'join/');
+ const destination='../'+(document.baseURI.endsWith('/screen-invite/')?'screen':'join');
  if(!code){location.replace(new URL(destination,document.baseURI));return}
  try{const r=await fetch('redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
  if(r.ok){location.replace(new URL(destination,document.baseURI));return}
@@ -173,7 +173,7 @@ def dispatch(s):
         if s.get('winter_auth'):
             try:
                 result=call('list',owner=s.user())
-                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage/">내 겨울나무 · '+html.escape(r['id'][:8])+'</a> · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
+                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 겨울나무 · '+html.escape(r['id'][:8])+'</a> · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
                 home=home.replace('</main>',forms+'</main>')
             except Failure as e:
                 if e.status!=401:raise
@@ -196,7 +196,7 @@ def dispatch(s):
     if path=='/create' and post:
         if not s.get('winter_auth'):
             call('guard');return go('/account')
-        tree=str(uuid.uuid4());call('create',owner=s.user(),tree=tree,**new_links(tree));return go('/t/'+tree+'/manage/')
+        tree=str(uuid.uuid4());call('create',owner=s.user(),tree=tree,**new_links(tree));return go('/t/'+tree+'/manage')
     match=re.fullmatch(r'/t/('+UUID+r')/(invite|screen-invite|manage|join|screen)(?:/([a-z_]*))?/?',path)
     if not match:raise Failure(404)
     tree,surface,action=match.groups();action=action or '';prefix='/t/'+tree+'/'
@@ -210,8 +210,8 @@ def dispatch(s):
             call('guard');raise Failure(403)
         receipt=call('exchange',tree=tree,role='exchange',digest=mac('verify',code),data={'kind':kind})
         if kind=='invite':
-            s.cookie('winter_join',s.signed('join',tree,s.browser()),prefix+'join/')
-        else:s.cookie('winter_screen',s.signed('screen-session',tree,receipt['version']),prefix+'screen/')
+            s.cookie('winter_join',s.signed('join',tree,s.browser()),prefix+'join')
+        else:s.cookie('winter_screen',s.signed('screen-session',tree,receipt['version']),prefix+'screen')
         return ret({'ok':True})
     if surface=='manage':
         if not s.get('winter_auth') and not action and not post:return go('/account')
@@ -234,7 +234,7 @@ def dispatch(s):
         if surface=='manage':
             for kind,target in [('invite','joinPath'),('screen','screenPath')]:
                 nonce=state.pop(kind+'_nonce')
-                state[target]=prefix+('invite' if kind=='invite' else 'screen-invite')+'/#'+mac(kind,tree,nonce)
+                state[target]=prefix+('invite' if kind=='invite' else 'screen-invite')+'#'+mac(kind,tree,nonce)
             if not state.pop('invite_on'):state['joinPath']=None
         if action:return ret(state)
         page=(ASSETS/'solstice-atelier.html').read_text().replace('<html lang="ko">','<html lang="ko" data-shared>',1)

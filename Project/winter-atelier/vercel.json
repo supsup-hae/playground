@@ -36,5 +36,6 @@
       "source": "/t/:path*",
       "destination": "/api/index?route=t/:path*"
     }
-  ]
+  ],
+  "trailingSlash": false
 }
