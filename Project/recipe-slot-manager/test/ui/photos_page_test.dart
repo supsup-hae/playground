@@ -558,6 +558,32 @@ void main() {
       expect(find.byType(PhotoDetailPage), findsOneWidget);
     });
 
+    testWidgets('창 폭이 1920·1200 을 넘나들어도 고른 사진이 남는다', (tester) async {
+      final pickedB = find.descendant(
+        of: find.byKey(PhotoListView.pickedKey),
+        matching: find.byKey(const ValueKey('photo-b.jpg')),
+      );
+      await seed(tester);
+      await app.pumpShell(tester, index: 3, size: const Size(2560, 1300));
+      await tester.pumpAndSettle();
+      expect(pickedB, findsNothing, reason: '처음에는 다른 사진이 골라져 있다');
+      await tester.tap(find.byKey(const ValueKey('photo-b.jpg')));
+      await tester.pumpAndSettle();
+      expect(pickedB, findsOneWidget);
+
+      for (final size in [
+        const Size(1100, 860),
+        const Size(2560, 1300),
+        const Size(1440, 900),
+      ]) {
+        TestApp.useWindow(tester, size);
+        await tester.pumpAndSettle();
+        if (size.width >= AppBreakpoints.wide) {
+          expect(pickedB, findsOneWidget, reason: '$size');
+        }
+      }
+    });
+
     testWidgets('1200 보다 좁으면 곁 칸 없이 누르면 바로 상세', (tester) async {
       await pumpPhotos(tester, size: const Size(1100, 900));
       expect(find.byType(PhotoPeek), findsNothing);
