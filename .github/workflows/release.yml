@@ -1,8 +1,9 @@
-name: Android 릴리스
+name: 릴리스 (Android·macOS)
 
-# Push a tag like v1.2.0 to build a signed release APK and attach it to a
-# GitHub Release of that tag (decisions D5). Pull requests that touch this
-# file or the Gradle signing setup build the APK too, without publishing.
+# Push a tag like v1.2.0 to build a signed release APK (decisions D5) and a
+# macOS app (ad-hoc signed, not notarized) and attach both to a GitHub Release
+# of that tag. Pull requests that touch this file or the Gradle signing setup
+# build them too, without publishing.
 # Secrets and steps: Project/recipe-slot-manager/docs/release-signing.md
 
 on:
@@ -11,11 +12,12 @@ on:
       - 'v*'
   pull_request:
     paths:
-      - .github/workflows/android-release.yml
+      - .github/workflows/release.yml
+      - .github/scripts/attach-to-release.sh
       - Project/recipe-slot-manager/android/app/build.gradle.kts
 
 concurrency:
-  group: android-release-${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -113,13 +115,85 @@ jobs:
           apk="$RUNNER_TEMP/recipe-slot-manager-$GITHUB_REF_NAME.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
           (cd "$RUNNER_TEMP" && sha256sum "$(basename "$apk")" > "$apk.sha256")
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --clobber --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
-              --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
-          fi
+          ../../.github/scripts/attach-to-release.sh "$apk" "$apk.sha256"
 
       - name: 서명 키 지우기
         if: always()
         run: rm -f "$RUNNER_TEMP/upload-keystore.jks" "$RUNNER_TEMP/supabase.json"
+
+  macos:
+    runs-on: macos-latest
+    permissions:
+      # Needed only by the release step, which runs on tag pushes.
+      contents: write
+    defaults:
+      run:
+        working-directory: Project/recipe-slot-manager
+    env:
+      IS_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: 태그에서 버전 읽기
+        if: env.IS_RELEASE == 'true'
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Tag must look like v1.2.0 (got $GITHUB_REF_NAME)"
+            exit 1
+          fi
+          echo "BUILD_NAME=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+
+      - name: 앱 설정 풀기
+        env:
+          SUPABASE_JSON: ${{ secrets.SUPABASE_JSON }}
+        run: |
+          if [ -n "$SUPABASE_JSON" ]; then
+            printf '%s' "$SUPABASE_JSON" > "$RUNNER_TEMP/supabase.json"
+          elif [ "$IS_RELEASE" = true ]; then
+            echo "::error::Missing repository secret: SUPABASE_JSON"
+            exit 1
+          else
+            echo "::notice::Missing secret SUPABASE_JSON: building with empty app settings"
+            cp supabase.example.json "$RUNNER_TEMP/supabase.json"
+          fi
+          if ! jq -e 'type == "object"' "$RUNNER_TEMP/supabase.json" > /dev/null; then
+            echo "::error::SUPABASE_JSON is not a JSON object"
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@0ca7a949e71ae44c8e688a51c5e7e93b2c87e295 # v2.22.0
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: 의존성 받기
+        run: flutter pub get
+
+      - name: release 맥 앱 빌드
+        run: |
+          args=(--release --dart-define-from-file="$RUNNER_TEMP/supabase.json")
+          if [ "$IS_RELEASE" = true ]; then
+            args+=(--build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER")
+          fi
+          flutter build macos "${args[@]}"
+
+      - name: 압축과 서명 확인
+        run: |
+          app="$(ls -d build/macos/Build/Products/Release/*.app | head -n 1)"
+          codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier'
+          name="recipe-slot-manager-${GITHUB_REF_NAME//\//-}-macos.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/$name"
+          (cd "$RUNNER_TEMP" && shasum -a 256 "$name" > "$name.sha256")
+          echo "MAC_ZIP=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
+
+      - name: GitHub Release 에 붙이기
+        if: env.IS_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ../../.github/scripts/attach-to-release.sh "$MAC_ZIP" "$MAC_ZIP.sha256"
+
+      - name: 앱 설정 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/supabase.json"

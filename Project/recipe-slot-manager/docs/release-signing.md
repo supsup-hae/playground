@@ -62,12 +62,13 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-`.github/workflows/android-release.yml` 이 APK 를 빌드해 Release `v1.0.0` 에 `recipe-slot-manager-v1.0.0.apk` 와 SHA-256 파일을 붙인다. 태그는 `v숫자.숫자.숫자` 꼴이다.
+`.github/workflows/release.yml` 이 Release `v1.0.0` 에 `recipe-slot-manager-v1.0.0.apk`, 맥 앱 `recipe-slot-manager-v1.0.0-macos.zip`, 각각의 SHA-256 파일을 붙인다. 태그는 `v숫자.숫자.숫자` 꼴이다.
 
 - 버전 이름은 태그에서, 버전 코드는 워크플로 실행 번호에서 가져온다(올릴 때마다 커져서 휴대폰이 업데이트로 받는다). `pubspec.yaml` 의 `version` 은 쓰지 않는다
 - `ANDROID_KEY_PASSWORD` 말고 비밀값이 하나라도 없거나, debug 키로 서명되면 멈춘다
+- 맥 앱은 Apple 인증서 없이(ad-hoc) 서명하고 공증하지 않는다. 내려받아 처음 열 때 막히면 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기" 를 누른다. 맥 빌드에는 `SUPABASE_JSON` 만 쓴다
 - 워크플로가 든 커밋(이 기능이 main 에 들어간 뒤)에 단 태그만 빌드된다
-- 워크플로 파일이나 `android/app/build.gradle.kts` 를 고친 PR 에서도 빌드만 해 본다(Release 에는 붙이지 않음)
+- 워크플로 파일이나 `android/app/build.gradle.kts` 를 고친 PR 에서도 두 앱을 빌드만 해 본다(Release 에는 붙이지 않음)
 
 ## 빌드
 
