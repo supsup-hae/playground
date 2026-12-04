@@ -101,7 +101,7 @@ class FolderReader implements PhotoSourceReader {
         }));
     final path = p.normalize(p.join(base, file.id));
     if (!p.isRelative(file.id) || !p.isWithin(p.normalize(base), path)) {
-      throw PhotoSourceException('출처 폴더 밖의 경로입니다: ${file.name}');
+      throw PhotoSourceException('선택한 폴더 밖의 경로입니다: ${file.name}');
     }
     try {
       final handle = await File(path).open();

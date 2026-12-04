@@ -254,7 +254,7 @@ class _ImportPageState extends State<ImportPage>
         _thumbnail = readExifThumbnail(file.bytes);
         _name.text = fitPresetName(file.name);
         _values = values;
-        if (values.isEmpty) _notice = '사진에서 레시피 값을 찾지 못했습니다';
+        if (values.isEmpty) _notice = '사진에서 레시피 설정값을 찾지 못했습니다';
       });
     } on ImportException catch (e) {
       setState(() {
@@ -339,7 +339,7 @@ class _ImportPageState extends State<ImportPage>
       _values = values;
       // The image's own heading names the recipe better than the file.
       _name.text = fitPresetName(read.title ?? file.name);
-      if (values.isEmpty) _notice = '이미지에서 레시피 항목을 찾지 못했습니다';
+      if (values.isEmpty) _notice = '이미지에서 레시피 설정값을 찾지 못했습니다';
       _startPour();
     });
   }
@@ -471,7 +471,7 @@ class _ImportPageState extends State<ImportPage>
     final (title, again, onAgain) = switch (_source) {
       ImportSource.cameraSlot => (
         'C1–C7',
-        '다시 읽기',
+        '다시 불러오기',
         _readingCamera ? null : _readCamera,
       ),
       ImportSource.exif => (

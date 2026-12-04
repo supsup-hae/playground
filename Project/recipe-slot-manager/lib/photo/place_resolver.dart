@@ -67,7 +67,7 @@ class PlaceResolver {
       } on GeocodeException catch (e) {
         if (_stopCodes.contains(e.code)) {
           final remaining = missing.length - resolved;
-          log.add('장소 이름: 받음 $resolved, 남음 $remaining (${e.message})');
+          log.add('장소 이름: 변환 $resolved, 남음 $remaining (${e.message})');
           return (resolved: resolved, remaining: remaining);
         }
         failed++;
@@ -77,8 +77,8 @@ class PlaceResolver {
     }
     log.add(
       failed == 0
-          ? '장소 이름: 받음 $resolved'
-          : '장소 이름: 받음 $resolved, 실패 $failed ($lastError)',
+          ? '장소 이름: 변환 $resolved'
+          : '장소 이름: 변환 $resolved, 실패 $failed ($lastError)',
     );
     return (resolved: resolved, remaining: failed);
   }

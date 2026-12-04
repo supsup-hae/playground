@@ -20,7 +20,7 @@ enum GeocoderChannel {
         let latitude = args["latitude"] as? Double,
         let longitude = args["longitude"] as? Double
       else {
-        return result(FlutterError(code: "arguments", message: "좌표가 없다", details: nil))
+        return result(FlutterError(code: "arguments", message: "위치 좌표가 없습니다", details: nil))
       }
       geocoder.reverseGeocodeLocation(
         CLLocation(latitude: latitude, longitude: longitude),

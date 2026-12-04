@@ -454,7 +454,7 @@ void main() {
     await tester.tap(find.text('Acros Street'));
     await tester.pumpAndSettle();
     expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
-    await tester.tap(find.text('취소').last);
+    await tester.tap(find.text('계속 수정'));
     await tester.pumpAndSettle();
     expect(nameInEditor(tester), 'EDIT');
 

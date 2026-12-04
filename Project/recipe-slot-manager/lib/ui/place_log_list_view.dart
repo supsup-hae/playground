@@ -143,7 +143,7 @@ class PlaceLogTile extends StatelessWidget {
               final place? when !place.isEmpty => place.parts.join(' '),
               _ => formatGeoPoint(location),
             },
-            if (accuracy != null) '(약 ${accuracy.round()} m)',
+            if (accuracy != null) '(약 ${accuracy.round()}m)',
           ].join(' ');
     final slots = [
       for (var i = 0; i < log.slots.length; i++)

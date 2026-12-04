@@ -204,7 +204,7 @@ class _SlotsPageState extends State<SlotsPage> {
                 (_pending.remove(now.slot)?.isNotEmpty ?? false) |
                 (_names.remove(now.slot) != null);
             if (hadEdits) {
-              _session.log.add('C${now.slot} 카메라 값 변경으로 미저장 편집 값 초기화');
+              _session.log.add('C${now.slot} 카메라 값 변경으로 미저장 수정값 초기화');
               dropped.add(now.slot);
             }
           }
@@ -227,7 +227,7 @@ class _SlotsPageState extends State<SlotsPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            '카메라에서 ${dropped.map((s) => 'C$s').join(', ')} 값이 바뀌어 고친 값을 지웠습니다',
+            '카메라에서 ${dropped.map((s) => 'C$s').join(', ')} 값이 바뀌어 수정한 값을 초기화했습니다',
           ),
         ),
       );
@@ -295,7 +295,7 @@ class _SlotsPageState extends State<SlotsPage> {
         reason: [
           stoppedWriteReason(reason, failure != null && started ? [slot] : []),
           // The edits stay; the screen may be empty until read again.
-          if (_hasPending) '고친 값은 그대로 있습니다',
+          if (_hasPending) '수정한 값은 그대로 남아 있습니다',
         ].join('\n'),
         onRetry: () => _retry(() => _writeSlot(slot)),
       );
@@ -353,7 +353,7 @@ class _SlotsPageState extends State<SlotsPage> {
     try {
       files = await _session.backups.list();
     } on FileSystemException catch (e) {
-      _session.log.add('복원 실패: 백업 목록 ${e.message}');
+      _session.log.add('복원 실패: 백업 목록 읽기 오류 (${e.message})');
       return;
     }
     if (!mounted) return;
@@ -366,7 +366,7 @@ class _SlotsPageState extends State<SlotsPage> {
       final backup = await _session.backups.load(file);
       if (backup.model != _session.model) {
         _session.log.add(
-          '백업 모델(${backup.model})이 연결된 카메라(${_session.model})와 다릅니다',
+          '백업 모델 불일치: 백업 ${backup.model}, 연결 카메라 ${_session.model}',
         );
         throw const SlotWriteException('다른 카메라의 백업입니다');
       }
@@ -522,7 +522,7 @@ class _SlotsPageState extends State<SlotsPage> {
     StateIcon(
       key: SlotsPage.rereadKey,
       icon: AppIcons.arrowsClockwise,
-      label: '다시 읽기',
+      label: '다시 불러오기',
       busy: _session.busy,
       onPressed: _idle ? _readAll : null,
     ),
@@ -536,7 +536,7 @@ class _SlotsPageState extends State<SlotsPage> {
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         if (widget.library.loadouts case final sets when sets.isNotEmpty) ...[
-          const PopupMenuItem(enabled: false, child: Text('세트 적용')),
+          const PopupMenuItem(enabled: false, child: Text('세트 카메라에 저장')),
           for (final set in sets) _setItem(set),
           const PopupMenuDivider(),
         ],
@@ -817,7 +817,7 @@ class _SlotsPageState extends State<SlotsPage> {
               Row(
                 spacing: AppSpacing.sm,
                 children: [
-                  const Text('C1–C7 전체', style: AppType.label),
+                  const Text('사용자 설정 전체', style: AppType.label),
                   const Spacer(),
                   Text(
                     same == null ? '같은 세트 없음' : '같은 세트',

@@ -36,7 +36,7 @@ class OcrChannel : MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (call.method != "recognize") return result.notImplemented()
         val bytes = call.arguments as? ByteArray
-            ?: return result.error("arguments", "이미지 바이트가 없다", null)
+            ?: return result.error("arguments", "이미지 데이터가 없습니다", null)
         decoder.execute {
             val bitmap = decode(bytes)
             if (bitmap == null) {

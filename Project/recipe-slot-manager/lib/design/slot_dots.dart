@@ -107,7 +107,7 @@ class ErrorLine extends StatelessWidget {
     this.text, {
     super.key,
     this.onRetry,
-    this.retryLabel = '다시 하기',
+    this.retryLabel = '다시 시도',
   });
 
   final String text;

@@ -415,7 +415,7 @@ class _RecipeColorPickerState extends State<RecipeColorPicker> {
                       spacing: AppSpacing.sm,
                       children: [
                         const Text(
-                          '이 색이 든 세트',
+                          '이 색을 쓰는 세트',
                           style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textMuted,

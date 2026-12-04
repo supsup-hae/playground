@@ -251,7 +251,7 @@ class _StripState extends State<_Strip> {
     final label = switch (phase) {
       _Phase.ready => widget.offer.label,
       _Phase.saving => '저장 중',
-      _Phase.saved => widget.offer.saved ?? '저장함',
+      _Phase.saved => widget.offer.saved ?? '저장 완료',
     };
     return SizedBox(
       height: ShutterBar.height,

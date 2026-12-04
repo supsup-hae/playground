@@ -209,7 +209,7 @@ void main() {
       ),
     );
     expect(find.text('드라이브를 읽지 못했습니다'), findsOneWidget);
-    await tester.tap(find.text('다시 하기'));
+    await tester.tap(find.text('다시 시도'));
     expect(tries, 1);
   });
 

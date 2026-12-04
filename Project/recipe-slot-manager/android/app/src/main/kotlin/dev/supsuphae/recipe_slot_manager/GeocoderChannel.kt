@@ -33,10 +33,10 @@ class GeocoderChannel(context: Context) : MethodChannel.MethodCallHandler {
         val latitude = call.argument<Double>("latitude")
         val longitude = call.argument<Double>("longitude")
         if (latitude == null || longitude == null) {
-            return result.error("arguments", "좌표가 없다", null)
+            return result.error("arguments", "위치 좌표가 없습니다", null)
         }
         if (!Geocoder.isPresent()) {
-            return result.error("unavailable", "이 기기에는 주소 변환 기능이 없다", null)
+            return result.error("unavailable", "현재 기기에서는 주소 변환 기능을 지원하지 않습니다", null)
         }
         if (Build.VERSION.SDK_INT >= 33) {
             geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {

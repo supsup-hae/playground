@@ -378,7 +378,10 @@ class _SignInDialogState extends State<SignInDialog>
         await _mail();
       }
     } on AuthException catch (e) {
-      final (message, field) = _refusalOf(e);
+      final (message, field) = _refusalOf(
+        e,
+        fallback: _signUp ? '계정을 만들지 못했습니다' : '로그인하지 못했습니다',
+      );
       _refuse(message, field);
     } on Exception {
       _refuse('서버에 연결하지 못했습니다', _Field.none);
@@ -395,7 +398,7 @@ class _SignInDialogState extends State<SignInDialog>
       if (!mounted) return;
       await _mail();
     } on AuthException catch (e) {
-      final (message, field) = _refusalOf(e);
+      final (message, field) = _refusalOf(e, fallback: '메일을 보내지 못했습니다');
       _refuse(message, field);
     } on Exception {
       _refuse('서버에 연결하지 못했습니다', _Field.none);
@@ -421,7 +424,7 @@ class _SignInDialogState extends State<SignInDialog>
       if (!mounted) return;
       await _signedIn();
     } on AuthException catch (e) {
-      final (message, field) = _refusalOf(e);
+      final (message, field) = _refusalOf(e, fallback: '비밀번호를 바꾸지 못했습니다');
       _refuse(message, field);
     } on Exception {
       _refuse('서버에 연결하지 못했습니다', _Field.none);
@@ -447,7 +450,7 @@ class _SignInDialogState extends State<SignInDialog>
       if (!mounted) return;
       await _mail();
     } on AuthException catch (e) {
-      final (message, _) = _refusalOf(e);
+      final (message, _) = _refusalOf(e, fallback: '메일을 보내지 못했습니다');
       if (mounted) setState(() => _message = message);
     } on Exception {
       if (mounted) setState(() => _message = '서버에 연결하지 못했습니다');
@@ -487,12 +490,20 @@ class _SignInDialogState extends State<SignInDialog>
     } on AuthException catch (e) {
       if (!current()) return;
       _relax();
-      final (message, _) = _refusalOf(e);
+      final (message, _) = _refusalOf(
+        e,
+        fallback: _mode == _Mode.link
+            ? 'Google 계정을 연결하지 못했습니다'
+            : 'Google로 로그인하지 못했습니다',
+      );
       _refuse(message, _Field.none);
     } on Exception {
       if (!current()) return;
       _relax();
-      _refuse('Google 로 로그인하지 못했습니다', _Field.none);
+      _refuse(
+        _mode == _Mode.link ? 'Google 계정을 연결하지 못했습니다' : 'Google로 로그인하지 못했습니다',
+        _Field.none,
+      );
     }
   }
 
@@ -949,7 +960,7 @@ class _SignInDialogState extends State<SignInDialog>
   /// button (B1).
   Widget _googleButton(bool busy) => GoogleSignInButton(
     key: SignInDialog.googleKey,
-    label: _signUp ? 'Google 로 가입' : 'Google 로 계속',
+    label: _signUp ? 'Google로 가입' : 'Google로 계속',
     onPressed: busy ? null : _google,
   );
 
@@ -998,7 +1009,7 @@ class _SignInDialogState extends State<SignInDialog>
       ),
       GoogleSignInButton(
         key: SignInDialog.googleKey,
-        label: 'Google 로 계속',
+        label: 'Google로 계속',
         onPressed: busy ? null : _google,
       ),
       if (_message != null) _hint(_message!, false),
@@ -1019,7 +1030,7 @@ class _SignInDialogState extends State<SignInDialog>
           spacing: AppSpacing.md,
           children: [
             _rule('${SignInDialog.minLength}자 이상', SignInDialog.longEnough(pw)),
-            _rule('글자와 숫자 섞기', SignInDialog.mixed(pw)),
+            _rule('영문·한글과 숫자 포함', SignInDialog.mixed(pw)),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
@@ -1034,7 +1045,7 @@ class _SignInDialogState extends State<SignInDialog>
           onSubmitted: _submit,
         ),
         if (confirm.isNotEmpty)
-          _hint(confirmOk ? '두 비밀번호가 같습니다' : '두 비밀번호가 다릅니다', confirmOk),
+          _hint(confirmOk ? '비밀번호가 일치합니다' : '비밀번호가 일치하지 않습니다', confirmOk),
       ],
     );
   }
@@ -1091,7 +1102,7 @@ class _SignInDialogState extends State<SignInDialog>
                   color: AppColors.text,
                 ),
               ),
-              const TextSpan(text: ' 로 보낸 메일의 코드와 새 비밀번호를 넣으세요.'),
+              const TextSpan(text: ' 주소로 보낸 메일의 인증 코드와 새 비밀번호를 입력하세요.'),
             ],
           ),
           style: const TextStyle(fontSize: 14, height: 1.5),
@@ -1103,7 +1114,7 @@ class _SignInDialogState extends State<SignInDialog>
           _Field.code,
           _input(
             key: SignInDialog.codeKey,
-            label: '메일의 코드',
+            label: '인증 코드',
             controller: _code,
             enabled: !busy,
             keyboard: TextInputType.number,
@@ -1161,7 +1172,7 @@ class _SignInDialogState extends State<SignInDialog>
                   color: AppColors.text,
                 ),
               ),
-              const TextSpan(text: ' 로 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.'),
+              const TextSpan(text: ' 주소로 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.'),
             ],
           ),
           style: const TextStyle(fontSize: 14, height: 1.5),
@@ -1222,7 +1233,7 @@ class _SignInDialogState extends State<SignInDialog>
   /// The button's word once it worked.
   String get _doneWord => switch (widget.purpose) {
     SignInPurpose.signIn => '로그인됨',
-    SignInPurpose.linkGoogle => '이어짐',
+    SignInPurpose.linkGoogle => '연결됨',
     SignInPurpose.setPassword => '저장됨',
   };
 
@@ -1392,20 +1403,26 @@ enum _Field { email, password, code, none }
 
 /// What the server's refusal means, in plain Korean, and which field it is
 /// about. The server's own words are English.
-(String, _Field) _refusalOf(AuthException e) => switch (e.code) {
+(String, _Field) _refusalOf(
+  AuthException e, {
+  String fallback = '요청을 처리하지 못했습니다',
+}) => switch (e.code) {
   'invalid_credentials' => ('이메일 또는 비밀번호가 맞지 않습니다', _Field.password),
   'user_already_exists' || 'email_exists' => ('이미 가입한 이메일입니다', _Field.email),
   'weak_password' => ('비밀번호가 너무 약합니다. 규칙을 확인하세요', _Field.password),
   'email_not_confirmed' => ('메일의 링크를 누른 뒤 로그인하세요', _Field.email),
   'over_email_send_rate_limit' ||
-  'over_request_rate_limit' => ('잠시 뒤 다시 해 보세요', _Field.none),
+  'over_request_rate_limit' => ('잠시 뒤 다시 시도하세요', _Field.none),
   'email_address_invalid' => ('이메일 형식이 아닙니다', _Field.email),
-  'otp_expired' => ('코드가 맞지 않거나 시간이 지났습니다. 메일을 다시 보내 보세요', _Field.code),
-  'same_password' => ('전과 다른 비밀번호를 쓰세요', _Field.password),
+  'otp_expired' => ('인증 코드가 맞지 않거나 유효 시간이 지났습니다. 메일을 다시 보내세요', _Field.code),
+  'same_password' => ('이전과 다른 비밀번호를 입력하세요', _Field.password),
   'user_not_found' => ('가입하지 않은 이메일입니다', _Field.email),
-  'identity_already_exists' => ('이 Google 계정은 이미 다른 계정에 이어져 있습니다', _Field.none),
-  'manual_linking_disabled' => ('서버에서 계정 잇기가 꺼져 있습니다', _Field.none),
-  _ => ('로그인하지 못했습니다 (${e.code ?? e.statusCode ?? '알 수 없음'})', _Field.none),
+  'identity_already_exists' => (
+    '이 Google 계정은 이미 다른 계정에 연결되어 있습니다',
+    _Field.none,
+  ),
+  'manual_linking_disabled' => ('서버에서 계정 연결이 비활성화되어 있습니다', _Field.none),
+  _ => ('$fallback (${e.code ?? e.statusCode ?? '알 수 없음'})', _Field.none),
 };
 
 /// The four corner marks of a viewfinder.
@@ -1571,10 +1588,10 @@ class _HandoffState extends State<_Handoff> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final back = widget.step == GoogleStep.confirm;
     final (title, note) = switch ((widget.linked, back)) {
-      (true, _) when widget.adding => ('계정 이어짐', '이제 Google 로도 로그인됩니다'),
+      (true, _) when widget.adding => ('계정 연결됨', '이제 Google로도 로그인할 수 있습니다'),
       (true, _) => ('로그인됨', '동기화를 이어갑니다'),
-      (_, true) => ('계정 확인 중', 'Google 에서 돌아왔습니다'),
-      _ => ('Google 에서 로그인하세요', '끝나면 이 창으로 돌아옵니다'),
+      (_, true) => ('계정 확인 중', 'Google에서 돌아왔습니다'),
+      _ => ('Google에서 로그인하세요', '끝나면 이 창으로 돌아옵니다'),
     };
     return Semantics(
       container: true,

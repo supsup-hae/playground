@@ -131,9 +131,9 @@ class PhotoSync {
     await remote.upsertLogs(upLogs);
 
     log.add(
-      '사진 동기화: 사진 받음 ${remotePhotos.length}, 올림 ${upPhotos.length}, '
-      '기록 받음 $added, 올림 ${upLogs.length}, 건너뜀 $skipped, '
-      '위치 ${shareLocation ? '올림(약 100m)' : '안 올림'}',
+      '사진 동기화: 사진 다운로드 ${remotePhotos.length}, 업로드 ${upPhotos.length}, '
+      '기록 다운로드 $added, 업로드 ${upLogs.length}, 건너뜀 $skipped, '
+      '위치 ${shareLocation ? '업로드(약 100m)' : '미업로드'}',
     );
     if (device case final device?) {
       try {
@@ -196,8 +196,8 @@ class PhotoSync {
     }
     await photos.replaceAccountSources(rows.values.toList());
     log.add(
-      '사진 폴더 동기화: 계정 ${rows.length}, 올림 ${merged.length}, '
-      '뺌 ${gone.length}, 건너뜀 $skipped',
+      '사진 폴더 동기화: 계정 ${rows.length}, 업로드 ${merged.length}, '
+      '제외 ${gone.length}, 건너뜀 $skipped',
     );
   }
 }

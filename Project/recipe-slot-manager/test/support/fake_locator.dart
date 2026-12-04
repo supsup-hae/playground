@@ -18,6 +18,7 @@ class FakeLocator implements Locator {
   @override
   Future<LocationFix> current() async {
     if (failure case final failure?) throw failure;
-    return fix ?? (throw const LocateException('unavailable', '위치를 받지 못했습니다'));
+    return fix ??
+        (throw const LocateException('unavailable', '위치 정보를 가져오지 못했습니다'));
   }
 }

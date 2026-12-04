@@ -81,7 +81,7 @@ void main() {
     expect((result.resolved, result.remaining), (1, 0));
     expect(places.place('35.6587,139.7000')?.country, '나라 35.65871');
     expect(progress, [(0, 1), (1, 1)]);
-    expect(log.entries.last.$2, '장소 이름: 받음 1');
+    expect(log.entries.last.$2, '장소 이름: 변환 1');
   });
 
   test('요청 사이에는 1초를 기다린다', () async {
@@ -120,7 +120,7 @@ void main() {
     final second = await resolver.resolveMissing();
 
     expect((first.resolved, first.remaining), (1, 2));
-    expect(log.entries.map((e) => e.$2), contains('장소 이름: 받음 1, 남음 2 (연결 없음)'));
+    expect(log.entries.map((e) => e.$2), contains('장소 이름: 변환 1, 남음 2 (연결 없음)'));
     expect(geocoder.requests, hasLength(2));
     expect((second.resolved, second.remaining), (2, 0));
   });
@@ -140,7 +140,7 @@ void main() {
     expect((result.resolved, result.remaining), (1, 1));
     expect(places.contains('1.0000,1.0000'), isFalse);
     expect(places.contains('2.0000,2.0000'), isTrue);
-    expect(log.entries.last.$2, '장소 이름: 받음 1, 실패 1 (알 수 없는 오류)');
+    expect(log.entries.last.$2, '장소 이름: 변환 1, 실패 1 (알 수 없는 오류)');
   });
 
   test('물을 것이 없으면 로그를 남기지 않는다', () async {

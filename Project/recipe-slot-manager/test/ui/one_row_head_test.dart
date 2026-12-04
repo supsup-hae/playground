@@ -106,7 +106,7 @@ void main() {
     expect(find.byType(LoadoutAside), findsOneWidget);
     expect(find.byType(LoadoutPhotos), findsOneWidget);
     expect(find.text('카메라와 비교'), findsOneWidget);
-    expect(find.text('카메라를 읽지 않음'), findsOneWidget);
+    expect(find.text('사용자 설정을 아직 불러오지 않음'), findsOneWidget);
     expect(find.text('저장 기록 없음'), findsOneWidget);
     expect(
       find.byKey(LoadoutAside.showMapKey),

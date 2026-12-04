@@ -10,7 +10,7 @@ Future<bool> confirmDiscard(BuildContext context) async =>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('취소'),
+            child: const Text('계속 수정'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),

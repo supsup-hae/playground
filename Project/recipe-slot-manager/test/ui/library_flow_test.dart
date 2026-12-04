@@ -201,7 +201,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('카메라 그대로'), findsNWidgets(6));
-      expect(find.text('바뀌는 슬롯 1 · C2'), findsOneWidget);
+      expect(find.text('바뀌는 슬롯 1개 · C2'), findsOneWidget);
       expect(find.text('HIGHLIGHT'), findsNothing, reason: '값 비교 없음');
       expect(find.text('+1.5'), findsNothing);
 
@@ -317,7 +317,7 @@ void main() {
       await TestApp.settle(tester);
 
       expect(find.textContaining('값 1개 바뀜'), findsOneWidget);
-      expect(find.text('바뀌는 슬롯 1 · C3'), findsOneWidget);
+      expect(find.text('바뀌는 슬롯 1개 · C3'), findsOneWidget);
     });
 
     testWidgets('쓰기가 실패하면 비교를 비우고 다시 읽게 하며 로그에 남긴다', (tester) async {
@@ -327,7 +327,7 @@ void main() {
       await TestApp.tapAndWait(tester, find.text('카메라에 저장'));
 
       expect(find.text('저장 실패'), findsOneWidget);
-      expect(find.text('다시 읽기'), findsOneWidget);
+      expect(find.text('다시 불러오기'), findsOneWidget);
       expect(
         app.session.log.entries.map((e) => e.$2),
         contains(startsWith('카메라에 저장 실패')),

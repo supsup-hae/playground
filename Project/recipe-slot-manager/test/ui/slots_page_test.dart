@@ -477,7 +477,7 @@ void main() {
     );
     expect(
       [for (final (_, line) in app.session.log.entries) line],
-      contains('C5 카메라 값 변경으로 미저장 편집 값 초기화'),
+      contains('C5 카메라 값 변경으로 미저장 수정값 초기화'),
       reason: '버린 수정은 기록에 알린다',
     );
     expect(
@@ -631,7 +631,7 @@ void main() {
       reason: '위쪽 막대에도 같은 이유가 보인다',
     );
     expect(
-      find.textContaining('고친 값은 그대로 있습니다'),
+      find.textContaining('수정한 값은 그대로 남아 있습니다'),
       findsOneWidget,
       reason: '쓰지 못한 편집이 남아 있다고 알린다',
     );
@@ -760,12 +760,12 @@ void main() {
       expect(count, greaterThan(0));
       expect(
         app.session.log.entries.last.$2,
-        allOf(startsWith('레시피로 저장:'), contains('새 레시피 $count')),
+        allOf(startsWith('레시피로 저장:'), contains('새 레시피 $count개')),
       );
 
       await menu(tester, SlotsPage.keepAllKey);
       expect(app.library.recipes, hasLength(count));
-      expect(app.session.log.entries.last.$2, contains('그대로 $count'));
+      expect(app.session.log.entries.last.$2, contains('변경 없음 $count개'));
     });
 
     testWidgets('넓은 창 왼쪽 아래 칸의 두 단추도 ⋯ 메뉴와 같은 일을 한다', (tester) async {

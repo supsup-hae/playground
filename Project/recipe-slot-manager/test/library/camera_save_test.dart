@@ -41,7 +41,7 @@ void main() {
     for (final r in app.library.recipes) {
       expect(app.library.versionsOf(r.id), hasLength(versions[r.id]!.length));
     }
-    expect(slotSaveSummary(again), '그대로 ${again.length}');
+    expect(slotSaveSummary(again), '변경 없음 ${again.length}개');
   });
 
   test('값이 같으면 이름이 달라도 보관함 레시피를 쓰고 이름은 그대로', () async {

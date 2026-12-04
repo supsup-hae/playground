@@ -33,7 +33,7 @@ Future<T?> readJsonFile<T>(
     final stamp = now.toUtc().toIso8601String().replaceAll(':', '-');
     final moved = await file.rename('${file.path}.corrupt-$stamp');
     errors.add(
-      '${p.basename(file.path)} 읽기 실패, ${p.basename(moved.path)} 로 옮김: '
+      '${p.basename(file.path)} 읽기 실패, 손상 백업(${p.basename(moved.path)})으로 이동: '
       '${e.message}',
     );
     return null;

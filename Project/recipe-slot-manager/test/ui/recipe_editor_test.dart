@@ -174,7 +174,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
-    await tester.tap(find.text('취소'));
+    await tester.tap(find.text('계속 수정'));
     await tester.pumpAndSettle();
     expect(find.byType(RecipeEditorPage), findsOneWidget);
 
@@ -373,7 +373,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('row-shadow')));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(RegExp('초기값으로')).first);
+    await tester.tap(find.bySemanticsLabel(RegExp('기본값으로')).first);
     await tester.pumpAndSettle();
     semantics.dispose();
     await TestApp.tapAndWait(tester, find.text('v4 저장'));

@@ -74,7 +74,7 @@ void main() {
     expect(places.contains('35.6587,139.7005'), isTrue);
     expect(
       log.entries.map((e) => e.$2),
-      contains('저장 기록: 도쿄 밤 · 35.6587, 139.7005 (약 12 m)'),
+      contains('저장 기록: 도쿄 밤 · 35.6587, 139.7005 (약 12m)'),
     );
   });
 

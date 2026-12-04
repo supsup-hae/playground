@@ -103,8 +103,8 @@ Future<List<SlotSave>> saveSlotsAsRecipes(
 String slotSaveSummary(List<SlotSave> saves) {
   int count(LibrarySaveKind kind) => saves.where((s) => s.kind == kind).length;
   return [
-    if (count(LibrarySaveKind.created) case final n when n > 0) '새 레시피 $n',
-    if (count(LibrarySaveKind.versioned) case final n when n > 0) '새 버전 $n',
-    if (count(LibrarySaveKind.kept) case final n when n > 0) '그대로 $n',
+    if (count(LibrarySaveKind.created) case final n when n > 0) '새 레시피 $n개',
+    if (count(LibrarySaveKind.versioned) case final n when n > 0) '새 버전 $n개',
+    if (count(LibrarySaveKind.kept) case final n when n > 0) '변경 없음 $n개',
   ].join(' · ');
 }

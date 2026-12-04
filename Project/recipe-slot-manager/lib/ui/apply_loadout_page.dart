@@ -191,7 +191,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   child: ErrorLine(
                     '사용자 설정을 불러오지 못했습니다',
                     onRetry: _read,
-                    retryLabel: '다시 읽기',
+                    retryLabel: '다시 불러오기',
                   ),
                 ),
               ),
@@ -248,7 +248,7 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   child: Text(
                     changed.isEmpty
                         ? '바뀌는 슬롯 없음'
-                        : '바뀌는 슬롯 ${changed.length} · ${changed.join(', ')}',
+                        : '바뀌는 슬롯 ${changed.length}개 · ${changed.join(', ')}',
                     style: const TextStyle(fontSize: 14, color: AppColors.text),
                   ),
                 ),

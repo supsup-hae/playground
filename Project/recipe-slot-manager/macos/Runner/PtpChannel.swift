@@ -46,7 +46,7 @@ final class PtpChannel: NSObject {
       return
     }
     guard pendingConnect == nil else {
-      result(FlutterError(code: "busy", message: "이미 연결 중이다", details: nil))
+      result(FlutterError(code: "busy", message: "이미 연결 중입니다", details: nil))
       return
     }
     pendingConnect = result
@@ -97,7 +97,7 @@ final class PtpChannel: NSObject {
     guard let camera, device === camera, !isReady else { return }
     guard camera.capabilities.contains(ICDeviceCapability.cameraDeviceCanAcceptPTPCommands.rawValue)
     else {
-      failConnect("이 카메라는 PTP 명령을 받지 않는다")
+      failConnect("이 카메라는 PTP 명령을 지원하지 않습니다")
       return
     }
     isReady = true
@@ -112,13 +112,13 @@ final class PtpChannel: NSObject {
       return
     }
     guard !sendInFlight else {
-      result(FlutterError(code: "busy", message: "앞의 PTP 명령이 끝나지 않았다", details: nil))
+      result(FlutterError(code: "busy", message: "이전 PTP 명령이 아직 끝나지 않았습니다", details: nil))
       return
     }
     guard let args = arguments as? [String: Any],
       let command = args["command"] as? FlutterStandardTypedData
     else {
-      result(FlutterError(code: "arguments", message: "command 가 없다", details: nil))
+      result(FlutterError(code: "arguments", message: "전송할 PTP 명령이 없습니다", details: nil))
       return
     }
     let outData = (args["data"] as? FlutterStandardTypedData)?.data
@@ -132,7 +132,7 @@ final class PtpChannel: NSObject {
       guard !finished else { return }
       finished = true
       self?.resetSession()
-      result(FlutterError(code: "timeout", message: "PTP 응답 시간 초과로 연결을 끊었다", details: nil))
+      result(FlutterError(code: "timeout", message: "PTP 응답 시간이 초과되어 연결을 끊었습니다", details: nil))
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + timeoutSeconds, execute: timeout)
 
@@ -157,7 +157,7 @@ final class PtpChannel: NSObject {
   // MARK: - disconnect
 
   private func disconnect(_ result: @escaping FlutterResult) {
-    failConnect("연결을 끊었다")
+    failConnect("연결을 끊었습니다")
     result(nil)
   }
 }
@@ -204,7 +204,7 @@ extension PtpChannel: ICCameraDeviceDelegate {
   func didRemove(_ device: ICDevice) {
     guard device === camera else { return }
     if isReady { channel?.invokeMethod("detached", arguments: nil) }
-    failConnect("카메라가 분리됐다")
+    failConnect("카메라 연결이 끊겼습니다")
   }
 
   func device(_ device: ICDevice, didOpenSessionWithError error: Error?) {}

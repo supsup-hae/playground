@@ -29,7 +29,7 @@ final class PhotoSource {
     this.shownPath,
   });
 
-  static const _errorMessage = '사진 출처 형식 오류';
+  static const _errorMessage = '사진 폴더 형식 오류';
 
   factory PhotoSource.fromJson(Object? json) {
     if (json case {

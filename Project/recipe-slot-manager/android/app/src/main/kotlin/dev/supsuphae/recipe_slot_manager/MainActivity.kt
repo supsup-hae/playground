@@ -48,7 +48,7 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
-    @Deprecated("FlutterActivity 가 아직 Activity Result API 대신 이 콜백을 넘긴다")
+    @Deprecated("FlutterActivity still forwards this callback instead of the Activity Result API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (photoChannel?.onActivityResult(requestCode, resultCode, data) == true) return
         @Suppress("DEPRECATION")
