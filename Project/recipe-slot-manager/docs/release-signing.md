@@ -62,7 +62,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-`.github/workflows/release.yml` 이 Release `v1.0.0` 에 `recipe-slot-manager-v1.0.0.apk`, 맥 앱 `recipe-slot-manager-v1.0.0-macos.zip`, 각각의 SHA-256 파일을 붙인다. 태그는 `v숫자.숫자.숫자` 꼴이다.
+`.github/workflows/release.yml` 이 Release `v1.0.0` 에 `recipe-slot-manager-v1.0.0.apk`, 맥 앱 `recipe-slot-manager-v1.0.0-macos.dmg`(열어서 앱을 응용 프로그램 폴더로 끌어 놓는다), 각각의 SHA-256 파일을 붙인다. 태그는 `v숫자.숫자.숫자` 꼴이다.
 
 - 버전 이름은 태그에서, 버전 코드는 워크플로 실행 번호에서 가져온다(올릴 때마다 커져서 휴대폰이 업데이트로 받는다). `pubspec.yaml` 의 `version` 은 쓰지 않는다
 - `ANDROID_KEY_PASSWORD` 말고 비밀값이 하나라도 없거나, debug 키로 서명되면 멈춘다

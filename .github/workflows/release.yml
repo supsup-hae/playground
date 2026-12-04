@@ -178,21 +178,33 @@ jobs:
           fi
           flutter build macos "${args[@]}"
 
-      - name: 압축과 서명 확인
+      - name: 서명 확인과 DMG 만들기
         run: |
           app="$(ls -d build/macos/Build/Products/Release/*.app | head -n 1)"
           codesign --verify --deep --strict "$app"
           codesign -dv "$app" 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier'
-          name="recipe-slot-manager-${GITHUB_REF_NAME//\//-}-macos.zip"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/$name"
+          # Disk image with the app and an Applications shortcut to drag it onto.
+          stage="$RUNNER_TEMP/dmg"
+          rm -rf "$stage" && mkdir -p "$stage"
+          ditto "$app" "$stage/$(basename "$app")"
+          ln -s /Applications "$stage/Applications"
+          name="recipe-slot-manager-${GITHUB_REF_NAME//\//-}-macos.dmg"
+          # hdiutil sometimes fails with "Resource busy" on hosted runners.
+          for attempt in 1 2 3; do
+            hdiutil create -volname "Recipe Slot Manager" -srcfolder "$stage" \
+              -fs HFS+ -format UDZO -ov "$RUNNER_TEMP/$name" && break
+            [ "$attempt" -lt 3 ] || exit 1
+            sleep 5
+          done
+          hdiutil verify "$RUNNER_TEMP/$name"
           (cd "$RUNNER_TEMP" && shasum -a 256 "$name" > "$name.sha256")
-          echo "MAC_ZIP=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
+          echo "MAC_DMG=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
 
       - name: GitHub Release 에 붙이기
         if: env.IS_RELEASE == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ../../.github/scripts/attach-to-release.sh "$MAC_ZIP" "$MAC_ZIP.sha256"
+        run: ../../.github/scripts/attach-to-release.sh "$MAC_DMG" "$MAC_DMG.sha256"
 
       - name: 앱 설정 지우기
         if: always()

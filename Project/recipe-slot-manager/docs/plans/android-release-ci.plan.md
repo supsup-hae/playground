@@ -7,7 +7,7 @@ D5 를 바꿈: release 키는 맥에서 만들어 비밀번호 관리자에 백�
 - [x] 1. `android/app/build.gradle.kts`: 환경 변수 `RSM_KEYSTORE_FILE`·`RSM_KEYSTORE_PASSWORD`·`RSM_KEY_PASSWORD`(없으면 저장소 비밀번호)·`RSM_KEY_ALIAS`(기본 `upload`)가 있으면 그 키로, 없으면 `key.properties`, 둘 다 없으면 debug 키
 - [x] 2. `.github/workflows/release.yml`(처음 이름 `android-release.yml`): `v*` 태그 푸시 → 비밀값 확인 → keystore 풀기 → `flutter build apk --release`(버전 이름은 태그, 버전 코드는 실행 번호, 앱 설정은 `SUPABASE_JSON`) → `apksigner` 로 debug 키가 아닌지 확인 → Release 만들기(있으면 파일 바꾸기). 워크플로·Gradle 파일을 고친 PR 은 빌드만
 - [x] 3. `release-signing.md` 에 비밀값 이름, base64 명령, 릴리스 방법. `review-fix.plan.md` 의 D5 기록, `unverified.md` 확인 항목
-- [x] 4. 같은 태그 릴리스에 맥 앱도 붙인다(사람 요청). `macos` 작업이 `macos-latest` 에서 `flutter build macos --release` → `codesign --verify` → `.app` 을 zip 으로(`ditto`) → Release 에 붙이기. 서명은 지금처럼 ad-hoc(`CODE_SIGN_IDENTITY = "-"`)이고 공증은 하지 않는다. 두 작업이 동시에 Release 를 만들 수 있어 `.github/scripts/attach-to-release.sh` 가 올리기 → 없으면 만들기 → 그사이 생겼으면 다시 올리기 순으로 한다
+- [x] 4. 같은 태그 릴리스에 맥 앱도 붙인다(사람 요청). `macos` 작업이 `macos-latest` 에서 `flutter build macos --release` → `codesign --verify` → `.app` 과 응용 프로그램 폴더 바로가기를 담은 DMG(`hdiutil create -format UDZO`, 처음에는 zip 이었다가 사람 요청으로 바꿈) → Release 에 붙이기. 서명은 지금처럼 ad-hoc(`CODE_SIGN_IDENTITY = "-"`)이고 공증은 하지 않는다. 두 작업이 동시에 Release 를 만들 수 있어 `.github/scripts/attach-to-release.sh` 가 올리기 → 없으면 만들기 → 그사이 생겼으면 다시 올리기 순으로 한다
 - [ ] 5. 사람: 비밀값 올리기, 병합 뒤 첫 태그로 확인
 
 ## 맥 앱 서명·공증 (하지 않음)
