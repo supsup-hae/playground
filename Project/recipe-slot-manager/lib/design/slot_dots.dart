@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/motion/feedback.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
@@ -95,6 +96,41 @@ class EmptyState extends StatelessWidget {
     ),
     ?action,
   ];
+}
+
+/// A load that failed (shared parts 2): a warning icon, one line saying
+/// what failed, and the one thing to try again, in a row that wraps. The
+/// same everywhere a list, a folder or the camera could not be read; a
+/// screen that is merely empty uses [EmptyState] instead.
+class ErrorLine extends StatelessWidget {
+  const ErrorLine(
+    this.text, {
+    super.key,
+    this.onRetry,
+    this.retryLabel = '다시 하기',
+  });
+
+  final String text;
+  final VoidCallback? onRetry;
+  final String retryLabel;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.xs,
+    children: [
+      const Icon(AppIcons.warningCircle, size: 18, color: AppColors.danger),
+      Text(text, style: const TextStyle(color: AppColors.text)),
+      if (onRetry case final retry?)
+        TextButton.icon(
+          onPressed: retry,
+          icon: const Icon(AppIcons.arrowsClockwise, size: 16),
+          label: Text(retryLabel),
+        ),
+    ],
+  );
 }
 
 /// The red stroke across an empty screen's icon.

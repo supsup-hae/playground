@@ -117,7 +117,7 @@ class SyncService extends ChangeNotifier {
       await _syncPhotos();
       return true;
     } on Exception catch (e) {
-      log.add('동기화 실패: $e');
+      log.add('동기화 실패: ${describeSyncFailure(e)}');
       return false;
     } finally {
       _syncing = false;
@@ -151,7 +151,7 @@ class SyncService extends ChangeNotifier {
         '업로드 ${up.length}, 건너뜀 $skipped',
       );
     } on Exception catch (e) {
-      log.add('버전 동기화 실패: $e');
+      log.add('버전 동기화 실패: ${describeSyncFailure(e)}');
     }
   }
 
@@ -159,7 +159,7 @@ class SyncService extends ChangeNotifier {
     try {
       await photos?.sync(shareLocation: _shareLocation);
     } on Exception catch (e) {
-      log.add('사진 동기화 실패: $e');
+      log.add('사진 동기화 실패: ${describeSyncFailure(e)}');
     }
   }
 
@@ -204,4 +204,23 @@ class _Parsed<T> {
     final remote = remoteUpdatedAt[id];
     return remote == null || localUpdatedAt.isAfter(remote);
   }
+}
+
+/// What the server's per-account row cap (`supabase/row-limits.sql`, which
+/// fails with `row_limit <table>: <max>`) means, in plain words. Any other
+/// failure is given as it came.
+String describeSyncFailure(Object error) {
+  final text = '$error';
+  final cap = RegExp(r'row_limit (\w+): (\d+)').firstMatch(text);
+  if (cap == null) return text;
+  final what = switch (cap[1]) {
+    'recipes' => '레시피',
+    'loadouts' => '세트',
+    'recipe_versions' => '레시피 버전',
+    'photos' => '사진 색인',
+    'place_logs' => '세트 기록',
+    'photo_sources' => '사진 출처',
+    final other => other,
+  };
+  return '서버에 둘 수 있는 $what 수(${cap[2]}개)를 넘었습니다';
 }

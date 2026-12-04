@@ -190,9 +190,14 @@ class ScreenHeader extends StatelessWidget {
     super.key,
     this.trailing = const [],
     this.backLabel = '이전 화면으로',
+    this.titleWidget,
   });
 
   final String title;
+
+  /// Drawn in place of [title] when the title needs its own look (the photo
+  /// detail's file name in the dial face, rolling as the photo changes).
+  final Widget? titleWidget;
 
   /// Where back goes, read out on the [BackTile].
   final String backLabel;
@@ -205,12 +210,14 @@ class ScreenHeader extends StatelessWidget {
     final back = [
       if (Navigator.of(context).canPop()) BackTile(label: backLabel),
     ];
-    final text = Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppType.screenTitle,
-    );
+    final text =
+        titleWidget ??
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.screenTitle,
+        );
     // Wide: the title keeps its width so [trailing] (often Expanded) gets the
     // rest and ends at the right edge.
     if (!AppBreakpoints.isCompact(context)) {

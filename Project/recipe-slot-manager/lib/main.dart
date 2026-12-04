@@ -115,7 +115,19 @@ Future<void> main() async {
         library: library,
         photos: photos,
         placeLogger: placeLogger,
-        headerActions: [SyncBar(sync: sync, auth: auth)],
+        headerActions: [
+          SyncBar(
+            sync: sync,
+            auth: auth,
+            deleteAccount: auth == null
+                ? null
+                : () async {
+                    await Supabase.instance.client.rpc<void>(
+                      'delete_my_account',
+                    );
+                  },
+          ),
+        ],
         landFromBoot: !reduced,
         bootAt: dial.elapsed,
       ),

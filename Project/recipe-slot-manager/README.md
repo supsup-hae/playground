@@ -28,7 +28,7 @@ Android 는 `flutter run -d <기기 id>` 로 실행한다. 휴대폰 설치, 카
 
 ### Supabase 동기화 (선택)
 
-1. Supabase 프로젝트의 SQL 편집기에서 `supabase/setup.sql`(레시피·세트), `supabase/photo-log.sql`(사진 색인·세트 저장 기록), `supabase/recipe-versions.sql`(레시피 버전), `supabase/photo-sources.sql`(계정의 사진 폴더 목록)을 차례로 실행한다(테이블, 권한, RLS)
+1. Supabase 프로젝트의 SQL 편집기에서 `supabase/setup.sql`(레시피·세트), `supabase/photo-log.sql`(사진 색인·세트 저장 기록), `supabase/recipe-versions.sql`(레시피 버전), `supabase/photo-sources.sql`(계정의 사진 폴더 목록), `supabase/account-delete.sql`(앱의 계정 삭제), `supabase/row-limits.sql`(계정마다 행 수 상한)을 차례로 실행한다(테이블, 권한, RLS)
 2. `supabase.example.json` 을 `supabase.json` 으로 복사하고 프로젝트 URL 과 publishable key 를 넣는다. 이 파일은 저장소에 올리지 않는다
 3. `flutter run -d macos --dart-define-from-file=supabase.json`
 
