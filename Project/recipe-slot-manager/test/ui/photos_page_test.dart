@@ -257,7 +257,7 @@ void main() {
     expect(inList(find.text('다른 기기')), findsOneWidget);
     await openPhoto(tester, 'k');
 
-    expect(find.text('현재 기기에 없는 사진'), findsOneWidget);
+    expect(find.text('현재 기기에 없는 사진입니다'), findsOneWidget);
   });
 
   group('기록 보기', () {
@@ -298,7 +298,7 @@ void main() {
       final sheet = find.byType(BottomSheet);
       for (final text in [
         '15:00 · 도쿄 밤',
-        '일본 도쿄도 시부야구 진난 (약 12 m)',
+        '일본 도쿄도 시부야구 진난 (약 12m)',
         'C1 Eterna 밤 · C7 Classic Neg.',
       ]) {
         expect(

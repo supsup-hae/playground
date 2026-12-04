@@ -53,7 +53,7 @@ void main() {
     expect(store.photosOf('s1'), hasLength(3));
     expect(store.summary.byFilmSimulation, {0x10: 2, 0x11: 1});
     expect(store.sourceById('s1')!.indexedAt, isNotNull);
-    expect(log.entries.last.$2, startsWith('사진 색인: 새로 3, 바뀜 0, 지움 0, 실패 0'));
+    expect(log.entries.last.$2, startsWith('사진 색인: 추가 3, 변경 0, 삭제 0, 실패 0'));
   });
 
   test('바뀐 것이 없으면 사진을 다시 읽지 않는다', () async {

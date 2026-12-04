@@ -52,7 +52,7 @@ void main() {
         File('${file.path}.corrupt-2026-10-20T09-30-00.000Z').existsSync(),
         isTrue,
       );
-      expect(errors.single, startsWith('$name 읽기 실패, $name.corrupt-'));
+      expect(errors.single, startsWith('$name 읽기 실패, 손상 백업($name.corrupt-'));
     }
   });
 

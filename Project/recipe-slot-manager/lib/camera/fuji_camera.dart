@@ -196,7 +196,9 @@ class FujiCamera {
     _slotChanged = true;
     final code = await _setProp(FujiProp.presetSlot, value);
     if (code != PtpResponse.ok) {
-      throw SlotWriteException('C$slot 선택 거부 (0x${code.toRadixString(16)})');
+      throw SlotWriteException(
+        'C$slot 슬롯 선택이 거부되었습니다 (0x${code.toRadixString(16)})',
+      );
     }
     await Future<void>.delayed(slotSwitchDelay);
   }

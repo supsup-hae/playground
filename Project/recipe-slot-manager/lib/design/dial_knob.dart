@@ -533,7 +533,7 @@ class _ResetButtonState extends State<_ResetButton> {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '${widget.label} 초기값으로',
+      label: '${widget.label} 기본값으로',
       child: FocusRing(
         radius: AppRadius.pill,
         child: Focus(

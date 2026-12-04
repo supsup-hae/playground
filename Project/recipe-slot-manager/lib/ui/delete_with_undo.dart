@@ -56,7 +56,7 @@ Future<void> deleteWithUndo(
     SnackBar(
       duration: undoTime,
       persist: keep,
-      content: Text('"$name" 삭제함'),
+      content: Text('"$name" 항목을 삭제했습니다'),
       action: SnackBarAction(
         label: '되돌리기',
         onPressed: () async {

@@ -398,7 +398,7 @@ void main() {
       await TestApp.tapAndWait(tester, find.byKey(FilePickArea.areaKey));
       await tester.pumpAndSettle();
 
-      expect(find.text('이미지에서 레시피 항목을 찾지 못했습니다'), findsOneWidget);
+      expect(find.text('이미지에서 레시피 설정값을 찾지 못했습니다'), findsOneWidget);
       expect(canImport(tester), isFalse);
     });
 

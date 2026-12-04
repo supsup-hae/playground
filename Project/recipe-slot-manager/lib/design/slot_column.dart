@@ -224,7 +224,7 @@ class _SlotDotState extends State<_SlotDot> with TickerProviderStateMixin {
     final ring = widget.pending && !widget.writing;
     return Semantics(
       label: widget.writing
-          ? '카메라에 쓰는 중'
+          ? '카메라에 저장 중'
           : ring
           ? '저장하지 않은 변경'
           : null,

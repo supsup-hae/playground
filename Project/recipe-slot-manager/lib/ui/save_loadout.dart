@@ -165,7 +165,7 @@ Future<LoadoutSaved?> saveLoadout(
           : 'C1–C7',
       slots: [for (final w in written) w.slot],
       names: [for (final w in written) w.name],
-      done: '저장 · 되돌리려면 카메라 탭 ⋯ › 백업에서 복원',
+      done: '저장 완료 · 되돌리려면 카메라 탭 ⋯ › 백업에서 복원',
     );
   }
   // The record may wait for a location fix, so it is not awaited.

@@ -87,7 +87,7 @@ void main() {
     expect(inCard(find.bySemanticsLabel('슬롯 1개에 레시피')), findsOneWidget);
     expect(inCard(find.text('—')), findsOneWidget, reason: '카메라에 저장한 적 없음');
     expect(inCard(find.text('카메라')), findsNothing);
-    expect(inCard(find.byTooltip('편집')), findsOneWidget);
+    expect(inCard(find.byTooltip('수정')), findsOneWidget);
     expect(inCard(find.byTooltip('비교')), findsOneWidget);
   });
 
@@ -199,7 +199,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester, size: const Size(320, 900));
 
-    for (final label in ['편집', '비교']) {
+    for (final label in ['수정', '비교']) {
       expect(
         tester.getSize(find.byTooltip(label)).height,
         greaterThanOrEqualTo(44),
@@ -224,7 +224,7 @@ void main() {
     await tester.runAsync(() => loadout('a', '가을', List.filled(7, null)));
     await pump(tester);
 
-    await tester.tap(find.byTooltip('편집'));
+    await tester.tap(find.byTooltip('수정'));
     await tester.pumpAndSettle();
     expect(find.byType(LoadoutEditorPage), findsOneWidget);
 

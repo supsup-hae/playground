@@ -197,7 +197,7 @@ class SyncBar extends StatelessWidget {
         ),
         const PopupMenuDivider(),
         if (!methods.google && google != null)
-          item(linkGoogleKey, 'link', AppIcons.link, 'Google 계정 잇기'),
+          item(linkGoogleKey, 'link', AppIcons.link, 'Google 계정 연결'),
         if (methods.google && !methods.email)
           item(setPasswordKey, 'password', AppIcons.password, '비밀번호 만들기'),
         if (methods.google && methods.email)
@@ -234,7 +234,7 @@ class SyncBar extends StatelessWidget {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Google 연결 끊기'),
-          content: const Text('이메일과 비밀번호로는 그대로 로그인됩니다.'),
+          content: const Text('이메일과 비밀번호로는 그대로 로그인할 수 있습니다.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -265,7 +265,7 @@ class SyncBar extends StatelessWidget {
         SnackBar(
           content: Text(
             e.code == 'single_identity_not_deletable'
-                ? '로그인 방법이 하나뿐이라 끊을 수 없습니다'
+                ? '로그인 방법이 하나뿐이어서 Google 연결을 끊을 수 없습니다'
                 : 'Google 연결을 끊지 못했습니다',
           ),
         ),
@@ -342,7 +342,7 @@ Future<bool> confirmDeleteAccount(BuildContext context) async =>
       builder: (context) => AlertDialog(
         title: const Text('계정 삭제'),
         content: const Text(
-          '서버의 레시피, 세트, 사진 색인, 세트 기록이 모두 지워지고 되돌릴 수 없습니다. '
+          '서버의 레시피, 세트, 사진 색인, 세트 기록이 모두 삭제되며 되돌릴 수 없습니다. '
           '이 기기의 자료는 그대로 남습니다.',
         ),
         actions: [
@@ -376,9 +376,9 @@ Future<void> deleteAccountOf(
   try {
     await delete();
   } on Exception {
-    messenger?.showSnackBar(const SnackBar(content: Text('계정을 지우지 못했습니다')));
+    messenger?.showSnackBar(const SnackBar(content: Text('계정을 삭제하지 못했습니다')));
     return;
   }
   await signOutOf(auth);
-  messenger?.showSnackBar(const SnackBar(content: Text('계정을 지웠습니다')));
+  messenger?.showSnackBar(const SnackBar(content: Text('계정을 삭제했습니다')));
 }

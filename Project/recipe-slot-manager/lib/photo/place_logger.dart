@@ -85,6 +85,6 @@ class PlaceLogger {
     if (location == null) return '위치 없음 (${entry.missingReason})';
     final accuracy = entry.accuracy;
     return '${formatGeoPoint(location)}'
-        '${accuracy == null ? '' : ' (약 ${accuracy.round()} m)'}';
+        '${accuracy == null ? '' : ' (약 ${accuracy.round()}m)'}';
   }
 }

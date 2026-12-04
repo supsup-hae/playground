@@ -105,7 +105,7 @@ class PhotoIndexer extends ChangeNotifier {
     final watch = Stopwatch()..start();
     final reader =
         readers[source.kind] ??
-        (throw PhotoSourceException('현재 기기에서는 ${source.name} 출처를 읽을 수 없습니다'));
+        (throw PhotoSourceException('현재 기기에서는 ${source.name} 폴더를 읽을 수 없습니다'));
     try {
       return await _indexWith(reader, source, onProgress, watch);
     } finally {
@@ -151,8 +151,8 @@ class PhotoIndexer extends ChangeNotifier {
       elapsed: watch.elapsed,
     );
     log.add(
-      '사진 색인: 새로 ${result.added}, 바뀜 ${result.changed}, '
-      '지움 ${result.removed}, 실패 ${result.failed}, '
+      '사진 색인: 추가 ${result.added}, 변경 ${result.changed}, '
+      '삭제 ${result.removed}, 실패 ${result.failed}, '
       '${(result.elapsed.inMilliseconds / 1000).toStringAsFixed(1)}초',
     );
     return result;

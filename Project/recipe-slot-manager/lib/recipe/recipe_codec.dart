@@ -41,7 +41,7 @@ SlotSnapshot encodeValues(
     if (!isApplicable(field, effective)) continue;
     if (field is ChoiceField && !field.isWritable(value)) {
       throw FormatException(
-        '${field.label} ${field.display(value)} 은 카메라에서 아직 확인하지 않아 쓰지 않습니다',
+        '${field.label}의 ${field.display(value)} 값은 카메라에서 아직 확인되지 않아 저장하지 않습니다',
         value,
       );
     }

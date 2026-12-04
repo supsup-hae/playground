@@ -454,11 +454,11 @@ void main() {
           'PostgrestException(message: row_limit recipes: 2000, code: P0001)',
         ),
       ),
-      '서버에 둘 수 있는 레시피 수(2000개)를 넘었습니다',
+      '서버에 저장할 수 있는 레시피 최대 개수(2000개)를 초과했습니다',
     );
     expect(
       describeSyncFailure(Exception('row_limit photos: 50000')),
-      '서버에 둘 수 있는 사진 색인 수(50000개)를 넘었습니다',
+      '서버에 저장할 수 있는 사진 색인 최대 개수(50000개)를 초과했습니다',
     );
     expect(describeSyncFailure(Exception('offline')), 'Exception: offline');
   });

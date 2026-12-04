@@ -46,7 +46,7 @@ class LocationChannel(private val activity: Activity) : MethodChannel.MethodCall
 
     private fun requestAccess(result: MethodChannel.Result) {
         if (granted()) return result.success(true)
-        if (pendingAccess != null) return result.error("busy", "권한 요청이 진행 중이다", null)
+        if (pendingAccess != null) return result.error("busy", "권한 요청이 진행 중입니다", null)
         pendingAccess = result
         // 함께 요청해야 Android 12+ 에서 "정확한 위치"와 "대략적 위치"를 고를 수 있다.
         activity.requestPermissions(
@@ -67,12 +67,12 @@ class LocationChannel(private val activity: Activity) : MethodChannel.MethodCall
     }
 
     private fun current(result: MethodChannel.Result) {
-        if (!granted()) return result.error("denied", "위치 권한이 없다", null)
+        if (!granted()) return result.error("denied", "위치 권한이 없습니다", null)
         // passive 는 위치를 꺼도 목록에 남고 스스로 위치를 구하지 않으므로 뺀다.
         val providers = manager.getProviders(true) - LocationManager.PASSIVE_PROVIDER
         val enabled = if (Build.VERSION.SDK_INT >= 28) manager.isLocationEnabled else true
         if (!enabled || providers.isEmpty()) {
-            return result.error("disabled", "위치가 꺼져 있다", null)
+            return result.error("disabled", "위치 서비스가 꺼져 있습니다", null)
         }
         try {
             if (Build.VERSION.SDK_INT >= 30) {

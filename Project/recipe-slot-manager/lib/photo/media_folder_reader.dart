@@ -77,7 +77,7 @@ class MediaFolderReader implements PhotoSourceReader {
 Future<T> _call<T>(String method, [Object? arguments]) async {
   try {
     final result = await photoChannel.invokeMethod<T>(method, arguments);
-    if (result == null) throw PhotoSourceException('사진을 읽지 못했습니다: $method');
+    if (result == null) throw const PhotoSourceException('사진을 읽지 못했습니다');
     return result;
   } on PlatformException catch (e) {
     if (e.code == 'volume') rethrow;

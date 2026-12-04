@@ -86,7 +86,7 @@ class CameraSession extends ChangeNotifier {
     } on SlotWriteException catch (e) {
       failure = e.message;
     } on FileSystemException catch (e) {
-      failure = '백업 파일 ${e.message}';
+      failure = '백업 파일 오류: ${e.message}';
     } on FormatException catch (e) {
       failure = '형식 오류: ${e.message}';
     } catch (e) {

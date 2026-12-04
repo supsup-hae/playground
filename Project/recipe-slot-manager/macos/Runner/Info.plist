@@ -23,7 +23,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>USB로 연결한 후지필름 카메라의 커스텀 슬롯을 읽고 쓴다.</string>
+	<string>USB로 연결한 후지필름 카메라의 사용자 설정(C1–C7)을 읽고 저장하기 위해 필요합니다.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>

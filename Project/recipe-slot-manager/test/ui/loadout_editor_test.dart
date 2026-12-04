@@ -290,7 +290,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('저장하지 않은 변경을 버릴까요?'), findsOneWidget);
-    await tester.tap(find.text('취소'));
+    await tester.tap(find.text('계속 수정'));
     await tester.pumpAndSettle();
     expect(find.byType(LoadoutEditorPage), findsOneWidget);
 
@@ -394,7 +394,7 @@ void main() {
 
     expect(app.library.loadouts, isEmpty);
     expect(find.byType(LoadoutEditorPage), findsNothing);
-    expect(find.text('"야간" 삭제함'), findsOneWidget);
+    expect(find.text('"야간" 항목을 삭제했습니다'), findsOneWidget);
 
     await TestApp.tapAndWait(tester, find.text('되돌리기'));
     expect(app.library.loadouts.single.name, '야간');

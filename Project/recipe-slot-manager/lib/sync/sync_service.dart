@@ -219,8 +219,8 @@ String describeSyncFailure(Object error) {
     'recipe_versions' => '레시피 버전',
     'photos' => '사진 색인',
     'place_logs' => '세트 기록',
-    'photo_sources' => '사진 출처',
+    'photo_sources' => '사진 폴더',
     final other => other,
   };
-  return '서버에 둘 수 있는 $what 수(${cap[2]}개)를 넘었습니다';
+  return '서버에 저장할 수 있는 $what 최대 개수(${cap[2]}개)를 초과했습니다';
 }

@@ -515,7 +515,7 @@ class _PhotoViewState extends State<_PhotoView> {
     final location = info.location;
     final name = switch (entry.place?.parts) {
       final parts? when parts.isNotEmpty => parts.join(' '),
-      _ => location == null ? '위치 없음' : '장소 정보 확인 중',
+      _ => location == null ? '위치 없음' : '장소 확인 중',
     };
     return PlateCard(
       key: PhotoDetailPage.placeKey,
@@ -635,7 +635,7 @@ class _NoImage extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: AppColors.surfaceRaised,
     child: Center(
-      child: Text(photo.fromOtherDevice ? '현재 기기에 없는 사진' : '사진을 열 수 없습니다'),
+      child: Text(photo.fromOtherDevice ? '현재 기기에 없는 사진입니다' : '사진을 열 수 없습니다'),
     ),
   );
 }

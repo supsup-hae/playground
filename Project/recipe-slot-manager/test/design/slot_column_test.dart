@@ -225,7 +225,7 @@ void main() {
         findsNothing,
         reason: '고리 대신 깜박임',
       );
-      expect(find.bySemanticsLabel('카메라에 쓰는 중'), findsOneWidget);
+      expect(find.bySemanticsLabel('카메라에 저장 중'), findsOneWidget);
       var low = 1.0;
       for (var ms = 0; ms < AppMotion.lamp.inMilliseconds; ms += 50) {
         await tester.pump(const Duration(milliseconds: 50));

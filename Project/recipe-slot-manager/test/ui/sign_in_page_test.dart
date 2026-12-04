@@ -343,11 +343,11 @@ void main() {
     await tester.enterText(find.byKey(SignInDialog.passwordKey), 'abcd1234');
     await tester.enterText(find.byKey(SignInDialog.confirmKey), 'abcd12');
     await tester.pump();
-    expect(find.text('두 비밀번호가 다릅니다'), findsOneWidget);
+    expect(find.text('비밀번호가 일치하지 않습니다'), findsOneWidget);
     expect(primary(tester).onPressed, isNull);
     await tester.enterText(find.byKey(SignInDialog.confirmKey), 'abcd1234');
     await tester.pumpAndSettle();
-    expect(find.text('두 비밀번호가 같습니다'), findsOneWidget);
+    expect(find.text('비밀번호가 일치합니다'), findsOneWidget);
     expect(primary(tester).onPressed, isNotNull);
 
     // The eye shows both passwords.
@@ -482,7 +482,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '비밀번호 바꾸기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('코드가 맞지 않거나 시간이 지났습니다. 메일을 다시 보내 보세요'), findsOneWidget);
+    expect(
+      find.text('인증 코드가 맞지 않거나 유효 시간이 지났습니다. 메일을 다시 보내세요'),
+      findsOneWidget,
+    );
     expect(edgeOf(tester, SignInDialog.codeKey), AppColors.chip);
     expect(auth.passwords, isEmpty);
 
@@ -528,7 +531,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, '비밀번호 바꾸기'));
     await tester.pumpAndSettle();
-    expect(find.text('전과 다른 비밀번호를 쓰세요'), findsOneWidget);
+    expect(find.text('이전과 다른 비밀번호를 입력하세요'), findsOneWidget);
 
     await tester.tap(find.byIcon(AppIcons.x));
     await tester.pumpAndSettle();
@@ -564,7 +567,7 @@ void main() {
       final button = tester.getRect(find.byKey(SignInDialog.googleKey));
       final email = tester.getRect(find.byKey(SignInDialog.emailKey));
       expect(button.bottom, lessThan(email.top));
-      expect(find.text('Google 로 계속'), findsOneWidget);
+      expect(find.text('Google로 계속'), findsOneWidget);
       expect(find.text('또는 이메일'), findsOneWidget);
       // B1: Google's own dark button with its colour G.
       expect(
@@ -615,7 +618,7 @@ void main() {
         expect(find.text('GOOGLE'), findsOneWidget);
         expect(find.text('LINKING'), findsOneWidget);
         expect(find.byKey(SignInDialog.linkStepsKey), findsOneWidget);
-        expect(find.bySemanticsLabel('Google 에서 로그인하세요'), findsOneWidget);
+        expect(find.bySemanticsLabel('Google에서 로그인하세요'), findsOneWidget);
         expect(find.text('끝나면 이 창으로 돌아옵니다'), findsOneWidget);
         expect(lamp(tester), AppColors.accent);
         // G5: at Google the mark is out of focus.
@@ -723,7 +726,7 @@ void main() {
       google.result.completeError(Exception('network'));
       await tester.pumpAndSettle();
       expect(find.text('ERROR'), findsOneWidget);
-      expect(find.text('Google 로 로그인하지 못했습니다'), findsOneWidget);
+      expect(find.text('Google로 로그인하지 못했습니다'), findsOneWidget);
       expect(find.byKey(SignInDialog.googleKey), findsOneWidget);
     });
 
@@ -753,7 +756,7 @@ void main() {
         const AuthException('exists', code: 'identity_already_exists'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('이 Google 계정은 이미 다른 계정에 이어져 있습니다'), findsOneWidget);
+      expect(find.text('이 Google 계정은 이미 다른 계정에 연결되어 있습니다'), findsOneWidget);
       expect(find.byKey(SignInDialog.googleKey), findsOneWidget);
     });
   });

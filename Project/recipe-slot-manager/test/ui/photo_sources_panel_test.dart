@@ -70,13 +70,13 @@ void main() {
 
     await TestApp.tapAndWait(tester, find.byTooltip('새 사진 읽기'));
 
-    expect(find.text('사진 4장 · 위치 있음 0장 · 읽지 못함 1장'), findsOneWidget);
+    expect(find.text('사진 4장 · 위치 정보 0장 · 읽기 실패 1장'), findsOneWidget);
     expect(find.text('ETERNA/CINEMA 2'), findsOneWidget);
     expect(find.text('CLASSIC Neg. 1'), findsOneWidget);
     expect(find.textContaining('4장'), findsWidgets);
     expect(
       app.session.log.entries.map((e) => e.$2),
-      contains(startsWith('사진 색인: 새로 4')),
+      contains(startsWith('사진 색인: 추가 4')),
     );
   });
 

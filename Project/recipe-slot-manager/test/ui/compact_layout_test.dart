@@ -210,7 +210,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     final card = tester.getRect(find.byKey(LoadoutListPage.cardKey('l1')));
-    for (final tooltip in ['편집', '비교']) {
+    for (final tooltip in ['수정', '비교']) {
       final button = tester.getRect(find.byTooltip(tooltip));
       expect(card.contains(button.center), isTrue, reason: '$tooltip 단추');
     }

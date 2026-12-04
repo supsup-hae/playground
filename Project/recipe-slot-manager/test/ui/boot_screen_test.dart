@@ -9,7 +9,7 @@ void main() {
 
     expect(find.byType(DialSpinLoader), findsOneWidget);
     expect(find.text('USB'), findsNothing);
-    expect(find.text('카메라 설정을 읽는 중'), findsNothing);
+    expect(find.text('사용자 설정 불러오는 중'), findsNothing);
     expect(tester.getSemantics(find.byType(DialSpinLoader)).label, '여는 중');
     // The turn-in plays once and stops, so nothing is left running.
     await tester.pumpAndSettle();

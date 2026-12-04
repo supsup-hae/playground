@@ -133,7 +133,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('${source.name} 폴더 제외'),
-        content: const Text('목록과 색인에서만 제외하며 실제 사진 파일은 지우지 않습니다.'),
+        content: const Text('목록과 색인에서만 제외하며 실제 사진 파일은 삭제하지 않습니다.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -173,7 +173,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             PlateCard(
-              title: '사진 출처',
+              title: '사진 폴더',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -257,8 +257,8 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
             ],
             const SizedBox(height: AppSpacing.lg),
             Text(
-              '사진 ${summary.total}장 · 위치 있음 ${summary.withLocation}장 · '
-              '읽지 못함 ${summary.failed}장',
+              '사진 ${summary.total}장 · 위치 정보 ${summary.withLocation}장 · '
+              '읽기 실패 ${summary.failed}장',
             ),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
@@ -283,7 +283,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
   Widget _sourceTile(PhotoSource source, bool enabled) {
     final count = _store.photosOf(source.id).length;
     final kind = switch (source.kind) {
-      PhotoSourceKind.folder when source.isDrive => 'Google 드라이브(맥 폴더)',
+      PhotoSourceKind.folder when source.isDrive => 'Google 드라이브(Mac 폴더)',
       PhotoSourceKind.folder => '폴더',
       PhotoSourceKind.mediaFolder => '휴대폰 폴더',
       PhotoSourceKind.drive => 'Google 드라이브',
@@ -364,7 +364,7 @@ class _PhotoSourcesPanelState extends State<PhotoSourcesPanel> {
           const Expanded(
             child: Text(
               '사진 위치 접근이 허용되지 않아 위치를 읽을 수 없습니다. '
-              '허용한 뒤 새 사진 읽기를 다시 누르세요.',
+              '허용한 뒤 "새 사진 읽기"를 다시 누르세요.',
             ),
           ),
           if (allow != null)

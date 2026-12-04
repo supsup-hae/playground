@@ -801,7 +801,7 @@ class _LoadoutCard extends StatelessWidget {
             );
             final buttons = [
               AppIconButton(
-                label: '편집',
+                label: '수정',
                 onPressed: onEdit,
                 icon: const MotionIcon(AppIcons.pencilSimple),
               ),
@@ -1155,7 +1155,7 @@ class _ShelfCanister extends StatelessWidget {
     return Semantics(
       button: true,
       selected: picked,
-      label: '$name, 슬롯 $filled개${onCamera ? ', 카메라에 든 세트' : ''}',
+      label: '$name, 슬롯 $filled개${onCamera ? ', 카메라에 저장된 세트' : ''}',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -1220,7 +1220,7 @@ class _CanisterRow extends StatelessWidget {
       button: true,
       selected: picked,
       expanded: picked,
-      label: '$name, 슬롯 $filled개${onCamera ? ', 카메라에 든 세트' : ''}',
+      label: '$name, 슬롯 $filled개${onCamera ? ', 카메라에 저장된 세트' : ''}',
       excludeSemantics: true,
       // Gives under the finger, then springs back (P2).
       child: PressScale(

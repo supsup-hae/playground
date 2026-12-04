@@ -16,7 +16,7 @@ enum OcrChannel {
         return
       }
       guard let data = (call.arguments as? FlutterStandardTypedData)?.data else {
-        result(FlutterError(code: "arguments", message: "이미지 바이트가 없다", details: nil))
+        result(FlutterError(code: "arguments", message: "이미지 데이터가 없습니다", details: nil))
         return
       }
       DispatchQueue.global(qos: .userInitiated).async {

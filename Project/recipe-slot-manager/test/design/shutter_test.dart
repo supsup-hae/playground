@@ -171,7 +171,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('C3 · N'), findsNothing);
-    expect(find.text('저장함'), findsNothing);
+    expect(find.text('저장 완료'), findsNothing);
     await tester.pumpAndSettle();
     expect(find.byKey(ShutterBar.buttonKey), findsNothing);
   });

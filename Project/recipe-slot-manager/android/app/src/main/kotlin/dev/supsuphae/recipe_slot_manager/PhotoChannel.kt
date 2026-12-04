@@ -56,20 +56,20 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
             "pickFolder" -> pickFolder(result)
             "photos" -> {
                 val path = call.arguments as? String
-                    ?: return result.error("arguments", "폴더 경로가 없다", null)
+                    ?: return result.error("arguments", "폴더 경로가 없습니다", null)
                 background(result) { photos(path) }
             }
             "readHead" -> {
                 val id = call.argument<String>("id")
                 val length = call.argument<Int>("length")
                 if (id == null || length == null) {
-                    return result.error("arguments", "사진 id 나 길이가 없다", null)
+                    return result.error("arguments", "사진 정보 또는 읽을 길이가 없습니다", null)
                 }
                 background(result) { readHead(Uri.parse(id), length) }
             }
             "pickImage" -> {
                 val length = call.argument<Int>("length")
-                    ?: return result.error("arguments", "읽을 길이가 없다", null)
+                    ?: return result.error("arguments", "읽을 길이가 없습니다", null)
                 pickImage(result, length)
             }
             else -> result.notImplemented()
@@ -107,7 +107,7 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
             }
         }
         if (missing.isEmpty()) return result.success(accessState())
-        if (pendingAccess != null) return result.error("busy", "권한 요청이 진행 중이다", null)
+        if (pendingAccess != null) return result.error("busy", "권한 요청이 진행 중입니다", null)
         pendingAccess = result
         activity.requestPermissions(missing.toTypedArray(), REQUEST_CODE)
     }
@@ -125,7 +125,7 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
     }
 
     private fun pickFolder(result: MethodChannel.Result) {
-        if (pendingFolder != null) return result.error("busy", "폴더 선택이 진행 중이다", null)
+        if (pendingFolder != null) return result.error("busy", "폴더 선택이 진행 중입니다", null)
         pendingFolder = result
         activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), FOLDER_REQUEST_CODE)
     }
@@ -135,7 +135,7 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
      * 고른 사진의 읽기 권한은 이 액티비티에 잠시 주어지므로 사진 권한을 묻지 않는다.
      */
     private fun pickImage(result: MethodChannel.Result, length: Int) {
-        if (pendingImage != null) return result.error("busy", "사진 선택이 진행 중이다", null)
+        if (pendingImage != null) return result.error("busy", "사진 선택이 진행 중입니다", null)
         pendingImage = result
         pendingImageLength = length
         val gallery = Intent(Intent.ACTION_PICK)
@@ -150,7 +150,7 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
                 activity.startActivityForResult(files, IMAGE_REQUEST_CODE)
             } catch (_: android.content.ActivityNotFoundException) {
                 pendingImage = null
-                result.error("io", "사진을 고를 앱이 없다", null)
+                result.error("io", "사진을 선택할 앱이 없습니다", null)
             }
         }
     }
@@ -294,16 +294,16 @@ class PhotoChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         }
     }
 
-    private class PermissionMissing : Exception("사진 읽기 권한이 없다")
+    private class PermissionMissing : Exception("사진 읽기 권한이 없습니다")
 
     /** 액티비티가 끝날 때 부른다. */
     fun dispose() {
         worker.shutdown()
-        pendingAccess?.error("disposed", "액티비티가 끝났다", null)
+        pendingAccess?.error("disposed", "화면이 종료되었습니다", null)
         pendingAccess = null
-        pendingFolder?.error("disposed", "액티비티가 끝났다", null)
+        pendingFolder?.error("disposed", "화면이 종료되었습니다", null)
         pendingFolder = null
-        pendingImage?.error("disposed", "액티비티가 끝났다", null)
+        pendingImage?.error("disposed", "화면이 종료되었습니다", null)
         pendingImage = null
     }
 }

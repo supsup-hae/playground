@@ -16,12 +16,12 @@ enum BookmarkChannel {
       switch call.method {
       case "create":
         guard let path = call.arguments as? String else {
-          return result(FlutterError(code: "arguments", message: "경로가 없다", details: nil))
+          return result(FlutterError(code: "arguments", message: "폴더 경로가 없습니다", details: nil))
         }
         result(create(path))
       case "resolve":
         guard let data = (call.arguments as? FlutterStandardTypedData)?.data else {
-          return result(FlutterError(code: "arguments", message: "북마크가 없다", details: nil))
+          return result(FlutterError(code: "arguments", message: "폴더 접근 정보(북마크)가 없습니다", details: nil))
         }
         result(resolve(data))
       case "stop":
@@ -53,7 +53,7 @@ enum BookmarkChannel {
         resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil,
         bookmarkDataIsStale: &stale)
       guard url.startAccessingSecurityScopedResource() else {
-        return FlutterError(code: "bookmark", message: "폴더 접근이 거부되었다", details: nil)
+        return FlutterError(code: "bookmark", message: "폴더 접근이 거부되었습니다", details: nil)
       }
       opened[url.path]?.stopAccessingSecurityScopedResource()
       opened[url.path] = url

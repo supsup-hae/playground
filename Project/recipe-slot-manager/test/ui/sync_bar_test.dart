@@ -282,7 +282,7 @@ void main() {
       expect(find.text('Google · 이메일로 로그인'), findsOneWidget);
       await tester.tap(find.byKey(SyncBar.unlinkGoogleKey));
       await tester.pumpAndSettle();
-      expect(find.text('이메일과 비밀번호로는 그대로 로그인됩니다.'), findsOneWidget);
+      expect(find.text('이메일과 비밀번호로는 그대로 로그인할 수 있습니다.'), findsOneWidget);
       await tester.tap(find.byKey(SyncBar.confirmUnlinkKey));
       for (var i = 0; i < 5; i++) {
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -354,7 +354,7 @@ void main() {
       await settle(tester);
       expect(deleted, 1);
       expect(auth.currentSession, isNull);
-      expect(find.text('계정을 지웠습니다'), findsOneWidget);
+      expect(find.text('계정을 삭제했습니다'), findsOneWidget);
       expect(find.byTooltip('로그인'), findsOneWidget);
     });
 
@@ -377,7 +377,7 @@ void main() {
       await tester.tap(find.byKey(SyncBar.confirmDeleteAccountKey));
       await settle(tester);
       expect(auth.currentSession, isNotNull);
-      expect(find.text('계정을 지우지 못했습니다'), findsOneWidget);
+      expect(find.text('계정을 삭제하지 못했습니다'), findsOneWidget);
     });
 
     testWidgets('삭제 기능이 없으면 메뉴에 항목이 없다', (tester) async {

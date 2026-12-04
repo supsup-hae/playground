@@ -138,7 +138,7 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
             }
             "write" -> {
                 val bytes = call.arguments as? ByteArray
-                    ?: return result.error("arguments", "보낼 바이트가 없습니다", null)
+                    ?: return result.error("arguments", "전송할 데이터가 없습니다", null)
                 runOnWorker(result) { write(bytes); null }
             }
             "read" -> {
@@ -175,7 +175,7 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
             if (granted) {
                 runOnWorker(result) { connect(device) }
             } else {
-                result.error("permission", "USB 사용을 허용하지 않았습니다. 다시 연결하면 다시 묻습니다", null)
+                result.error("permission", "USB 사용 권한이 허용되지 않았습니다. 카메라를 다시 연결해 권한을 허용하세요", null)
             }
         }
     }
@@ -219,14 +219,14 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
         val bulkIn = bulkEndpoint(usbInterface, UsbConstants.USB_DIR_IN)
         val bulkOut = bulkEndpoint(usbInterface, UsbConstants.USB_DIR_OUT)
         if (bulkIn == null || bulkOut == null) {
-            throw PtpError("connect", "카메라에 데이터 통로(bulk 엔드포인트)가 없습니다")
+            throw PtpError("connect", "카메라에 USB 데이터 전송 엔드포인트(bulk)가 없습니다")
         }
         val connection = usb.openDevice(device)
             ?: throw PtpError("connect", "USB 장치를 열지 못했습니다")
         // force: 기본 MTP 처리가 잡은 커널 드라이버를 떼어 낸다.
         if (!connection.claimInterface(usbInterface, true)) {
             connection.close()
-            throw PtpError("connect", "다른 앱이 카메라를 쓰고 있습니다. 사진 가져오기 알림을 닫고 다시 연결하세요")
+            throw PtpError("connect", "다른 앱이 카메라를 사용 중입니다. 사진 가져오기 알림을 닫고 다시 연결하세요")
         }
         val opened = Link(device, connection, usbInterface, bulkIn, bulkOut)
         // Kept at once, so close() releases the claim even if a step below fails.
@@ -429,7 +429,7 @@ class PtpChannel(private val context: Context) : MethodChannel.MethodCallHandler
                 val status = statusText(deviceStatus(current))
                 val out = clearIfHalted(current, current.bulkOut)
                 Log.w(TAG, "write ${bytes.size}B at $offset: result $sent, status $status, out $out")
-                throw PtpError("timeout", "USB 쓰기 실패 (결과 $sent, 상태 $status, 통로 $out)")
+                throw PtpError("timeout", "USB 쓰기 실패 (결과 $sent, 상태 $status, 엔드포인트 $out)")
             }
             offset += sent
         }

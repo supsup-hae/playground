@@ -83,7 +83,9 @@ class _LoadoutAsideState extends State<LoadoutAside> {
 
   List<Widget> _compare() {
     final camera = widget.camera;
-    if (camera == null) return [const Text('카메라를 읽지 않음', style: _quiet)];
+    if (camera == null) {
+      return [const Text('사용자 설정을 아직 불러오지 않음', style: _quiet)];
+    }
     final bySlot = {for (final s in camera) s.slot: s};
     final changed = <String>[], same = <String>[];
     for (final (i, recipe) in widget.recipes.indexed) {

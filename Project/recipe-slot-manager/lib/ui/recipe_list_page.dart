@@ -477,7 +477,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 const Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),
                   child: Text(
-                    '맞는 레시피가 없습니다',
+                    '조건에 맞는 레시피 없음',
                     style: TextStyle(color: AppColors.textMuted),
                   ),
                 ),

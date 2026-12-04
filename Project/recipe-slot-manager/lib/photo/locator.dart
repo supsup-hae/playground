@@ -34,7 +34,7 @@ abstract interface class Locator {
 const _messages = {
   'denied': '위치 권한이 없습니다',
   'disabled': '위치 서비스가 꺼져 있습니다',
-  'unavailable': '위치를 받지 못했습니다',
+  'unavailable': '위치 정보를 가져오지 못했습니다',
 };
 
 /// 기기 위치(Android).
@@ -79,7 +79,7 @@ class PlatformLocator implements Locator {
     } on TimeoutException {
       throw const LocateException('timeout', '위치 응답이 없습니다');
     } on MissingPluginException {
-      throw const LocateException('unavailable', '현재 기기에서는 위치를 받을 수 없습니다');
+      throw const LocateException('unavailable', '현재 기기에서는 위치 정보를 지원하지 않습니다');
     }
   }
 }
