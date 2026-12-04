@@ -62,6 +62,17 @@ class Boundary(unittest.TestCase):
     self.assertEqual(self.rpc.call_args.args[0]['op'],'create_for_day')
     self.assertEqual(self.rpc.call_args.args[0]['data'],{'specialDate':selected})
     self.assertNotIn('winter_auth',str(self.rpc.call_args.args[0]))
+ def test_native_post_origin_and_owner_export_link(self):
+    code,headers,_=self.req('/account')
+    self.assertEqual(code,200)
+    self.assertIn(('Referrer-Policy','same-origin'),headers)
+    self.assertEqual(self.req('/login',{'email':'test@example.com','password':'test-password'},origin='null')[0],403)
+    self.rpc.assert_not_called()
+    self.rpc.return_value={'trees':[{'id':self.a}]}
+    patch.object(app,'auth',return_value={'email_confirmed_at':'now','id':self.a}).start()
+    code,_,body=self.req('/',cookie='winter_auth=x')
+    self.assertEqual(code,200)
+    self.assertIn('/t/'+self.a+'/manage/export',body.decode() if isinstance(body,bytes) else body)
  def test_invalid_special_days_do_not_write(self):
     patch.object(app,'auth',return_value={'email_confirmed_at':'now','id':self.a}).start()
     patch.object(app,'seoul_today',return_value=app.date(2026,12,31)).start()

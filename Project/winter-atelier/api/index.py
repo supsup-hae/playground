@@ -211,7 +211,7 @@ def dispatch(s):
         if s.get('winter_auth'):
             try:
                 result=call('list',owner=s.user())
-                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 겨울나무 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manageexport">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
+                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 겨울나무 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
                 home=home.replace('</main>',forms+'</main>')
             except Failure as e:
                 if e.status!=401:raise
@@ -299,8 +299,10 @@ def dispatch(s):
     return ret(call(action,tree=tree,data=data,**ctx))
 
 def app(environ,start_response):
+    # Native same-origin form submissions must preserve their Origin header.
+    # Cross-origin referrers remain suppressed, and null origins remain denied.
     headers=[('Cache-Control','private, no-store, max-age=0'),('Vercel-CDN-Cache-Control','no-store'),
-             ('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('Vary','Cookie')]
+             ('Referrer-Policy','same-origin'),('X-Content-Type-Options','nosniff'),('Vary','Cookie')]
     try:
         session=Session(environ)
         try:status,kind,body=dispatch(session)
