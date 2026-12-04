@@ -204,7 +204,7 @@ class _SlotsPageState extends State<SlotsPage> {
                 (_pending.remove(now.slot)?.isNotEmpty ?? false) |
                 (_names.remove(now.slot) != null);
             if (hadEdits) {
-              _session.log.add('C${now.slot} 카메라 값 변경으로 미저장 수정값 초기화');
+              _session.log.add('C${now.slot} 카메라 값이 바뀌어 저장 전 수정값 지움');
               dropped.add(now.slot);
             }
           }
@@ -227,7 +227,7 @@ class _SlotsPageState extends State<SlotsPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            '카메라에서 ${dropped.map((s) => 'C$s').join(', ')} 값이 바뀌어 수정한 값을 초기화했습니다',
+            '카메라에서 ${dropped.map((s) => 'C$s').join(', ')} 값이 바뀌어 수정한 값을 지웠습니다',
           ),
         ),
       );
@@ -536,7 +536,7 @@ class _SlotsPageState extends State<SlotsPage> {
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         if (widget.library.loadouts case final sets when sets.isNotEmpty) ...[
-          const PopupMenuItem(enabled: false, child: Text('세트 카메라에 저장')),
+          const PopupMenuItem(enabled: false, child: Text('카메라에 저장할 세트')),
           for (final set in sets) _setItem(set),
           const PopupMenuDivider(),
         ],
@@ -817,7 +817,7 @@ class _SlotsPageState extends State<SlotsPage> {
               Row(
                 spacing: AppSpacing.sm,
                 children: [
-                  const Text('사용자 설정 전체', style: AppType.label),
+                  const Text('C1–C7 전체', style: AppType.label),
                   const Spacer(),
                   Text(
                     same == null ? '같은 세트 없음' : '같은 세트',

@@ -477,7 +477,7 @@ void main() {
     );
     expect(
       [for (final (_, line) in app.session.log.entries) line],
-      contains('C5 카메라 값 변경으로 미저장 수정값 초기화'),
+      contains('C5 카메라 값이 바뀌어 저장 전 수정값 지움'),
       reason: '버린 수정은 기록에 알린다',
     );
     expect(

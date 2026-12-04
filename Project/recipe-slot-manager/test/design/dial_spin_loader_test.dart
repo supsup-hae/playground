@@ -47,7 +47,7 @@ void main() {
     await _pump(tester, const DialSpinLoader(model: 'X-T5'));
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('사용자 설정 불러오는 중'), findsOneWidget);
-    expect(find.text('C1–C7 슬롯을 불러오고 있습니다'), findsOneWidget);
+    expect(find.text('C1–C7'), findsOneWidget);
 
     await _pump(tester, const DialSpinLoader.waiting());
     expect(find.text('사용자 설정 불러오는 중'), findsNothing);

@@ -291,7 +291,7 @@ class _DialSpinLoaderState extends State<DialSpinLoader>
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  'C1–C7 슬롯을 불러오고 있습니다',
+                  'C1–C7',
                   style: TextStyle(fontSize: 14, color: AppColors.textMuted),
                 ),
               ],

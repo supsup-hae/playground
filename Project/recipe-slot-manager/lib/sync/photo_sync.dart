@@ -133,7 +133,7 @@ class PhotoSync {
     log.add(
       '사진 동기화: 사진 다운로드 ${remotePhotos.length}, 업로드 ${upPhotos.length}, '
       '기록 다운로드 $added, 업로드 ${upLogs.length}, 건너뜀 $skipped, '
-      '위치 ${shareLocation ? '업로드(약 100m)' : '미업로드'}',
+      '위치 ${shareLocation ? '업로드(약 100m)' : '업로드 안 함'}',
     );
     if (device case final device?) {
       try {
