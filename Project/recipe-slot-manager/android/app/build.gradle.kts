@@ -8,18 +8,46 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing key (decisions D5): read from a key.properties kept outside
-// the repository, by default ~/.recipe-slot-manager/key.properties, or the
-// file named by RSM_KEY_PROPERTIES. Without it, release builds keep the debug
-// key so they still build here and in CI. See docs/release-signing.md.
-val keyPropertiesFile = File(
-    System.getenv("RSM_KEY_PROPERTIES")
-        ?: "${System.getProperty("user.home")}/.recipe-slot-manager/key.properties",
+// Release signing key (decisions D5). GitHub Actions passes the key in
+// RSM_KEYSTORE_FILE / RSM_KEYSTORE_PASSWORD / RSM_KEY_PASSWORD / RSM_KEY_ALIAS
+// (see .github/workflows/release.yml). On the Mac it is read from a
+// key.properties kept outside the repository, by default
+// ~/.recipe-slot-manager/key.properties, or the file named by
+// RSM_KEY_PROPERTIES. Without either, release builds keep the debug key so
+// they still build in the cloud. See docs/release-signing.md.
+data class ReleaseKey(
+    val storeFile: File,
+    val storePassword: String,
+    val keyAlias: String,
+    val keyPassword: String,
 )
-val keyProperties = Properties().apply {
-    if (keyPropertiesFile.isFile) FileInputStream(keyPropertiesFile).use { load(it) }
+
+fun envOrNull(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
+
+val releaseKey: ReleaseKey? = envOrNull("RSM_KEYSTORE_FILE")?.let { path ->
+    val storePassword = envOrNull("RSM_KEYSTORE_PASSWORD").orEmpty()
+    ReleaseKey(
+        storeFile = File(path),
+        storePassword = storePassword,
+        keyAlias = envOrNull("RSM_KEY_ALIAS") ?: "upload",
+        // PKCS12 keystores (keytool default) use one password for both.
+        keyPassword = envOrNull("RSM_KEY_PASSWORD") ?: storePassword,
+    )
+} ?: run {
+    val file = File(
+        envOrNull("RSM_KEY_PROPERTIES")
+            ?: "${System.getProperty("user.home")}/.recipe-slot-manager/key.properties",
+    )
+    if (!file.isFile) return@run null
+    val props = Properties().apply { FileInputStream(file).use { load(it) } }
+    ReleaseKey(
+        // A relative path is taken from the key.properties folder.
+        storeFile = file.parentFile.resolve(props.getProperty("storeFile")),
+        storePassword = props.getProperty("storePassword"),
+        keyAlias = props.getProperty("keyAlias"),
+        keyPassword = props.getProperty("keyPassword"),
+    )
 }
-val hasReleaseKey = !keyProperties.isEmpty
 
 android {
     namespace = "dev.supsuphae.recipe_slot_manager"
@@ -47,22 +75,19 @@ android {
     }
 
     signingConfigs {
-        if (hasReleaseKey) {
+        releaseKey?.let { key ->
             create("release") {
-                keyAlias = keyProperties.getProperty("keyAlias")
-                keyPassword = keyProperties.getProperty("keyPassword")
-                storePassword = keyProperties.getProperty("storePassword")
-                // A relative path is taken from the key.properties folder.
-                storeFile = keyPropertiesFile.parentFile.resolve(
-                    keyProperties.getProperty("storeFile"),
-                )
+                storeFile = key.storeFile
+                storePassword = key.storePassword
+                keyAlias = key.keyAlias
+                keyPassword = key.keyPassword
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
         }
     }
 }
