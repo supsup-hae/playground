@@ -43,10 +43,26 @@ final class ChoiceField extends RecipeField {
     required super.englishLabel,
     required super.prop,
     required this.choices,
+    this.unconfirmed = const {},
   });
 
   /// (카메라 코드, 보이는 이름).
   final List<(int, String)> choices;
+
+  /// Codes whose slot encoding has not been confirmed on a camera yet
+  /// (docs/decisions.md C2). They are read and shown, but cannot be picked
+  /// and are never written to a slot ([isWritable]).
+  final Set<int> unconfirmed;
+
+  /// [choices] that can be picked. [current] stays in when it is an
+  /// unconfirmed code already held, so it still shows as picked.
+  List<(int, String)> pickable([double? current]) => [
+    for (final choice in choices)
+      if (!unconfirmed.contains(choice.$1) || choice.$1 == current) choice,
+  ];
+
+  /// Whether [value] may be written to a slot.
+  bool isWritable(double value) => !unconfirmed.contains(value.toInt());
 
   @override
   double? decode(int raw) =>
@@ -272,6 +288,7 @@ const recipeFields = <RecipeField>[
       (0x0006, 'INCANDESCENT'),
       (0x0008, 'UNDERWATER'),
     ],
+    unconfirmed: {0x8008, 0x8009, 0x800A},
   ),
   ScaleField(
     id: 'colorTemperature',
@@ -309,6 +326,7 @@ const recipeFields = <RecipeField>[
     // AUTO is 800: an X-T5 RAF shot at DR AUTO carries 800 in the D185 profile,
     // which FilmKit says uses the slot encoding. Not yet read from a slot.
     choices: [(800, 'AUTO'), (100, 'DR100'), (200, 'DR200'), (400, 'DR400')],
+    unconfirmed: {800},
   ),
   ScaleField(
     id: 'highlight',

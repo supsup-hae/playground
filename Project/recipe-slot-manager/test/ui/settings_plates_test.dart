@@ -102,6 +102,7 @@ void main() {
     ]) {
       expect(find.text(mode), findsOneWidget);
     }
+    expect(find.text('CUSTOM 1'), findsNothing, reason: '확인 전 값은 고를 수 없다');
     await tester.tap(find.text('FL 2'));
     await tester.pump();
     expect(values['whiteBalance'], 2, reason: '형광등이 아니면 FL 은 눌리지 않는다');

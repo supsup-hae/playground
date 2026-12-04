@@ -19,7 +19,9 @@ Map<String, double> decodeSlot(SlotSnapshot slot) {
 ///
 /// 카메라가 받아들이지 않는 값은 쓰지 않는다: 의미 없는 필드(조건은 [isApplicable]),
 /// 0 인 모노 WC·MG, [base] 에 없는 속성. [name] 이 비어 있으면 [base] 이름을 쓴다.
-/// 필드 표의 범위·선택지에 맞지 않는 값이나 254자를 넘는 이름은 [FormatException] 이다.
+/// Values out of the field table's range or choices, unconfirmed codes
+/// ([ChoiceField.unconfirmed]) and names over 254 characters throw
+/// [FormatException].
 SlotSnapshot encodeValues(
   String name,
   Map<String, double> values, {
@@ -37,6 +39,12 @@ SlotSnapshot encodeValues(
       throw FormatException('${field.label} 값 범위 밖', value);
     }
     if (!isApplicable(field, effective)) continue;
+    if (field is ChoiceField && !field.isWritable(value)) {
+      throw FormatException(
+        '${field.label} ${field.display(value)} 은 카메라에서 아직 확인하지 않아 쓰지 않습니다',
+        value,
+      );
+    }
     if (field.id.startsWith('mono') && value == 0) continue;
     props[field.prop] = encodePropValue(field.encode(value), 2)!;
   }
