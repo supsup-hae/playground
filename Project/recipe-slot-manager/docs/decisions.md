@@ -19,14 +19,3 @@
 | D4 | 지도 타일·주소 변환 끄기 | 끄는 설정 없음(사진 상세 지도는 장소를 눌렀을 때만 받음) | 끄는 설정을 둘지 | `plans/review-fix.plan.md` |
 | D5 | release 서명 키 | release 빌드도 debug 키로 서명(`android/app/build.gradle.kts`) | 키를 만들고 어디에 둘지(저장소 밖) | `plans/review-fix.plan.md` |
 | D6 | 블루투스 연결(7단계) 범위 | 6단계 조사 결과 기다림 | 6단계 결과를 보고 할지·어디까지 할지 | `prd.md` 7단계, `bluetooth-research.md` |
-
-## F. Figma 에 옮길 것 (사람이 확정하면)
-
-앱에는 들어가 있고 게시본 시안도 있지만, Figma 에는 사람이 확정한 디자인만 넣으므로 기다린다. 확정하면 `design/README.md` 의 "Figma 로 옮기기"로 옮긴다.
-
-| | 화면 | 게시본 보드 | 나온 곳 |
-|---|---|---|---|
-| F1 | 단추 자리(오른쪽 끝 [보조][주], 위험한 것은 왼쪽) | `ButtonsScreen` | `plans/button-layout.plan.md` |
-| F2 | 연결 실패 카드, 레시피 펼쳐 보기 | `ButtonsScreen` 외 | `plans/buttons.plan.md` |
-| F3 | 카메라 연결 대기의 넓은 배치(Figma `55:2`) | `WaitScreen` | `plans/mac-window.plan.md` 1-1 |
-| F4 | 계정 잇기(계정 메뉴 세 상태, LINK, PASSWORD, 끊기 물음) | `AccountLink` | `plans/drive-sync.plan.md` |

@@ -102,6 +102,7 @@
   - 둘 다 이어짐: "Google 연결 끊기" → 물음 → `unlinkIdentity`. 방법이 하나뿐이면 항목이 없다(서버도 `single_identity_not_deletable` 로 막음)
   - 서버 거절 문구: `identity_already_exists` "이 Google 계정은 이미 다른 계정에 이어져 있습니다", `manual_linking_disabled` "서버에서 계정 잇기가 꺼져 있습니다"
   - Supabase 수동 계정 잇기를 켜야 한다(앱 `README.md` 4단계)
+  - Figma 에 옮김(2026-12-04): [계정 잇기 (AccountLink)](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=220-2538), 10가지 상태(계정 메뉴 셋, LINK 넷, PASSWORD 둘, 끊기 물음). 보드 글·설명은 빼고 앱 모습만. 창 바탕·초록은 앱처럼 `color/recess`·`color/success`(보드 스크립트도 맞춤)
 
 ## 확인할 것 (아직 모름)
 

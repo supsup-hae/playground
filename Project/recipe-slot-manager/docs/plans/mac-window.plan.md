@@ -26,7 +26,7 @@
    - [x] 본문 최대 폭을 정하고 넘으면 가운데에 둔다: 1920(2026-12-03 사람이 정함, `AppBreakpoints.maxBody`, `MaxBodyWidth`)
 3. 연결 안 됨 화면 넓은 배치 (`waiting_slots.dart`)
    - [x] 연결된 화면과 같은 틀(1-B, 2026-11-24): 840 이상에서 제목 + 왼쪽 C1–C7 칸 + 오른쪽 안내·"연결이 안 될 때"·흐린 FILM / TONE | WB 판
-   - Figma `55:2` 에 넓은 배치를 그리는 것은 `decisions.md` F3 로 옮김(앱에는 들어가 있음)
+   - Figma [`55:2`](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=55-2) 를 앱의 넓은 배치로 다시 그림(2026-12-04): 왼쪽 빈 C1–C7 칸, 오른쪽 안내 한 줄·"연결이 안 될 때"(접힘)·빈 FILM / TONE · WHITE BALANCE 판
 4. 값 판 (`value_groups.dart`)
    - [x] 2-B(2026-11-24): 세 판 한 줄을 없애고 FILM 위(840 이상이면 줄을 두 단으로) + TONE | WHITE BALANCE 아래. 편집 화면과 같은 배치
    - [x] A2(2026-12-03 정함): 세트 편집은 창 1200 이상에서 값 판 묶음을 520 으로 고정하고(FILM 한 단, 그 아래 TONE | WB) 남는 폭을 오른쪽 PHOTOS 판에 준다(`SlotSplit.plateWidth`). 1200 아래는 위아래로 쌓는다. 값 판이 TONE | WB 로 나뉘는 폭은 560 에서 520 으로(가져오기 화면도 같음)

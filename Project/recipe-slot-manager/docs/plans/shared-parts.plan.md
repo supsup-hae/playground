@@ -21,7 +21,7 @@
 
 - [x] `lib/ui/recipe_pick.dart` 부품과 시험(필름 이름 `filmOf` 가 `ui` 에 있어 `ui` 에 둠)
 - [x] 카메라 탭 슬롯 머리와 세트 편집이 이 부품을 쓴다
-- [ ] Figma 부품(`Recipe Select` 를 이 모양으로)
+- [x] Figma 부품(2026-12-04): [`Recipe Select`](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=47-22) 를 이 모양으로(높이 44, 반경 8, `State=Default·Pending·Empty`, Pending 은 올린 면 + 왼쪽 빨간 막대 3), [`Recipe Menu Item`](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=70-1647) 은 체크·이름·다른 슬롯(`Slots`, `Show Slots`)·필름. 화면의 인스턴스 높이도 44 로
 
 ## 2. 빈 상태·오류 표시
 
