@@ -185,14 +185,13 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
                   child: DialSpinLoader(model: model),
                 ),
               )
-            : EmptyArea(
-                child: EmptyState(
-                  '사용자 설정을 불러오지 못했습니다',
-                  icon: AppIcons.camera,
-                  action: OutlinedButton.icon(
-                    onPressed: _read,
-                    icon: const MotionIcon(AppIcons.arrowsClockwise),
-                    label: const Text('다시 읽기'),
+            : Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: ErrorLine(
+                    '사용자 설정을 불러오지 못했습니다',
+                    onRetry: _read,
+                    retryLabel: '다시 읽기',
                   ),
                 ),
               ),

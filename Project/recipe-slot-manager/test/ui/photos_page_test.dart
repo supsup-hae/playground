@@ -335,7 +335,7 @@ void main() {
       await pumpPhotos(tester, photos: false);
       await tester.tap(find.text('기록'));
       await tester.pumpAndSettle();
-      expect(find.text('아직 기록이 없습니다'), findsOneWidget);
+      expect(find.text('기록 없음'), findsOneWidget);
 
       await seedLogs(tester);
       await tester.pumpAndSettle();
@@ -721,14 +721,21 @@ void main() {
     });
   });
 
-  testWidgets('조건에 맞는 사진이 없으면 그렇다고 알린다', (tester) async {
+  testWidgets('조건에 맞는 사진이 없으면 그렇다고 알리고, 조건 지우기로 다시 모두 보인다', (tester) async {
     await pumpPhotos(tester);
 
     await tester.enterText(find.byType(TextField), '없는 장소');
     await tester.pump(PhotosPage.typingPause);
     await tester.pumpAndSettle();
 
-    expect(find.text('조건에 맞는 사진이 없습니다'), findsOneWidget);
+    expect(find.text('조건에 맞는 사진 없음'), findsOneWidget);
+    await tester.tap(find.text('조건 지우기'));
+    await tester.pumpAndSettle();
+    expect(find.text('조건에 맞는 사진 없음'), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
   });
 
   testWidgets('지도에 찍을 위치가 없으면 위치 동기화를 안내한다', (tester) async {

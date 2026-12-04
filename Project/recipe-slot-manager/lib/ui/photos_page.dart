@@ -439,6 +439,21 @@ class _PhotosPageState extends State<PhotosPage> {
   bool get _noPhotos =>
       _setup.store.sources.isEmpty && _setup.store.photos.isEmpty;
 
+  /// Nothing matches the filter: say so and offer to clear it.
+  Widget _noMatch(String label) => EmptyArea(
+    child: EmptyState(
+      label,
+      icon: AppIcons.funnel,
+      action: OutlinedButton(
+        onPressed: () {
+          _search.clear();
+          _filter.value = const PhotoFilter();
+        },
+        child: const Text('조건 지우기'),
+      ),
+    ),
+  );
+
   /// With [peek] (wide windows) a tapped photo shows beside the grid
   /// instead of opening.
   Widget _body(
@@ -448,9 +463,11 @@ class _PhotosPageState extends State<PhotosPage> {
   }) {
     if (_view == _View.logs) {
       if (_setup.logs.logs.isEmpty) {
-        return const _Message('아직 기록이 없습니다');
+        return const EmptyArea(
+          child: EmptyState('기록 없음', icon: AppIcons.mapPin),
+        );
       }
-      if (logs.isEmpty) return const _Message('조건에 맞는 기록이 없습니다');
+      if (logs.isEmpty) return _noMatch('조건에 맞는 기록 없음');
       return PlaceLogListView(entries: logs);
     }
     if (_noPhotos) {
@@ -469,7 +486,7 @@ class _PhotosPageState extends State<PhotosPage> {
     }
     final mapLogs = _logsOnMap.value ? logs : const <PlaceLogEntry>[];
     if (entries.isEmpty && (_view == _View.list || mapLogs.isEmpty)) {
-      return const _Message('조건에 맞는 사진이 없습니다');
+      return _noMatch('조건에 맞는 사진 없음');
     }
     if (_view == _View.list) {
       return PhotoListView(
@@ -492,15 +509,4 @@ class _PhotosPageState extends State<PhotosPage> {
       tiles: _setup.mapTiles,
     );
   }
-}
-
-class _Message extends StatelessWidget {
-  const _Message(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Text(text, style: const TextStyle(color: AppColors.textMuted)),
-  );
 }

@@ -56,6 +56,7 @@ Android 연결 실패 기록(2026-11-29, S26 울트라 + X-T5): "USB 응답 시�
 
 - [ ] **Android** `flutter_web_auth_2` 를 더한 뒤 Android 빌드가 되는가, `allowBackup="false"` 가 병합 결과에 남는가
 - [ ] **Android** 런처 아이콘 64% 가 삼성 틀에서 잘리지 않고 다른 런처에서 너무 작지 않은가. Android 12+ 시작 창에서 앱 아이콘이 사라지는가(One UI 포함)
+- [ ] **Android** release 서명(D5, `docs/release-signing.md`): `~/.recipe-slot-manager/key.properties` 가 있을 때 `flutter build apk --release` 가 그 키로 서명되는가(`apksigner verify --print-certs`), 없을 때 debug 키로 빌드되는가. 새 키 SHA-1 을 더한 뒤 release 빌드에서 Google 로그인이 되는가
 - [ ] **Android** 디버그 APK 에서 `adb logcat | grep RSM` 에 카메라 기록이 나오는가, 무선 디버깅으로 카메라를 꽂은 채 받을 수 있는가. 기록 줄 "기록 복사" 가 메신저에 붙여 넣어지는가
 
 ## 5. 사진 색인·폴더·드라이브
@@ -102,6 +103,8 @@ Android 연결 실패 기록(2026-11-29, S26 울트라 + X-T5): "USB 응답 시�
 - [ ] **macOS·Android** Google 계정 "비밀번호 만들기" 뒤 이메일·비밀번호로도 로그인되는가
 - [ ] **macOS·Android** "Google 연결 끊기" 뒤 메뉴가 "이메일 계정"으로 바뀌고 이메일 로그인은 그대로인가. 다음 Google 로그인이 새 계정을 만드는가
 - [ ] **macOS·Android** 로그아웃 뒤 앱을 다시 열어도 로그아웃된 채인가. 휴대폰에서 로그아웃 뒤 Google 로 다시 들어가면 계정을 다시 고르게 하는가
+- [ ] **macOS·Android** 계정 삭제(D1, `supabase/account-delete.sql` 실행 뒤): 계정 메뉴 "계정 삭제" → 확인 → 서버의 그 계정 행이 모두 사라지고 로그아웃되는가, 같은 이메일로 다시 가입되는가. SQL 을 실행하지 않았으면 "계정을 지우지 못했습니다" 가 나오는가
+- [ ] 행 수 상한(D3, `supabase/row-limits.sql`): 실제 Supabase 에서 상한을 넘는 동기화가 거절되고 작업 기록에 "서버에 둘 수 있는 … 수(…개)를 넘었습니다" 가 남는가(로컬 Postgres 16 에서는 확인)
 - [ ] **macOS·Android** 위쪽 막대 동기화를 누르면 "동기화 중" 이 되었다가 시각이 바뀌는가
 - [ ] **Android** 로그인·동기화(에뮬레이터 포함)
 - [ ] **macOS·Android** 두 기기 동기화(`supabase/photo-log.sql`·`recipe-versions.sql` 실행, 같은 계정): 휴대폰에서 색인한 사진이 맥에 "다른 기기" 로 보이는가, 휴대폰 사본에 위치가 없어도 맥 사본 위치로 지도에 찍히는가, 휴대폰 세트 저장 기록이 맥 기록 보기에 보이는가, 레시피를 두 번 고치면 다른 기기 VERSIONS 에 같은 버전이 보이는가, 동시에 같은 버전을 올려도 오류가 없는가

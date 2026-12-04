@@ -1,8 +1,25 @@
+import java.io.File
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing key (decisions D5): read from a key.properties kept outside
+// the repository, by default ~/.recipe-slot-manager/key.properties, or the
+// file named by RSM_KEY_PROPERTIES. Without it, release builds keep the debug
+// key so they still build here and in CI. See docs/release-signing.md.
+val keyPropertiesFile = File(
+    System.getenv("RSM_KEY_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.recipe-slot-manager/key.properties",
+)
+val keyProperties = Properties().apply {
+    if (keyPropertiesFile.isFile) FileInputStream(keyPropertiesFile).use { load(it) }
+}
+val hasReleaseKey = !keyProperties.isEmpty
 
 android {
     namespace = "dev.supsuphae.recipe_slot_manager"
@@ -29,11 +46,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+                storePassword = keyProperties.getProperty("storePassword")
+                // A relative path is taken from the key.properties folder.
+                storeFile = keyPropertiesFile.parentFile.resolve(
+                    keyProperties.getProperty("storeFile"),
+                )
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }

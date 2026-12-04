@@ -145,36 +145,63 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
   @override
   Widget build(BuildContext context) {
     final name = _all[_at].photo.file.name;
+    // The same head as the other pushed screens (shared parts 3): back,
+    // the file name as the title, the stepper at the right.
     return Scaffold(
-      appBar: AppBar(
-        leading: const AppBarBack(label: '사진 목록으로'),
-        title: RollSwitcher(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            name,
-            key: ValueKey(name),
-            style: const TextStyle(
-              fontFamily: AppType.dialFamily,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: ScreenHeader(
+                name,
+                backLabel: '사진 목록으로',
+                titleWidget: RollSwitcher(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    name,
+                    key: ValueKey(name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: AppType.dialFamily,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                trailing: [
+                  if (_stepper() case final stepper?) ...[
+                    const Spacer(),
+                    stepper,
+                  ],
+                ],
+              ),
             ),
-          ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= _PhotoView.wide;
+                  if (!_inList) return _view(_at, wide: wide);
+                  return FilmStrip(
+                    controller: _film,
+                    count: _all.length,
+                    followFinger: !wide,
+                    onChanged: (i) => setState(() => _at = i),
+                    itemBuilder: (context, i) => _view(i, wide: wide),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-        actions: [?_stepper()],
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= _PhotoView.wide;
-          if (!_inList) return _view(_at, wide: wide);
-          return FilmStrip(
-            controller: _film,
-            count: _all.length,
-            followFinger: !wide,
-            onChanged: (i) => setState(() => _at = i),
-            itemBuilder: (context, i) => _view(i, wide: wide),
-          );
-        },
       ),
     );
   }
