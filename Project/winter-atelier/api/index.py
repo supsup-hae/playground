@@ -7,13 +7,17 @@ import os
 import re
 import secrets
 import uuid
+from datetime import date, datetime, timedelta, timezone
 from http import HTTPStatus
 from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 from urllib.request import Request, urlopen
 from options_winter import COLORS, METALS, OPTIONS
+
+KST = timezone(timedelta(hours=9))
+MAX_DAYS = 365
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 STATIC = {"atelier-font.css", "atelier-snow-tools.css", "atelier-qrcode.js", "atelier-snow.js", "atelier-scenery.js", "atelier-snow-tools.js"}
@@ -91,6 +95,12 @@ class Session:
         self.origin=os.environ["APP_ORIGIN"].rstrip('/')
         is_local=self.origin.startswith(('http://localhost:', 'http://127.0.0.1:'))
         if not self.origin.startswith('https://') and not is_local:raise RuntimeError('origin')
+        self.allowed_origins={self.origin}
+        if os.environ.get('VERCEL_ENV')=='preview':
+            for key in ('VERCEL_URL','VERCEL_BRANCH_URL'):
+                host=os.environ.get(key,'')
+                if re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app',host):
+                    self.allowed_origins.add('https://'+host)
         self.flags='; HttpOnly; SameSite=Lax'+('' if is_local else '; Secure')
         # Vercel replaces x-vercel-forwarded-for at the edge. Local adapters use their peer.
         ip=env.get('HTTP_X_VERCEL_FORWARDED_FOR','') if os.environ.get('VERCEL') else env.get('REMOTE_ADDR','')
@@ -126,7 +136,7 @@ class Session:
         return str(uuid.UUID(user['id']))
 
 def document(body):
-    return '<!doctype html><html lang="ko"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>동지 공방</title><style>body{font:17px/1.6 system-ui;background:#17120f;color:#f4e3c9;max-width:37rem;margin:12vh auto;padding:1rem}a,button{color:#f2c889}button,input{font:inherit;padding:.55em}button{background:#3a2a1c;border:1px solid #ad8c65;border-radius:8px;cursor:pointer}label{display:block;margin:.6em 0}input{max-width:92%}</style>'+body+'</html>'
+    return '<!doctype html><html lang="ko"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>편지가 피는 날</title><style>body{font:17px/1.6 system-ui;background:#17120f;color:#f4e3c9;max-width:37rem;margin:12vh auto;padding:1rem}a,button{color:#f2c889}button,input{font:inherit;padding:.55em}button{background:#3a2a1c;border:1px solid #ad8c65;border-radius:8px;cursor:pointer}label{display:block;margin:.6em 0}input{max-width:92%}</style>'+body+'</html>'
 
 def landing(kind, base):
     label='상영 화면' if kind=='screen' else '겨울 광장'
@@ -141,6 +151,34 @@ def landing(kind, base):
  }catch{document.querySelector('p').textContent='연결이 끊겼어요. 원래 초대 링크를 다시 열어 주세요.'}
 })();</script>""")
 
+def seoul_today():
+    return datetime.now(KST).date()
+
+def special_date(value, today):
+    if not isinstance(value,str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}',value):
+        raise ValueError('special_date')
+    selected=date.fromisoformat(value)
+    if not today<=selected<=today+timedelta(days=MAX_DAYS):
+        raise ValueError('special_date')
+    return selected
+
+def create_form(today, error=False):
+    message='<p role="alert">오늘부터 365일 안에서 특별한 날을 골라 주세요.</p>' if error else ''
+    return document('<main><a href="/">첫 화면</a><h1>편지가 피는 날을 골라요</h1>'
+                    '<p>생일, 기념일, 처음 만난 날처럼 함께 기억하고 싶은 날을 정해 보세요.</p>'
+                    +message+f'<form method="post" action="/create"><label for="special-date">특별한 날 (한국 시간)</label>'
+                    f'<input id="special-date" name="specialDate" type="date" required min="{today}" '
+                    f'max="{today+timedelta(days=MAX_DAYS)}" value="{today+timedelta(days=7)}">'
+                    '<p>고른 날 밤 12시까지 편지를 받아요. 첫 점등은 개설자가 직접 시작해요.</p>'
+                    '<button>편지나무 만들기</button></form></main>')
+
+def closing_label(closes):
+    try:
+        display=(datetime.fromisoformat(closes).astimezone(KST)-timedelta(microseconds=1)).date()
+        return ' · 접수 마감 '+f'{display.year}년 {display.month}월 {display.day}일'
+    except (ValueError,TypeError):
+        return ''
+
 def dispatch(s):
     env=s.env;method=env['REQUEST_METHOD'];path=env['PATH_INFO']
     # A rewrite may preserve the public path or deliver the internal function path.
@@ -150,7 +188,7 @@ def dispatch(s):
     if method not in ('GET','POST'):raise Failure(405)
     data={}
     if post:
-        if env.get('HTTP_ORIGIN')!=s.origin:raise Failure(403)
+        if env.get('HTTP_ORIGIN') not in s.allowed_origins:raise Failure(403)
         try:length=int(env.get('CONTENT_LENGTH') or '0')
         except ValueError:raise Failure(400)
         if length>4096:raise Failure(413)
@@ -173,7 +211,7 @@ def dispatch(s):
         if s.get('winter_auth'):
             try:
                 result=call('list',owner=s.user())
-                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage/">내 겨울나무 · '+html.escape(r['id'][:8])+'</a> · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
+                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage/">내 겨울나무 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
                 home=home.replace('</main>',forms+'</main>')
             except Failure as e:
                 if e.status!=401:raise
@@ -184,7 +222,7 @@ def dispatch(s):
         call('guard')
         creds={'email':data['email'],'password':data['password']}
         if path=='/signup':
-            auth('signup',creds);return ret(document('<p>이메일의 확인 링크를 열고 공방으로 돌아와 주세요.</p><a href=/account>로그인</a>'),kind='text/html')
+            auth('signup?'+urlencode({'redirect_to':s.origin+'/account'}),creds);return ret(document('<p>이메일의 확인 링크를 열고 공방으로 돌아와 주세요.</p><a href=/account>로그인</a>'),kind='text/html')
         s.tokens(auth('token?grant_type=password',creds));return go('/')
     if path=='/logout' and post:
         if s.get('winter_auth'):
@@ -193,10 +231,21 @@ def dispatch(s):
                 if e.status!=401:raise
         for k in ('winter_auth','winter_refresh'):s.cookie(k,'',age=0)
         return go('/')
-    if path=='/create' and post:
-        if not s.get('winter_auth'):
-            call('guard');return go('/account')
-        tree=str(uuid.uuid4());call('create',owner=s.user(),tree=tree,**new_links(tree));return go('/t/'+tree+'/manage/')
+    if path=='/create':
+        if not (s.get('winter_auth') or s.get('winter_refresh')):
+            if post:call('guard')
+            return go('/account')
+        try:uid=s.user()
+        except Failure as e:
+            if e.status==401:return go('/account')
+            raise
+        today=seoul_today()
+        if not post:return ret(create_form(today),kind='text/html')
+        try:selected=special_date(data.get('specialDate'),today)
+        except ValueError:return ret(create_form(today,error=True),400,'text/html')
+        tree=str(uuid.uuid4())
+        call('create_for_day',owner=uid,tree=tree,data={'specialDate':selected.isoformat()},**new_links(tree))
+        return go('/t/'+tree+'/manage/')
     match=re.fullmatch(r'/t/('+UUID+r')/(invite|screen-invite|manage|join|screen)(?:/([a-z_]*))?/?',path)
     if not match:raise Failure(404)
     tree,surface,action=match.groups();action=action or '';prefix='/t/'+tree+'/'

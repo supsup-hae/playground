@@ -49,7 +49,29 @@ class Boundary(unittest.TestCase):
     auth=patch.object(app,'auth',return_value={'id':str(uuid.uuid4()),'is_anonymous':True}).start()
     self.assertEqual(self.req('/create',{},'winter_auth=x')[0],403)
     auth.return_value={'email_confirmed_at':'now','id':str(uuid.uuid4())}
-    self.assertEqual(self.req('/create',{},'winter_auth=x')[0],303)
-    self.assertEqual(self.rpc.call_args.args[0]['op'],'create')
+    self.assertEqual(self.req('/create',cookie='winter_auth=x')[0],200)
+    selected=app.seoul_today().isoformat()
+    self.assertEqual(self.req('/create',{'specialDate':selected},'winter_auth=x')[0],303)
+    self.assertEqual(self.rpc.call_args.args[0]['op'],'create_for_day')
+    self.assertEqual(self.rpc.call_args.args[0]['data'],{'specialDate':selected})
     self.assertNotIn('winter_auth',str(self.rpc.call_args.args[0]))
+ def test_invalid_special_days_do_not_write(self):
+    patch.object(app,'auth',return_value={'email_confirmed_at':'now','id':self.a}).start()
+    patch.object(app,'seoul_today',return_value=app.date(2026,12,31)).start()
+    for value in ('2026-12-30','2026-02-30','2028-01-01',None,'2026-2-1',[]):
+        self.assertEqual(self.req('/create',{'specialDate':value},'winter_auth=x')[0],400,value)
+    self.rpc.assert_not_called()
+    for value in ('2026-12-31','2027-01-01','2027-12-31'):
+        self.assertEqual(self.req('/create',{'specialDate':value},'winter_auth=x')[0],303,value)
+ def test_signup_returns_to_configured_origin(self):
+    auth=patch.object(app,'auth').start()
+    self.assertEqual(self.req('/signup',{'email':'sample@example.invalid','password':'test-password'})[0],200)
+    self.assertEqual(auth.call_args.args[0],'signup?redirect_to=http%3A%2F%2F127.0.0.1%3A8765%2Faccount')
+ def test_preview_origin_uses_exact_vercel_hosts(self):
+    with patch.dict(os.environ,{'VERCEL_ENV':'preview','VERCEL_URL':'winter-branch-abc.vercel.app','VERCEL_BRANCH_URL':'evil.invalid'}):
+        self.assertEqual(self.req('/create',{},origin='https://winter-branch-abc.vercel.app')[0],303)
+        self.assertEqual(self.req('/create',{},origin='https://winter-other.vercel.app')[0],403)
+        self.assertEqual(self.req('/create',{},origin='https://evil.invalid')[0],403)
+    with patch.dict(os.environ,{'VERCEL_ENV':'production','VERCEL_URL':'winter-branch-abc.vercel.app'}):
+        self.assertEqual(self.req('/create',{},origin='https://winter-branch-abc.vercel.app')[0],403)
 if __name__=='__main__':unittest.main()
