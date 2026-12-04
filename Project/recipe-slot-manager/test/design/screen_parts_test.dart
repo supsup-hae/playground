@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recipe_slot_manager/design/app_theme.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 
 void main() {
@@ -194,5 +195,31 @@ void main() {
     expect(save.right, 400);
     expect(close.right, lessThan(save.left));
     expect(save.left - close.right, AppSpacing.sm);
+  });
+
+  testWidgets('ErrorLine: 경고 아이콘, 한 줄, 다시 하기를 누르면 부른다', (tester) async {
+    var tries = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: ErrorLine('드라이브를 읽지 못했습니다', onRetry: () => tries++),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('드라이브를 읽지 못했습니다'), findsOneWidget);
+    await tester.tap(find.text('다시 하기'));
+    expect(tries, 1);
+  });
+
+  testWidgets('ScreenHeader: titleWidget 이 있으면 글자 대신 그것을 그린다', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: ScreenHeader('a.jpg', titleWidget: Text('그림 제목'))),
+      ),
+    );
+    expect(find.text('그림 제목'), findsOneWidget);
+    expect(find.text('a.jpg'), findsNothing);
   });
 }

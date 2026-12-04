@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/photo/account_sources.dart';
@@ -107,17 +108,30 @@ class _DriveFolderSheetState extends State<DriveFolderSheet> {
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     final error = snapshot.error;
-                    return _note(
-                      error is PhotoSourceException
-                          ? error.message
-                          : '드라이브를 읽지 못했습니다',
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: ErrorLine(
+                          error is PhotoSourceException
+                              ? error.message
+                              : '드라이브를 읽지 못했습니다',
+                          onRetry: () => _open(_path.length - 1),
+                        ),
+                      ),
                     );
                   }
                   final folders = snapshot.data;
                   if (folders == null) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  if (folders.isEmpty) return _note('하위 폴더 없음');
+                  if (folders.isEmpty) {
+                    return const EmptyArea(
+                      child: EmptyState(
+                        '하위 폴더 없음',
+                        icon: AppIcons.folderSimple,
+                      ),
+                    );
+                  }
                   return ListView(
                     children: [
                       for (final f in folders)
@@ -150,8 +164,4 @@ class _DriveFolderSheetState extends State<DriveFolderSheet> {
       ),
     );
   }
-
-  Widget _note(String text) => Center(
-    child: Text(text, style: const TextStyle(color: AppColors.textMuted)),
-  );
 }
