@@ -10,7 +10,7 @@ plugins {
 
 // Release signing key (decisions D5). GitHub Actions passes the key in
 // RSM_KEYSTORE_FILE / RSM_KEYSTORE_PASSWORD / RSM_KEY_PASSWORD / RSM_KEY_ALIAS
-// (see .github/workflows/release.yml). On the Mac it is read from a
+// (see .github/workflows/recipe-slot-manager-release.yml). On the Mac it is read from a
 // key.properties kept outside the repository, by default
 // ~/.recipe-slot-manager/key.properties, or the file named by
 // RSM_KEY_PROPERTIES. Without either, release builds keep the debug key so

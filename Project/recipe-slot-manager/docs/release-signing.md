@@ -57,19 +57,21 @@ gh secret set SUPABASE_JSON < Project/recipe-slot-manager/supabase.json
 
 ## 릴리스 (GitHub)
 
-PR 을 main 에 병합하면 저절로 나온다. `.github/workflows/release.yml` 이 다음 버전 태그(예: `v1.0.1`)를 병합 커밋에 달고, 그 Release 에 `recipe-slot-manager-v1.0.1.apk`, 맥 앱 `recipe-slot-manager-v1.0.1-macos.dmg`(열어서 앱을 응용 프로그램 폴더로 끌어 놓는다), 각각의 SHA-256 파일을 붙인다.
+PR 을 main 에 병합하면 저절로 나온다. `.github/workflows/recipe-slot-manager-release.yml` 이 다음 버전 태그(예: `recipe-v1.0.1`)를 병합 커밋에 달고, 그 Release 에 `recipe-slot-manager-v1.0.1.apk`, 맥 앱 `recipe-slot-manager-v1.0.1-macos.dmg`(열어서 앱을 응용 프로그램 폴더로 끌어 놓는다), 각각의 SHA-256 파일을 붙인다.
 
-| PR 라벨 | 다음 버전 (지금 `v1.2.3` 이면) |
+이 저장소에는 다른 프로젝트도 있어서 태그는 `recipe-v`, 라벨은 `recipe-release:` 로 시작한다. 첫 릴리스 `v1.0.0` 은 이 규칙 전에 나왔고, 다음 버전은 거기서 이어진다.
+
+| PR 라벨 | 다음 버전 (지금 `recipe-v1.2.3` 이면) |
 |---|---|
-| 없음 | `v1.2.4` |
-| `release:minor` | `v1.3.0` |
-| `release:major` | `v2.0.0` |
-| `release:skip` | 릴리스 안 함 |
+| 없음 | `recipe-v1.2.4` |
+| `recipe-release:minor` | `recipe-v1.3.0` |
+| `recipe-release:major` | `recipe-v2.0.0` |
+| `recipe-release:skip` | 릴리스 안 함 |
 
-- 앱 파일(`lib`, `android`, `macos`, `assets`, `pubspec.yaml`·`pubspec.lock`)이 바뀌지 않은 병합(문서, 시안 도구, 워크플로만)은 릴리스하지 않는다
+- 레시피 앱 파일(`Project/recipe-slot-manager` 의 `lib`, `android`, `macos`, `assets`, `pubspec.yaml`·`pubspec.lock`)이 바뀌지 않은 병합(문서, 시안 도구, 워크플로, 다른 프로젝트)은 릴리스하지 않는다
 - 라벨은 병합 전에 단다. 같은 병합을 다시 실행하면 이미 단 태그를 그대로 쓴다. 빌드가 실패하면 태그만 남고, 다음 병합은 그 다음 번호로 간다
-- 손으로 태그(`git tag v1.4.0 && git push origin v1.4.0`)를 올려도 그 버전으로 릴리스한다. 태그는 `v숫자.숫자.숫자` 꼴이다
-- 버전 이름은 태그에서, 버전 코드는 워크플로 실행 번호에서 가져온다(올릴 때마다 커져서 휴대폰이 업데이트로 받는다). `pubspec.yaml` 의 `version` 은 바꾸지 않는다(태그가 하나도 없을 때만 시작 버전으로 쓴다)
+- 손으로 태그(`git tag recipe-v1.4.0 && git push origin recipe-v1.4.0`)를 올려도 그 버전으로 릴리스한다. 태그는 `recipe-v숫자.숫자.숫자` 꼴이다
+- 버전 이름은 태그에서, 버전 코드는 워크플로 실행 번호 + 100 에서 가져온다(올릴 때마다 커져서 휴대폰이 업데이트로 받는다). `pubspec.yaml` 의 `version` 은 바꾸지 않는다(태그가 하나도 없을 때만 시작 버전으로 쓴다)
 - `ANDROID_KEY_PASSWORD` 말고 비밀값이 하나라도 없거나, debug 키로 서명되면 멈춘다
 - 맥 앱은 Apple 인증서 없이(ad-hoc) 서명하고 공증하지 않는다. 내려받아 처음 열 때 막히면 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기" 를 누른다. 맥 빌드에는 `SUPABASE_JSON` 만 쓴다
 - 워크플로 파일이나 `android/app/build.gradle.kts` 를 고친 PR 에서는 두 앱을 빌드만 해 본다(Release 에는 붙이지 않음)
