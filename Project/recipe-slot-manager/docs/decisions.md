@@ -7,7 +7,7 @@
 | | 무엇 | 지금 | 고를 것 | 나온 곳 |
 |---|---|---|---|---|
 | B1 | 팝업 움직임 새 안(게시본 `PopupMotion`) | 확인 창은 90% 에서 되튀며 열림(`AppMotion.dialogScale` 0.9), 메뉴는 Material 기본 | 새 안: 덮개 하나에 등장 하나, 되튐 없음, 96% 에서, 닫힘은 열림을 거꾸로 더 빠르게. 메뉴 200/120 · 확인 창 300/200 · 아래 판 440/300. 고르면 Figma `motion/dialog-scale` 도 0.96 으로. 2026-12-01 에 만든 앱 시도본(stash)은 그때 컨테이너에만 있어 지금은 없다 | `plans/motion-gaps.plan.md` 팝업 전수조사 |
-| B2 | 이어지는 전환 | 없음 | 사진 목록 → 사진 상세를 이어지게 할지, 세트 비교 줄이 차례로 나타나게 할지 | `plans/convenience.plan.md` |
+| B2 | 이어지는 전환(게시본 `PendMotion`) | 사진은 누른 칸에서 화면이 열림(`OpenFrom`), 세트 비교 줄은 한 번에 | 사진 목록 → 사진 상세를 이어지게 할지, 세트 비교 줄이 차례로 나타나게 할지 | `plans/convenience.plan.md` |
 
 ## C. 기능·안전
 
@@ -15,8 +15,8 @@
 |---|---|---|---|---|
 | C1 | 세트를 비교 없이 바로 C1–C7 에 쓰기 | 세트 카드·줄의 바로 저장으로 쓸 수 있음(쓰기 전 백업은 남음) | 확인 창을 둘지. 편의 계획의 "바로 저장"과 부딪힘 | `plans/review-fix.plan.md` |
 | C2 | 슬롯 코드를 모르는 값(WB CUSTOM 1–3, DR AUTO) | 고를 수 있음. CUSTOM 은 libgphoto2 값(0x8008–0x800A), DR AUTO 는 800 으로 씀(`recipe_fields.dart`) | 실기기 확인 전까지 막을지, 그대로 둘지 | `plans/review-fix.plan.md`, `unverified.md` 3 |
-| C3 | 판 제목의 영어 각인 글씨(SAVE TO·RESTORE·SOURCES 등) | 영어 | 한국어로 바꿀지(Figma 시안도 같이 바꿈) | `plans/review-fix.plan.md` |
-| C4 | 공용 부품 통일 | 레시피 고르기 칸 세 가지 모양, 빈 상태·오류 표시와 밀어 넣은 화면 제목이 화면마다 조금씩 다름 | 따로 계획을 세워 하나로 묶을지 | `plans/review-fix.plan.md` |
+| C3 | 판 제목의 영어 각인 글씨(SAVE TO·RESTORE·SOURCES 등, 게시본 `PendLabels`) | 영어 | 한국어로 바꿀지(Figma 시안도 같이 바꿈) | `plans/review-fix.plan.md` |
+| C4 | 공용 부품 통일(레시피 고르기 칸은 게시본 `PendParts`) | 레시피 고르기 칸 세 가지 모양, 빈 상태·오류 표시와 밀어 넣은 화면 제목이 화면마다 조금씩 다름 | 따로 계획을 세워 하나로 묶을지 | `plans/review-fix.plan.md` |
 
 ## D. 서버·데이터·배포
 
@@ -33,7 +33,7 @@
 
 | | 무엇 | 지금 | 고를 것 | 나온 곳 |
 |---|---|---|---|---|
-| E1 | `AppSpacing.xxl = 32` | 코드에 있고 기록 줄 한 곳에서 씀. `design/README.md` 간격 단계(2·4·8·12·16·24·64)와 Figma 에는 없음 | 단계에 32 를 넣을지, 코드에서 없앨지 | `plans/review-fix.plan.md` |
+| E1 | `AppSpacing.xxl = 32`(게시본 `PendSpacing`) | 코드에 있고 기록 줄 한 곳에서 씀. `design/README.md` 간격 단계(2·4·8·12·16·24·64)와 Figma 에는 없음 | 단계에 32 를 넣을지, 코드에서 없앨지 | `plans/review-fix.plan.md` |
 
 ## F. Figma 에 옮길 것 (사람이 확정하면)
 

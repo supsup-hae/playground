@@ -25,6 +25,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/account_link.py` | 계정 잇기 보드(`AccountLink`): 계정 메뉴 세 상태, LINK·PASSWORD 창, 연결 끊기 물음. `python3 tools/account_link.py <게시본 작업 폴더> [<공식 G svg>]` |
 | `tools/wide_choices.py` | 정할 것 A1–A4 보드(`WideChoices`): 넓은 창 배치·값 판 폭·카메라 탭 카드·탭 아이콘 채움을 지금 앱 캡처와 안으로 나란히. `python3 tools/wide_choices.py <게시본 작업 폴더> <캡처 폴더(test/capture 의 1440×900)> <탭 아이콘 윤곽 json>` |
 | `tools/wide_refine.py` | 정할 것 A 를 답에 맞춰 다듬은 보드(`WideRefine`): 카메라 탭 한 줄 머리 + 슬롯 카드 + 점 줄과 왼쪽 아래 "C1–C7 전체" 칸, 점 움직임(고르기·저장 전·쓰는 중·다 씀, 실제 속도), 세트 선반 + 넓게 펼친 카드. `wide_choices.py` 의 그리기 함수를 같이 쓴다. `python3 tools/wide_refine.py <게시본 작업 폴더>` |
+| `tools/pending_choices.py` | 남은 결정 보드(`PendMotion` B2 이어지는 전환·`PendLabels` C3 판 제목 글씨·`PendParts` C4 레시피 고르기 칸·`PendSpacing` E1 간격 32). `--index` 를 주면 게시본 `canvas.json` 에 "⓪ 남은 결정" 페이지와 보드·메모를 더한다. `python3 tools/pending_choices.py <게시본 작업 폴더> --index` |
 | `tools/recipe_view.py`·`drive_sync.py` | 레시피 넓은 창 보드(`RecipeView`), 드라이브 사진 폴더 보드(`DriveSync`). `python3 tools/drive_sync.py <게시본 작업 폴더>` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
 | `icons/phosphor/` | 시안에 쓴 Phosphor 아이콘 SVG (MIT, `LICENSE.txt`) |
