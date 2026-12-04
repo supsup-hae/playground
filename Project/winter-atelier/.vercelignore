@@ -1,0 +1,6 @@
+tests/
+db/
+*.md
+*.txt
+.env*
+preview.py

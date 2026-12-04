@@ -1,0 +1,40 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "assets/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/index?route="
+    },
+    {
+      "source": "/account",
+      "destination": "/api/index?route=account"
+    },
+    {
+      "source": "/login",
+      "destination": "/api/index?route=login"
+    },
+    {
+      "source": "/logout",
+      "destination": "/api/index?route=logout"
+    },
+    {
+      "source": "/signup",
+      "destination": "/api/index?route=signup"
+    },
+    {
+      "source": "/create",
+      "destination": "/api/index?route=create"
+    },
+    {
+      "source": "/t/:path*",
+      "destination": "/api/index?route=t/:path*"
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+"""Vercel Python function. Production requires only the Python standard library."""
+import hashlib
+import hmac
+import html
+import json
+import os
+import re
+import secrets
+import uuid
+from http import HTTPStatus
+from http.cookies import SimpleCookie
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs
+from urllib.request import Request, urlopen
+from options_winter import COLORS, METALS, OPTIONS
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+STATIC = {"atelier-font.css", "atelier-snow-tools.css", "atelier-qrcode.js", "atelier-snow.js", "atelier-scenery.js", "atelier-snow-tools.js"}
+UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+ERRORS = {401:"개설자 로그인이 필요해요.",403:"이 트리에 들어갈 권한이 없어요. 새 초대 링크를 확인해 주세요.",
+          410:"이 트리의 행사가 마감됐어요.",429:"잠시 쉬었다가 다시 시도해 주세요.",503:"잠시 연결할 수 없어요."}
+
+class Failure(Exception):
+    def __init__(self, status, error=None, retry=None):
+        self.status, self.error, self.retry = status, error, retry
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+def mac(label, *values):
+    key = os.environ["WINTER_SECRET"].encode()
+    if len(key)<32: raise RuntimeError("configuration")
+    return hmac.new(key,compact([label,*values]).encode(),hashlib.sha256).hexdigest()
+
+def upstream(path, key, payload=None, bearer=None):
+    h = {"apikey":key, "Content-Type":"application/json"}
+    if bearer: h["Authorization"]="Bearer "+bearer
+    req=Request(os.environ["SUPABASE_URL"].rstrip('/')+path, headers=h,
+                data=compact(payload).encode() if payload is not None else None)
+    try:
+        with urlopen(req, timeout=9) as response:
+            raw=response.read()
+            return json.loads(raw) if raw else {}
+    except HTTPError as e:
+        if path.startswith('/auth/') and e.code in (400,401,403,422,429):
+            raise Failure(429 if e.code==429 else 401, retry=e.headers.get("Retry-After") if e.code==429 else None) from None
+        raise Failure(503) from None
+    except (URLError, TimeoutError):
+        raise Failure(503) from None
+
+def rpc(params):
+    key=os.environ["SUPABASE_SERVER_KEY"]
+    value=upstream('/rest/v1/rpc/winter_request',key,{"p":params},key if key.startswith('eyJ') else None)
+    if 'status' in value: raise Failure(value['status'],value.get('error'),value.get('retry'))
+    return value
+
+def auth(path, payload=None, bearer=None):
+    return upstream('/auth/v1/'+path,os.environ["SUPABASE_PUBLISHABLE_KEY"],payload,bearer)
+
+def new_links(tree, kinds=('invite','screen')):
+    values={}
+    for kind in kinds:
+        nonce=secrets.token_hex(16)
+        code=mac(kind,tree,nonce)
+        values[kind+'_nonce']=nonce
+        values[kind+'_digest']=mac('verify',code)
+    return values
+
+def validate(op,d):
+    if op=='letter':
+        note=d['text'].strip();name=d.get('name','').strip() or '익명'
+        if '\0' in note+name: raise ValueError
+        (note+name).encode('utf-8')
+        if not 0<len(note)<=80 or len(name)>24 or type(d['model']) is not int or d['model'] not in range(7) or d['color'] not in COLORS or d.get('trim','gold') not in METALS:raise ValueError
+        if d.get('twig') is not None and (type(d['twig']) is not int or not 0<=d['twig']<65536):raise ValueError
+        if not re.fullmatch('[0-9a-f]{32}',d['requestKey']):raise ValueError
+        return dict(text=note,name=name,model=d['model'],color=d['color'],trim=d.get('trim','gold'),twig=d.get('twig'),requestKey=d['requestKey'])
+    if op=='moderate' and (type(d['hidden']) is not bool or type(d['id']) is not int):raise ValueError
+    if op=='settings' and d['value'] not in OPTIONS[d['key']]:raise ValueError
+    if op=='publish' and d.get('first') is not None and type(d['first']) is not int:raise ValueError
+    if op=='control' and (d['command'] not in ('pause','resume','next') or type(d['seq']) is not int):raise ValueError
+    return d
+
+class Session:
+    def __init__(self,env):
+        self.env=env
+        self.jar=SimpleCookie()
+        self.jar.load(env.get('HTTP_COOKIE',''))
+        self.headers=[]
+        self.origin=os.environ["APP_ORIGIN"].rstrip('/')
+        is_local=self.origin.startswith(('http://localhost:', 'http://127.0.0.1:'))
+        if not self.origin.startswith('https://') and not is_local:raise RuntimeError('origin')
+        self.flags='; HttpOnly; SameSite=Lax'+('' if is_local else '; Secure')
+        # Vercel replaces x-vercel-forwarded-for at the edge. Local adapters use their peer.
+        ip=env.get('HTTP_X_VERCEL_FORWARDED_FOR','') if os.environ.get('VERCEL') else env.get('REMOTE_ADDR','')
+        self.ip=mac('network',ip.split(',')[0].strip() or 'unknown')
+    def get(self,k):
+        return self.jar[k].value if k in self.jar else ''
+    def cookie(self,k,v,path='/',age=3600*24*370):
+        self.headers.append(('Set-Cookie',f'{k}={v}; Path={path}; Max-Age={int(age)}'+self.flags))
+    def signed(self,label,tree,value):
+        return value+'.'+mac(label,tree,value)
+    def verify(self,label,tree,value):
+        raw,_,sig=value.rpartition('.')
+        return raw if raw and hmac.compare_digest(sig,mac(label,tree,raw)) else ''
+    def browser(self):
+        ident=self.verify('browser','',self.get('winter_browser'))
+        if not ident:
+            ident=secrets.token_hex(20)
+            self.cookie('winter_browser',self.signed('browser','',ident))
+        return ident
+    def tokens(self,result):
+        self.cookie('winter_auth',result['access_token'],age=2592000)
+        self.cookie('winter_refresh',result['refresh_token'],age=2592000)
+    def user(self):
+        token=self.get('winter_auth')
+        if not token: raise Failure(401)
+        try: user=auth('user',bearer=token)
+        except Failure as e:
+            refresh=self.get('winter_refresh')
+            if e.status!=401 or not refresh:raise
+            result=auth('token?grant_type=refresh_token',{'refresh_token':refresh})
+            self.tokens(result);user=auth('user',bearer=result['access_token'])
+        if user.get('is_anonymous') or not user.get('email_confirmed_at'):raise Failure(403)
+        return str(uuid.UUID(user['id']))
+
+def document(body):
+    return '<!doctype html><html lang="ko"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>동지 공방</title><style>body{font:17px/1.6 system-ui;background:#17120f;color:#f4e3c9;max-width:37rem;margin:12vh auto;padding:1rem}a,button{color:#f2c889}button,input{font:inherit;padding:.55em}button{background:#3a2a1c;border:1px solid #ad8c65;border-radius:8px;cursor:pointer}label{display:block;margin:.6em 0}input{max-width:92%}</style>'+body+'</html>'
+
+def landing(kind, base):
+    label='상영 화면' if kind=='screen' else '겨울 광장'
+    return document('<base href="'+base+'"><main><h1>'+label+'</h1><p role=status>초대장을 확인하고 있어요.</p></main>'+"""
+<script>(async()=>{
+ const code=location.hash.slice(1);history.replaceState(null,'',location.pathname);
+ const destination='../'+(document.baseURI.endsWith('/screen-invite/')?'screen/':'join/');
+ if(!code){location.replace(new URL(destination,document.baseURI));return}
+ try{const r=await fetch('redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+ if(r.ok){location.replace(new URL(destination,document.baseURI));return}
+ document.querySelector('p').textContent=r.status===410?'행사가 마감되었어요.':r.status===429?'입장이 몰렸어요. 잠시 뒤 원래 초대 링크를 다시 열어 주세요.':'초대장을 사용할 수 없어요. 새 링크를 받아 주세요.';
+ }catch{document.querySelector('p').textContent='연결이 끊겼어요. 원래 초대 링크를 다시 열어 주세요.'}
+})();</script>""")
+
+def dispatch(s):
+    env=s.env;method=env['REQUEST_METHOD'];path=env['PATH_INFO']
+    # A rewrite may preserve the public path or deliver the internal function path.
+    if path in ('/api/index','/api/index.py'):
+        path='/'+parse_qs(env.get('QUERY_STRING','')).get('route',[''])[0].lstrip('/')
+    post=method=='POST'
+    if method not in ('GET','POST'):raise Failure(405)
+    data={}
+    if post:
+        if env.get('HTTP_ORIGIN')!=s.origin:raise Failure(403)
+        try:length=int(env.get('CONTENT_LENGTH') or '0')
+        except ValueError:raise Failure(400)
+        if length>4096:raise Failure(413)
+        if length<0:raise Failure(400)
+        raw=env['wsgi.input'].read(length).decode('utf-8')
+        if env.get('CONTENT_TYPE','').split(';')[0]=='application/json':
+            data=json.loads(raw)
+        else:data={k:v[0] for k,v in parse_qs(raw).items()}
+        if not isinstance(data,dict):raise Failure(400)
+    def ret(v,status=200,kind='application/json'):
+        return status,kind,v if isinstance(v,str) else compact(v)
+    def go(url):
+        s.headers.append(('Location',url));return ret('',303,'text/plain')
+    def call(op,**params):
+        return rpc(dict(op=op,ip=s.ip,**params))
+    if not post and path[1:] in STATIC:
+        name=path[1:];return ret((ASSETS.parent/'public'/name).read_text(),kind='text/css' if name.endswith('.css') else 'application/javascript')
+    if not post and path=='/':
+        home=(ASSETS/'atelier-home.html').read_text()
+        if s.get('winter_auth'):
+            try:
+                result=call('list',owner=s.user())
+                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage/">내 겨울나무 · '+html.escape(r['id'][:8])+'</a> · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
+                home=home.replace('</main>',forms+'</main>')
+            except Failure as e:
+                if e.status!=401:raise
+        return ret(home,kind='text/html')
+    if path=='/account' and not post:
+        return ret(document('<h1>개설자 로그인</h1><p>가입한 이메일을 확인한 뒤 로그인해 주세요.</p><form method=post action=/login><label>이메일 <input name=email type=email required autocomplete=username></label><label>비밀번호 <input name=password type=password minlength=8 required autocomplete=current-password></label><button>로그인</button> <button formaction=/signup>계정 만들기</button></form>'),kind='text/html')
+    if post and path in ('/login','/signup'):
+        call('guard')
+        creds={'email':data['email'],'password':data['password']}
+        if path=='/signup':
+            auth('signup',creds);return ret(document('<p>이메일의 확인 링크를 열고 공방으로 돌아와 주세요.</p><a href=/account>로그인</a>'),kind='text/html')
+        s.tokens(auth('token?grant_type=password',creds));return go('/')
+    if path=='/logout' and post:
+        if s.get('winter_auth'):
+            try:auth('logout?scope=local',{},s.get('winter_auth'))
+            except Failure as e:
+                if e.status!=401:raise
+        for k in ('winter_auth','winter_refresh'):s.cookie(k,'',age=0)
+        return go('/')
+    if path=='/create' and post:
+        if not s.get('winter_auth'):
+            call('guard');return go('/account')
+        tree=str(uuid.uuid4());call('create',owner=s.user(),tree=tree,**new_links(tree));return go('/t/'+tree+'/manage/')
+    match=re.fullmatch(r'/t/('+UUID+r')/(invite|screen-invite|manage|join|screen)(?:/([a-z_]*))?/?',path)
+    if not match:raise Failure(404)
+    tree,surface,action=match.groups();action=action or '';prefix='/t/'+tree+'/'
+    if surface in ('invite','screen-invite'):
+        kind='invite' if surface=='invite' else 'screen'
+        if not post and not action:
+            call('guard');s.browser();return ret(landing(kind,prefix+surface+'/'),kind='text/html')
+        if not post or action!='redeem':raise Failure(405)
+        code=data.get('code','')
+        if not isinstance(code,str) or not re.fullmatch('[a-f0-9]{64}',code):
+            call('guard');raise Failure(403)
+        receipt=call('exchange',tree=tree,role='exchange',digest=mac('verify',code),data={'kind':kind})
+        if kind=='invite':
+            s.cookie('winter_join',s.signed('join',tree,s.browser()),prefix+'join/')
+        else:s.cookie('winter_screen',s.signed('screen-session',tree,receipt['version']),prefix+'screen/')
+        return ret({'ok':True})
+    if surface=='manage':
+        if not s.get('winter_auth') and not action and not post:return go('/account')
+        uid=s.user();ctx=dict(role='owner',owner=uid,guest=mac('author',tree,uid))
+    elif surface=='join':
+        sid=s.verify('join',tree,s.get('winter_join'))
+        if not sid:call('guard');raise Failure(403)
+        ctx=dict(role='guest',guest=mac('guest',tree,sid))
+    else:
+        version=s.verify('screen-session',tree,s.get('winter_screen'))
+        if not version:call('guard');raise Failure(403)
+        ctx=dict(role='screen',version=version)
+    if not post:
+        if action=='export' and surface=='manage':
+            result=call('export',tree=tree,**ctx)
+            s.headers.append(('Content-Disposition','attachment; filename="winter-letters.json"'))
+            return ret(result)
+        if action not in ('','state'):raise Failure(405)
+        state=call('state',tree=tree,**ctx)
+        if surface=='manage':
+            for kind,target in [('invite','joinPath'),('screen','screenPath')]:
+                nonce=state.pop(kind+'_nonce')
+                state[target]=prefix+('invite' if kind=='invite' else 'screen-invite')+'/#'+mac(kind,tree,nonce)
+            if not state.pop('invite_on'):state['joinPath']=None
+        if action:return ret(state)
+        page=(ASSETS/'solstice-atelier.html').read_text().replace('<html lang="ko">','<html lang="ko" data-shared>',1)
+        page=page.replace('<meta charset=', '<base href="'+prefix+surface+'/"><meta charset=',1)
+        for name in STATIC:page=page.replace('"'+name+'"','"/'+name+'"')
+        boot=json.dumps(state,ensure_ascii=True).replace('<',r'\u003c')
+        return ret(page.replace('<script>','<script>window.atelierState='+boot+';</script><script>',1),kind='text/html')
+    if surface=='screen' or surface=='join' and action!='letter':raise Failure(403)
+    if action not in ('letter','moderate','publish','settings','control','rotate','screen_rotate','disable','close'):raise Failure(405)
+    data=validate(action,data)
+    if action=='letter':ctx['fingerprint']=mac('payload',compact(data))
+    if action in ('rotate','screen_rotate'):ctx.update(new_links(tree,('invite' if action=='rotate' else 'screen',)))
+    return ret(call(action,tree=tree,data=data,**ctx))
+
+def app(environ,start_response):
+    headers=[('Cache-Control','private, no-store, max-age=0'),('Vercel-CDN-Cache-Control','no-store'),
+             ('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('Vary','Cookie')]
+    try:
+        session=Session(environ)
+        try:status,kind,body=dispatch(session)
+        finally:headers.extend(session.headers)
+    except Failure as e:
+        status,kind,body=e.status,'application/json',compact({'error':e.error or ERRORS.get(e.status,'요청을 처리할 수 없어요.')})
+        if status==429:headers.append(('Retry-After',str(e.retry or 60)))
+    except (ValueError,KeyError,TypeError,AttributeError,UnicodeError):
+        status,kind,body=400,'application/json','{"error":"invalid_request"}'
+    except Exception:
+        status,kind,body=503,'application/json','{"error":"temporarily_unavailable"}'
+    raw=body.encode()
+    start_response(f'{status} {HTTPStatus(status).phrase}',headers+[('Content-Type',kind+'; charset=utf-8'),('Content-Length',str(len(raw)))])
+    return [raw]

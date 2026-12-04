@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>동지 공방 · 팀의 겨울나무 만들기</title>
+<link rel="stylesheet" href="/atelier-font.css"><link rel="stylesheet" href="/atelier-snow-tools.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#eae9dc;background:radial-gradient(ellipse at 68% 62%,#163036 0,transparent 60%),#081017;font:18px/1.55 Potato,system-ui,sans-serif}
+header{position:absolute;top:max(16px,env(safe-area-inset-top));left:clamp(18px,4vw,60px);right:clamp(18px,4vw,60px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+header strong{font-size:25px;color:#eddfba}
+button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:0}
+button:focus-visible{outline:3px solid #efcf91;outline-offset:3px}
+header button{background:#15262b;border:1px solid #607571;border-radius:9px;padding:7px 16px;min-height:44px}
+main{margin:86px 18px 50px;width:min(calc(100% - 36px),720px);position:relative;border:1px solid #748984;border-radius:15px;background:linear-gradient(125deg,#243b3e,#192b2f 55%,#152429);padding:clamp(24px,6vw,68px);box-shadow:0 22px 66px #030b10}
+h1{font-weight:500;font-size:clamp(34px,6vw,62px);letter-spacing:-.035em;line-height:1.14;color:#f4e6bc;margin:0 0 16px}
+p{margin:0 0 26px;color:#dae0d5}
+form button{border-radius:8px;background:#e6c791;color:#24281f;min-height:50px;padding:8px 26px}
+</style>
+<body><header><strong>동지 공방</strong><button type="button" id="snow-launch" aria-controls="snow-tools" aria-expanded="false" data-snow-surface>눈 놀이</button></header>
+<main data-snow-surface><h1>우리 팀의 겨울나무</h1><p>한 해 동안 고마웠던 마음을 장식에 담아 보세요.<br>게시자 관리 화면에서 참여 링크와 QR을 나누고, 행사 당일 첫 편지를 열어 보세요.</p><p>개설자는 로그인하고 팀원은 QR로 들어와요. 트리는 한국 시각 12월 31일까지 열려요. 마감 후 30일 동안 편지를 내보낼 수 있고, 이후 편지와 장식이 삭제돼요.</p><p><a style="color:#ffd29a" href="/account">개설자 로그인 · 가입</a></p><form action="/create" method="post"><button>팀 트리 만들기</button></form></main>
+<script src="/atelier-snow.js"></script><script src="/atelier-snow-tools.js"></script>
+<script>openSnowWorkshop({weather:()=>.55,quiet:()=>matchMedia('(prefers-reduced-motion:reduce)').matches,paused:()=>false});</script>
+</body></html>
