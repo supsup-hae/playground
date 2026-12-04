@@ -3,24 +3,24 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
-import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/design/save_popup.dart';
-import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
 import 'package:recipe_slot_manager/design/shutter.dart';
+import 'package:recipe_slot_manager/design/slot_column.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
-import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/photo/recipe_match.dart';
+import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/ui/delete_with_undo.dart';
 import 'package:recipe_slot_manager/ui/discard_guard.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_photos_plate.dart';
+import 'package:recipe_slot_manager/ui/recipe_pick.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 import 'package:recipe_slot_manager/ui/value_groups.dart';
-import 'package:recipe_slot_manager/design/motion.dart';
 
 /// 세트 하나를 편집한다: 이름과, 슬롯 C1–C7 마다 넣을 레시피(비우면 카메라 그대로).
 /// 왼쪽 C1–C7 줄에서 슬롯을 고르고, 오른쪽에서 레시피를 바꾸며 FILM·WB·TONE 값을 본다.
@@ -284,118 +284,22 @@ class _LoadoutEditorPageState extends State<LoadoutEditorPage> {
     );
   }
 
-  /// 다른 슬롯에 이미 든 레시피는 그 슬롯 번호를 옆에 보인다. 맨 위는 비움.
+  /// The recipe for the picked slot; the menu names the other slots a
+  /// recipe is already in, and starts with "비워 둠".
   Widget _menu(Recipe? current) {
-    String usedIn(String id) => [
+    String usedIn(Recipe recipe) => [
       for (var i = 0; i < _slots.length; i++)
-        if (_slots[i] == id && i != _selected - 1) 'C${i + 1}',
+        if (_slots[i] == recipe.id && i != _selected - 1) 'C${i + 1}',
     ].join(', ');
-    return PopupMenuButton<String>(
-      popUpAnimationStyle: coverAnimation(context),
+    return RecipePick(
       key: LoadoutEditorPage.menuKey,
-      tooltip: '레시피 고르기',
-      position: PopupMenuPosition.under,
-      onSelected: (id) =>
-          setState(() => _slots[_selected - 1] = id.isEmpty ? null : id),
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: '',
-          child: _MenuLine(name: '비워 둠', detail: '', on: current == null),
-        ),
-        for (final recipe in widget.library.recipes)
-          PopupMenuItem(
-            value: recipe.id,
-            child: _MenuLine(
-              name: recipe.name,
-              detail: [
-                usedIn(recipe.id),
-                filmOf(recipe.values),
-              ].where((s) => s.isNotEmpty).join('   '),
-              on: recipe.id == current?.id,
-            ),
-          ),
-      ],
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        decoration: AppDecor.well,
-        child: Row(
-          spacing: AppSpacing.sm,
-          children: [
-            Expanded(
-              child: Text(
-                current?.name ?? '비워 둠',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: current == null ? AppColors.textDim : AppColors.text,
-                ),
-              ),
-            ),
-            if (current != null)
-              Flexible(
-                child: Text(
-                  filmOf(current.values),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            const Icon(AppIcons.caretDown, size: 16),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 레시피 메뉴의 한 줄. 지금 고른 것은 빨간빛 바탕과 왼쪽 빨간 막대.
-class _MenuLine extends StatelessWidget {
-  const _MenuLine({required this.name, required this.detail, required this.on});
-
-  final String name;
-  final String detail;
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      selected: on,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        decoration: BoxDecoration(
-          color: on ? AppColors.selectedTint : null,
-          border: Border(
-            left: BorderSide(
-              color: on ? AppColors.accent : Colors.transparent,
-              width: 4,
-            ),
-          ),
-        ),
-        child: Row(
-          spacing: AppSpacing.md,
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-            if (detail.isNotEmpty)
-              Text(
-                detail,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
-              ),
-          ],
-        ),
-      ),
+      name: current?.name ?? '',
+      film: current == null ? '' : filmOf(current.values),
+      recipes: widget.library.recipes,
+      currentId: current?.id,
+      allowEmpty: true,
+      usedIn: usedIn,
+      onPicked: (recipe) => setState(() => _slots[_selected - 1] = recipe?.id),
     );
   }
 }

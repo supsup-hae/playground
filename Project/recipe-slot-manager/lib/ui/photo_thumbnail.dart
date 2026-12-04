@@ -75,6 +75,46 @@ class PhotoThumbnails {
 
 /// A square thumbnail cell, turned upright by the photo's EXIF orientation.
 /// Without a thumbnail a photo icon; a photo from another device says so.
+/// The photo carried from a list cell to the photo page (decision B2-1):
+/// the same [photo] under a [PhotoHero] at both ends flies between them,
+/// growing from the cell into the page's photo and back. With reduce motion
+/// it does not fly.
+class PhotoHero extends StatelessWidget {
+  const PhotoHero({super.key, required this.photo, required this.child});
+
+  final IndexedPhoto photo;
+  final Widget child;
+
+  static Object tagOf(IndexedPhoto photo) =>
+      ('photo', photo.sourceId, photo.file.id);
+
+  @override
+  Widget build(BuildContext context) => HeroMode(
+    enabled: !AppMotion.reduced(context),
+    child: Hero(
+      tag: tagOf(photo),
+      flightShuttleBuilder: _shuttle,
+      child: child,
+    ),
+  );
+
+  /// The list's cell flies both ways: the page's photo may still be loading.
+  static Widget _shuttle(
+    BuildContext flight,
+    Animation<double> animation,
+    HeroFlightDirection direction,
+    BuildContext from,
+    BuildContext to,
+  ) {
+    final cell = direction == HeroFlightDirection.push ? from : to;
+    // The flight is drawn in the overlay, outside any Material.
+    return Material(
+      type: MaterialType.transparency,
+      child: IgnorePointer(child: (cell.widget as Hero).child),
+    );
+  }
+}
+
 class PhotoThumbnail extends StatelessWidget {
   const PhotoThumbnail({
     super.key,

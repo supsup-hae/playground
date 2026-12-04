@@ -76,11 +76,11 @@ class _LogPanelState extends State<LogPanel> {
                           // Newest next to the folded line.
                           reverse: true,
                           shrinkWrap: true,
-                          // Room on the right for the copy button.
+                          // Room on the right for the copy button and a gap.
                           padding: const EdgeInsets.fromLTRB(
                             0,
                             AppSpacing.xs,
-                            AppSpacing.xxl + AppSpacing.lg,
+                            AppBreakpoints.iconSide + AppSpacing.sm,
                             AppSpacing.xs,
                           ),
                           children: [

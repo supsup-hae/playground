@@ -47,7 +47,7 @@
 - [x] 위 부품과 적용, 시험(`test/design/motion_test.dart`)
 - [x] Figma 변수에 새 값 더하기 (`motion/press`·`stagger`·`press-scale`·`rise`, 컬렉션 변수 57 → 61개)
 - [x] 디자인 시스템 페이지 맞추기 (2026-11-16): Figma 에 `motion/dialog-scale` 변수와 Shutter Strip·Tone Curve·Before After 부품을 더하고, 앱에 `AppControl`·`AppColors.onChip`·`focus` 를 더함
-- (`decisions.md` B2 로 옮김) 사진 목록 → 사진 상세 이어지는 전환, 세트 비교 줄의 차례 나타남 (실기기에서 위 움직임을 본 뒤 정한다)
+- [x] 이어지는 전환(2026-12-04 B2 권장안, 게시본 `PendMotion`): 사진 목록 → 사진 상세는 누른 사진 자체가 상세의 큰 사진 자리로 옮겨 가고 돌아올 때 원래 칸으로 감(`PhotoHero`, 움직임 줄이기면 날지 않음). 사진 칸은 `OpenFrom` 을 쓰지 않아 상세 화면은 가운데에서 다가옴. 세트 비교 C1–C7 줄은 처음 열 때 물결로 차례로 나타남(`Reveal`)
 
 ## 글자 인식 고치기 (2026-11-13)
 

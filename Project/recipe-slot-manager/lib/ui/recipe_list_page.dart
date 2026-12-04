@@ -1217,38 +1217,48 @@ class _TagToggle extends StatelessWidget {
   final bool on;
   final VoidCallback onTap;
 
+  static const _chipHeight = 30.0;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       selected: on,
-      child: InkWell(
+      // The chip shows 30 tall; the tap area is the full control height
+      // (44 on phones), as with ChangeChip.
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: AnimatedContainer(
-          duration: AppMotion.of(context, AppMotion.fade),
-          curve: AppMotion.ease,
+        child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: AppBreakpoints.tapHeight(context, 30),
+            minHeight: AppBreakpoints.tapHeight(context, _chipHeight),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: on ? AppColors.chip : null,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          // A shrink-wrapped row centres the text without stretching wide.
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '#$tag',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: on ? AppColors.onChip : AppColors.textMuted,
-                ),
+          child: Align(
+            widthFactor: 1,
+            child: AnimatedContainer(
+              duration: AppMotion.of(context, AppMotion.fade),
+              curve: AppMotion.ease,
+              height: _chipHeight,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: on ? AppColors.chip : null,
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-            ],
+              // A shrink-wrapped row centres the text without stretching.
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '#$tag',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: on ? AppColors.onChip : AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

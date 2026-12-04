@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
@@ -231,9 +232,14 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final (i, diff) in diffs.indexed)
+                  // The rows come in as one wave the first time (B2-2);
+                  // a read again keeps them and only their words change.
                   KeyedSubtree(
                     key: ApplyLoadoutPage.slotKey(diff.current.slot),
-                    child: _ApplyLine(diff: diff, first: i == 0),
+                    child: Reveal(
+                      index: i,
+                      child: _ApplyLine(diff: diff, first: i == 0),
+                    ),
                   ),
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),

@@ -87,10 +87,8 @@ void main() {
   });
 
   group('PHOTOS', () {
-    Finder plate() => find.ancestor(
-      of: find.text('PHOTOS'),
-      matching: find.byType(PlateCard),
-    );
+    Finder plate() =>
+        find.ancestor(of: find.text('사진'), matching: find.byType(PlateCard));
 
     testWidgets('사진 수와 큰 사진·사진 줄을 보이고, 줄에서 고르거나 넘기며, 큰 사진을 누르면 상세', (
       tester,
@@ -162,7 +160,7 @@ void main() {
       final loadout = await prepare(tester);
       await pump(tester, loadout);
 
-      expect(find.text('PHOTOS'), findsNothing);
+      expect(find.text('사진'), findsNothing);
     });
   });
 

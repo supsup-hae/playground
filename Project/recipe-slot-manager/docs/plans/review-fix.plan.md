@@ -81,7 +81,7 @@
 
 ## 결정 필요 (이번에 하지 않음)
 
-`docs/decisions.md` 로 옮겼다: 세트 바로 쓰기 확인 C1, 판 제목 한국어 C3, CUSTOM·DR AUTO C2, 서버 삭제·다른 계정·행 상한 D1–D3, 지도·주소 끄기 D4, release 서명 키 D5, 공용 부품 통일 C4, `xxl 32` E1(`dialValue 28` 은 2026-12-03 README 글자 단계에 넣음). macOS `device.camera` 권한은 `unverified.md` 1.
+`docs/decisions.md` 로 옮겼다(2026-12-04 정함: C3 판 제목은 값 판(FILM·TONE·WHITE BALANCE·WB SHIFT)만 영어, 사진·버전·장소·저장할 슬롯·백업에서 복원·사진 출처는 한국어(`PlateCard.titleStyleFor`). C4 는 `shared-parts.plan.md`. E1 `xxl 32` 은 지우고 작업 기록 여백을 `iconSide + sm` 으로): 세트 바로 쓰기 확인 C1, 판 제목 한국어 C3, CUSTOM·DR AUTO C2, 서버 삭제·다른 계정·행 상한 D1–D3, 지도·주소 끄기 D4, release 서명 키 D5, 공용 부품 통일 C4, `xxl 32` E1(`dialValue 28` 은 2026-12-03 README 글자 단계에 넣음). macOS `device.camera` 권한은 `unverified.md` 1.
 
 ## 이 컨테이너에서 못 하는 것
 

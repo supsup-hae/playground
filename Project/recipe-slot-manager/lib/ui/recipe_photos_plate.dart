@@ -82,7 +82,7 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
     final photos = widget.photos;
     final showAll = widget.onShowAll;
     return PlateCard(
-      title: 'PHOTOS',
+      title: '사진',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.sm,

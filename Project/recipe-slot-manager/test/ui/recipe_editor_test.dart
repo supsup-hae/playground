@@ -147,7 +147,7 @@ void main() {
   testWidgets('새 레시피에는 버전 목록이 없다', (tester) async {
     await open(tester, isNew: true);
 
-    expect(find.text('VERSIONS'), findsNothing);
+    expect(find.text('버전'), findsNothing);
     expect(find.text('저장'), findsOneWidget);
   });
 

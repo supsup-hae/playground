@@ -79,7 +79,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: PlateCard(
-          title: 'RESTORE',
+          title: '백업에서 복원',
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
