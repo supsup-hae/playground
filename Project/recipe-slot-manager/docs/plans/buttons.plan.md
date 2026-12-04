@@ -89,4 +89,4 @@
 - [x] 올림 밝기 115%, 동기화 중 도는 아이콘, 다른 단추의 이름 바뀜(로그인 창의 주 단추: 로그인 → 로그인됨 등이 `RollSwitcher` 로 올라옴)
 - [x] 판 위 단추·사진 위 단추를 부품으로 묶는다: `AppIconButton` 의 `IconButtonLook.plate`·`photo`. 마지막으로 남은 대표 색 고르기 판의 닫기도 바꿈(2026-12-03)
 - [x] 게시본(claude.ai v83)과 Figma 에 `ButtonsScreen` 보드를 넣는다. Figma: 보드 139:2349, 변수 `control/buttonHeight`, 부품 `Back Tile`(141:2536), 모바일 제목 줄 6곳을 `Back Tile` 로, `Shutter Strip` 을 높이 104 아래 고정 블록으로(모바일 5곳은 하단 탐색 숨김)
-- 연결 실패 카드·펼쳐 보기를 Figma 에 넣는 것은 `decisions.md` F2 로 옮김(사람이 확정하면)
+- [x] Figma 에 연결 실패 카드·펼쳐 보기 넣음(2026-12-04, 앱 캡처를 보고 그림): [카메라 · 연결 실패](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=209-2775), [모바일 · 카메라 · 연결 실패](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=209-4134), [모바일 · 레시피 펼쳐 보기](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=209-4182)
