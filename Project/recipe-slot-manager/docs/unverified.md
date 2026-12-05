@@ -57,6 +57,7 @@ Android 연결 실패 기록(2026-11-29, S26 울트라 + X-T5): "USB 응답 시�
 - [ ] **Android** `flutter_web_auth_2` 를 더한 뒤 Android 빌드가 되는가, `allowBackup="false"` 가 병합 결과에 남는가
 - [ ] **Android** 런처 아이콘 64% 가 삼성 틀에서 잘리지 않고 다른 런처에서 너무 작지 않은가. Android 12+ 시작 창에서 앱 아이콘이 사라지는가(One UI 포함)
 - [ ] **Android** release 서명(D5, `docs/release-signing.md`): `~/.recipe-slot-manager/key.properties` 가 있을 때 `flutter build apk --release` 가 그 키로 서명되는가(`apksigner verify --print-certs`), 없을 때 debug 키로 빌드되는가. 새 키 SHA-1 을 더한 뒤 release 빌드에서 Google 로그인이 되는가. 태그를 올렸을 때 GitHub Actions 가 같은 키로 서명한 APK 를 Release 에 붙이는가, 그 APK 를 휴대폰에 깔고 로그인·동기화가 되는가. Release 의 맥 앱 DMG 를 내려받아 응용 프로그램 폴더로 옮기고 "그래도 열기" 뒤 실행되고, 로그인(맥 로그인 창 돌아오기 포함)·카메라 USB 연결이 되는가
+- [ ] **Android** release APK 가 여는 화면(다이얼)을 지나 앱 화면까지 가는가. recipe-v1.0.1 은 여는 화면에서 멈췄다(2026-12-05 사람이 알림). 원인으로 본 것: `shared_preferences_android` 2.5.0 + `jni` 1.1.0 에서 R8 이 JNI 로 찾는 Kotlin 클래스(`kotlin.Result` 등)를 지워 Supabase 시작이 끝나지 않음(내려받은 APK 의 dex 에서 그 클래스가 없는 것까지 확인, 기기 로그는 못 봄). 2.5.5·1.2.1 로 올렸고, 시작이 실패하면 "앱을 시작하지 못했습니다" 와 오류가, Supabase 시작이 15초를 넘거나 실패하면 동기화 없이 앱이 열리고 기록에 "동기화 시작 실패" 가 남는가
 - [ ] **Android** 디버그 APK 에서 `adb logcat | grep RSM` 에 카메라 기록이 나오는가, 무선 디버깅으로 카메라를 꽂은 채 받을 수 있는가. 기록 줄 "기록 복사" 가 메신저에 붙여 넣어지는가
 
 ## 5. 사진 색인·폴더·드라이브
