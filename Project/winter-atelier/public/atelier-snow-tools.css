@@ -29,3 +29,63 @@
 #snow-tools .snow-perch{width:100%;margin-top:6px;min-height:42px;border:1px solid #657a76;border-radius:8px;color:#e6eddf;background:#203436}
 
 .snow-clues{margin:12px 0 4px;border-block:1px solid #556661}.snow-clues summary{padding:10px 2px;cursor:pointer;color:#efddb3}.snow-clues details{margin-left:12px;border-top:1px solid #394c4b}.snow-clues p{margin:0 4px 12px;line-height:1.5}
+/* winter-atelier: keep the ornament desk and keeper in separate scene regions. */
+html[data-shared]:not([data-projector]){
+ --keeper-width:clamp(96px,12vw,182px);
+ --keeper-right:max(16px,env(safe-area-inset-right));
+ --keeper-bottom:max(12px,env(safe-area-inset-bottom));
+}
+html[data-shared]:not([data-projector]) #companion{
+ width:var(--keeper-width);max-width:none;z-index:8;
+}
+html[data-shared]:not([data-projector]) #companion #gnome canvas{
+ width:var(--keeper-width)!important;
+}
+@media (min-width:761px) and (min-height:521px){
+ html[data-shared] #atelier #atelier-window:has(#craft:not([hidden])){
+  --desk-edge:max(clamp(18px,3.1vw,64px),env(safe-area-inset-right));
+  --desk-top:max(clamp(74px,10dvh,112px),calc(env(safe-area-inset-top) + 70px));
+  --desk-floor:calc(var(--keeper-clearance) + 24px);
+  left:auto!important;right:var(--desk-edge)!important;top:var(--desk-top)!important;bottom:auto!important;
+  width:clamp(310px,41vw,740px)!important;max-width:calc(50vw - var(--desk-edge))!important;
+  max-height:calc(100dvh - var(--desk-top) - var(--desk-floor))!important;
+  margin:0!important;transform:none!important;overflow:hidden;
+ }
+ html[data-shared] #atelier #atelier-window:has(#craft:not([hidden])) .panel-scroll{
+  min-height:0;overflow:auto;overscroll-behavior:contain;
+ }
+ html[data-shared] #atelier #atelier-window #craft[data-step=write]:not([hidden]) #note{
+  width:100%;box-sizing:border-box;height:clamp(90px,16dvh,156px);
+ }
+}
+@media (max-width:760px), (max-height:520px){
+ html[data-shared]:not([data-projector]){
+  --keeper-width:clamp(68px,18vw,96px);
+  --keeper-right:max(8px,env(safe-area-inset-right));
+  --keeper-bottom:max(8px,env(safe-area-inset-bottom));
+ }
+ html[data-shared]:not([data-projector]) #companion{
+  width:auto;max-width:calc(100vw - 16px);
+ }
+ html[data-shared] #atelier #atelier-window:has(#craft:not([hidden])){
+  left:max(8px,env(safe-area-inset-left))!important;right:max(8px,env(safe-area-inset-right))!important;
+  top:auto!important;bottom:var(--keeper-clearance)!important;
+  width:auto!important;max-width:540px!important;margin-inline:auto!important;transform:none!important;
+  max-height:min(58dvh,calc(100dvh - var(--keeper-clearance) - 64px))!important;overflow:hidden;
+ }
+ html[data-shared] #atelier #atelier-window:has(#craft:not([hidden])) .panel-scroll{
+  min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px;
+ }
+ html[data-shared] #atelier #atelier-window:has(#craft[data-step=write]:not([hidden])){
+  bottom:calc(var(--letter-inset,0px) + var(--keeper-clearance))!important;
+  max-height:calc(var(--letter-height,100dvh) - var(--keeper-clearance) - 24px)!important;
+ }
+ html[data-shared][data-keyboard-open] #atelier #atelier-window:has(#craft[data-step=write]:not([hidden])){
+  right:calc(var(--keeper-right) + var(--keeper-width) + 8px)!important;
+  bottom:calc(var(--letter-inset,0px) + 5px)!important;
+  max-height:calc(var(--letter-height,100dvh) - 16px)!important;
+ }
+ html[data-shared] #atelier #atelier-window #craft[data-step=write]:not([hidden]) #note{
+  width:100%;box-sizing:border-box;font-size:16px;height:clamp(64px,12dvh,112px);
+ }
+}

@@ -1,0 +1,70 @@
+/* The playable front of the postcard, without scroll effects or hidden steps. */
+.winter-postcard[data-journey-scene] {display:flex;flex-direction:column}
+.journey-picture {position:relative;isolation:isolate;overflow:hidden}
+.winter-postcard[data-journey-scene] pre {
+ font-size:clamp(6px,2.53cqw,14px);line-height:.96;padding:12px 0;
+}
+.journey-reader {
+ padding:13px 16px 11px;border-top:1px solid #a9c5b55f;
+ background:#14272fe0;font:14px/1.5 system-ui,sans-serif;min-width:0;
+}
+.journey-reader .journey-label {margin:0 0 6px;color:#afcbbd;font-size:12px;font-weight:670}
+.journey-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.winter-postcard .journey-tab {
+ min-height:44px;min-width:0;padding:6px 3px;touch-action:manipulation;
+ background:transparent;color:#d7e0d7;border:1px solid #8ab5a061;border-radius:7px;
+ font:650 13px/1.25 system-ui,sans-serif;word-break:keep-all;cursor:pointer
+}
+.winter-postcard .journey-tab[aria-selected=true] {background:#e8c389;color:#202721;border-color:#e8c389}
+.winter-postcard :is(.journey-tab,.journey-panel):focus-visible {outline:2px solid #ffe7b2;outline-offset:2px}
+.journey-panel {min-block-size:4.6rem;padding-top:9px}
+.journey-panel .journey-heading {font:720 16px/1.35 system-ui,sans-serif;color:#f9e2b6;margin:0 0 4px}
+.journey-panel .journey-copy {font:13px/1.45 system-ui,sans-serif;color:#d8e0d6;margin:0;word-break:keep-all;text-wrap:pretty}
+.journey-trail {position:absolute;inset:0;pointer-events:none}
+.journey-trail-point{
+ position:absolute;left:var(--x);top:var(--y);width:5px;height:3px;opacity:0;
+ background:#e8d7b0;border-radius:50%;transform:rotate(-24deg);
+}
+[data-journey-scene=path] .journey-trail-point {opacity:.76}
+[data-journey-scene=letter] .journey-picture {background:#664f2429}
+[data-journey-scene=letter] .journey-picture::after {
+ position:absolute;content:'';top:37%;left:61%;width:17px;height:12px;pointer-events:none;
+ background:#edd2a0;border:1px solid #fff0bf;border-radius:2px;
+ box-shadow:0 0 12px #f3c97980;
+}
+[data-journey-scene=glow] .journey-picture {background:radial-gradient(ellipse at 47% 62%,#dfa75259,transparent 60%)}
+[data-journey-scene=glow] pre .ink-lamp {color:#fff1b9;text-shadow:0 0 8px #ffca6f,0 0 16px #ffe6a0}
+@media(max-width:760px){
+ .winter-postcard[data-journey-scene] .journey-reader {order:-1;border-top:0;border-bottom:1px dashed #90b6a966}
+ .winter-postcard[data-journey-scene] .winter-postcard-top {display:none}
+ .journey-reader {padding:12px 13px 8px}
+}
+#atelier #craft form .journey-prompt {
+ font:14px/1.4 system-ui,sans-serif;color:#f5d9a4;margin:0 0 4px;
+ width:100%;min-width:0;
+}
+#atelier #craft form .journey-prompt summary {
+ align-content:center;min-height:44px;cursor:pointer;padding-block:4px
+}
+#atelier #craft form .journey-prompt[open] summary {margin-bottom:2px}
+#atelier #craft form .journey-examples {display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+#atelier #craft form .journey-sentence {
+ min-height:44px;max-width:100%;text-align:left;padding:5px 8px;
+ background:#263b3d;color:#f3e0b9;border:1px solid #e1bf8080;border-radius:6px;
+ font:600 13px/1.35 system-ui,sans-serif;word-break:keep-all;touch-action:manipulation
+}
+#atelier #craft form .journey-sentence:disabled{opacity:.55;cursor:default}
+#atelier #craft form .journey-prompt-status {color:#ebddb7;font:13px/1.35 system-ui,sans-serif;margin:0}
+#atelier #craft form .journey-prompt-status:empty {display:none}
+#atelier #craft form .journey-prompt :is(button,summary):focus-visible {outline:2px solid #f7db9d;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference) {
+ [data-journey-scene=path] .journey-trail-point {animation:journey-step 310ms var(--stagger) ease-out both}
+ [data-journey-scene=letter] .journey-picture::after {animation:journey-perch 340ms cubic-bezier(.22,.78,.26,1) both}
+ [data-journey-scene=glow] .journey-picture::after {
+  position:absolute;content:'';inset:7% 8%;pointer-events:none;background:radial-gradient(ellipse at 48% 65%,#f4c47455,transparent 58%);
+  animation:journey-kindling 600ms ease-out both;
+ }
+ @keyframes journey-step {from{opacity:0;translate:-5px 5px}to{opacity:.76;translate:0 0}}
+ @keyframes journey-perch {from{opacity:.1;translate:-12px 8px;rotate:-12deg}to{opacity:1;translate:0 0;rotate:0deg}}
+ @keyframes journey-kindling {0%{opacity:0;scale:.92}55%{opacity:1;scale:1}100%{opacity:0;scale:1.07}}
+}
