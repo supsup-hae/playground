@@ -102,6 +102,16 @@
   note.setAttribute('aria-describedby',[note.getAttribute('aria-describedby'),counter.id].filter(Boolean).join(' '));
   const feedback=root.querySelector('#letter-feedback');
   if(feedback&&!feedback.getAttribute('aria-live')&&!feedback.getAttribute('role'))feedback.setAttribute('aria-live','polite');
+  const send=note.form?.querySelector('.primary');
+  if(feedback && send){
+   const sending='편지를 보내고 있어요. 잠깐만 기다려 주세요.';
+   const syncSend=()=>{
+    if(send.disabled && note.value.trim() && !feedback.textContent)feedback.textContent=sending;
+    else if(!send.disabled && feedback.textContent===sending)feedback.textContent='';
+   };
+   new MutationObserver(syncSend).observe(send,{attributes:true,attributeFilter:['disabled']});
+  }
+
   const sync=()=>{
    const len=note.value.length;
    counter.textContent=len+' / '+note.maxLength;
