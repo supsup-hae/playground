@@ -82,6 +82,18 @@
   new MutationObserver(refresh).observe(copy,{childList:true,subtree:true,characterData:true});
   refresh();
  }
+ // A keyboard or assistive-technology user returning from the paper should
+ // land on its reopen button, not on the ornament preview canvas.
+ if(root?.dataset.role==='member'){
+  const craft=root.querySelector('#craft');
+  const back=craft?.querySelector('.return');
+  craft?.addEventListener('click',event=>{
+   if(event.detail===0 && back?.contains(event.target) && craft.dataset.step==='inspect'){
+    const compose=craft.querySelector('#compose');
+    if(compose && !compose.hidden)compose.focus();
+   }
+  });
+ }
  const note=root?.querySelector('[data-role="member"] #note') || (root?.dataset.role==='member' ? root.querySelector('#note'):null);
  if(note&&note.maxLength>0){
   const counter=element('span','visit-count');
