@@ -96,7 +96,10 @@ def app(environ, start_response):
             marker = b'<html lang="ko" data-winter-ui="' + _VIEW[route] + b'">'
             body = raw.replace(_ROOT, marker + _UI, 1)
             if route == 'account':
-                body = body.replace(b'<h1>', _ENVELOPE + b'<h1>', 1)
+                # Account is the only short document without a main landmark.
+                # Keep the existing envelope and form inside it, so the common skip link works.
+                body = body.replace(b'<h1>', b'<main id="visit-main" tabindex="-1">' + _ENVELOPE + b'<h1>', 1)
+                body = body.replace(b'</html>', b'</main></html>', 1)
             if route == '':
                 story = '<h1>마음을 걸어두면,<br>그날에 편지가 피어요.</h1>'.encode()
                 body = re.sub(rb'<h1>[^<]+</h1>', lambda _: story, body, count=1)
