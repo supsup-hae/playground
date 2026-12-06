@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from .index import app as tree_app
 
 _DESK = b'<link rel="stylesheet" href="/atelier-snow-tools.css?v=desk-20261205">'
-_UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=post-20261205"><script src="/atelier-ui.js?v=post-20261205" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=post-20261205"><script src="/atelier-stamp.js?v=post-20261205" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=paths-20261205"><script src="/atelier-journey.js?v=paths-20261205" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=review-20261205"><script src="/atelier-visit.js?v=guest-focus-20261206" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=letter-compact-20261206"><link rel="stylesheet" href="/winter-polish.css?v=frames-20261206">'
+_UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=post-20261205"><script src="/atelier-ui.js?v=post-20261205" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=post-20261205"><script src="/atelier-stamp.js?v=post-20261205" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=paths-20261205"><script src="/atelier-journey.js?v=paths-20261205" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=review-20261205"><script src="/atelier-visit.js?v=guest-send-20261206" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=letter-compact-20261206"><link rel="stylesheet" href="/winter-polish.css?v=frames-20261206">'
 _TREE = b'<html lang="ko" data-shared>'
 _ROOT = b'<html lang="ko">'
 _FOREST = (Path(__file__).resolve().parents[1] / 'assets' / 'winter-postcard.html').read_bytes()
