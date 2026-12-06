@@ -29,7 +29,7 @@
 #snow-tools .snow-perch{width:100%;margin-top:6px;min-height:42px;border:1px solid #657a76;border-radius:8px;color:#e6eddf;background:#203436}
 
 .snow-clues{margin:12px 0 4px;border-block:1px solid #556661}.snow-clues summary{padding:10px 2px;cursor:pointer;color:#efddb3}.snow-clues details{margin-left:12px;border-top:1px solid #394c4b}.snow-clues p{margin:0 4px 12px;line-height:1.5}
-</style><title>동지 공방 · 겨울나무</title><style>:root{
+</style><title>편지가 피는 날 · 겨울나무</title><style>:root{
  color-scheme:dark;--night:#070d12;--panel:#12252b;--line:#41565a;--ivory:#f1eadc;--muted:#b8c8c5;--gold:#efcb90;
  --safe-bottom:max(16px,env(safe-area-inset-bottom));--pad:clamp(16px,3vw,52px);--dock-gap:82px;
 }
@@ -269,11 +269,11 @@ html[data-look] #atelier.show .caption{border:0;background:transparent;box-shado
 #invite{max-width:min(390px,92vw);color:#f0e7d2;background:#192825;border:1px solid #8f8f72;border-radius:16px;padding:24px}#invite::backdrop{background:#07100eb8}.invite-close{float:right;font:24px system-ui}#invite-qr svg{display:block;margin:12px auto;width:min(190px,64vw);height:auto}#invite-url{width:100%;margin:5px 0 16px}#invite a{color:#f1d59b}#copy-invite,#join-cta{background:#ebd2a4;color:#35291b;padding:10px 16px;border-radius:9px;min-height:44px}#join-cta{pointer-events:auto}#atelier.guest-pending .caption:not(:has([hidden])){max-width:90vw}
 #atelier[data-role=member] header small,#atelier[data-role=manager] header small{display:inline;color:#c6d6c7}
 @media(max-width:760px){#atelier[data-role=manager]>header{align-items:flex-start}#atelier[data-role=manager]>header>div:last-child{flex-wrap:wrap;justify-content:flex-end;max-width:64%}#atelier[data-role=manager] .caption{top:135px}}
-</style><main id="atelier" data-flow="jewel"><header><div><b>동지 공방</b><small>겨울나무 장식실</small></div><div><a id="projector-link" href="?projector=1" target="_blank" rel="noopener" hidden>프로젝터 창 열기 ↗</a><button id="share" hidden>팀원 초대</button> <button id="publish" hidden>행사 공개</button> <button id="show">상영 모드</button></div></header><aside id="console" aria-label="송년회 상영 콘솔" hidden><span class="state" id="stage-status" role="status">대기</span><h2>가지에 걸린 시간</h2>
+</style><main id="atelier" data-flow="jewel"><header><div><b>편지가 피는 날</b><small>겨울나무 장식실</small></div><div><a id="projector-link" href="?projector=1" target="_blank" rel="noopener" hidden>프로젝터 창 열기 ↗</a><button id="share" hidden>초대 QR</button> <button id="publish" hidden>행사 공개</button> <button id="show">상영 모드</button></div></header><aside id="console" aria-label="편지 상영 콘솔" hidden><span class="state" id="stage-status" role="status">대기</span><h2>가지에 걸린 시간</h2>
 <section><h3>현재 편지</h3><blockquote id="current-note"></blockquote><small id="current-author"></small></section>
 <section><h3>다음 편지</h3><blockquote id="next-note"></blockquote><small id="next-author"></small></section>
 <div class="stage-actions"><button id="preview-cue">미리보기</button><button id="pause-cue">일시정지</button><button id="next-cue">다음</button></div>
-<div class="stage-links"></div><details><summary>무대 설정과 편지 관리</summary><div class="sub-actions"><button id="scene-settings">눈 · 조명 · 소품</button><button id="review-notes">편지 보관함</button></div></details></aside><dialog id="invite"><button type="button" class="invite-close" aria-label="초대 창 닫기">×</button><h2>팀원 초대</h2><div id="invite-qr"></div><p>팀원은 QR을 찍거나 아래 링크를 열면 돼요.</p><label>참여 링크<input id="invite-url" readonly></label><div><button id="copy-invite">링크 복사</button> <a id="guest-view" target="_blank" rel="noopener">참여자 화면 열기 ↗</a></div></dialog><section class="await-light" hidden><small>동지 공방</small><h1>점등을 기다리는 중</h1><p>잠시 뒤, 우리가 함께 만든 겨울나무가 켜집니다.</p></section><div class="layout"><section class="stage"><canvas tabindex="0" aria-label="회전하는 ASCII 겨울나무"></canvas><div class="caption"><h1>우리의 겨울나무</h1><p id="count"></p><button id="join-cta" hidden>내 장식에 편지 담기</button><div class="transport"><button data-replay>첫 점등 다시 보기</button><button type="button" data-gift>선물 열기</button><button data-p></button><span class="tree-zoom" role="group" aria-label="트리 배율"><button type="button" data-zoom="out" aria-label="트리 축소">−</button><button type="button" data-zoom="reset" aria-label="트리 기본 배율로 복귀" title="기본 배율로 복귀">100%</button><button type="button" data-zoom="in" aria-label="트리 확대">＋</button></span></div><small data-pan-hint hidden>드래그로 이동 · 배율을 누르면 제자리</small></div><output class="toast" aria-live="polite"></output></section><nav class="tabs" data-snow-surface aria-label="공방 도구">
+<div class="stage-links"></div><details><summary>무대 설정과 편지 관리</summary><div class="sub-actions"><button id="scene-settings">눈 · 조명 · 소품</button><button id="review-notes">편지 보관함</button></div></details></aside><dialog id="invite"><button type="button" class="invite-close" aria-label="초대 창 닫기">×</button><h2>초대 QR</h2><div id="invite-qr"></div><p>손님은 QR을 찍거나 아래 링크를 열면 돼요.</p><label>참여 링크<input id="invite-url" readonly></label><div><button id="copy-invite">링크 복사</button> <a id="guest-view" target="_blank" rel="noopener">참여자 화면 열기 ↗</a></div></dialog><section class="await-light" hidden><small>편지가 피는 날</small><h1>점등을 기다리는 중</h1><p>잠시 뒤, 우리가 함께 만든 겨울나무가 켜집니다.</p></section><div class="layout"><section class="stage"><canvas tabindex="0" aria-label="회전하는 ASCII 겨울나무"></canvas><div class="caption"><h1>우리의 겨울나무</h1><p id="count"></p><button id="join-cta" hidden>내 장식에 편지 담기</button><div class="transport"><button data-replay>첫 점등 다시 보기</button><button type="button" data-gift>선물 열기</button><button data-p></button><span class="tree-zoom" role="group" aria-label="트리 배율"><button type="button" data-zoom="out" aria-label="트리 축소">−</button><button type="button" data-zoom="reset" aria-label="트리 기본 배율로 복귀" title="기본 배율로 복귀">100%</button><button type="button" data-zoom="in" aria-label="트리 확대">＋</button></span></div><small data-pan-hint hidden>드래그로 이동 · 배율을 누르면 제자리</small></div><output class="toast" aria-live="polite"></output></section><nav class="tabs" data-snow-surface aria-label="공방 도구">
 <button type="button" data-view="craft" aria-haspopup="dialog" aria-expanded="false" aria-controls="atelier-window"><span class="tool-mark" aria-hidden="true">✧</span><span>장식 세공</span></button>
 <button type="button" data-view="style" aria-haspopup="dialog" aria-expanded="false" aria-controls="atelier-window"><span class="tool-mark" aria-hidden="true">⋇</span><span>나무 연출</span></button>
 <button type="button" data-view="archive" aria-haspopup="dialog" aria-expanded="false" aria-controls="atelier-window"><span class="tool-mark" aria-hidden="true">✉</span><span>편지 보관함</span></button>
@@ -281,7 +281,7 @@ html[data-look] #atelier.show .caption{border:0;background:transparent;box-shado
 </nav>
 <aside class="bench" id="atelier-window" role="dialog" aria-labelledby="panel-title" data-snow-surface hidden>
 <div class="panel-head"><span class="knurl" aria-hidden="true"></span><strong id="panel-title">장식 세공</strong><button type="button" class="panel-close" aria-label="공방 창 닫기">×</button></div>
-<div class="panel-scroll"><section id="craft"><button type="button" class="return" hidden></button><h2 id="object"></h2><div class="case" data-no-snow-drag><canvas id="turntable" tabindex="0" aria-label="장식 회전 미리보기, 좌우 방향키로 회전"></canvas><small><button type="button" data-spin="-1" aria-label="장식 왼쪽으로 회전">↶</button> <button type="button" data-spin="1" aria-label="장식 오른쪽으로 회전">↷</button></small></div><div class="choices" data-no-snow-drag></div><div class="swatches" aria-label="장식 바탕색"></div><div id="metal" class="swatches" role="group" aria-label="장식 띠 색"><strong>띠 색</strong></div><button class="primary" id="compose" hidden>이 장식에 편지 담기</button><form hidden><label for="note">장식에 담을 편지</label><textarea id="note" required maxlength="80" rows="2" placeholder="올해, 팀과 나누고 싶었던 한마디"></textarea><small id="tag-demo" hidden></small><label for="author">보내는 이름 · 선택</label><input id="author" maxlength="24" placeholder="비워 두면 익명"><button class="primary">자동으로 걸기</button></form></section><section id="style" hidden><h2>나무 연출</h2><div id="styles"></div></section><section id="archive" hidden><h2>편지 보관함</h2><div class="shelf"></div></section></div></aside></div></main>
+<div class="panel-scroll"><section id="craft"><button type="button" class="return" hidden></button><h2 id="object"></h2><div class="case" data-no-snow-drag><canvas id="turntable" tabindex="0" aria-label="장식 회전 미리보기, 좌우 방향키로 회전"></canvas><small><button type="button" data-spin="-1" aria-label="장식 왼쪽으로 회전">↶</button> <button type="button" data-spin="1" aria-label="장식 오른쪽으로 회전">↷</button></small></div><div class="choices" data-no-snow-drag></div><div class="swatches" aria-label="장식 바탕색"></div><div id="metal" class="swatches" role="group" aria-label="장식 띠 색"><strong>띠 색</strong></div><button class="primary" id="compose" hidden>이 장식에 편지 담기</button><form hidden><label for="note">장식에 담을 편지</label><textarea id="note" required maxlength="80" rows="2" placeholder="오늘을 기억하고 싶은 한마디"></textarea><small id="tag-demo" hidden></small><label for="author">보내는 이름 · 선택</label><input id="author" maxlength="24" placeholder="비워 두면 익명"><button class="primary">자동으로 걸기</button></form></section><section id="style" hidden><h2>나무 연출</h2><div id="styles"></div></section><section id="archive" hidden><h2>편지 보관함</h2><div class="shelf"></div></section></div></aside></div></main>
 <style>
 html:not([data-shared]) :is(#atelier>header,.tabs,.caption,.await-light){display:none!important}
 html:not([data-shared]) #atelier .tabs{display:block!important;visibility:hidden;width:1px;min-height:1px;height:1px;pointer-events:none;background:none;border:0;padding:0}
@@ -4286,7 +4286,7 @@ let w,h,size,dx,dy,clock=0,angle=.3,prev=0,drag,playing=!matchMedia('(prefers-re
 let twigs=[],projectTwig=null,dropScale=0,chosenTwig=null;
 function anchorOf(item){return Number.isInteger(item?.twig)&&twigs[item.twig]?twigs[item.twig]:anchors[item?.idx??0]}
 let branches=[],drawBranches=[],anchors=[],sky,scenery,atlas,atlasStep,chars,colors,rate=1;
-const weatherSeed=Array.from(location.pathname.replace(/(?:manage|join|screen)\/$/,'')).reduce((seed,ch)=>(31*seed+ch.charCodeAt(0))>>>0,17)%100000;
+const weatherSeed=Array.from(location.pathname.replace(/(?:manage|join|screen)\/?$/,'')).reduce((seed,ch)=>(31*seed+ch.charCodeAt(0))>>>0,17)%100000;
 let treeNumber=1,zoom=1;
 const paper=['#396c87','#5391a6','#80b3c5','#983f44','#c15751','#ec8c77'];
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -5241,15 +5241,15 @@ function setStep(next,focus=true){
  editNote.hidden=!(first&&tray);if(first&&write&&!readyToPost){back.hidden=true;button('.case').hidden=true}
  button('#compose').textContent=first?'편지와 장식 확인':'종이 태그 달기';
  renderCraft();
- if(first&&write)button('#object').textContent=readyToPost?'봉인할 편지':'올해 팀에 남길 한마디';
- if(!bench.hidden)benchVoice(tray?'고리에 매달린 장식 중에 어떤 게 마음에 들어요?':write?'올해 꼭 전하고 싶은 말을 담아요. 이름은 비워 둬도 좋아요.':ornamentLines[model]);
+ if(first&&write)button('#object').textContent=readyToPost?'봉인할 편지':'이날에 남길 한마디';
+ if(!bench.hidden)benchVoice(tray?'고리에 매달린 장식 중에 어떤 게 마음에 들어요?':write?'이날에 전하고 싶은 말을 담아요. 이름은 비워 둬도 좋아요.':ornamentLines[model]);
  if(focus)(tray?choices.children[model]:write?button('#note'):preview).focus({preventScroll:true});
  if(write)scheduleWriter();
 }
 button('.return').onclick=()=>setStep(step==='write'?'inspect':'tray');
 button('#compose').onclick=()=>{readyToPost=true;setStep('write')};
 function renderCraft(){
- button('#object').textContent=letterFirst()&&step==='write'?(readyToPost?'봉인할 편지':'올해 팀에 남길 한마디'):step==='tray'?'장식을 집어 보세요':patterns[model];thumbnail(preview,model,pigment,yaw);
+ button('#object').textContent=letterFirst()&&step==='write'?(readyToPost?'봉인할 편지':'이날에 남길 한마디'):step==='tray'?'장식을 집어 보세요':patterns[model];thumbnail(preview,model,pigment,yaw);
  [...choices.children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===model);thumbnail(b.querySelector('canvas'),i,pigment,.25)});
  for(const b of swatches.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.color===pigment);
  for(const b of button('#metal').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.metal===trimKey);metalLabel.textContent=metals[trimKey][0];
@@ -5307,8 +5307,8 @@ choices.addEventListener('click',e=>{if(slid&&e.detail){e.preventDefault();e.sto
 preview.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.28:.28;thumbnail(preview,model,pigment,yaw);benchVoice('천천히 돌려 봐요. 뒤쪽 무늬도 보이나요?')}};
 async function post(action,data){
  try{const response=await fetch(action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!response.ok){
-  const {error}=await response.json().catch(()=>({})),messages={guest_limit:'이 브라우저에서 보낼 수 있는 편지를 모두 달았어요.',tree_limit:'이 트리가 받을 수 있는 편지를 모두 모았어요.',occupied:'다른 소품이 있는 자리예요.',empty_programme:'먼저 상영할 편지를 한 통 골라 주세요.'};
-  const message=response.status===429?(response.headers.get('Retry-After')||60)+'초 뒤에 다시 시도해 주세요.':messages[error]||(response.status===410?'행사가 마감되었어요.':'저장하지 못했어요. 입력한 내용은 그대로 있어요.');
+  const {error}=await response.json().catch(()=>({})),messages={letters_paused:'편지 접수를 잠시 쉬고 있어요. 입력한 내용은 그대로 있어요.',guest_limit:'이 브라우저에서 보낼 수 있는 편지를 모두 달았어요.',tree_limit:'이 트리가 받을 수 있는 편지를 모두 모았어요.',occupied:'다른 소품이 있는 자리예요.',empty_programme:'먼저 상영할 편지를 한 통 골라 주세요.'};
+  const message=response.status===429?(response.headers.get('Retry-After')||60)+'초 뒤에 다시 시도해 주세요.':messages[error]||(response.status===403?'초대가 변경됐어요. 개설자에게 새 링크를 받아 주세요.':response.status===410?'행사가 마감되었어요.':'저장하지 못했어요. 입력한 내용은 그대로 있어요.');
   button('.toast').textContent=message;const feedback=button('#letter-feedback');if(action==='letter')feedback.textContent=message;return false;
  }return await response.json()}catch{button('.toast').textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.';if(action==='letter')button('#letter-feedback').textContent='연결이 끊겼어요. 입력한 편지를 다시 보낼 수 있어요.';return false}}
 // Serialize reads so a delayed poll cannot replace the snapshot read after a successful write.
@@ -5361,28 +5361,33 @@ function roleUI(){
  root.dataset.role=host?'manager':'member';
  button('.tabs').toggleAttribute('aria-hidden',keeperDock());
  if(remote){
-  button('header small').textContent=host?'송년회 상영실':remote.published?'지금 행사에서 편지를 읽고 있어요':'편지는 행사에서 열려요';
+  button('header small').textContent=host?'편지 상영실':remote.published?'지금 행사에서 편지를 읽고 있어요':'편지는 행사에서 열려요';
   button('[data-view=craft]').lastElementChild.textContent=host?'장식 세공':'편지 달기';
   button('#join-cta').hidden=true;
  }
  button('#show').hidden=!host||projector||(!!remote&&!screening);
- if(remote&&!host&&!remote.published){button('.caption h1').textContent='함께 꾸미는 겨울나무';button('#count').textContent='걸린 장식 '+items.length+'개 · 편지는 송년회에 열어요.'}
+ if(remote&&!host&&!remote.published){button('.caption h1').textContent='함께 꾸미는 겨울나무';button('#count').textContent='걸린 장식 '+items.length+'개 · 편지는 첫 점등 때 열어요.'}
  else{
-  button('.caption h1').textContent=remote&&host?(remote.published?'상영 중인 겨울나무':'송년회 공개 준비'):'우리의 겨울나무';
+  button('.caption h1').textContent=remote&&host?(remote.published?'상영 중인 겨울나무':'첫 점등 준비'):'우리의 겨울나무';
   if(remote&&host)button('#count').textContent='상영할 편지 '+items.filter(i=>!i.hidden).length+'통 · 숨긴 편지 '+items.filter(i=>i.hidden).length+'통';
  }
 }
 button('#join-cta').onclick=()=>switchView('craft',true);
 const feedback=document.createElement('p');feedback.id='letter-feedback';feedback.setAttribute('role','status');button('form').append(feedback);
+if(remote&&!host&&!projector){
+ const report=document.createElement('button');report.type='button';report.textContent='개설자에게 이 나무 신고';
+ button('#craft').append(report);
+ report.onclick=async()=>{if(confirm('이 나무를 검토해 달라고 개설자에게 알릴까요?')&&await post('report',{})){report.textContent='개설자에게 검토를 요청했어요';report.disabled=true}};
+}
 const invite=button('#invite');
 button('#share').onclick=()=>{
  if(!remote.joinPath){button('.toast').textContent='초대가 닫혀 있어요. 관리 설정에서 새 링크를 발급해 주세요.';return}
  const url=new URL(remote.joinPath,location.origin).href,qr=qrcode(0,'M');
- qr.addData(url);qr.make();button('#invite-qr').innerHTML=qr.createSvgTag(4,16,'팀원 참여 링크 QR');
+ qr.addData(url);qr.make();button('#invite-qr').innerHTML=qr.createSvgTag(4,16,'참여 링크 QR');
  button('#invite-url').value=url;button('#guest-view').href=url;button('#copy-invite').textContent='링크 복사';invite.showModal()
 };
 button('.invite-close').onclick=()=>invite.close();
-button('#copy-invite').onclick=async()=>{try{await navigator.clipboard.writeText(button('#invite-url').value);button('#copy-invite').textContent='복사했어요'}catch{button('#invite-url').select();button('#copy-invite').textContent='선택한 주소를 복사해 주세요'}};
+button('#copy-invite').onclick=async()=>{try{await navigator.clipboard.writeText(button('#invite-url').value);button('#copy-invite').textContent='복사했어요'}catch{const field=button('#invite-url');field.focus();field.select();field.setSelectionRange(0,field.value.length);button('#copy-invite').textContent='선택한 주소를 복사해 주세요'}};
 button('#publish').onclick=async()=>{
  if(!remote||remote.published)return;
  button('#publish').disabled=true;
@@ -5394,9 +5399,11 @@ function renderConsole(){
  const desk=button('#console');
  desk.hidden=!remote||!host||projector||screening;
  if(desk.hidden)return;
+ const review=button('#ack-report');if(review)review.hidden=!remote.reviewRequested;
  const stage=remote.stage,rows=items.filter(i=>!i.hidden),live=remote.published;
  const current=rows.find(i=>i.id===(live?stage.current:standbyId))||rows[0],index=rows.indexOf(current);
  const next=rows.length>1?rows[(index+1)%rows.length]:null;
+ desk.querySelector('summary').textContent=remote.reviewRequested?'무대 설정과 편지 관리 · 손님 신고가 있어요':'무대 설정과 편지 관리';
  button('#stage-status').textContent=!live?'대기':stage.status==='paused'?'일시정지':'상영 중';
  for(const [prefix,item] of [['current',current],['next',next]]){
   button('#'+prefix+'-note').textContent=item?.text||(prefix==='current'?'첫 편지를 기다리고 있어요.':'다음 편지를 기다리고 있어요.');
@@ -5411,14 +5418,18 @@ function setupConsole(){
  if(!remote||!host||projector)return;
  const desk=button('#console'),actions=desk.querySelector('.stage-actions'),links=desk.querySelector('.stage-links');
  actions.insertBefore(button('#publish'),button('#pause-cue'));button('#publish').textContent='첫 점등';
- links.append(button('#projector-link'),button('#share'));button('#share').textContent='팀원 초대 QR';
+ links.append(button('#projector-link'),button('#share'));button('#share').textContent='초대 QR';
  button('#projector-link').textContent='상영용 주소 열기 ↗';button('#projector-link').href=remote.screenPath;
  const more=desk.querySelector('.sub-actions');
  const download=document.createElement('a');download.href='export';download.textContent='편지 내보내기';more.append(download);
- for(const [key,label] of [['rotate','초대 링크 새로 발급'],['disable','새 초대 중지'],['screen_rotate','상영 주소 새로 발급'],['close','행사 마감']]){
+ for(const [key,label] of [['rotate','초대 링크 새로 발급'],['disable','참여 중지 (입장한 손님 포함)'],['screen_rotate','상영 주소 새로 발급'],['close','행사 마감']]){
   const control=document.createElement('button');control.textContent=label;more.append(control);
   control.onclick=async()=>{if(!confirm(label+'할까요?'))return;if(await post(key,{})){await refresh();button('#projector-link').href=remote.screenPath;button('.toast').textContent=key==='close'?'마감했어요. 30일 동안 편지를 내보낼 수 있어요.':'링크 설정을 반영했어요.'}};
  }
+ const review=document.createElement('button');review.id='ack-report';review.textContent='신고 확인 완료';more.append(review);
+ review.onclick=async()=>{if(await post('ack_report',{}))await refresh()};
+ const remove=document.createElement('button');remove.textContent='나무 삭제';more.append(remove);
+ remove.onclick=async()=>{if(confirm('나무와 모든 편지를 영구 삭제할까요? 필요한 편지는 먼저 내보내 주세요.')&&await post('delete_tree',{}))location.replace('/#my-trees')};
  const reload=document.createElement('button');reload.textContent='편지 새로고침';reload.onclick=()=>refresh().catch(()=>{button('.toast').textContent='다시 연결해 주세요.'});links.append(reload);
  button('#scene-settings').onclick=()=>switchView('style',true);
  button('#review-notes').onclick=()=>switchView('archive',true);
@@ -5444,7 +5455,7 @@ function shelf(){const list=button('.shelf');list.replaceChildren();if(!items.le
  for(const item of [...items].reverse()){const row=document.createElement('article'),art=document.createElement('canvas'),wrap=document.createElement('div'),name=document.createElement('small');name.textContent=item.name;wrap.append(document.createTextNode(item.text),document.createElement('br'),name);row.append(art,wrap);list.append(row);row.dataset.hidden=!!item.hidden;
  if(!item.hidden)action(row,'편지 상영 미리보기',()=>{setScene('show');cue(items.findIndex(row=>row===item))});
  action(row,item.hidden?'다시 표시':'상영에서 숨기기',async()=>{
-  const hidden=!item.hidden;if(remote){if(await post('moderate',{id:item.id,hidden}))await refresh()}else{item.hidden=hidden;store('keeper-study-letters',items);start=-90;shelf();redraw=true}benchVoice(hidden?'이 편지는 상영할 때 살며시 건너뛸게요.':'이 편지도 송년회에서 함께 읽어요.')});
+  const hidden=!item.hidden;if(remote){if(await post('moderate',{id:item.id,hidden}))await refresh()}else{item.hidden=hidden;store('keeper-study-letters',items);start=-90;shelf();redraw=true}benchVoice(hidden?'이 편지는 상영할 때 살며시 건너뛸게요.':'이 편지도 첫 점등 때 함께 읽어요.')});
  thumbnail(art,item.model,item.color,.25,metals[item.trim]?item.trim:'gold')}}
 const bench=button('.bench'),panelTitle=button('#panel-title'),dock=button('.tabs'),panelHead=button('.panel-head');
 const mobileWriter=matchMedia('(max-width:760px), (max-height:540px) and (pointer:coarse)');
@@ -5835,7 +5846,7 @@ function drawKeeper(){
 drawKeeper();keeperLarge.addEventListener('change',drawKeeper);
 
 const dialogue={
- before:'어서 와요. 올해가 가기 전에 꼭 전하고 싶은 말이 있나요?',
+ before:'어서 와요. 이날을 오래 기억하게 해 줄 말이 있나요?',
  after:'어서 와요. 이제 트리에 불이 들어왔어요. 가지마다 편지가 하나씩 숨어 있답니다.',
  again:'다시 왔네요. 그새 가지가 조금 더 반짝이는 것 같아요.',
  sealed:'편지 잘 받았어요. 트리에 불이 켜지는 날까지 제가 맡아 둘게요.',

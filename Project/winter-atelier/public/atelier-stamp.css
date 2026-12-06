@@ -1,0 +1,63 @@
+/* One drawn icon family. The product's labels remain present and readable. */
+.post-action-icon {
+ width:1.16em;height:1.16em;flex:0 0 auto;display:inline-block;vertical-align:-.17em;
+ margin-inline-end:.42em;overflow:visible;pointer-events:none
+}
+#winter-panel-toggle .post-action-icon {margin-inline-end:.3em}
+#atelier .tabs .tool-mark .post-action-icon {margin:0}
+html[data-winter-ui] button.post-has-icon .post-action-icon {width:1.1em;height:1.1em}
+html[data-winter-ui="home"] #my-trees a.post-has-icon,.winter-craft-chapter.post-has-icon {
+ align-items:center;gap:0
+}
+html[data-shared] #console .post-action-icon,html[data-shared] #winter-panel-toggle .post-action-icon {color:#d3c7a3}
+html[data-shared] #console #publish .post-action-icon {color:#3e2e1e}
+html[data-shared] #console :is(.stage-actions,.stage-links,.sub-actions) > .post-has-icon {
+ gap:4px;padding-inline:8px
+}
+html[data-shared] #console :is(.stage-actions,.stage-links,.sub-actions) > .post-has-icon .post-action-icon {margin:0}
+html[data-shared] #console .sub-actions button {overflow-wrap:normal}
+@media(max-width:420px){
+ html[data-shared] #console :is(.sub-actions,.stage-links)> .post-has-icon {
+  display:grid;justify-items:center;align-content:center;gap:4px;padding:7px 5px;min-height:54px
+ }
+}
+
+.post-envelope {display:block;width:clamp(142px,41vw,177px);height:auto;margin:0 0 13px;overflow:visible}
+.post-mail-back {fill:#2c494a;stroke:#d0ae73;stroke-width:1.5}
+.post-fold {fill:#3e5650;stroke:#d0ae73;stroke-width:1.5;stroke-linejoin:round}
+.post-slip rect {fill:#f5e0ac;stroke:#e9c781;stroke-width:1.5}
+.post-slip path {fill:none;stroke:#95743e;stroke-width:1.3;stroke-linecap:round}
+.post-slip .post-slip-star {fill:#ebbf74;stroke:#936c29}
+.post-pocket {fill:#294040;stroke:#d0ae73;stroke-width:1.5;stroke-linejoin:round}
+.post-seam {fill:none;stroke:#d0ae7388;stroke-width:1.4}
+.post-seal {transform-origin:center;transform-box:fill-box}
+.post-seal circle {fill:#c99455;stroke:#f1ca8a;stroke-width:1.1}
+.post-seal path {fill:none;stroke:#392c20;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.post-trails {fill:none;stroke:#e3bf7f;stroke-width:1.7;stroke-linecap:round;opacity:0}
+html[data-winter-ui="connecting"] .winter-action {margin-top:4px}
+html[data-winter-ui="connecting"] .winter-eyebrow {margin:0 0 8px}
+html[data-winter-ui="account"] .post-envelope:after {display:none}
+html[data-shared] .toast.post-confirmed {border:1px solid #eac78b}
+html[data-shared] .toast.post-confirmed>.post-action-icon {color:#f2d89d}
+@media(prefers-reduced-motion:no-preference){
+ html[data-winter-ui="account"] .post-slip {animation:post-peek 480ms cubic-bezier(.2,.82,.24,1) both}
+ html[data-winter-ui="connecting"] .post-slip {animation:post-fold-letter 320ms cubic-bezier(.25,.75,.25,1) both}
+ html[data-winter-ui="connecting"] .post-seal {animation:post-ink 170ms 250ms cubic-bezier(.25,.7,.2,1) both}
+ html[data-winter-ui="connecting"] .post-mail {animation:post-flight 275ms 410ms cubic-bezier(.36,.04,.66,.98) both}
+ html[data-winter-ui="connecting"] .post-trails {animation:post-wake 290ms 416ms ease both}
+ html[data-shared] #atelier[data-role="manager"]:not([data-owner-panel-closed]) #console {
+  animation:post-drawer-in 210ms cubic-bezier(.2,.76,.2,1) both
+ }
+ html[data-shared] #console details[open] .sub-actions {animation:post-settings-in 180ms ease-out both}
+ html[data-shared] dialog#invite[open] h2 .post-action-icon {animation:post-ink 200ms ease-out both}
+ html[data-shared] .winter-craft-chapter.post-chapter-enter {animation:post-chapter-in 215ms cubic-bezier(.1,.7,.3,1) both}
+ html[data-shared] #atelier.winter-mailed .toast.post-confirmed>.post-action-icon {animation:post-ink 230ms cubic-bezier(.2,.6,.25,1) both}
+ @keyframes post-peek {from{transform:translateY(10px)}to{transform:translateY(0)}}
+ @keyframes post-fold-letter {0%{transform:translateY(-11px)}100%{transform:translateY(24px)}}
+ @keyframes post-ink {from{opacity:0;scale:1.34;rotate:-7deg}to{opacity:1;scale:1;rotate:0deg}}
+ @keyframes post-flight {0%{transform:translate(0,0) rotate(0);opacity:1}82%{opacity:.92}100%{transform:translate(29px,-16px) rotate(-8deg);opacity:.34}}
+ @keyframes post-wake {0%,100%{opacity:0}42%{opacity:.73}}
+ @keyframes post-drawer-in {from{opacity:.4;translate:0 8px}to{opacity:1;translate:0 0}}
+ @keyframes post-settings-in {from{opacity:.45;translate:0 -4px}to{opacity:1;translate:0 0}}
+ @keyframes post-chapter-in {from{opacity:.35;translate:5px 0}to{opacity:1;translate:0 0}}
+}

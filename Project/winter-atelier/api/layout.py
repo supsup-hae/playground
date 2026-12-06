@@ -1,0 +1,116 @@
+"""Presentation layer for the existing tree application. Authentication stays in index."""
+import html
+import os
+import re
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from .index import app as tree_app
+
+_DESK = b'<link rel="stylesheet" href="/atelier-snow-tools.css?v=desk-20261205">'
+_UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=post-20261205"><script src="/atelier-ui.js?v=post-20261205" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=post-20261205"><script src="/atelier-stamp.js?v=post-20261205" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=paths-20261205"><script src="/atelier-journey.js?v=paths-20261205" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=review-20261205"><script src="/atelier-visit.js?v=review-20261205" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=letter-compact-20261206"><link rel="stylesheet" href="/winter-polish.css?v=frames-20261206">'
+_TREE = b'<html lang="ko" data-shared>'
+_ROOT = b'<html lang="ko">'
+_FOREST = (Path(__file__).resolve().parents[1] / 'assets' / 'winter-postcard.html').read_bytes()
+_ENVELOPE = b"""<svg class="post-envelope" viewBox="0 0 180 113" aria-hidden="true" focusable="false">
+<path class="post-trails" d="M12 78h25M5 89h23m8 0h12m-29 11h28"/>
+<g class="post-mail"><rect class="post-mail-back" x="43" y="45" width="99" height="56" rx="6"/>
+<path class="post-fold" d="M43 49l49-26 50 26"/>
+<g class="post-slip"><rect x="57" y="23" width="71" height="56" rx="4"/><path d="M66 36h33m-33 10h49m-49 10h42"/><path class="post-slip-star" d="m118 31 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>
+<path class="post-pocket" d="M43 54l49 22 50-22v41a6 6 0 0 1-6 6H49a6 6 0 0 1-6-6z"/><path class="post-seam" d="m47 96 32-23m59 23-32-23"/>
+<g class="post-seal"><circle cx="92" cy="75" r="9"/><path d="m89 75 2 2 4-5"/></g></g></svg>"""
+_VIEW = {'': b'home', 'account': b'account', 'create': b'create'}
+
+_NAV_TREE = re.compile(r't/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/(?:join|screen|manage|invite|screen-invite)/?')
+_RECOVERY = {
+    '401': ('아직 문이 열리지 않았어요', '나무를 만든 분은 로그인해 주세요. 초대받은 분은 받은 QR이나 링크로 들어와 주세요.'),
+    '403': ('이 초대장은 사용할 수 없어요', '받은 링크를 다시 열어 보세요. 그래도 안 되면 개설자에게 새 초대장을 부탁해 주세요.'),
+    '404': ('편지나무를 찾을 수 없어요', '주소가 맞는지 확인하거나, 개설자에게 새 초대장을 부탁해 주세요.'),
+    '410': ('이 나무의 접수가 끝났어요', '이제 새 편지는 걸 수 없어요. 상영이나 기존 편지가 궁금하면 개설자에게 확인해 주세요.'),
+    '429': ('방문이 잠시 몰렸어요', '조금 뒤에 받은 링크를 다시 열어 주세요.'),
+    '503': ('우체국과 잠시 연결이 끊겼어요', '잠시 기다렸다가 다시 시도해 주세요.'),
+}
+
+def _recovery_page(code):
+    title, message = _RECOVERY[code]
+    cta = '<div class="visit-links"><a href="/">편지나무 홈</a>'
+    if code == '401':
+        cta += '<a href="/account">개설자 로그인</a>'
+    cta += '</div>'
+    return ('''<!doctype html><html lang="ko" data-winter-ui="arrival"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>편지나무에 들어가는 길</title>''' + _UI.decode() + '<main id="visit-main" class="visit-recovery">' +
+            _ENVELOPE.decode() + f'<p class="visit-kicker">겨울 우체국에서</p><h1>{title}</h1><p>{message}</p>{cta}</main></html>').encode()
+
+def _redirect_page(location):
+    link = html.escape(location, quote=True)
+    return ('''<!doctype html><html lang="ko" data-winter-ui="connecting"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Google 연결 중 · 편지가 피는 날</title>'''
+        + _UI.decode() + '''<main>''' + _ENVELOPE.decode() + '''
+<p class="winter-eyebrow">겨울 우체국에서</p>
+<h1>봉투를 띄우는 중이에요</h1>
+<p role="status">잠시 후 Google 로그인 화면으로 이동해요.</p>
+<a class="winter-action" data-google-continue href="''' + link + '''" rel="noreferrer">Google로 바로 이동 <span aria-hidden="true">↗</span></a>
+<a class="winter-back" href="/account">로그인 화면으로 돌아가기</a></main></html>''').encode()
+
+def _google_destination(location):
+    try:
+        to = urlsplit(location)
+        server = urlsplit(os.environ.get('SUPABASE_URL', ''))
+        return (to.scheme == server.scheme == 'https' and bool(server.hostname)
+                and to.netloc == server.netloc and to.path == '/auth/v1/authorize'
+                and parse_qs(to.query).get('provider') == ['google'])
+    except ValueError:
+        return False
+
+def app(environ, start_response):
+    path = environ.get('PATH_INFO', '/')
+    route = path.lstrip('/')
+    if path in ('/api/layout', '/api/layout.py'):
+        route = parse_qs(environ.get('QUERY_STRING', ''), keep_blank_values=True).get('route', [''])[0].lstrip('/')
+        environ = {**environ, 'PATH_INFO': '/api/index'}
+    response = []
+    def capture(status, headers, exc_info=None):
+        response[:] = status, headers, exc_info
+    chunks = tree_app(environ, capture)
+    status, headers, exc_info = response
+    is_html = any(k.lower() == 'content-type' and v.lower().startswith('text/html') for k, v in headers)
+    location = next((v for k, v in headers if k.lower() == 'location'), '')
+    body = None
+    if route == 'login' and environ.get('REQUEST_METHOD') == 'POST' and status.startswith('303 ') and _google_destination(location):
+        body = _redirect_page(location)
+        status = '200 OK'
+        headers = [(k, v) for k, v in headers if k.lower() not in ('location', 'content-type')]
+        headers.append(('Content-Type', 'text/html; charset=utf-8'))
+    elif (environ.get('REQUEST_METHOD') == 'GET'
+          and 'text/html' in environ.get('HTTP_ACCEPT', '').lower()
+          and re.fullmatch(_NAV_TREE, route)
+          and status[:3] in _RECOVERY):
+        body = _recovery_page(status[:3])
+        headers = [(k, v) for k, v in headers if k.lower() != 'content-type']
+        headers.extend([('Content-Type', 'text/html; charset=utf-8'), ('Vary', 'Accept')])
+    elif is_html:
+        raw = b''.join(chunks)
+        if _TREE in raw and route.startswith('t/'):
+            body = raw.replace(_TREE, _TREE + _DESK + _UI, 1)
+        elif route in _VIEW and _ROOT in raw:
+            marker = b'<html lang="ko" data-winter-ui="' + _VIEW[route] + b'">'
+            body = raw.replace(_ROOT, marker + _UI, 1)
+            if route == 'account':
+                # Account is the only short document without a main landmark.
+                # Keep the existing envelope and form inside it, so the common skip link works.
+                body = body.replace(b'<h1>', b'<main id="visit-main" tabindex="-1">' + _ENVELOPE + b'<h1>', 1)
+                body = body.replace(b'</html>', b'</main></html>', 1)
+            if route == '':
+                story = '<h1>마음을 걸어두면,<br>그날에 편지가 피어요.</h1>'.encode()
+                body = re.sub(rb'<h1>[^<]+</h1>', lambda _: story, body, count=1)
+                body = body.replace(b'</main>', _FOREST + b'</main>', 1)
+        elif _ROOT in raw and route.startswith('t/') and route.rstrip('/').rsplit('/', 1)[-1] in ('invite', 'screen-invite'):
+            body = raw.replace(_ROOT, b'<html lang="ko" data-winter-ui="arrival">' + _UI, 1)
+        else:
+            chunks = [raw]
+    if body is not None:
+        headers = [(k, v) for k, v in headers if k.lower() != 'content-length']
+        headers.append(('Content-Length', str(len(body))))
+        chunks = [body]
+    start_response(status, headers, exc_info)
+    return chunks
