@@ -1,0 +1,157 @@
+/* Winter Atelier · letterpress layer (2026-12 design pick).
+   Buttons are postage stamps, the owner console and the guest craft window are letter paper,
+   the guest steps are numbered stamps, and windows rise in from below.
+   Loaded last, so it only restyles; layout and behaviour stay in the earlier sheets. */
+:root{
+ --lp-paper:#f6e6c4;--lp-paper-hi:#fbf1dc;--lp-ink:#2b2118;--lp-ink-soft:#6e5233;--lp-rule:#d9c19a;
+ --lp-perf:#c79a5a;--lp-shade:#b88f5c;--lp-red:#7a2e33;--lp-red-hi:#8f383e;--lp-focus:#ffe7b7;
+}
+
+/* ---------- Stamp buttons ---------- */
+/* Primary on a dark scene: a cream stamp, a little tilted, with a perforated inner edge. */
+html[data-winter-ui="home"] .winter-story form button,
+html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,
+html[data-winter-ui="connecting"] .winter-action{
+ background:var(--lp-paper)!important;color:var(--lp-red)!important;border:0!important;border-radius:6px!important;
+ outline:2px dashed var(--lp-perf);outline-offset:-7px;box-shadow:0 4px 0 var(--lp-shade)!important;
+ font:400 19px/1.2 Potato,system-ui,sans-serif!important;padding:0 24px!important;min-height:52px;
+ transform:rotate(-1.2deg);transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease
+}
+/* Primary on letter paper or the cream bubble: a red postage stamp. */
+html[data-shared] #console #publish,
+html[data-shared] #atelier-window #craft .primary,
+html[data-shared] #speech #npc-letter{
+ background:var(--lp-red)!important;color:var(--lp-paper-hi)!important;border:0!important;border-radius:6px!important;
+ outline:1.5px dashed #fbf1dc99;outline-offset:-6px;box-shadow:0 3px 0 #4e1b1f!important;
+ font:400 18px/1.2 Potato,system-ui,sans-serif!important;text-decoration:none!important;
+ transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease
+}
+html[data-shared] #atelier-window #craft .primary .post-action-icon{color:inherit}
+:is(html[data-winter-ui="home"] .winter-story form button,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,html[data-winter-ui="connecting"] .winter-action):hover{background:#fff3d9!important}
+:is(html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary,html[data-shared] #speech #npc-letter):hover{background:var(--lp-red-hi)!important}
+/* Pressing a stamp: it thuds down onto the paper. */
+:is(html[data-winter-ui="home"] .winter-story form button,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,html[data-winter-ui="connecting"] .winter-action):active{transform:rotate(-1.2deg) translateY(3px) scale(.96);box-shadow:0 1px 0 var(--lp-shade)!important}
+:is(html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary,html[data-shared] #speech #npc-letter):active{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 #4e1b1f!important}
+:is(html[data-winter-ui="home"] .winter-story form button,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,html[data-winter-ui="connecting"] .winter-action,html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary,html[data-shared] #speech #npc-letter):focus-visible{box-shadow:0 0 0 3px var(--lp-focus)!important}
+:is(html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary):disabled{opacity:.55;transform:none}
+
+/* Secondary on a dark scene: a dark stamp with a cream perforation. */
+html[data-winter-ui="home"] main a[href="/account"],
+html[data-winter-ui="home"] main form[action="/logout"] button,
+html[data-winter-ui="home"] #my-trees .tree-delete{
+ border-radius:6px!important;outline:1.5px dashed #f6e6c466;outline-offset:-5px;font-family:Potato,system-ui,sans-serif!important
+}
+html[data-winter-ui="home"] #my-trees .tree-delete{outline-color:#e4839088;transform:rotate(.8deg)}
+
+/* ---------- Owner console: letter paper ---------- */
+html[data-shared] #console{
+ background:var(--lp-paper) repeating-linear-gradient(transparent 0 35px,#d9c19a55 35px 36px)!important;
+ color:var(--lp-ink)!important;border:0!important;border-radius:7px 24px 7px 24px!important;
+ box-shadow:0 22px 56px #000a,inset 0 0 0 1px #fff5!important
+}
+html[data-shared] #console::before{content:'';position:absolute;right:0;top:0;width:30px;height:30px;border-radius:0 24px 0 0;background:linear-gradient(225deg,#0b141b 50%,#dcc79f 50%);pointer-events:none}
+html[data-shared] #console :is(h2,blockquote){color:var(--lp-ink)!important}
+html[data-shared] #console :is(h3,small,summary,.state){color:var(--lp-ink-soft)!important}
+html[data-shared] #console .state{font:400 18px Potato,system-ui,sans-serif!important;color:#8a5a1c!important}
+html[data-shared] #console .state::before{background:#c98a2e!important;box-shadow:0 0 0 0 #c98a2e88;animation:lp-dot 1.8s ease-in-out infinite}
+@keyframes lp-dot{50%{box-shadow:0 0 0 6px #c98a2e00;transform:scale(1.15)}}
+html[data-shared] #console section,html[data-shared] #console details{border-top:1px dashed #b08a5a88!important}
+html[data-shared] #console section{padding:12px 14px!important;margin:10px 0;border:1px dashed var(--lp-perf)!important;border-radius:10px;background:#fff7e6b3}
+html[data-shared] #console section + section{margin-top:8px}
+/* Group the controls (proximity): stage controls, then sharing, each with a small label. */
+html[data-shared] #console :is(.stage-actions,.stage-links){position:relative;margin-top:30px!important}
+html[data-shared] #console .stage-actions::before,html[data-shared] #console .stage-links::before{
+ position:absolute;left:0;top:-22px;font:700 12px/1 system-ui,sans-serif;letter-spacing:.05em;color:var(--lp-ink-soft)
+}
+html[data-shared] #console .stage-actions::before{content:'상영 조작'}
+html[data-shared] #console .stage-links::before{content:'나눔'}
+html[data-shared] #console :is(.stage-actions,.stage-links,.sub-actions) > :is(button,a):not(#publish){
+ background:#fff7e6!important;color:var(--lp-ink)!important;border:1px solid #2b211833!important;border-radius:6px!important;
+ outline:1px dashed #c79a5a88;outline-offset:-5px;transition:transform .16s ease,background-color .16s ease
+}
+html[data-shared] #console :is(.stage-actions,.stage-links,.sub-actions) > :is(button,a):not(#publish):hover{background:#fffaf0!important}
+html[data-shared] #console :is(.stage-actions,.stage-links,.sub-actions) > :is(button,a):not(#publish):active{transform:translateY(1px) scale(.97)}
+html[data-shared] #console :is(button,a):disabled{opacity:.45!important}
+html[data-shared] #console details summary{background:#2b21180d!important;color:var(--lp-ink-soft)!important}
+html[data-shared] #console details[open] summary{background:#2b211817!important}
+html[data-shared] #console :is(#close-tree,#delete-tree),html[data-shared] #console .sub-actions [data-destructive]{color:#8f2f33!important;border-color:#8f2f3366!important}
+html[data-shared] #console a{color:var(--lp-ink)!important}
+html[data-shared] #atelier[data-role="manager"] #winter-panel-toggle{background:var(--lp-paper)!important;color:var(--lp-ink)!important;border:0!important;border-radius:6px!important;outline:1.5px dashed var(--lp-perf);outline-offset:-5px;font-family:Potato,system-ui,sans-serif!important}
+
+/* ---------- Guest craft window: letter paper with a dark display case ---------- */
+html[data-shared] #atelier #atelier-window:has(#craft:not([hidden])){
+ background:var(--lp-paper)!important;color:var(--lp-ink)!important;border:0!important;border-radius:7px 22px 7px 22px!important;
+ box-shadow:0 22px 56px #000a!important;padding:6px 4px 10px
+}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) :is(.panel-head strong,#object,#craft h2,label,.winter-craft-chapter,#metal strong,.swatches,.swatches *:not(button),#tag-demo,.journey-prompt summary,.journey-prompt-status){color:var(--lp-ink)!important}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) #object{font-family:Potato,system-ui,sans-serif!important}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) :is(.panel-close,.return){
+ color:var(--lp-ink)!important;background:#2b21180f!important;border:1px solid #2b211833!important;border-radius:6px!important
+}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .case{background:#13252d;border-radius:10px;box-shadow:inset 0 0 0 1px #0004}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .case small button{color:#f3ead8}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .choices > button{
+ background:#13252d!important;color:#f3ead8!important;border:0!important;border-radius:6px!important;
+ outline:1.5px dashed #f6e6c455;outline-offset:-5px;transition:transform .16s ease
+}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .choices > button:hover{transform:translateY(-2px) rotate(-1deg)}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .choices > button:active{transform:scale(.96)}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .choices::before,
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .choices::after{border-color:#b08a5a!important;background-color:#b08a5a!important}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) .swatches{background:#2b21180d!important;border-color:#2b211822!important}
+html[data-shared] #atelier-window #craft[data-step=write] form{background:transparent!important;border:0!important;box-shadow:none!important;padding-inline:0!important}
+html[data-shared] #atelier-window #craft[data-step=write] :is(textarea,input){background:var(--lp-paper-hi)!important;border:1px solid #b08a5a!important;color:var(--lp-ink)!important}
+html[data-shared] #atelier-window #craft .tag-grip{background:#fff7e6!important;color:var(--lp-ink)!important;border:1px dashed var(--lp-perf)!important;border-radius:6px!important}
+/* Report sits apart at the very bottom, as a small link (proximity). */
+html[data-shared] #atelier-window button.lp-report{
+ display:block;margin:22px auto 0!important;min-height:44px;background:transparent!important;border:0!important;
+ color:var(--lp-ink-soft)!important;font:13px system-ui,sans-serif!important;text-decoration:underline;text-underline-offset:4px;opacity:.85
+}
+
+/* ---------- Guest steps: numbered stamps ---------- */
+html[data-shared] #atelier-window .winter-craft-chapter.lp-replaced{display:none!important}
+.lp-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 12px;padding:0;list-style:none}
+.lp-steps li{display:grid;place-items:center;min-height:40px;border-radius:4px;font:400 15px/1.2 Potato,system-ui,sans-serif;
+ outline:1.5px dashed #2b211833;outline-offset:-5px;color:#7d6a52;background:transparent;transition:transform .2s ease,background-color .2s ease}
+.lp-steps li[data-state="done"]{background:#83c8a633;outline-color:#4f8a74;color:#2f5a4b}
+.lp-steps li[data-state="now"]{background:var(--lp-red);outline-color:#fbf1dc99;color:var(--lp-paper-hi);transform:rotate(-2deg)}
+@media (prefers-reduced-motion:no-preference){.lp-steps li[data-state="now"]{animation:lp-thud .42s cubic-bezier(.3,1.6,.5,1)}}
+@keyframes lp-thud{0%{transform:rotate(-8deg) scale(1.35);opacity:.2}100%{transform:rotate(-2deg) scale(1);opacity:1}}
+
+/* ---------- Keeper bubble: cream, real buttons, a 44px close ---------- */
+html[data-shared] #speech{background:var(--lp-paper)!important;color:var(--lp-ink)!important;border:0!important;border-radius:18px!important;box-shadow:0 12px 30px #0008!important}
+html[data-shared] #speech:after{background:var(--lp-paper)!important}
+html[data-shared] #speech #say{color:var(--lp-ink)!important}
+html[data-shared] #speech #dismiss{min-width:44px;min-height:44px;text-decoration:none!important;color:var(--lp-ink-soft)!important;font-size:22px;line-height:1}
+html[data-shared] #speech .keeper-action:not(#npc-letter),html[data-shared] #speech #npc-look{
+ background:transparent!important;color:var(--lp-ink)!important;border:1px solid #2b211844!important;border-radius:6px!important;
+ text-decoration:none!important;min-height:44px;padding:0 14px!important
+}
+html[data-shared] #speech #npc-letter{min-height:44px;padding:0 18px!important}
+@media (prefers-reduced-motion:no-preference){
+ html[data-shared] #speech.lp-pop{transform-origin:85% 100%;animation:lp-pop .42s cubic-bezier(.3,1.5,.5,1)}
+ @keyframes lp-pop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+}
+
+/* ---------- Windows rise in from below (0.32s) ---------- */
+@media (prefers-reduced-motion:no-preference){
+ html[data-shared] #atelier-window:not([hidden]),html[data-shared] #invite[open],#snow-tools:not([hidden]){animation:lp-rise .32s cubic-bezier(.2,.9,.3,1.15)}
+ html[data-shared] #atelier[data-role="manager"]:not([data-owner-panel-closed]) #console{animation:lp-rise .32s cubic-bezier(.2,.9,.3,1.15)}
+ html[data-winter-ui] main,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"],[data-winter-ui="arrival"]) body{animation:lp-rise .4s cubic-bezier(.2,.9,.3,1.1)}
+ @keyframes lp-rise{0%{translate:0 28px;opacity:0}100%{translate:0 0;opacity:1}}
+}
+
+/* ---------- Fixes found on screen ---------- */
+html[data-shared] #console a.visit-owner-back{background:transparent!important;color:var(--lp-ink)!important;border:0!important;outline:0!important;
+ padding:0!important;min-height:44px;font:600 14px system-ui,sans-serif!important;text-decoration:underline!important;text-underline-offset:4px;box-shadow:none!important}
+html[data-shared] #atelier[data-role="manager"] #console .visit-owner-steps{background:#2b21180d!important;border:0!important;border-left:3px solid var(--lp-perf)!important;color:var(--lp-ink)!important;opacity:1!important}
+html[data-shared] #atelier-window:has(#craft:not([hidden])) *{text-shadow:none!important}
+/* Steps sit in the window head beside the close button, so the window keeps its height. */
+html[data-shared] #atelier-window .panel-head:has(.lp-steps:not([hidden])) strong{position:absolute!important;clip-path:inset(100%)!important;width:1px!important;height:1px!important;overflow:hidden!important;padding:0!important;margin:0!important}
+html[data-shared] #atelier-window .panel-head .lp-steps{flex:1;margin:0 10px 0 0}
+html[data-shared] #atelier-window .panel-head .lp-steps li{min-height:36px;font-size:14px}
+@media (max-width:760px){
+ html[data-shared] #atelier-window .panel-head:has(.lp-steps:not([hidden])){flex-wrap:wrap;row-gap:6px}
+ html[data-shared] #atelier-window .panel-head .lp-steps{order:3;flex:1 0 100%;margin:0}
+ html[data-shared] #atelier-window .panel-head .lp-steps li{min-height:34px}
+}
