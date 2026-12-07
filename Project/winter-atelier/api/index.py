@@ -201,6 +201,17 @@ def create_form(today, error=False):
                     '<p>고른 날 밤 12시까지 편지를 받아요. 첫 점등은 개설자가 직접 시작해요.</p>'
                     '<button>편지나무 만들기</button></form></main>')
 
+# Owners delete a tree from the home list too, not only from the folded panel on the manage page.
+TREE_DELETE="""<script>document.querySelector('#my-trees')?.addEventListener('click',async e=>{
+ const b=e.target.closest('.tree-delete');if(!b||b.disabled)return;
+ if(!confirm('이 나무와 걸린 편지를 모두 영구 삭제할까요? 되돌릴 수 없어요. 필요한 편지는 먼저 내보내 주세요.'))return;
+ b.disabled=true;b.textContent='삭제하는 중…';
+ try{const r=await fetch('/t/'+b.dataset.tree+'/manage/delete_tree',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',credentials:'same-origin'});
+  if(!r.ok)throw r.status;const list=b.closest('ul');b.closest('li').remove();
+  if(!list.children.length)list.insertAdjacentHTML('afterend','<p>나무를 삭제했어요.</p>');
+ }catch{b.disabled=false;b.textContent='삭제하지 못했어요 · 다시 시도'}
+});</script>"""
+
 def closing_label(closes):
     try:
         display=(datetime.fromisoformat(closes).astimezone(KST)-timedelta(microseconds=1)).date()
@@ -240,7 +251,7 @@ def dispatch(s):
         if s.get('winter_auth'):
             try:
                 result=call('list',owner=s.user())
-                forms='<section id="my-trees"><h2>내 나무</h2><ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 겨울나무 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul></section><form action="/logout" method="post"><button>로그아웃</button></form>'
+                forms='<section id="my-trees"><h2>내 나무</h2><ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 겨울나무 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a> <button type="button" class="tree-delete" data-tree="'+html.escape(r['id'])+'">나무 삭제</button></li>' for r in result['trees'])+'</ul></section>'+TREE_DELETE+'<form action="/logout" method="post"><button>로그아웃</button></form>'
                 before, account = home.split('<!--account:start-->',1)
                 home = before + forms + account.split('<!--account:end-->',1)[1]
             except Failure as e:

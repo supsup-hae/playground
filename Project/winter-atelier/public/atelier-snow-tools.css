@@ -31,7 +31,7 @@
 .snow-clues{margin:12px 0 4px;border-block:1px solid #556661}.snow-clues summary{padding:10px 2px;cursor:pointer;color:#efddb3}.snow-clues details{margin-left:12px;border-top:1px solid #394c4b}.snow-clues p{margin:0 4px 12px;line-height:1.5}
 /* winter-atelier: keep the ornament desk and keeper in separate scene regions. */
 html[data-shared]:not([data-projector]){
- --keeper-width:clamp(110px,min(12vw,21dvh),260px);
+ --keeper-width:clamp(130px,min(16vw,28dvh),340px);
  --keeper-right:max(clamp(16px,2.8vw,64px),env(safe-area-inset-right));
  --keeper-bottom:max(clamp(12px,3.5dvh,48px),env(safe-area-inset-bottom));
 }
@@ -57,6 +57,17 @@ html[data-shared]:not([data-projector]) #companion #gnome canvas{
  html[data-shared] #atelier #atelier-window #craft[data-step=write]:not([hidden]) #note{
   width:100%;box-sizing:border-box;height:clamp(90px,16dvh,156px);
  }
+}
+/* On a computer the keeper's bubble is wider than the keeper and grows to the left, its tail still pointing at the keeper. */
+@media (min-width:900px) and (min-height:521px){
+ html[data-shared]:not([data-projector]) #companion{align-items:flex-end}
+ html[data-shared]:not([data-projector]) #companion #speech{
+  width:clamp(300px,25vw,480px);max-width:calc(100vw - var(--keeper-right) - 24px)!important;align-self:flex-end;
+  padding:14px 36px 14px 18px
+ }
+ html[data-shared]:not([data-projector]) #companion #speech:after{left:auto;right:calc(var(--keeper-width) / 2 - 6px)}
+ html[data-shared]:not([data-projector]) #companion #say{font-size:clamp(16px,1.1vw,20px)}
+ html[data-shared]:not([data-projector]) #companion #speech .keeper-action{font-size:clamp(15px,1vw,18px);padding:0 14px}
 }
 @media (max-width:760px), (max-height:520px){
  html[data-shared]:not([data-projector]){
