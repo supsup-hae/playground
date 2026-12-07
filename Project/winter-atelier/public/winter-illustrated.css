@@ -1,0 +1,238 @@
+/* The night post office: gold ink, lilac night, and ASCII-star print. */
+:root {--folio-gold:#edc998;--folio-ice:#a5dacf;--folio-plum:#241f3b;--folio-blue:#131d34}
+html[data-winter-ui="home"] body {
+ background:radial-gradient(ellipse at 81% 19%,#3e2d5555,transparent 47%),linear-gradient(153deg,#182940,#151c31 58%,#142835);
+}
+html[data-winter-ui="home"] body::before {
+ content:'';position:fixed;inset:0;pointer-events:none;
+ background:url("/winter-celestial.svg") center 0 / cover no-repeat;opacity:.7;
+}
+html[data-winter-ui="home"] header {z-index:3}
+html[data-winter-ui="home"] header strong {
+ color:#f5ddb0;display:inline-flex;align-items:center;gap:10px;text-shadow:0 1px 17px #ffd4a84f;
+}
+html[data-winter-ui="home"] header strong::before {
+ content:'';width:21px;height:21px;background:#f4d69d;flex:none;
+ clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);filter:drop-shadow(0 0 5px #ffd0a4);
+}
+html[data-winter-ui="home"] main {
+ border-color:#bca086cd;border-radius:28px 7px 28px 7px;
+ background:linear-gradient(120deg,#21233beb,#182b35f4 51%,#332947f5);
+ box-shadow:0 28px 86px #090c1ddb,inset 0 0 0 6px #dcbf8920,inset 0 0 34px #f4c88a12;
+}
+html[data-winter-ui="home"] main::before {
+ content:'';position:absolute;inset:7px;z-index:0;pointer-events:none;
+ background:url("/winter-etched-frame.svg") center / 100% 100% no-repeat;opacity:.85;
+}
+html[data-winter-ui="home"] main>* {position:relative}
+html[data-winter-ui="home"] .winter-story-seal {background:#52364aac;border-color:#ffd294b0;color:#ffe0a0;box-shadow:0 0 20px #e2a56f33,0 0 0 4px #e7b47717}
+.winter-postcard[data-journey-scene]{
+ border-color:#e5b986b3;border-radius:4px 24px 4px 24px;
+ background:radial-gradient(ellipse at 54% 48%,#3c515b,#2c304c 57%,#1f2340);
+ box-shadow:0 18px 50px #0a122189,inset 0 0 0 4px #ebc28d25;
+}
+.winter-postcard[data-journey-scene] .journey-picture {
+ background-image:url("/winter-celestial.svg");background-size:145% auto;background-position:79% 12%;
+}
+.winter-postcard[data-journey-scene=letter] .journey-picture {
+ background-image:linear-gradient(#85713a18,#bc925124),url("/winter-celestial.svg");
+ background-size:auto,145% auto;background-position:center,79% 12%;
+}
+.winter-postcard[data-journey-scene=glow] .journey-picture {
+ background-image:radial-gradient(ellipse at 54% 63%,#e3b97069,transparent 60%),url("/winter-celestial.svg");
+ background-size:auto,145% auto;background-position:center,79% 12%;
+}
+.winter-postcard[data-journey-scene] .winter-postcard-top,.winter-postcard[data-journey-scene] figcaption {
+ background:#291f38b3;border-color:#e2b98966
+}
+.winter-postcard[data-journey-scene] .journey-reader {background:#1b263ce8;border-color:#e2b98966}
+.winter-postcard[data-journey-scene] .ink-snow{color:#e5e7d8}
+.winter-postcard[data-journey-scene] .ink-mist{color:#b4becd}
+.winter-postcard[data-journey-scene] .ink-far{color:#8098a7}
+.winter-postcard[data-journey-scene] .ink-pine{color:#9bd4bc}
+.winter-postcard[data-journey-scene] .ink-lamp{color:#ffe1a1;text-shadow:0 0 10px #e7b28f}
+html[data-winter-ui="home"] #my-trees li {background:#242d438c;border-left-color:#e9bf86}
+@media(max-width:760px){
+ html[data-winter-ui="home"] body::before {background-position:63% top;background-size:auto 570px;opacity:.74}
+ html[data-winter-ui="home"] main::before {inset:5px;opacity:.62}
+ .winter-postcard[data-journey-scene] .journey-reader {border-top:1px solid #e2b98966}
+}
+
+/* The envelope pages feel like a small window lit by the same sky. */
+html[data-winter-ui]:not([data-winter-ui="home"]) {
+ background:radial-gradient(ellipse at 48% 28%,#38435e,#23273d 49%,#151d32);min-height:100%;
+}
+html[data-winter-ui]:not([data-winter-ui="home"])::before {
+ content:'';position:fixed;inset:0;pointer-events:none;
+ background:url("/winter-celestial.svg") 50% 18% / cover no-repeat;opacity:.76;
+}
+html[data-winter-ui]:not([data-winter-ui="home"]) body {
+ z-index:1;border-color:#e5bb88b0;border-radius:7px 28px 7px 28px;
+ background:linear-gradient(147deg,#332d48,#223446 72%);box-shadow:0 35px 85px #090c1dba
+}
+html[data-winter-ui]:not([data-winter-ui="home"]) body::after {
+ content:'';position:absolute;inset:6px;pointer-events:none;
+ background:url("/winter-etched-frame.svg") center / 100% 100% no-repeat;opacity:.9;
+}
+html[data-winter-ui]:not([data-winter-ui="home"]) .post-envelope {filter:drop-shadow(0 0 14px #f1b48851)}
+html[data-winter-ui]:not([data-winter-ui="home"]) .post-mail-back {fill:#4b3553}
+html[data-winter-ui]:not([data-winter-ui="home"]) .post-pocket {fill:#51415e;stroke:#efc98d}
+
+/* Party rooms retain their actual ASCII scene. Garlands stay out of the writer and stage. */
+html[data-shared]:not([data-projector]) #atelier::after {
+ content:'';position:absolute;inset:0 0 auto;height:clamp(63px,15vh,142px);z-index:3;
+ pointer-events:none;background:url("/winter-canopy.svg") center top / 100% 100% no-repeat;opacity:.82;
+}
+html[data-shared]:not([data-projector]) #atelier>header{background:linear-gradient(#1a2033dc,transparent)}
+html[data-shared] #console {
+ background:linear-gradient(147deg,#3c3049,#242e43 65%,#1a2b36);border-color:#dfbb8abb;
+ box-shadow:0 24px 56px #090a1abb,inset 0 0 0 4px #e9bd841e
+}
+html[data-shared] #console a.visit-owner-back {color:#ebd9a9}
+html[data-shared] #console .visit-owner-steps {background:#45374c;border-color:#e9bc865c}
+html[data-shared] #invite {
+ border-color:#edc894d6;background:linear-gradient(145deg,#342f46,#243643);
+ box-shadow:0 25px 70px #060913c5,inset 0 0 0 4px #e6b78224;
+}
+@media(max-width:760px){
+ html[data-shared]:not([data-projector]) #atelier::after{height:80px;opacity:.77}
+}
+
+/* An illustrated theatre frame belongs to the waiting page only. */
+html[data-projector] .await-light:not([hidden]) {
+ isolation:isolate;
+ background:radial-gradient(ellipse at 52% 46%,#323854 0,transparent 55%),linear-gradient(165deg,#202844,#29233d 67%,#132f38);
+}
+html[data-projector] .await-light:not([hidden])::before,html[data-projector] .await-light:not([hidden])::after{
+ content:'';position:absolute;pointer-events:none;z-index:-1;
+}
+html[data-projector] .await-light:not([hidden])::before{
+ inset:0;background:url("/winter-celestial.svg") center center / cover no-repeat;opacity:.74
+}
+html[data-projector] .await-light:not([hidden])::after{
+ inset:max(13px,env(safe-area-inset-top)) max(13px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));
+ background:url("/winter-etched-frame.svg") center / 100% 100% no-repeat;opacity:.95
+}
+html[data-projector] .await-light:not([hidden]) h1{color:#ffdfac;text-shadow:0 3px 27px #1a1628}
+html[data-projector] .await-light:not([hidden]) p{
+ padding:10px 16px;background:#202a4394;border:1px solid #d8b9884e;border-radius:12px;color:#f1e4ce
+}
+@media(prefers-reduced-motion:no-preference){
+ html[data-winter-ui="home"] main::before,
+ html[data-projector] .await-light:not([hidden])::before {animation:winter-folio-reveal 900ms ease-out both}
+ @keyframes winter-folio-reveal {from{opacity:.15}to{opacity:.78}}
+}
+@media(max-width:760px){
+ html[data-winter-ui="home"] main::before {
+  background:none;border:1px dashed #e2bb827d;border-radius:21px 4px 21px 4px;inset:7px
+ }
+ html[data-winter-ui]:not([data-winter-ui="home"]) body::after{
+  inset:7px;border-radius:3px 22px 3px 22px;background:none;border:1px solid #eac28a50
+ }
+}
+
+/* Keep the branch and letter in the scene, without a second frame around them. */
+html[data-shared]:not([data-projector]) #atelier #atelier-window:has(#craft:not([hidden])) {
+ background:none;border:0;box-shadow:none;border-radius:0;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window:has(#craft:not([hidden])) .panel-head{
+ background:none;border:0;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft .winter-craft-chapter{display:none}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] form{
+ color:#443724;background:linear-gradient(130deg,#fff1d3,#e9d4ac);
+ border:1px solid #caae80;border-radius:5px 14px 5px 5px;
+ box-shadow:0 6px 16px #030a155c;transform:none;animation:none;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .case canvas{
+ height:clamp(62px,12dvh,128px);
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window:has(#craft[data-step="write"]:not([hidden])) .panel-head strong{
+ color:#ffe8b9;text-shadow:0 1px 4px #071219;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window:has(#craft:not([hidden])) .panel-close{
+ min-width:44px;min-height:44px;color:#f8e4b8;background:#1a2534ed;border:1px solid #b1936b;
+}
+@media(min-width:761px) and (min-height:521px) {
+ html[data-shared]:not([data-projector]) #atelier #atelier-window:has(#craft[data-step="write"]:not([hidden])) {
+  top:auto!important;bottom:var(--desk-floor)!important;
+  width:clamp(310px,38vw,540px)!important;
+ }
+}
+@media(max-width:760px), (max-height:520px) {
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] form {
+  margin:0;padding:12px 14px;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] :is(.return,#object) {
+  color:#ffe8bb;text-shadow:0 1px 4px #071219;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .return {
+  background:#1a2534ed;border-color:#b1936b;
+ }
+}
+@media(min-width:761px) and (min-height:521px) {
+ html[data-shared]:not([data-projector]) body:has(#atelier-window:not([hidden]) #craft[data-step="write"]:not([hidden])) #companion #speech {
+  position:absolute;right:calc(100% + 12px);bottom:12px;max-width:none;width:clamp(145px,17vw,230px);top:auto;
+ }
+}
+
+/* The letter reads as a small tag paired with its ornament, not a separate page. */
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] form {
+ width:100%;min-width:0;box-sizing:border-box;gap:4px;
+ padding:11px 12px 12px;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] #note {
+ height:clamp(66px,10dvh,88px);min-height:66px;max-width:100%;
+ box-sizing:border-box;font-size:16px;line-height:1.4;padding:6px 7px;
+ resize:vertical;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] #author {
+ height:36px;min-height:36px;font-size:16px;padding:3px 7px;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] form label {
+ font:650 13px/1.35 system-ui,sans-serif;margin:0;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] form .primary {
+ min-height:44px;padding:6px 9px;margin:1px 0 0;font-size:14px;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .tag-grip {
+ margin:0;font-size:13px;max-width:100%;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] :is(.visit-count,.journey-prompt,.journey-prompt-status,#letter-feedback) {
+ color:#604423;margin:0;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .visit-count[data-close-limit] {
+ color:#813819;
+}
+html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .journey-prompt summary {
+ min-height:32px;font-size:13px;text-decoration:underline;text-underline-offset:2px;
+}
+@media(min-width:1000px) and (min-height:521px) {
+ html[data-shared]:not([data-projector]) #atelier #atelier-window:has(#craft[data-step="write"]:not([hidden])) {
+  width:clamp(370px,34vw,466px)!important;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] {
+  grid-template-columns:minmax(115px,.84fr) minmax(180px,1.16fr);
+  column-gap:12px;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] #object {
+  font-size:clamp(17px,1.65vw,24px);margin:0;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .case {
+  display:block;align-self:start;padding-top:8px;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .case canvas {
+  height:clamp(116px,17dvh,150px);
+ }
+}
+@media(max-width:760px), (max-height:520px) {
+ html[data-shared]:not([data-projector]) #atelier #atelier-window:has(#craft[data-step="write"]:not([hidden])) {
+  max-width:410px!important;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] #author {
+  height:44px;min-height:44px;
+ }
+ html[data-shared]:not([data-projector]) #atelier #atelier-window #craft[data-step="write"] .journey-prompt summary {
+  min-height:44px;
+ }
+}

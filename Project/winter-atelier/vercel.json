@@ -5,32 +5,35 @@
   "functions": {
     "api/index.py": {
       "includeFiles": "assets/**"
+    },
+    "api/layout.py": {
+      "includeFiles": "assets/**"
     }
   },
   "rewrites": [
     {
       "source": "/",
-      "destination": "/api/index?route="
+      "destination": "/api/layout?route="
     },
     {
       "source": "/account",
-      "destination": "/api/index?route=account"
+      "destination": "/api/layout?route=account"
     },
     {
       "source": "/login",
-      "destination": "/api/index?route=login"
+      "destination": "/api/layout?route=login"
     },
     {
       "source": "/logout",
-      "destination": "/api/index?route=logout"
+      "destination": "/api/layout?route=logout"
     },
     {
       "source": "/create",
-      "destination": "/api/index?route=create"
+      "destination": "/api/layout?route=create"
     },
     {
       "source": "/t/:path*",
-      "destination": "/api/index?route=t/:path*"
+      "destination": "/api/layout?route=t/:path*"
     }
   ],
   "git": {

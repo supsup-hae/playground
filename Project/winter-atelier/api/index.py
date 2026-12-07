@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from http import HTTPStatus
@@ -27,7 +28,8 @@ ERRORS = {401:"개설자 로그인이 필요해요.",403:"이 트리에 들어�
           410:"이 트리의 행사가 마감됐어요.",429:"잠시 쉬었다가 다시 시도해 주세요.",503:"잠시 연결할 수 없어요."}
 
 class Failure(Exception):
-    def __init__(self, status, error=None, retry=None):
+    def __init__(self, status, error=None, retry=None, limit=None):
+        self.limit = limit
         self.status, self.error, self.retry = status, error, retry
 
 def compact(value):
@@ -38,8 +40,28 @@ def mac(label, *values):
     if len(key)<32: raise RuntimeError("configuration")
     return hmac.new(key,compact([label,*values]).encode(),hashlib.sha256).hexdigest()
 
+def check_database_target():
+    target = os.environ.get('VERCEL_ENV')
+    if target not in ('preview', 'production'):
+        if os.environ.get('VERCEL') and target != 'development':
+            raise Failure(503, 'environment_unavailable')
+        return
+    preview = os.environ.get('WINTER_PREVIEW_REF', '')
+    production = os.environ.get('WINTER_PRODUCTION_REF', '')
+    expected = preview if target == 'preview' else production
+    if (not re.fullmatch('[a-z0-9]{20}', production) or not re.fullmatch('[a-z0-9]{20}', expected) or
+            preview == production or
+            os.environ.get('SUPABASE_URL', '').rstrip('/') != 'https://' + expected + '.supabase.co'):
+        raise Failure(503, 'environment_unavailable')
+
 def upstream(path, key, payload=None, bearer=None):
+    check_database_target()
     h = {"apikey":key, "Content-Type":"application/json"}
+    if path == '/rest/v1/rpc/winter_request':
+        credential = os.environ.get('WINTER_RELEASE_KEY', '')
+        if not re.fullmatch('[a-f0-9]{64}', credential):
+            raise Failure(503, 'environment_unavailable')
+        h['X-Winter-Release'] = credential
     if bearer: h["Authorization"]="Bearer "+bearer
     req=Request(os.environ["SUPABASE_URL"].rstrip('/')+path, headers=h,
                 data=compact(payload).encode() if payload is not None else None)
@@ -57,11 +79,17 @@ def upstream(path, key, payload=None, bearer=None):
 def rpc(params):
     key=os.environ["SUPABASE_SERVER_KEY"]
     value=upstream('/rest/v1/rpc/winter_request',key,{"p":params},key if key.startswith('eyJ') else None)
-    if 'status' in value: raise Failure(value['status'],value.get('error'),value.get('retry'))
+    if 'status' in value: raise Failure(value['status'],value.get('error'),value.get('retry'),value.get('limit'))
     return value
 
 def auth(path, payload=None, bearer=None):
     return upstream('/auth/v1/'+path,os.environ["SUPABASE_PUBLISHABLE_KEY"],payload,bearer)
+
+def google_owner(user):
+    metadata = user.get('app_metadata') or {}
+    providers = metadata.get('providers') or []
+    return (not user.get('is_anonymous') and user.get('email_confirmed_at') and
+            (metadata.get('provider') == 'google' or 'google' in providers))
 
 def new_links(tree, kinds=('invite','screen')):
     values={}
@@ -133,7 +161,7 @@ class Session:
             if e.status!=401 or not refresh:raise
             result=auth('token?grant_type=refresh_token',{'refresh_token':refresh})
             self.tokens(result);user=auth('user',bearer=result['access_token'])
-        if user.get('is_anonymous') or not user.get('email_confirmed_at'):raise Failure(403)
+        if not google_owner(user):raise Failure(403)
         return str(uuid.UUID(user['id']))
 
 def document(body):
@@ -212,8 +240,9 @@ def dispatch(s):
         if s.get('winter_auth'):
             try:
                 result=call('list',owner=s.user())
-                forms='<ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 겨울나무 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul><form action="/logout" method="post"><button>로그아웃</button></form>'
-                home=home.replace('</main>',forms+'</main>')
+                forms='<section id="my-trees"><h2>내 나무</h2><ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 겨울나무 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a></li>' for r in result['trees'])+'</ul></section><form action="/logout" method="post"><button>로그아웃</button></form>'
+                before, account = home.split('<!--account:start-->',1)
+                home = before + forms + account.split('<!--account:end-->',1)[1]
             except Failure as e:
                 if e.status!=401:raise
         return ret(home,kind='text/html')
@@ -228,7 +257,7 @@ def dispatch(s):
             try:
                 result=auth('token?grant_type=pkce',{'auth_code':codes[0],'code_verifier':verifier})
                 user=result.get('user') or {}
-                if user.get('is_anonymous') or not user.get('email_confirmed_at'):
+                if not google_owner(user):
                     return go('/account?login_error=1')
                 s.tokens(result)
             except Failure:
@@ -265,7 +294,16 @@ def dispatch(s):
         try:selected=special_date(data.get('specialDate'),today)
         except ValueError:return ret(create_form(today,error=True),400,'text/html')
         tree=str(uuid.uuid4())
-        call('create_for_day',owner=uid,tree=tree,data={'specialDate':selected.isoformat()},**new_links(tree))
+        try:
+            call('create_for_day',owner=uid,tree=tree,data={'specialDate':selected.isoformat()},**new_links(tree))
+        except Failure as exc:
+            if exc.error not in ('daily_limit','active_limit','creation_paused'):
+                raise
+            if exc.error=='daily_limit':
+                title=f'오늘은 나무를 {exc.limit}개 만들었어요.' if type(exc.limit) is int else '오늘 만들 수 있는 나무를 모두 만들었어요.'
+            else:
+                title='지금 운영할 수 있는 나무가 가득 찼어요.' if exc.error=='active_limit' else '나무 개설을 잠시 쉬고 있어요.'
+            return ret(document('<main><h1>'+title+'</h1><a href="/#my-trees">기존 나무 열기</a></main>'),exc.status,'text/html')
         return go('/t/'+tree+'/manage')
     match=re.fullmatch(r'/t/('+UUID+r')/(invite|screen-invite|manage|join|screen)(?:/([a-z_]*))?/?',path)
     if not match:raise Failure(404)
@@ -280,16 +318,17 @@ def dispatch(s):
             call('guard');raise Failure(403)
         receipt=call('exchange',tree=tree,role='exchange',digest=mac('verify',code),data={'kind':kind})
         if kind=='invite':
-            s.cookie('winter_join',s.signed('join',tree,s.browser()),prefix+'join')
+            s.cookie('winter_join',s.signed('join-v2',tree,s.browser()+':'+receipt['version']),prefix+'join')
         else:s.cookie('winter_screen',s.signed('screen-session',tree,receipt['version']),prefix+'screen')
         return ret({'ok':True})
     if surface=='manage':
         if not s.get('winter_auth') and not action and not post:return go('/account')
         uid=s.user();ctx=dict(role='owner',owner=uid,guest=mac('author',tree,uid))
     elif surface=='join':
-        sid=s.verify('join',tree,s.get('winter_join'))
-        if not sid:call('guard');raise Failure(403)
-        ctx=dict(role='guest',guest=mac('guest',tree,sid))
+        credential=s.verify('join-v2',tree,s.get('winter_join'))
+        sid,_,version=credential.partition(':')
+        if not (sid and version):call('guard');raise Failure(403)
+        ctx=dict(role='guest',guest=mac('guest',tree,sid),version=version)
     else:
         version=s.verify('screen-session',tree,s.get('winter_screen'))
         if not version:call('guard');raise Failure(403)
@@ -312,8 +351,8 @@ def dispatch(s):
         for name in STATIC:page=page.replace('"'+name+'"','"/'+name+'"')
         boot=json.dumps(state,ensure_ascii=True).replace('<',r'\u003c')
         return ret(page.replace('<script>','<script>window.atelierState='+boot+';</script><script>',1),kind='text/html')
-    if surface=='screen' or surface=='join' and action!='letter':raise Failure(403)
-    if action not in ('letter','moderate','publish','settings','control','rotate','screen_rotate','disable','close'):raise Failure(405)
+    if surface=='screen' or surface=='join' and action not in ('letter','report'):raise Failure(403)
+    if action not in ('letter','moderate','publish','settings','control','rotate','screen_rotate','disable','close','report','ack_report','delete_tree'):raise Failure(405)
     data=validate(action,data)
     if action=='letter':ctx['fingerprint']=mac('payload',compact(data))
     if action in ('rotate','screen_rotate'):ctx.update(new_links(tree,('invite' if action=='rotate' else 'screen',)))
@@ -335,6 +374,9 @@ def app(environ,start_response):
         status,kind,body=400,'application/json','{"error":"invalid_request"}'
     except Exception:
         status,kind,body=503,'application/json','{"error":"temporarily_unavailable"}'
+    if status>=500 or status==429:
+        # Aggregate alerts by status. Never log URLs, headers, payloads or upstream exceptions.
+        print(compact({'event':'winter_request_error','status':status}),file=sys.stderr)
     raw=body.encode()
     start_response(f'{status} {HTTPStatus(status).phrase}',headers+[('Content-Type',kind+'; charset=utf-8'),('Content-Length',str(len(raw)))])
     return [raw]
