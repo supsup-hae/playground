@@ -82,6 +82,18 @@
   new MutationObserver(refresh).observe(copy,{childList:true,subtree:true,characterData:true});
   refresh();
  }
+ // A keyboard or assistive-technology user returning from the paper should
+ // land on its reopen button, not on the ornament preview canvas.
+ if(root?.dataset.role==='member'){
+  const craft=root.querySelector('#craft');
+  const back=craft?.querySelector('.return');
+  craft?.addEventListener('click',event=>{
+   if(event.detail===0 && back?.contains(event.target) && craft.dataset.step==='inspect'){
+    const compose=craft.querySelector('#compose');
+    if(compose && !compose.hidden)compose.focus();
+   }
+  });
+ }
  const note=root?.querySelector('[data-role="member"] #note') || (root?.dataset.role==='member' ? root.querySelector('#note'):null);
  if(note&&note.maxLength>0){
   const counter=element('span','visit-count');
@@ -90,6 +102,16 @@
   note.setAttribute('aria-describedby',[note.getAttribute('aria-describedby'),counter.id].filter(Boolean).join(' '));
   const feedback=root.querySelector('#letter-feedback');
   if(feedback&&!feedback.getAttribute('aria-live')&&!feedback.getAttribute('role'))feedback.setAttribute('aria-live','polite');
+  const send=note.form?.querySelector('.primary');
+  if(feedback && send){
+   const sending='편지를 보내고 있어요. 잠깐만 기다려 주세요.';
+   const syncSend=()=>{
+    if(send.disabled && note.value.trim() && !feedback.textContent)feedback.textContent=sending;
+    else if(!send.disabled && feedback.textContent===sending)feedback.textContent='';
+   };
+   new MutationObserver(syncSend).observe(send,{attributes:true,attributeFilter:['disabled']});
+  }
+
   const sync=()=>{
    const len=note.value.length;
    counter.textContent=len+' / '+note.maxLength;
