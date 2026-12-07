@@ -386,7 +386,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
  #console h2{font-size:29px;margin:6px 0 13px}
  #console section{padding:9px 0}
 }
-@media(min-width:761px){[data-shared] #atelier[data-role=manager]:not(.show):not(:has(.bench:not([hidden]))) .stage>canvas{left:auto;right:0;width:calc(100% - min(490px,46vw))}}
+@media(min-width:761px){[data-shared] #atelier[data-role=manager]:not(.show):not([data-owner-panel-closed]):not(:has(.bench:not([hidden]))) .stage>canvas{left:auto;right:0;width:calc(100% - min(490px,46vw))}}
 
 /* The keeper is the guests' only entry point on every screen; the dock stays as an invisible snow ledge. */
 [data-shared] #atelier[data-role=member] .tabs{
