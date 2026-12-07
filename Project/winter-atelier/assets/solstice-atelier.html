@@ -5959,6 +5959,9 @@ const dialogue={
  before:window.atelierState&&!window.atelierState.owner&&!window.atelierState.projector?'어서 와요. 저를 누르면 편지를 써서 트리에 걸 수 있어요.':'어서 와요. 오늘 밤 트리에 걸 편지를 써 볼래요?',
  after:'어서 와요. 이제 트리에 불이 들어왔어요. 가지마다 편지가 하나씩 숨어 있답니다.',
  again:'다시 왔네요. 그새 가지가 조금 더 반짝이는 것 같아요.',
+ call:'저를 눌러 보세요! 편지를 써서 트리에 걸 수 있어요.',
+ callLit:'저를 눌러 보세요! 불 켜진 트리에 편지를 더 걸 수 있어요.',
+ menu:'무엇을 해 볼까요? 편지를 써서 걸어도 되고, 눈밭에서 놀아도 돼요.',
  sealed:'편지 잘 받았어요. 트리에 불이 켜지는 날까지 제가 맡아 둘게요.',
  hung:'저기 봐요. 방금 건넨 편지가 가지 끝에 달렸어요.',
  snow:'쉿. 저 눈사람, 자는 척하는 거예요. 살짝 톡 건드려 볼래요?',
@@ -6072,24 +6075,24 @@ function setScene(next){
  if(next==='before')arrival=-1;
  for(const b of document.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b.dataset.scene===next));
  showMode(next==='show');if(next!=='before'&&!projector)enter();if(remote)roleUI();if(consoleReady)renderConsole();
- if(next!=='show'&&!seen.has(next)){speak(dialogue[next],[next==='before'?'letter':'look']);seen.add(next);try{localStorage.setItem(greetingKey,JSON.stringify([...seen]))}catch{}}
+ // Guests always meet the keeper's 'press me' line first, on every visit, until they press it.
+ if(next!=='show'&&remote&&!host&&!('keeperMet' in document.documentElement.dataset))speak(next==='before'?dialogue.call:dialogue.callLit);
+ else if(next!=='show'&&!seen.has(next)){speak(dialogue[next],[next==='before'?'letter':'look']);seen.add(next);try{localStorage.setItem(greetingKey,JSON.stringify([...seen]))}catch{}}
  else if(next==='show')speak('');
  else speak(dialogue.again,['letter','snow']);
 }
 for(const b of document.querySelectorAll('[data-scene]'))b.onclick=()=>setScene(b.dataset.scene);
-const keeperMetKey='atelier:keeper-met:'+location.pathname;
-try{if(localStorage.getItem(keeperMetKey))document.documentElement.dataset.keeperMet=''}catch{}
 doll.onclick=()=>{
- document.documentElement.dataset.keeperMet='';try{localStorage.setItem(keeperMetKey,'1')}catch{}
+ document.documentElement.dataset.keeperMet='';
  if(!bench.hidden){speak('');return}
  if(keeperDock()){
   if(keeperMenu){speak('');return}
   const bird=rememberedOrnament();
-  speak(bird?'뱁새가 아까 그 장식을 기억한대요. 눈밭에도 같이 갈까요?':dialogue.again,bird?['letter','snow','bird']:['letter','snow'],true);
+  speak(bird?'뱁새가 아까 그 장식을 기억한대요. 눈밭에도 같이 갈까요?':dialogue.menu,bird?['letter','snow','bird']:['letter','snow'],true);
   return;
  }
  if(rememberedOrnament())speak('뱁새 한 마리가 아까 그 장식을 기억한대요.',['bird']);
- else speak(dialogue.again,['letter','snow']);
+ else speak(dialogue.menu,['letter','snow']);
 };
 compactView.addEventListener('change',()=>{if(keeperMenu)speak('')});
 id('npc-bird').onclick=visitBranch;
