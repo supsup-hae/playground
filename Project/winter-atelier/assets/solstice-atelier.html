@@ -388,6 +388,27 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 }
 @media(min-width:761px){[data-shared] #atelier[data-role=manager]:not(.show):not(:has(.bench:not([hidden]))) .stage>canvas{left:auto;right:0;width:calc(100% - min(490px,46vw))}}
 
+/* The keeper is the guests' only entry point on every screen; the dock stays as an invisible snow ledge. */
+[data-shared] #atelier[data-role=member] .tabs{
+ width:min(132px,37vw);height:12px;min-height:12px;bottom:max(12px,env(safe-area-inset-bottom));
+ background:transparent;box-shadow:none;pointer-events:none;padding:0;border:0
+}
+[data-shared] #atelier[data-role=member] .tabs button{display:none!important}
+[data-shared] #speech .keeper-action{min-height:44px;text-decoration:none;border-radius:11px;padding:0 12px;background:#fff7e49c;margin:2px 2px 0 0}
+/* A small tag and a soft ring tell guests the keeper is the button. */
+#keeper-hint{display:none}
+[data-shared]:not([data-projector]) body:has(#atelier[data-role=member]) #companion:has(#speech[hidden]) #keeper-hint{
+ display:block;align-self:center;pointer-events:none;white-space:nowrap;
+ font:600 clamp(13px,1.05vw,17px)/1.25 Potato,system-ui,sans-serif;color:#3b2f22;
+ background:linear-gradient(110deg,#f6ead0,#e7d4ad);border:1px solid #eddfc2;border-radius:999px;
+ padding:7px 14px;box-shadow:0 6px 18px #0007
+}
+[data-shared]:not([data-projector]):not([data-keeper-met]) body:has(#atelier[data-role=member]) #gnome:after{
+ content:'';position:absolute;inset:8% 4% 2%;border-radius:50%;border:2px solid #f3d79a;
+ box-shadow:0 0 18px #f3d79a88;pointer-events:none;animation:keeper-call 2.4s ease-out infinite
+}
+@keyframes keeper-call{0%{opacity:.85;transform:scale(.86)}70%{opacity:0;transform:scale(1.08)}100%{opacity:0;transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){[data-shared] #gnome:after{animation:none!important;opacity:.6}}
 /* On phones the keeper is the only entry point; the desktop dock stays intact. */
 @media (max-width:760px), (max-height:540px) and (pointer:coarse){
  [data-shared] #atelier[data-role=member] .tabs{
@@ -531,7 +552,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 }
 </style>
 <nav id="keeper-nav" aria-label="시안 장면"><button data-scene="before">공개 전</button><button data-scene="after">공개 후</button><button data-scene="show">행사 상영</button></nav>
-<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 달기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾아줘</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈 놀이</button></div><button id="gnome" aria-label="공방 문지기에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
+<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 달기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾아줘</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈 놀이</button></div><span id="keeper-hint" aria-hidden="true">저를 눌러 편지를 걸어요</span><button id="gnome" aria-label="공방 문지기에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -4254,8 +4275,11 @@ function paintWithBudget(){
  // Keep the mobile scene responsive: a slow device stops spinning an idle tree, not the snow or direct interaction.
  if(overBudget>=3){compactSlow=true;if(!screening)arrival=-1;document.documentElement.dataset.lightScene='';redraw=true}
 }
-const keeperDock=()=>!projector&&(!remote||!host)&&compactView.matches;
+// Guests on a shared tree reach the letter desk and snow play through the keeper on every screen size.
+const keeperDock=()=>!projector&&(!remote||!host)&&(compactView.matches||!!remote);
 const writerFocused=()=>document.activeElement?.matches('#craft :is(#note,#author)');
+// On a computer the letter desk sits over the tree: hold the tree still while it is open so clicks and typing answer at once.
+const deskHold=()=>!compactDraw()&&!projector&&!screening&&!carry&&(!bench.hidden&&view==='craft'||writerFocused());
 
 if(projector)document.documentElement.dataset.projector='';
 const newLights=new Map();
@@ -4886,7 +4910,7 @@ function snowLevel(){
  const automatic=.10+.88*((1-blend)*hash(period+weatherSeed)+blend*hash(period+1+weatherSeed));
  return ({off:0,light:.14,steady:.50,heavy:1,auto:automatic})[preferences.weather]??automatic;
 }
-const mobileCells=new Map();
+const mobileCells=new Map(),ornamentCells=new Map();
 function paint(){
  if(!w)return;ctx.fillStyle='#04070c';ctx.fillRect(0,0,w,h);ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  const age=letterClock-start,letter=scene==='show'&&screening&&host&&items[active]?.text?items[active]:null,hold=letter?readingTime(letter.text):0,
@@ -5034,9 +5058,11 @@ function paint(){
  }
  for(const layer of detailedBins)bins[layer].sort((a,b)=>a[1].depth-b[1].depth);
  // Retain frontmost decorative leaves per CSS cell, with a second depth-slotted plane.
- // Interactive props, gifts, snow caps, twigs, signal lights and letter ornaments are never culled.
- if(compact){
-  const step=6;
+ // Phones always do this; a computer does it only after the frame governor has stepped down twice.
+ // Interactive props, gifts, snow caps, twigs and signal lights are never culled.
+ const thinLeaves=compact||desktopTier>=2;
+ if(thinLeaves){
+  const step=compact?6:4;
   mobileCells.clear();
   for(const bin of bins)for(const pair of bin){
    const [g,p]=pair;if(!g.detail||g.frost)continue;
@@ -5047,9 +5073,21 @@ function paint(){
    p.compactCell=k;
   }
  }
+ // A letter ornament stacks several tiny glyphs on each pixel. Once a computer's governor has stepped down twice,
+ // keep the frontmost glyph per half-glyph cell of each ornament: the pattern stays (a little dimmer), and a tree
+ // full of letters no longer multiplies the draw calls. Phones keep every ornament glyph.
+ const thinOrnaments=!compact&&desktopTier>=2;
+ ornamentCells.clear();
+ if(thinOrnaments)for(const bin of bins)for(const pair of bin){
+  const [g,p]=pair;if(!g.personal)continue;
+  const cell=Math.max(1,tile*g.scale*.5),k=g.hit+':'+Math.floor(p.x/cell)+':'+Math.floor(p.y/cell);
+  const kept=ornamentCells.get(k);if(!kept||kept[1].depth<p.depth)ornamentCells.set(k,pair);
+  p.ornamentCell=k;p.ornamentStep=cell;
+ }
  const power=circuitBrightness(time-(effects.get('light-circuit')??-Infinity),quiet.matches);
  for(const bin of bins)for(const pair of bin){const [g,p]=pair;
- if(compact&&p.compactCell!==undefined&&mobileCells.get(p.compactCell)!==pair)continue;
+ if(thinLeaves&&p.compactCell!==undefined&&mobileCells.get(p.compactCell)!==pair)continue;
+ if(thinOrnaments&&g.personal&&ornamentCells.get(p.ornamentCell)!==pair)continue;
  if(g.glyph){ctx.save();ctx.globalAlpha=g.alpha;ctx.font=Math.max(9,s*g.height*p.proj)+'px monospace';ink(p.x,p.y,g.glyph,g.color);ctx.restore();continue}
  const near=clamp(.53+p.depth*1.7),side=tile*g.scale*p.proj;
  ctx.globalAlpha=(g.personal?1:.20+.8*near)*(g.owner===-2?.8-.54*f:g.owner===0?1-f:1)*p.light;
@@ -5068,7 +5106,11 @@ function paint(){
  if(!g.bulb&&g.hit==='light-circuit')ctx.globalAlpha*=Math.min(1,power);
  if(g.personal){
   // Cover the foliage between character strokes while preserving the mesh silhouette and holes.
-  const patch=side*.46;ctx.fillStyle='#312a34';ctx.fillRect(p.x-patch/2,p.y-patch/2,patch,patch);
+  // When ornaments are thinned, the patch also fills this glyph's cell, standing in for the glyphs dropped from it.
+  const patch=side*.46;ctx.fillStyle='#312a34';
+  if(thinOrnaments){const c=p.ornamentStep,cx=Math.floor(p.x/c)*c,cy=Math.floor(p.y/c)*c,x0=Math.min(cx,p.x-patch/2),y0=Math.min(cy,p.y-patch/2);
+   ctx.fillRect(x0,y0,Math.max(cx+c,p.x+patch/2)-x0,Math.max(cy+c,p.y+patch/2)-y0)}
+  else ctx.fillRect(p.x-patch/2,p.y-patch/2,patch,patch);
  }
  ctx.drawImage(atlas,p.loading,p.ember>.5?(greens.length+4)*atlasStep:g.ay,atlasStep,atlasStep,p.x-side/2,p.y-side/2,side,side);
  if(p.light>.25){const k=Math.floor(p.y/5)*hitCols+Math.floor(p.x/5);
@@ -5118,7 +5160,7 @@ button('[data-gift]').onclick=()=>{const keys=[...parcels.keys()],key=selectedGi
 function loop(now){
  if(!root.isConnected)return;
  const dt=(now-prev)/1000;
- const composing=compactDraw()&&writerFocused();
+ const composing=compactDraw()&&writerFocused(),held=deskHold();
  if(dt>=(composing?.10:compactDraw()?.0145:desktopTiers[desktopTier].gap)){prev=now;governDesktop(now,dt*1000);
  if((playing||quiet.matches&&screening)&&!document.hidden&&!composing){if(playing){
   const elapsed=Math.min(.1,dt);clock+=elapsed;
@@ -5129,8 +5171,8 @@ function loop(now){
  if(!projector&&screening&&items.some(i=>!i.hidden)&&letterClock>=nextLetter){let index=active;do{index=(index+1)%items.length}while(items[index].hidden);cue(index)}
  const age=letterClock-start;
  if(screening&&items[active]&&age<0&&!quiet.matches)angle=turnStart+turnDelta*smooth(1+age/(liveCue?.lead||2.4));
- else if(playing&&!carry&&(!compactDraw()||!compactSlow)&&liveCue?.status!=='paused'&&(!screening||!items[active]?.text||age>2*driftTime+readingTime(items[active].text)))angle+=Math.min(.1,dt)*.14;
- if(!compactDraw()||!compactSlow||screening)redraw=true}
+ else if(playing&&!carry&&!held&&(!compactDraw()||!compactSlow)&&liveCue?.status!=='paused'&&(!screening||!items[active]?.text||age>2*driftTime+readingTime(items[active].text)))angle+=Math.min(.1,dt)*.14;
+ if((!compactDraw()||!compactSlow||screening)&&!held)redraw=true}
 
  for(const [id,at] of newLights)if(now/1000-at>=2.6){newLights.delete(id);redraw=true}
  for(const [key,at] of effects)if(nowSeconds()-at>2.6){effects.delete(key);redraw=true}
@@ -5797,7 +5839,7 @@ snowField=window.openSnowWorkshop({groundDock:()=>!remote||keeperDock(),footstep
  branch:traceBranch,preview:!remote
 },outdoor:()=>!projector&&(!!remote||scene!=='before')&&enabled('wildlife')&&preferences.backdrop!=='hearth',weather:snowLevel,quiet:()=>quiet.matches,paused:()=>!playing,renderProfile:()=>compactDraw()
  ?{pixelRatio:1,flakeFactor:.66,frameMs:32,layoutMs:220,suspend:writerFocused(),flybyLayer:compactSlow}
- :desktopTier>=2?{pixelRatio:1,flakeFactor:desktopTier>=3?.66:.85,frameMs:desktopTier>=3?32:0}:desktopTier?{pixelRatio:1.5}:{}});
+ :{...desktopTier>=2?{pixelRatio:1,flakeFactor:desktopTier>=3?.66:.85,frameMs:desktopTier>=3?32:0}:desktopTier?{pixelRatio:1.5}:{},...deskHold()?{frameMs:32}:{}}});
 compactView.addEventListener('change',()=>{overBudget=0;compactSlow=false;delete document.documentElement.dataset.lightScene;roleUI();resize();snowField?.refresh()});
 const id=s=>document.getElementById(s),doll=id('gnome'),bubble=id('speech'),comp=id('companion');
 // Render true glyphs at the density appropriate to this display, then animate the two cached layers.
@@ -5857,7 +5899,7 @@ function drawKeeper(){
 drawKeeper();keeperLarge.addEventListener('change',drawKeeper);
 
 const dialogue={
- before:'어서 와요. 이날을 오래 기억하게 해 줄 말이 있나요?',
+ before:window.atelierState&&!window.atelierState.owner&&!window.atelierState.projector?'어서 와요. 저를 누르면 편지를 써서 나무에 걸 수 있어요.':'어서 와요. 이날을 오래 기억하게 해 줄 말이 있나요?',
  after:'어서 와요. 이제 트리에 불이 들어왔어요. 가지마다 편지가 하나씩 숨어 있답니다.',
  again:'다시 왔네요. 그새 가지가 조금 더 반짝이는 것 같아요.',
  sealed:'편지 잘 받았어요. 트리에 불이 켜지는 날까지 제가 맡아 둘게요.',
@@ -5978,7 +6020,10 @@ function setScene(next){
  else speak(dialogue.again,['letter','snow']);
 }
 for(const b of document.querySelectorAll('[data-scene]'))b.onclick=()=>setScene(b.dataset.scene);
+const keeperMetKey='atelier:keeper-met:'+location.pathname;
+try{if(localStorage.getItem(keeperMetKey))document.documentElement.dataset.keeperMet=''}catch{}
 doll.onclick=()=>{
+ document.documentElement.dataset.keeperMet='';try{localStorage.setItem(keeperMetKey,'1')}catch{}
  if(!bench.hidden){speak('');return}
  if(keeperDock()){
   if(keeperMenu){speak('');return}
