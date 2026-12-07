@@ -4922,7 +4922,8 @@ function snowLevel(){
  const automatic=.10+.88*((1-blend)*hash(period+weatherSeed)+blend*hash(period+1+weatherSeed));
  return ({off:0,light:.14,steady:.50,heavy:1,auto:automatic})[preferences.weather]??automatic;
 }
-const ornamentCells=new Map();
+// Letter ornaments are thinned per ornament in a small stamped grid, so no Map or string keys are built per frame.
+let ornamentFrame=0,ornamentStamp=new Uint32Array(0),ornamentBest=new Int32Array(0);const ornamentGlyphs=[];
 let cellFrame=0,cellStamp=new Uint32Array(0),cellDepth=new Float32Array(0),cellPair=[];
 function paint(){
  if(!w)return;ctx.fillStyle='#04070c';ctx.fillRect(0,0,w,h);ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -4985,6 +4986,13 @@ function paint(){
  const greeting=quiet.matches||bearAge>=2.4?0:smooth(bearAge/.4)*(1-smooth((bearAge-1.7)/.7));
  const waveArm=greeting*(1.73+.35*Math.sin(bearAge*9));
  const occupied=new Set(items.filter(item=>!Number.isInteger(item.twig)).map(item=>item.idx));
+ // Keep only the frontmost decorative leaf per CSS cell, with a second plane for the far side of the tree.
+ // It is decided while projecting, so the painter does not walk every leaf an extra time.
+ // Phones use 6px cells and computers 4px, which look the same at this glyph size.
+ // Interactive props, gifts, snow caps, twigs and signal lights are never culled.
+ const step=compact?6:4,cellCols=Math.ceil((w+80)/step),cells=cellCols*Math.ceil((h+80)/step)*2;
+ if(cellStamp.length<cells){cellStamp=new Uint32Array(cells);cellDepth=new Float32Array(cells);cellPair=new Array(cells)}
+ if(++cellFrame>4e9){cellStamp.fill(0);cellFrame=1}
  for(const g of drawBranches){if(occupied.has(g.owner)||g.owner>=0&&!enabled('beads'))continue;if(g.ny!==undefined && g.nz*co-g.nx*si-.21*g.ny<=0)continue;
  let world=g;
  if(g.car!==undefined){const car=cars[g.car];world={x:car.x+car.u*g.x-car.v*g.z,y:1.005+g.y,z:car.z+car.v*g.x+car.u*g.z}}
@@ -5017,8 +5025,17 @@ function paint(){
  if(!p.light)continue;
  p.loading=phase<1&&wave<.15?chars.indexOf(wave<.05?'.':wave<.105?':':'+')*atlasStep:g.ax;
  p.ember=phase<1?Math.max(0,1-Math.abs(wave-.085)/.095):0;
- bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push([g,p])}
+ const pair=[g,p];
+ if(g.detail&&!g.frost){
+  const k=(Math.floor((p.y+40)/step)*cellCols+Math.floor((p.x+40)/step))*2+(p.depth<-.05?0:1);
+  if(k>=0&&k<cells){p.compactCell=k;if(cellStamp[k]!==cellFrame||cellDepth[k]<p.depth){cellStamp[k]=cellFrame;cellDepth[k]=p.depth;cellPair[k]=pair}}
+ }
+ bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(pair)}
  // Place each glyph at its own world position, even when its branch faces away.
+ // A letter ornament stacks several tiny glyphs on each pixel. On a computer keep the frontmost glyph per
+ // half-glyph cell of each ornament: the pattern stays (a little dimmer), and a tree full of letters
+ // no longer multiplies the draw calls. Phones keep every ornament glyph.
+ const thinOrnaments=!compact;
  items.forEach((item,i)=>{
   if(i===flightIndex||item.hidden)return;
   const anchor=anchorOf(item);
@@ -5033,6 +5050,8 @@ function paint(){
   const tilt=item.model===0?.48*response:item.model===2?.84*response:item.model===3?.14*response:0;
   const stretch=item.model===1?1+.21*response:1;
   const tint=colors.indexOf(item.color)*atlasStep,trim=colors.indexOf((metals[item.trim]||metals.gold)[1])*atlasStep;
+  const tinted={personal:true,scale:radius*s*.31/tile,ay:tint,hit:key},trimmed={...tinted,ay:trim},cell=Math.max(1,radius*s*.155);
+  const flash=item.model===5&&age<1.4;ornamentGlyphs.length=0;
   for(const g of hangingMesh(item.model)){
    const lag=age-(g.tail||0)*.16;
    const flutter=item.model===6&&!quiet.matches&&lag>0&&lag<2.5?Math.sin(lag*11)*Math.exp(-lag*2.3):0;
@@ -5044,10 +5063,25 @@ function paint(){
    const p=transform(world),lit=phase===1?1:smooth((world.y-front)/.105);
    if(!lit)continue;p.x+=s*.050*(1-anchor.y)*treeSwing;
    p.light=lit*(screening?(i===active?1-smooth(f/.45):1-.28*f):1)*(.90+.10*g.shade);
-   if(item.model===5&&age<1.4&&Math.abs(g.x)<.35)p.light*=quiet.matches?1:.78+.22*Math.cos(age*6);
-   p.loading=chars.indexOf(g.ch)*atlasStep;p.ember=0;
-   const layer=Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)));
-   bins[layer].push([{personal:true,scale:radius*s*.31/tile,ay:g.trim||item.model===5&&age<1.4&&Math.abs(g.x)<.35?trim:tint,hit:key},p]);
+   if(flash&&Math.abs(g.x)<.35)p.light*=quiet.matches?1:.78+.22*Math.cos(age*6);
+   p.loading=chars.indexOf(g.ch)*atlasStep;p.ember=0;p.ornamentStep=cell;
+   p.glyph=g.trim||flash&&Math.abs(g.x)<.35?trimmed:tinted;
+   ornamentGlyphs.push(p);
+  }
+  const n=ornamentGlyphs.length;if(!n)return;
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  if(thinOrnaments)for(const p of ornamentGlyphs){p.cx=Math.floor(p.x/cell);p.cy=Math.floor(p.y/cell);
+   if(p.cx<x0)x0=p.cx;if(p.cx>x1)x1=p.cx;if(p.cy<y0)y0=p.cy;if(p.cy>y1)y1=p.cy}
+  const cols=x1-x0+1,cells=cols*(y1-y0+1),thin=thinOrnaments&&cells<65536;
+  if(thin){
+   if(ornamentStamp.length<cells){ornamentStamp=new Uint32Array(cells);ornamentBest=new Int32Array(cells)}
+   if(++ornamentFrame>4e9){ornamentStamp.fill(0);ornamentFrame=1}
+   for(let j=0;j<n;j++){const p=ornamentGlyphs[j],k=(p.cy-y0)*cols+p.cx-x0;p.cell=k;
+    if(ornamentStamp[k]!==ornamentFrame||ornamentGlyphs[ornamentBest[k]].depth<p.depth){ornamentStamp[k]=ornamentFrame;ornamentBest[k]=j}}
+  }
+  for(let j=0;j<n;j++){const p=ornamentGlyphs[j];
+   if(thin&&ornamentBest[p.cell]!==j)continue;
+   p.thinned=thin;bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push([p.glyph,p]);
   }
  });
  function floatingMark(world,glyph,alpha,color,height){
@@ -5072,37 +5106,9 @@ function paint(){
    floatingMark({x:place[0]+(mug?.010*Math.sin(6*t+i):.022*(i-1.5)*t),y:mug?.950-.08*t:.959+.05*t*t-.017*Math.sin(Math.PI*t),z:place[1]+.008*i},mug?'~':'*',.74*Math.sin(Math.PI*t),mug?'#ddd4c7':'#e3e9ea',mug?.017:.012);
   }
  }
- // Retain frontmost decorative leaves per CSS cell, with a second depth-slotted plane.
- // Phones use 6px cells. A computer uses 3px cells, which look the same, and 4px once its governor has stepped down twice.
- // Interactive props, gifts, snow caps, twigs and signal lights are never culled.
- {
-  const step=compact?6:desktopTier>=2?4:3;
-  const cols=Math.ceil((w+80)/step),cells=cols*Math.ceil((h+80)/step)*2;
-  if(cellStamp.length<cells){cellStamp=new Uint32Array(cells);cellDepth=new Float32Array(cells);cellPair=new Array(cells)}
-  if(++cellFrame>4e9){cellStamp.fill(0);cellFrame=1}
-  for(const bin of bins)for(const pair of bin){
-   const [g,p]=pair;if(!g.detail||g.frost)continue;
-   const k=(Math.floor((p.y+40)/step)*cols+Math.floor((p.x+40)/step))*2+(p.depth<-.05?0:1);
-   if(k<0||k>=cells)continue;
-   if(cellStamp[k]!==cellFrame||cellDepth[k]<p.depth){cellStamp[k]=cellFrame;cellDepth[k]=p.depth;cellPair[k]=pair}
-   p.compactCell=k;
-  }
- }
- // A letter ornament stacks several tiny glyphs on each pixel. Once a computer's governor has stepped down twice,
- // keep the frontmost glyph per half-glyph cell of each ornament: the pattern stays (a little dimmer), and a tree
- // full of letters no longer multiplies the draw calls. Phones keep every ornament glyph.
- const thinOrnaments=!compact&&desktopTier>=2;
- ornamentCells.clear();
- if(thinOrnaments)for(const bin of bins)for(const pair of bin){
-  const [g,p]=pair;if(!g.personal)continue;
-  const cell=Math.max(1,tile*g.scale*.5),k=g.hit+':'+Math.floor(p.x/cell)+':'+Math.floor(p.y/cell);
-  const kept=ornamentCells.get(k);if(!kept||kept[1].depth<p.depth)ornamentCells.set(k,pair);
-  p.ornamentCell=k;p.ornamentStep=cell;
- }
  const power=circuitBrightness(time-(effects.get('light-circuit')??-Infinity),quiet.matches);
- for(const bin of bins)for(const pair of bin){const [g,p]=pair;
+ for(const bin of bins)for(let n=0;n<bin.length;n++){const pair=bin[n],g=pair[0],p=pair[1];
  if(p.compactCell!==undefined&&cellPair[p.compactCell]!==pair)continue;
- if(thinOrnaments&&g.personal&&ornamentCells.get(p.ornamentCell)!==pair)continue;
  if(g.glyph){ctx.save();ctx.globalAlpha=g.alpha;ctx.font=Math.max(9,s*g.height*p.proj)+'px monospace';ink(p.x,p.y,g.glyph,g.color);ctx.restore();continue}
  const near=clamp(.53+p.depth*1.7),side=tile*g.scale*p.proj;
  ctx.globalAlpha=(g.personal?1:.20+.8*near)*(g.owner===-2?.8-.54*f:g.owner===0?1-f:1)*p.light;
@@ -5123,7 +5129,7 @@ function paint(){
   // Cover the foliage between character strokes while preserving the mesh silhouette and holes.
   // When ornaments are thinned, the patch also fills this glyph's cell, standing in for the glyphs dropped from it.
   const patch=side*.46;ctx.fillStyle='#312a34';
-  if(thinOrnaments){const c=p.ornamentStep,cx=Math.floor(p.x/c)*c,cy=Math.floor(p.y/c)*c,x0=Math.min(cx,p.x-patch/2),y0=Math.min(cy,p.y-patch/2);
+  if(p.thinned){const c=p.ornamentStep,cx=Math.floor(p.x/c)*c,cy=Math.floor(p.y/c)*c,x0=Math.min(cx,p.x-patch/2),y0=Math.min(cy,p.y-patch/2);
    ctx.fillRect(x0,y0,Math.max(cx+c,p.x+patch/2)-x0,Math.max(cy+c,p.y+patch/2)-y0)}
   else ctx.fillRect(p.x-patch/2,p.y-patch/2,patch,patch);
  }
