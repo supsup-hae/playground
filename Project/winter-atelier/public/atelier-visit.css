@@ -1,0 +1,48 @@
+/* Finish the real flows: navigational recovery, writing, sharing and the projection wait. */
+.visit-skip {
+ position:fixed;z-index:10000;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));
+ transform:translateY(-180%);display:inline-flex;align-items:center;min-height:44px;padding:0 12px;
+ background:#f4d49d;color:#252018;border-radius:7px;font:700 14px system-ui
+}
+.visit-skip:focus {transform:none;outline:2px solid #fff2ca;outline-offset:2px}
+html[data-winter-ui] .visit-quick {display:inline-flex;align-items:center;min-height:44px;margin-top:7px;color:#dfcea3;font:650 14px/1.4 system-ui;text-decoration:underline;text-underline-offset:4px}
+html[data-winter-ui="home"] #my-trees{scroll-margin-block-start:18px}
+html[data-winter-ui] .visit-create-help,.visit-arrival-help{font:14px/1.6 system-ui;color:#c6d8cb;margin:10px 0 16px;word-break:keep-all}
+html[data-winter-ui] .visit-recovery h1 {text-wrap:balance}
+html[data-winter-ui] .visit-kicker {font:700 13px system-ui;color:#e3bf85;letter-spacing:.03em}
+.visit-links {display:flex;flex-wrap:wrap;gap:7px}
+html[data-winter-ui] .visit-links a {
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:4px 12px;
+ color:#30261b;background:#e9cb94;border-radius:8px;font:700 14px/1.35 system-ui;text-decoration:none
+}
+html[data-winter-ui] .visit-links a + a{background:#29413e;color:#f8e5ba;border:1px solid #a6bb9d99}
+
+html[data-shared] #console a.visit-owner-back {
+ min-height:44px;width:max-content;margin:0 8px 4px 0;padding:0 2px;border:none;background:none;color:#d7e1d2;
+ font:650 13px/1.3 system-ui;text-decoration:underline;text-underline-offset:4px;display:flex
+}
+html[data-shared] #console .visit-owner-steps {
+ background:#1529289c;border:1px solid #a5bf9e50;border-radius:8px;
+ margin:8px 0 10px;padding:9px 10px;color:#e8e8d5;font:14px/1.5 system-ui;word-break:keep-all
+}
+html[data-shared] #invite {overscroll-behavior:contain;max-height:calc(100dvh - 24px);box-sizing:border-box}
+html[data-shared] #invite #invite-url {font:16px/1.4 system-ui;min-height:44px;background:#132421;color:#f3e4c6;margin-bottom:3px}
+html[data-shared] #invite .visit-invite-help {margin:0 0 9px;color:#c2d2c2;font:14px/1.45 system-ui}
+html[data-shared] #invite .visit-copy-result {min-height:1.4em;margin:8px 0 0;color:#f0cf91;font:650 13px/1.45 system-ui}
+html[data-shared] #invite .visit-copy-result:empty {display:none}
+
+html[data-shared] #craft form .visit-count {
+ display:block;text-align:right;font:650 12px/1.4 system-ui;color:#efdfbb;font-variant-numeric:tabular-nums
+}
+html[data-shared] #craft form .visit-count[data-close-limit] {color:#f7c17c}
+html[data-shared] #craft form #letter-feedback:not(:empty) {color:#ffd5aa;word-break:keep-all}
+html[data-projector] .await-light:not([hidden]) .visit-stage-mark {
+ display:block;width:40px;height:40px;background:#eac389;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
+ opacity:.92;margin:0 0 18px
+}
+html[data-projector] .await-light:not([hidden]) p{font-family:system-ui,sans-serif;line-height:1.7;color:#e2e4cf;max-width:42ch;word-break:keep-all}
+html[data-projector] .await-light[data-show-ended] .visit-stage-mark{opacity:.43}
+@media(prefers-reduced-motion:no-preference){
+ html[data-projector] .await-light:not([hidden]) .visit-stage-mark{animation:visit-stage-enter 540ms ease-out both}
+ @keyframes visit-stage-enter{from{opacity:0;scale:.74}to{opacity:.92;scale:1}}
+}
