@@ -11,7 +11,7 @@ class Boundary(unittest.TestCase):
     self.a=str(uuid.uuid4());self.b=str(uuid.uuid4())
     self.addCleanup(patch.stopall)
     patch.dict(os.environ,{'APP_ORIGIN':self.origin,'WINTER_SECRET':'x'*36}).start()
-    self.rpc=patch.object(app,'rpc',return_value={'ok':True}).start()
+    self.rpc=patch.object(app,'rpc',return_value={'ok':True,'version':'v'}).start()
  def req(self,path,body=None,cookie='',origin=None):
     data=b'' if body is None else json.dumps(body).encode()
     env=dict(REQUEST_METHOD='GET' if body is None else 'POST',PATH_INFO=path,HTTP_COOKIE=cookie,REMOTE_ADDR='127.0.0.1',HTTP_ORIGIN=self.origin if origin is None else origin,CONTENT_TYPE='application/json',CONTENT_LENGTH=str(len(data)))
@@ -28,8 +28,10 @@ class Boundary(unittest.TestCase):
     code,h,_=self.req(base+'/invite/redeem',{'code':token},browser)
     self.assertEqual(code,200)
     params=self.rpc.call_args.args[0];self.assertNotIn(token,str(params))
-    guest=next(v.split(';')[0] for k,v in h if k=='Set-Cookie')
-    for path,expected in [(base+'/join/state',200),('/t/'+self.b+'/join/state',403),(base+'/screen/state',403),(base+'/manage/export',401),(base+'/join/export',405)]:
+    join_cookie=next(v for k,v in h if k=='Set-Cookie' and v.startswith('winter_join='))
+    self.assertIn('Path='+base+'/join;',join_cookie)
+    guest=join_cookie.split(';')[0]
+    for path,expected in [(base+'/join',200),(base+'/join/state',200),('/t/'+self.b+'/join/state',403),(base+'/screen/state',403),(base+'/manage/export',401),(base+'/join/export',405)]:
         self.assertEqual(self.req(path,cookie=guest)[0],expected,path)
     self.assertEqual(self.req(base+'/join/moderate',{'hidden':True},guest)[0],403)
     self.assertEqual(self.req(base+'/join/letter',{'text':'x'*4097},guest)[0],413)
@@ -43,13 +45,19 @@ class Boundary(unittest.TestCase):
     code,h,_=self.req(base+'/join/letter',valid,guest)
     self.assertEqual((code,dict(h)['Retry-After']),(429,'21'))
     self.assertIn('no-store',dict(h)['Cache-Control'])
+    self.rpc.side_effect=None
+    self.rpc.return_value={'version':'v'}
+    status,h,_=self.req(base+'/screen-invite/redeem',{'code':token})
+    self.assertEqual(status,200)
+    self.assertTrue(any(k=='Set-Cookie' and 'Path='+base+'/screen;' in v for k,v in h))
  def test_login_and_preview(self):
     self.assertEqual(self.req('/create',{})[0],303)
     self.assertEqual(self.rpc.call_args.args[0]['op'],'guard')
     auth=patch.object(app,'auth',return_value={'id':str(uuid.uuid4()),'is_anonymous':True}).start()
     self.assertEqual(self.req('/create',{},'winter_auth=x')[0],403)
-    auth.return_value={'email_confirmed_at':'now','id':str(uuid.uuid4())}
-    self.assertEqual(self.req('/create',{},'winter_auth=x')[0],303)
-    self.assertEqual(self.rpc.call_args.args[0]['op'],'create')
+    auth.return_value={'app_metadata':{'provider':'google'},'email_confirmed_at':'now','id':str(uuid.uuid4())}
+    request={'specialDate':app.seoul_today().isoformat()}
+    self.assertEqual(self.req('/create',request,'winter_auth=x')[0],303)
+    self.assertEqual(self.rpc.call_args.args[0]['op'],'create_for_day')
     self.assertNotIn('winter_auth',str(self.rpc.call_args.args[0]))
 if __name__=='__main__':unittest.main()
