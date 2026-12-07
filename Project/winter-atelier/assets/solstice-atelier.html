@@ -4236,6 +4236,17 @@ const projector=remote?.projector===true;
 const compactView=matchMedia('(max-width:760px), (max-height:540px) and (pointer:coarse)');
 const compactDraw=()=>!projector&&compactView.matches;
 let compactSlow=false,overBudget=0;
+// Desktop and projector screens step down a tier whenever frames keep arriving late.
+// Each tier lowers the canvas resolution first, then halves the redraw rate; it never steps back up during the visit.
+const desktopTiers=[{ratio:2,gap:.0145,slow:24},{ratio:1.5,gap:.0145,slow:24},{ratio:1,gap:.0145,slow:24},{ratio:1,gap:.032,slow:42}];
+let desktopTier=0,frameGaps=[],tierAt=performance.now();
+function governDesktop(now,gap){
+ if(compactDraw()||document.hidden||!playing||desktopTier>=desktopTiers.length-1){frameGaps.length=0;return}
+ if(gap>250){frameGaps.length=0;return}
+ frameGaps.push(gap);if(frameGaps.length<12||now-tierAt<1500)return;
+ const median=frameGaps.sort((a,b)=>a-b)[frameGaps.length>>1];frameGaps.length=0;
+ if(median>desktopTiers[desktopTier].slow){desktopTier++;tierAt=now;document.documentElement.dataset.renderTier=desktopTier;resize();snowField?.refresh?.();redraw=true}
+}
 function paintWithBudget(){
  const from=performance.now();paint();
  if(!compactDraw()||compactSlow||!playing||quiet.matches)return;
@@ -4471,7 +4482,7 @@ function resize(){
  greens=palettes[preferences.palette];
  w=canvas.clientWidth;h=canvas.clientHeight;if(!w||!h)return;
  const compact=compactDraw();
- const d=Math.min(devicePixelRatio||1,compact?1.35:2,Math.sqrt((compact?650000:9000000)/(w*h)));
+ const d=Math.min(devicePixelRatio||1,compact?1.35:desktopTiers[desktopTier].ratio,Math.sqrt((compact?650000:9000000)/(w*h)));
  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
  const railway=enabled('train');
  size=railway?Math.min(h*.63,w*.70):Math.min(h*.78,w*.94);if(root.querySelector('.bench:not([hidden])')&&w<=760)size=Math.min(size,h*.68);dy=Math.max(9,size/Math.min(89,38+size/24));dx=dy*.65;mobileGround();
@@ -5108,7 +5119,7 @@ function loop(now){
  if(!root.isConnected)return;
  const dt=(now-prev)/1000;
  const composing=compactDraw()&&writerFocused();
- if(dt>=(composing?.10:.0145)){prev=now;
+ if(dt>=(composing?.10:compactDraw()?.0145:desktopTiers[desktopTier].gap)){prev=now;governDesktop(now,dt*1000);
  if((playing||quiet.matches&&screening)&&!document.hidden&&!composing){if(playing){
   const elapsed=Math.min(.1,dt);clock+=elapsed;
   const snowfall=snowLevel(),snowTarget=.15+.85*snowfall;
@@ -5786,7 +5797,7 @@ snowField=window.openSnowWorkshop({groundDock:()=>!remote||keeperDock(),footstep
  branch:traceBranch,preview:!remote
 },outdoor:()=>!projector&&(!!remote||scene!=='before')&&enabled('wildlife')&&preferences.backdrop!=='hearth',weather:snowLevel,quiet:()=>quiet.matches,paused:()=>!playing,renderProfile:()=>compactDraw()
  ?{pixelRatio:1,flakeFactor:.66,frameMs:32,layoutMs:220,suspend:writerFocused(),flybyLayer:compactSlow}
- :{}});
+ :desktopTier>=2?{pixelRatio:1,flakeFactor:desktopTier>=3?.66:.85,frameMs:desktopTier>=3?32:0}:desktopTier?{pixelRatio:1.5}:{}});
 compactView.addEventListener('change',()=>{overBudget=0;compactSlow=false;delete document.documentElement.dataset.lightScene;roleUI();resize();snowField?.refresh()});
 const id=s=>document.getElementById(s),doll=id('gnome'),bubble=id('speech'),comp=id('companion');
 // Render true glyphs at the density appropriate to this display, then animate the two cached layers.
