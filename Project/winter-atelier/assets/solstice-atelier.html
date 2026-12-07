@@ -388,6 +388,27 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 }
 @media(min-width:761px){[data-shared] #atelier[data-role=manager]:not(.show):not(:has(.bench:not([hidden]))) .stage>canvas{left:auto;right:0;width:calc(100% - min(490px,46vw))}}
 
+/* The keeper is the guests' only entry point on every screen; the dock stays as an invisible snow ledge. */
+[data-shared] #atelier[data-role=member] .tabs{
+ width:min(132px,37vw);height:12px;min-height:12px;bottom:max(12px,env(safe-area-inset-bottom));
+ background:transparent;box-shadow:none;pointer-events:none;padding:0;border:0
+}
+[data-shared] #atelier[data-role=member] .tabs button{display:none!important}
+[data-shared] #speech .keeper-action{min-height:44px;text-decoration:none;border-radius:11px;padding:0 12px;background:#fff7e49c;margin:2px 2px 0 0}
+/* A small tag and a soft ring tell guests the keeper is the button. */
+#keeper-hint{display:none}
+[data-shared]:not([data-projector]) body:has(#atelier[data-role=member]) #companion:has(#speech[hidden]) #keeper-hint{
+ display:block;align-self:center;pointer-events:none;white-space:nowrap;
+ font:600 clamp(13px,1.05vw,17px)/1.25 Potato,system-ui,sans-serif;color:#3b2f22;
+ background:linear-gradient(110deg,#f6ead0,#e7d4ad);border:1px solid #eddfc2;border-radius:999px;
+ padding:7px 14px;box-shadow:0 6px 18px #0007
+}
+[data-shared]:not([data-projector]):not([data-keeper-met]) body:has(#atelier[data-role=member]) #gnome:after{
+ content:'';position:absolute;inset:8% 4% 2%;border-radius:50%;border:2px solid #f3d79a;
+ box-shadow:0 0 18px #f3d79a88;pointer-events:none;animation:keeper-call 2.4s ease-out infinite
+}
+@keyframes keeper-call{0%{opacity:.85;transform:scale(.86)}70%{opacity:0;transform:scale(1.08)}100%{opacity:0;transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){[data-shared] #gnome:after{animation:none!important;opacity:.6}}
 /* On phones the keeper is the only entry point; the desktop dock stays intact. */
 @media (max-width:760px), (max-height:540px) and (pointer:coarse){
  [data-shared] #atelier[data-role=member] .tabs{
@@ -531,7 +552,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 }
 </style>
 <nav id="keeper-nav" aria-label="시안 장면"><button data-scene="before">공개 전</button><button data-scene="after">공개 후</button><button data-scene="show">행사 상영</button></nav>
-<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 달기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾아줘</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈 놀이</button></div><button id="gnome" aria-label="공방 문지기에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
+<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 달기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾아줘</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈 놀이</button></div><span id="keeper-hint" aria-hidden="true">저를 눌러 편지를 걸어요</span><button id="gnome" aria-label="공방 문지기에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -4254,7 +4275,8 @@ function paintWithBudget(){
  // Keep the mobile scene responsive: a slow device stops spinning an idle tree, not the snow or direct interaction.
  if(overBudget>=3){compactSlow=true;if(!screening)arrival=-1;document.documentElement.dataset.lightScene='';redraw=true}
 }
-const keeperDock=()=>!projector&&(!remote||!host)&&compactView.matches;
+// Guests on a shared tree reach the letter desk and snow play through the keeper on every screen size.
+const keeperDock=()=>!projector&&(!remote||!host)&&(compactView.matches||!!remote);
 const writerFocused=()=>document.activeElement?.matches('#craft :is(#note,#author)');
 
 if(projector)document.documentElement.dataset.projector='';
@@ -5857,7 +5879,7 @@ function drawKeeper(){
 drawKeeper();keeperLarge.addEventListener('change',drawKeeper);
 
 const dialogue={
- before:'어서 와요. 이날을 오래 기억하게 해 줄 말이 있나요?',
+ before:window.atelierState&&!window.atelierState.owner&&!window.atelierState.projector?'어서 와요. 저를 누르면 편지를 써서 나무에 걸 수 있어요.':'어서 와요. 이날을 오래 기억하게 해 줄 말이 있나요?',
  after:'어서 와요. 이제 트리에 불이 들어왔어요. 가지마다 편지가 하나씩 숨어 있답니다.',
  again:'다시 왔네요. 그새 가지가 조금 더 반짝이는 것 같아요.',
  sealed:'편지 잘 받았어요. 트리에 불이 켜지는 날까지 제가 맡아 둘게요.',
@@ -5978,7 +6000,10 @@ function setScene(next){
  else speak(dialogue.again,['letter','snow']);
 }
 for(const b of document.querySelectorAll('[data-scene]'))b.onclick=()=>setScene(b.dataset.scene);
+const keeperMetKey='atelier:keeper-met:'+location.pathname;
+try{if(localStorage.getItem(keeperMetKey))document.documentElement.dataset.keeperMet=''}catch{}
 doll.onclick=()=>{
+ document.documentElement.dataset.keeperMet='';try{localStorage.setItem(keeperMetKey,'1')}catch{}
  if(!bench.hidden){speak('');return}
  if(keeperDock()){
   if(keeperMenu){speak('');return}
