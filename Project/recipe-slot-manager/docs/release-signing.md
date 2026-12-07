@@ -73,8 +73,19 @@ PR 을 main 에 병합하면 저절로 나온다. `.github/workflows/recipe-slot
 - 손으로 태그(`git tag recipe-v1.4.0 && git push origin recipe-v1.4.0`)를 올려도 그 버전으로 릴리스한다. 태그는 `recipe-v숫자.숫자.숫자` 꼴이다
 - 버전 이름은 태그에서, 버전 코드는 워크플로 실행 번호 + 100 에서 가져온다(올릴 때마다 커져서 휴대폰이 업데이트로 받는다). `pubspec.yaml` 의 `version` 은 바꾸지 않는다(태그가 하나도 없을 때만 시작 버전으로 쓴다)
 - `ANDROID_KEY_PASSWORD` 말고 비밀값이 하나라도 없거나, debug 키로 서명되면 멈춘다
-- 맥 앱은 Apple 인증서 없이(ad-hoc) 서명하고 공증하지 않는다. 내려받아 처음 열 때 막히면 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기" 를 누른다. 맥 빌드에는 `SUPABASE_JSON` 만 쓴다
+- 맥 앱은 Apple 인증서 없이(ad-hoc) 서명하고 공증하지 않는다. 브라우저로 받으면 "Apple은 … 확인할 수 없습니다" 로 막힌다. 그래서 맥에는 아래 "맥 앱 설치" 의 스크립트로 깐다. 브라우저로 받았다면 `xattr -dr com.apple.quarantine /Applications/recipe_slot_manager.app` 를 실행하거나 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기" 를 누른다. 맥 빌드에는 `SUPABASE_JSON` 만 쓴다
 - 워크플로 파일이나 `android/app/build.gradle.kts` 를 고친 PR 에서는 두 앱을 빌드만 해 본다(Release 에는 붙이지 않음)
+
+## 맥 앱 설치
+
+저장소 폴더에서 실행한다. `gh` 가 필요하다(`brew install gh && gh auth login`).
+
+```bash
+Project/recipe-slot-manager/tool/install-macos.sh               # 가장 새 recipe-v 릴리스
+Project/recipe-slot-manager/tool/install-macos.sh recipe-v1.0.1 # 버전을 골라서
+```
+
+`gh` 로 DMG 와 SHA-256 을 받아 맞는지 보고, 앱을 `/Applications/recipe_slot_manager.app` 에 덮어 깐 뒤 연다. 브라우저를 거치지 않아 "인터넷에서 받은 파일" 표시가 붙지 않으므로 경고 없이 열린다. 앱이 켜져 있으면 멈춘다.
 
 ## 빌드
 
