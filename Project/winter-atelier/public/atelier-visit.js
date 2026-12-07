@@ -20,19 +20,19 @@
  if(view==='home'){
   const owner=document.querySelector('#my-trees');
   const create=main?.querySelector('form[action="/create"]');
-  if(owner&&create)create.after(anchor('#my-trees','기존 나무 관리','visit-quick'));
+  if(owner&&create)create.after(anchor('#my-trees','내 트리 관리','visit-quick'));
  }
  if(view==='account'){
   const form=document.querySelector('form[action="/login"]');
   if(form){
-   form.after(anchor('/','편지나무 홈으로','visit-quick'));
+   form.after(anchor('/','처음 화면으로','visit-quick'));
   }
  }
  if(view==='create'){
   const date=document.querySelector('input[type="date"]');
   const form=date?.form;
   if(date&&form){
-   const help=element('p','visit-create-help','편지는 고른 날 밤 12시까지 받아요(한국 시간). 첫 점등은 개설자가 원하는 순간에 켤 수 있어요.');
+   const help=element('p','visit-create-help','편지는 그날 밤 12시까지 받아요(한국 시간). 불은 트리 주인이 원하는 때에 켤 수 있어요.');
    help.id='visit-date-help';
    const original=[...form.children].find(el=>el.tagName==='P');
    if(original)original.replaceWith(help);else date.after(help);
@@ -40,22 +40,22 @@
   }
  }
  if(view==='arrival'&&!main?.classList.contains('visit-recovery')&&main?.querySelector('[role="status"]')){
-  const sub=element('p','visit-arrival-help','받은 링크로 들어오면 개설자 로그인이 필요하지 않아요.');
-  main.append(sub,anchor('/','편지나무 홈으로','visit-quick'));
+  const sub=element('p','visit-arrival-help','받은 링크로 들어오면 로그인하지 않아도 돼요.');
+  main.append(sub,anchor('/','처음 화면으로','visit-quick'));
  }
  const owner=root?.dataset.role==='manager';
  if(owner){
   const desk=root.querySelector('#console');
   const sections=desk?.querySelector('.stage-actions');
   if(desk&&sections){
-   desk.prepend(anchor('/','내 나무 목록','visit-owner-back'));
+   desk.prepend(anchor('/','내 트리 목록','visit-owner-back'));
    const help=element('p','visit-owner-steps');
    const show=()=>{
     const live=desk.querySelector('#stage-status')?.textContent.trim();
     const publish=desk.querySelector('#publish');
-    const text=live==='상영 중'?'상영용 주소에서 현재 편지를 볼 수 있어요. 다음 편지로 넘기거나 잠시 멈출 수 있어요.':
-     live==='일시정지'?'잠시 멈춰 있어요. 준비되면 이어서 상영할 수 있어요.':
-     publish?.disabled?'초대 QR을 나누고 첫 편지를 기다려요. 편지가 도착하면 첫 점등을 할 수 있어요.':'편지를 미리보고, 모두 준비되면 첫 점등을 눌러요.';
+    const text=live==='읽는 중'?'큰 화면에 지금 편지가 나와요. 다음 편지로 넘기거나 잠깐 멈출 수 있어요.':
+     live==='잠깐 멈춤'?'잠깐 멈춰 있어요. 준비되면 이어서 읽을 수 있어요.':
+     publish?.disabled?'초대 QR을 나눠 주세요. 편지가 한 통이라도 걸리면 첫 점등을 할 수 있어요.':'편지를 미리 보고, 준비되면 첫 점등을 눌러 주세요.';
     if(text!==help.textContent)help.textContent=text;
    };
    sections.before(help);show();
@@ -133,7 +133,7 @@
    const update=()=>{
     const ended=/종료|끝났/.test(h.textContent);
     hold.toggleAttribute('data-show-ended',ended);
-    const text=ended?'함께해 주셔서 고마워요.':'개설자가 불을 켜면, 나뭇가지에 걸어 둔 편지가 한 통씩 피어나요.';
+    const text=ended?'편지를 걸어 줘서 고마워요.':'트리 주인이 불을 켜면, 걸어 둔 편지가 한 통씩 열려요.';
     if(p.textContent!==text)p.textContent=text;
    };
    new MutationObserver(update).observe(h,{childList:true,characterData:true,subtree:true});update();

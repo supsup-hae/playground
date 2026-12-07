@@ -45,15 +45,15 @@
   copy.className='winter-story';
   const bar=document.createElement('span');bar.className='winter-story-seal';
   bar.setAttribute('aria-hidden','true');bar.textContent='✦';
-  const words=document.createElement('p');words.className='winter-note-line';words.textContent='특별한 하루에 열어보는, 우리만의 편지나무';
+  const words=document.createElement('p');words.className='winter-note-line';words.textContent='우리끼리 편지를 걸어 두는 크리스마스 트리';
   copy.append(bar,words,title);
   const p=[...main.querySelectorAll(':scope > p')];
   const how=p[1];
-  if(p[0]){p[0].classList.add('winter-story-intro');p[0].textContent='오늘 전하고 싶은 말을 나뭇가지에 걸어보세요. 우리가 고른 날, 불을 켜고 그 마음을 함께 읽어요.';copy.append(p[0]);}
+  if(p[0]){p[0].classList.add('winter-story-intro');p[0].textContent='하고 싶은 말을 편지로 써서 트리에 걸어 두세요. 약속한 날 밤, 불을 켜고 다 같이 읽어요.';copy.append(p[0]);}
   const primary=main.querySelector('form[action="/create"]');
   if(primary)copy.append(primary);
   p.slice(2).forEach(x=>copy.append(x));
-  if(how){const extra=document.createElement('details');extra.className='winter-how';const label=document.createElement('summary');label.textContent='편지나무는 어떻게 열리나요?';extra.append(label,how);copy.append(extra);}
+  if(how){const extra=document.createElement('details');extra.className='winter-how';const label=document.createElement('summary');label.textContent='어떻게 진행되나요?';extra.append(label,how);copy.append(extra);}
   main.prepend(copy);
   return;
  }
@@ -68,7 +68,7 @@
  const sync=()=>{
   if(panel.hidden||craft.hidden){chapter.hidden=true;return}
   const state=craft.dataset.step||'tray';
-  chapter.textContent=state==='tray'?'겨울 우체국 · 장식 고르기':state==='write'?'겨울 우체국 · 편지 쓰기':'겨울 우체국 · 장식 세공';
+  chapter.textContent=state==='tray'?'장식 고르기':state==='write'?'편지 쓰기':'장식 꾸미기';
   chapter.hidden=false;
  };
  for(const element of [craft,panel])new MutationObserver(sync).observe(element,{attributes:true,attributeFilter:['hidden','data-step']});

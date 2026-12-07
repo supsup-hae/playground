@@ -45,7 +45,7 @@
    icon(consolePanel.querySelector('summary'),'archive');
    for(const el of consolePanel.querySelectorAll('.stage-actions > button, .stage-links > button, .sub-actions > :is(button,a)')){
      const s=el.textContent.trim();
-     const k=s.includes('미리보기')?'play':s.includes('새로고침')?'repeat':s.includes('다음')?'next':s.includes('내보내기')?'download':s.includes('상영 주소')?'screen':s.includes('초대 링크')?'qr':s.includes('참여 중지')||s.includes('행사 마감')?'lock':null;
+     const k=/미리 ?보기/.test(s)?'play':s.includes('다시 불러오기')||s.includes('새로고침')?'repeat':s.includes('다음')?'next':s.includes('내보내기')?'download':s.includes('큰 화면 주소')||s.includes('상영 주소')?'screen':s.includes('초대 링크')?'qr':s.includes('초대 멈추기')||s.includes('참여 중지')||s.includes('마감')?'lock':null;
      if(k)icon(el,k);
    }
  }

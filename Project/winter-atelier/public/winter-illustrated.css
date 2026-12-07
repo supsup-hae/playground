@@ -5,7 +5,7 @@ html[data-winter-ui="home"] body {
 }
 html[data-winter-ui="home"] body::before {
  content:'';position:fixed;inset:0;pointer-events:none;
- background:url("/winter-celestial.svg") center 0 / cover no-repeat;opacity:.7;
+ background:url("/winter-celestial.svg?v=sky-20261207") center 0 / cover no-repeat;opacity:.7;
 }
 html[data-winter-ui="home"] header {z-index:3}
 html[data-winter-ui="home"] header strong {
@@ -32,14 +32,14 @@ html[data-winter-ui="home"] .winter-story-seal {background:#52364aac;border-colo
  box-shadow:0 18px 50px #0a122189,inset 0 0 0 4px #ebc28d25;
 }
 .winter-postcard[data-journey-scene] .journey-picture {
- background-image:url("/winter-celestial.svg");background-size:145% auto;background-position:79% 12%;
+ background-image:url("/winter-celestial.svg?v=sky-20261207");background-size:145% auto;background-position:79% 12%;
 }
 .winter-postcard[data-journey-scene=letter] .journey-picture {
- background-image:linear-gradient(#85713a18,#bc925124),url("/winter-celestial.svg");
+ background-image:linear-gradient(#85713a18,#bc925124),url("/winter-celestial.svg?v=sky-20261207");
  background-size:auto,145% auto;background-position:center,79% 12%;
 }
 .winter-postcard[data-journey-scene=glow] .journey-picture {
- background-image:radial-gradient(ellipse at 54% 63%,#e3b97069,transparent 60%),url("/winter-celestial.svg");
+ background-image:radial-gradient(ellipse at 54% 63%,#e3b97069,transparent 60%),url("/winter-celestial.svg?v=sky-20261207");
  background-size:auto,145% auto;background-position:center,79% 12%;
 }
 .winter-postcard[data-journey-scene] .winter-postcard-top,.winter-postcard[data-journey-scene] figcaption {
@@ -64,7 +64,7 @@ html[data-winter-ui]:not([data-winter-ui="home"]) {
 }
 html[data-winter-ui]:not([data-winter-ui="home"])::before {
  content:'';position:fixed;inset:0;pointer-events:none;
- background:url("/winter-celestial.svg") 50% 18% / cover no-repeat;opacity:.76;
+ background:url("/winter-celestial.svg?v=sky-20261207") 50% 18% / cover no-repeat;opacity:.76;
 }
 html[data-winter-ui]:not([data-winter-ui="home"]) body {
  z-index:1;border-color:#e5bb88b0;border-radius:7px 28px 7px 28px;
@@ -107,7 +107,7 @@ html[data-projector] .await-light:not([hidden])::before,html[data-projector] .aw
  content:'';position:absolute;pointer-events:none;z-index:-1;
 }
 html[data-projector] .await-light:not([hidden])::before{
- inset:0;background:url("/winter-celestial.svg") center center / cover no-repeat;opacity:.74
+ inset:0;background:url("/winter-celestial.svg?v=sky-20261207") center center / cover no-repeat;opacity:.74
 }
 html[data-projector] .await-light:not([hidden])::after{
  inset:max(13px,env(safe-area-inset-top)) max(13px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));

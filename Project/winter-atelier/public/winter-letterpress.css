@@ -63,8 +63,8 @@ html[data-shared] #console :is(.stage-actions,.stage-links){position:relative;ma
 html[data-shared] #console .stage-actions::before,html[data-shared] #console .stage-links::before{
  position:absolute;left:0;top:-22px;font:700 12px/1 system-ui,sans-serif;letter-spacing:.05em;color:var(--lp-ink-soft)
 }
-html[data-shared] #console .stage-actions::before{content:'상영 조작'}
-html[data-shared] #console .stage-links::before{content:'나눔'}
+html[data-shared] #console .stage-actions::before{content:'읽기 진행'}
+html[data-shared] #console .stage-links::before{content:'초대하기'}
 html[data-shared] #console :is(.stage-actions,.stage-links,.sub-actions) > :is(button,a):not(#publish){
  background:#fff7e6!important;color:var(--lp-ink)!important;border:1px solid #2b211833!important;border-radius:6px!important;
  outline:1px dashed #c79a5a88;outline-offset:-5px;transition:transform .16s ease,background-color .16s ease
