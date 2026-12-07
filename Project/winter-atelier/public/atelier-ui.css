@@ -20,6 +20,9 @@ html[data-winter-ui="home"] #my-trees li {
 html[data-winter-ui="home"] #my-trees li a {color:var(--winter-gold);text-decoration-thickness:1px;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
 html[data-winter-ui="home"] #my-trees li a:first-of-type {display:flex;width:max-content;max-width:100%;font-size:16px;font-weight:700}
 html[data-winter-ui="home"] #my-trees li a:last-of-type {margin-inline-start:3px}
+html[data-winter-ui="home"] #my-trees .tree-delete {margin-inline-start:6px;min-height:44px;padding:0 12px;border:1px solid #c98f7d80;border-radius:9px;color:#f0c2b2;font:inherit;background:#3a1f1c66}
+html[data-winter-ui="home"] #my-trees .tree-delete:hover {background:#5a2b2588;border-color:#e7a893}
+html[data-winter-ui="home"] #my-trees .tree-delete:disabled {opacity:.7;cursor:progress}
 html[data-winter-ui="home"] main > form,html[data-winter-ui="home"] #my-trees form {margin-top:12px}
 html[data-winter-ui="home"] main > form button {min-height:46px}
 html[data-winter-ui="home"] main form[action="/logout"] button {

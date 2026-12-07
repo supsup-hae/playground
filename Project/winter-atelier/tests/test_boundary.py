@@ -60,4 +60,16 @@ class Boundary(unittest.TestCase):
     self.assertEqual(self.req('/create',request,'winter_auth=x')[0],303)
     self.assertEqual(self.rpc.call_args.args[0]['op'],'create_for_day')
     self.assertNotIn('winter_auth',str(self.rpc.call_args.args[0]))
+ def test_owner_deletes_tree_from_home(self):
+    patch.object(app.Session,'user',return_value='owner-1').start()
+    self.rpc.return_value={'trees':[{'id':self.a,'closes':None}]}
+    code,_,raw=self.req('/',cookie='winter_auth=x')
+    self.assertEqual(code,200)
+    self.assertIn(('data-tree="'+self.a+'"').encode(),raw)
+    self.assertIn(b"/manage/delete_tree",raw)
+    self.rpc.return_value={'ok':True}
+    self.assertEqual(self.req('/t/'+self.a+'/manage/delete_tree',{},'winter_auth=x')[0],200)
+    params=self.rpc.call_args.args[0]
+    self.assertEqual((params['op'],params['role'],params['tree'],params['owner']),('delete_tree','owner',self.a,'owner-1'))
+    self.assertEqual(self.req('/t/'+self.a+'/manage/delete_tree',{},'winter_auth=x',origin='https://other.invalid')[0],403)
 if __name__=='__main__':unittest.main()
