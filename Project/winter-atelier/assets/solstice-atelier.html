@@ -4285,7 +4285,7 @@ const writerFocused=()=>document.activeElement?.matches('#craft :is(#note,#autho
 const deskHold=()=>!compactDraw()&&!projector&&!screening&&!carry&&(!bench.hidden&&view==='craft'||writerFocused());
 
 if(projector)document.documentElement.dataset.projector='';
-const newLights=new Map();
+const newLights=new Map(),hangRings=[],ringTime=2.2;
 const perchKey='atelier:last-ornament:'+location.pathname;
 let lastOrnament=0, birdVisit=null;
 if(remote&&!host&&!projector){
@@ -4867,16 +4867,21 @@ function letterLayout(item,wide){
  do{
   brush.font=font+'px '+LETTER_FONT;lines=[];
   for(const paragraph of item.text.trim().replace(/\n{3,}/g,'\n\n').split('\n')){
+   // Break between words like CSS keep-all; a word wider than the line still breaks by letter.
    let line='';
-   for(const ch of paragraph){if(line&&brush.measureText(line+ch).width>width-8){lines.push(line);line=''}line+=ch}
-   lines.push(line);
+   for(const word of paragraph.split(/(?<= )/)){
+    if(!line||brush.measureText(line+word).width<=width-8){line+=word;continue}
+    lines.push(line.trimEnd());line='';
+    for(const ch of word){if(line&&brush.measureText(line+ch).width>width-8){lines.push(line);line=''}line+=ch}
+   }
+   lines.push(line.trimEnd());
   }
   lineHeight=Math.ceil(font*1.42);
   if(lines.length*lineHeight<=maxHeight||font<=12)break;
   font-=2;
  }while(true);
  mask.width=width;mask.height=lineHeight*lines.length+6;
- brush.font=font+'px '+LETTER_FONT;brush.fillStyle='#ffe9cd';brush.textAlign='center';brush.textBaseline='middle';
+ brush.font=font+'px '+LETTER_FONT;brush.fillStyle='#33251a';brush.textAlign='center';brush.textBaseline='middle';
  lines.forEach((line,i)=>brush.fillText(line,width/2,(i+.5)*lineHeight+3));
  const pixels=brush.getImageData(0,0,width,mask.height).data,points=[];
  const gap=Math.max(2,Math.round(font/13));
@@ -4886,17 +4891,29 @@ function letterLayout(item,wide){
  const count=Math.min(1250,points.length);
  const grains=Array.from({length:count},(_,i)=>{
   const p=points[Math.floor((i+.5)*points.length/count)];
-  return {...p,seed:hash(i+21),curl:hash(i+55),delay:.16*p.x/width+.12*hash(i+73)};
+  // Grains settle line by line, left to right, so the letter looks written on the paper.
+  return {...p,seed:hash(i+21),curl:hash(i+55),delay:.40*p.y/mask.height+.14*p.x/width+.05*hash(i+73)};
  });
- return lettering={key,mask,grains,left:(wide?w*.735:w*.5)-width/2,top:(wide?h*.46:h*.74)-mask.height/2};
+ return lettering={key,mask,grains,lineHeight,font,left:(wide?w*.735:w*.5)-width/2,top:(wide?h*.46:h*.74)-mask.height/2};
 }
 function windLetter(item,age,transform,anchor,scale,wide){
  const hold=readingTime(item.text),inward=age>driftTime+hold;
  if(age<0||age>=2*driftTime+hold)return;
  const phase=clamp(inward?1-(age-driftTime-hold)/driftTime:age/driftTime);
- const {mask,grains,left,top}=letterLayout(item,wide);
+ const {mask,grains,left,top,lineHeight,font}=letterLayout(item,wide);
  const solid=quiet.matches?smooth(phase):smooth((phase-.80)/.20);
  ctx.save();
+ // Letter paper: it unfolds before the ornament's grains arrive and folds after they go home.
+ const unfold=quiet.matches?smooth(phase):smooth(phase/.30);
+ if(unfold>0){
+  const pad=Math.max(16,font*.75),pw=mask.width+pad*2,ph=mask.height+pad*2+Math.max(26,font*.9),px=left-pad,py=top-pad;
+  ctx.save();ctx.globalAlpha=Math.min(1,unfold*1.4);ctx.translate(px,py);ctx.scale(1,Math.max(.02,unfold));
+  ctx.shadowColor='#000a';ctx.shadowBlur=26;ctx.shadowOffsetY=12;ctx.fillStyle='#f6e6c4';
+  ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,pw,ph,[6,18,6,18]):ctx.rect(0,0,pw,ph);ctx.fill();
+  ctx.shadowColor='transparent';ctx.strokeStyle='#d9c19a';ctx.lineWidth=1;ctx.beginPath();
+  for(let y=pad+3+lineHeight;y<ph-pad*.6;y+=lineHeight){ctx.moveTo(pad*.6,y);ctx.lineTo(pw-pad*.6,y)}
+  ctx.stroke();ctx.restore();
+ }
  if(!quiet.matches&&solid<1){
   const mesh=hangingMesh(item.model),radius=anchor.radius,trim=(metals[item.trim]||metals.gold)[1];
   const direction=inward?-1:1;
@@ -4907,12 +4924,12 @@ function windLetter(item,age,transform,anchor,scale,wide){
    const x=origin.x+(left+dust.x-origin.x)*t+arc*scale*(.07+.10*dust.seed)*Math.sin(t*5+dust.curl*3)*direction;
    const y=origin.y+(top+dust.y-origin.y)*t+arc*scale*(-.10+.12*Math.sin(t*6+dust.seed*4+direction));
    ctx.globalAlpha=(1-solid)*(.48+.52*dust.seed)*smooth(phase/.09);
-   ctx.fillStyle=t>.86?'#ffe9cd':point.trim?trim:item.color;
-   const side=1.15+2.0*dust.curl;ctx.fillRect(x,y,side,side);
+   ctx.fillStyle=t>.86?'#33251a':point.trim?trim:item.color;
+   const side=1.5+2.4*dust.curl;ctx.fillRect(x,y,side,side);
   }
  }
  if(solid>0){ctx.globalAlpha=solid;ctx.drawImage(mask,left,top);
-  ctx.font=Math.max(15,Math.min(28,w*.018))+'px '+LETTER_FONT;ctx.fillStyle='#d8c7ac';ctx.textAlign='center';
+  ctx.font=Math.max(15,Math.min(28,w*.018))+'px '+LETTER_FONT;ctx.fillStyle='#7a5a32';ctx.textAlign='center';
   ctx.fillText(item.name,left+mask.width/2,top+mask.height+22,mask.width)}
  ctx.restore();
 }
@@ -4965,13 +4982,23 @@ function paint(){
  projectTwig=transform;dropScale=s;
  const phase=arrival<0?1:clamp((performance.now()-arrival)/4200);
  if(phase===1)arrival=-1;
- const front=1.23-phase*1.48;
+ // First light starts at the star: it flashes, then the same '. : +' ember front walks down to the roots.
+ const front=-.30+phase*1.70;
  if(phase<1){
-   const glow=ctx.createRadialGradient(cx,top+s,0,cx,top+s,s*.55);
-   glow.addColorStop(0,'rgba(255,193,100,'+(.24*Math.sin(Math.PI*phase))+')');
-   glow.addColorStop(1,'rgba(255,193,100,0)');
-   ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+   const glowY=top+s*(-.032+1.032*smooth(phase)),halo=ctx.createRadialGradient(cx,glowY,0,cx,glowY,s*.55);
+   halo.addColorStop(0,'rgba(255,193,100,'+(.24*Math.sin(Math.PI*phase))+')');
+   halo.addColorStop(1,'rgba(255,193,100,0)');
+   ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
+   const flare=quiet.matches?0:Math.sin(Math.PI*clamp(phase/.16));
+   if(flare>0){const star=transform({x:0,y:-.032,z:0}),span=s*(.10+.16*flare);
+    ctx.save();ctx.globalAlpha=flare;ctx.drawImage(glow('#ffe2ad'),star.x-span/2,star.y-span/2,span,span);ctx.restore()}
  }
+ // A newly hung ornament sends the same ember front out as a ring through the nearby leaves.
+ const ringNow=performance.now();
+ for(let k=hangRings.length-1;k>=0;k--)if(ringNow-hangRings[k].at>=ringTime*1000)hangRings.splice(k,1);
+ const rings=[];
+ if(!quiet.matches)for(const r of hangRings){if(r.at>ringNow)continue;const item=items.find(i=>i.id===r.id&&!i.hidden);if(!item)continue;
+  const a=anchorOf(item);const t=(ringNow-r.at)/(ringTime*1000);rings.push({id:item.id,x:a.x,y:a.y,z:a.z,reach:.03+.36*(1-(1-t)*(1-t)),fade:1-smooth((t-.6)/.4)})}
  const time=nowSeconds(),treeSwing=quiet.matches?0:pulse('tree',time);
  flakesOnBranches=[];
  const hitCols=Math.ceil(w/5)+1,hitCells=hitCols*(Math.ceil(h/5)+1);
@@ -5020,11 +5047,16 @@ function paint(){
  if(p.x < -38 || p.x > w+38 || p.y < -38 || p.y > h+38)continue;
  if(g.tree)p.x+=s*.050*(1-g.y)*treeSwing;
  if(g.hit&&g.tree&&g.owner!==-2&&!quiet.matches)p.x+=s*.026*pulse(g.hit,time);
- const wave=phase===1?1:world.y-front-.18*Math.hypot(g.x,g.z)+.025*Math.sin(12*g.x+9*g.z);
+ const wave=phase===1?1:front-world.y-.18*Math.hypot(g.x,g.z)+.025*Math.sin(12*g.x+9*g.z);
  p.light=phase===1?1:smooth(wave/.105);
  if(!p.light)continue;
  p.loading=phase<1&&wave<.15?chars.indexOf(wave<.05?'.':wave<.105?':':'+')*atlasStep:g.ax;
  p.ember=phase<1?Math.max(0,1-Math.abs(wave-.085)/.095):0;
+ if(rings.length&&g.tree)for(const r of rings){
+  const dy=world.y-r.y;if(dy>r.reach+.06||dy<-r.reach-.06)continue;
+  const band=r.reach-Math.hypot(world.x-r.x,dy,world.z-r.z);
+  if(band>-.04&&band<.07&&r.fade>hash(g.x*977+g.z*331)){const edge=band<-.01?'.':band<.025?':':'+';p.loading=chars.indexOf(edge)*atlasStep;p.ember=Math.max(p.ember,1.4-Math.abs(band-.015)/.055);p.light=Math.max(p.light,r.fade)}
+ }
  const pair=[g,p];
  if(g.detail&&!g.frost){
   const k=(Math.floor((p.y+40)/step)*cellCols+Math.floor((p.x+40)/step))*2+(p.depth<-.05?0:1);
@@ -5044,7 +5076,10 @@ function paint(){
    if(elapsed<2.6){const point=transform(anchor),span=Math.max(20,s*.095);
     ctx.save();ctx.globalAlpha=.95*(quiet.matches?.75:Math.sin(Math.PI*clamp(elapsed/2.6)));ctx.drawImage(glow('#ffd994'),point.x-span/2,point.y-span/2,span,span);ctx.restore()}
   }
-  const radius=anchor.radius,key='item:'+item.idx;
+  // Light spreading from the branch where a letter was just hung: one soft halo that widens with the ring of glyphs.
+  for(const r of rings)if(r.id===item.id){const point=transform(anchor),span=Math.max(24,s*r.reach*2.3);
+   ctx.save();ctx.globalAlpha=.85*r.fade;ctx.drawImage(glow('#ffd994'),point.x-span/2,point.y-span/2,span,span);ctx.restore()}
+  const radius=anchor.radius*(screening&&i===active&&f>0&&!quiet.matches?1+.5*Math.sin(Math.PI*clamp(f/.32)):1),key='item:'+item.idx;
   const age=time-(effects.get(key)??-Infinity),response=quiet.matches?0:pulse(key,time);
   const spin=item.model===4&&age<1.6&&!quiet.matches?TAU*smooth(age/1.6):0;
   const tilt=item.model===0?.48*response:item.model===2?.84*response:item.model===3?.14*response:0;
@@ -5060,7 +5095,7 @@ function paint(){
    const world={x:anchor.x+radius*(localX*Math.cos(tilt)-localY*Math.sin(tilt))*stretch,
     y:anchor.y+radius*(localY*Math.cos(tilt)+localX*Math.sin(tilt))/stretch,z:anchor.z+radius*localZ};
 
-   const p=transform(world),lit=phase===1?1:smooth((world.y-front)/.105);
+   const p=transform(world),lit=phase===1?1:smooth((front-world.y)/.105);
    if(!lit)continue;p.x+=s*.050*(1-anchor.y)*treeSwing;
    p.light=lit*(screening?(i===active?1-smooth(f/.45):1-.28*f):1)*(.90+.10*g.shade);
    if(flash&&Math.abs(g.x)<.35)p.light*=quiet.matches?1:.78+.22*Math.cos(age*6);
@@ -5148,7 +5183,7 @@ function paint(){
  drawPerchedBird(transform,s);
  if(letter&&first&&age<0){
   const lead=liveCue?.lead??2.4,t=clamp(1+age/lead);
-  const path=[{x:0,y:1.02,z:0},...(first.path||[{x:0,y:first.y,z:0},first])];
+  const path=[{x:0,y:-.032,z:0},{x:0,y:(first.path?.[0]??first).y,z:0},...(first.path||[first])];
   if(lead>1&&!quiet.matches){
    const points=path.map(transform),lengths=points.slice(1).map((pt,i)=>Math.hypot(pt.x-points[i].x,pt.y-points[i].y));
    let left=lengths.reduce((a,b)=>a+b,0)*smooth(t);
@@ -5197,7 +5232,7 @@ function loop(now){
 
  for(const [id,at] of newLights)if(now/1000-at>=2.6){newLights.delete(id);redraw=true}
  for(const [key,at] of effects)if(nowSeconds()-at>2.6){effects.delete(key);redraw=true}
- if(redraw||!composing&&(branchFocus||birdVisit||arrival>=0||effects.size||newLights.size)){redraw=false;paintWithBudget()}}
+ if(redraw||!composing&&(branchFocus||birdVisit||arrival>=0||effects.size||newLights.size||hangRings.length)){redraw=false;paintWithBudget()}}
  if(!composing&&!quiet.matches&&playing&&!document.hidden&&!bench.hidden&&view==='craft'&&step!=='tray'&&spinDrag===null&&now-lastTurntable>95){
   yaw+=.018;thumbnail(preview,model,pigment,yaw);lastTurntable=now;
  }
@@ -5405,7 +5440,7 @@ async function readState(){
   const previous=items[active]?.id;
   items.splice(0,items.length,...state.items.map((row,i)=>({...row,idx:row.idx??i})));
   active=items.findIndex(row=>row.id===previous);
-  for(const item of items)if(!priorIds.has(item.id))newLights.set(item.id,nowSeconds());
+  for(const item of items)if(!priorIds.has(item.id)){newLights.set(item.id,nowSeconds());hangRings.push({id:item.id,at:performance.now()})}
   count();if(changedSettings)resize();else{makeRoom(items.reduce((n,row)=>Math.max(n,(row.idx??0)+1),items.length));redraw=true}if(view==='archive')shelf();
  }
  if(projector&&state.published)syncProjector(state.stage);
@@ -5449,7 +5484,7 @@ function roleUI(){
 button('#join-cta').onclick=()=>switchView('craft',true);
 const feedback=document.createElement('p');feedback.id='letter-feedback';feedback.setAttribute('role','status');button('form').append(feedback);
 if(remote&&!host&&!projector){
- const report=document.createElement('button');report.type='button';report.textContent='개설자에게 이 나무 신고';
+ const report=document.createElement('button');report.type='button';report.className='lp-report';report.textContent='개설자에게 이 나무 신고';
  button('#craft').append(report);
  report.onclick=async()=>{if(confirm('이 나무를 검토해 달라고 개설자에게 알릴까요?')&&await post('report',{})){report.textContent='개설자에게 검토를 요청했어요';report.disabled=true}};
 }
@@ -5679,6 +5714,7 @@ button('form').onsubmit=async e=>{
    speak('저 가지에 불이 하나 더 켜졌어요.');return;
   }
   item.id=result.id;item.idx=items[item.idx].idx;
+  for(const r of hangRings)if(r.id===result.id)r.at=Infinity;
  }else{
   item.idx=items.length;makeRoom(item.idx+1);items.push(item);store('keeper-study-letters',items);
   button('form').reset();readyToPost=false;
@@ -5693,7 +5729,7 @@ button('form').onsubmit=async e=>{
  tile.className='flight';tile.style.cssText='left:0;top:0;width:108px;height:108px';document.body.append(tile);thumbnail(tile,model,pigment,yaw);
  flightIndex=items.findIndex(row=>row.idx===item.idx);const id=flightIndex;
  const move=tile.animate([{transform:'translate('+ (src.x+src.width/2-dim/2)+'px,'+(src.y+src.height/2-dim/2)+'px)'},{transform:'translate('+(endX-dim/2)+'px,'+(endY-dim/2)+'px) scale(.35)'}],{duration:740,easing:'cubic-bezier(.35,.02,.19,1)'});
- move.onfinish=()=>{acknowledge();tile.remove();if(flightIndex===id)flightIndex=-1;redraw=true;submit.disabled=false;setStep('tray',false)}}else{setStep('tray',false);closePanel();acknowledge()}
+ move.onfinish=()=>{if(item.id!==undefined){for(let k=hangRings.length-1;k>=0;k--)if(hangRings[k].id===item.id)hangRings.splice(k,1);hangRings.push({id:item.id,at:performance.now()})}acknowledge();tile.remove();if(flightIndex===id)flightIndex=-1;redraw=true;submit.disabled=false;setStep('tray',false)}}else{setStep('tray',false);closePanel();acknowledge()}
 };
 let carriedFrom=null;
 const seal=button('form .primary'),landing=document.createElement('div');
@@ -5978,7 +6014,7 @@ const dialogue={
  pan:'가까이서 천천히, 옆 가지도 살펴봐요.',
  pause:'잠깐 쉬어 가요. 가지 끝을 찬찬히 들여다볼까요?',
  resume:'자, 다시 겨울나무와 함께 돌아봐요.',
- replay:'아래쪽을 봐요. 가지를 따라 빛이 올라올 거예요.',
+ replay:'꼭대기 별을 봐요. 빛이 가지를 따라 내려올 거예요.',
  sled:'호호, 거기 숨어 있었구나! 자, 눈비탈까지 쭉 밀어 봐요.',
  deer:'저기, 사슴이 고삐만 달고 가네요. 썰매를 들어 올리면 알아볼까요?',
  santa:'아, 이제야 둘이 만났네요. 오늘 밤엔 지붕 위에서 방울 소리가 나겠어요.',
