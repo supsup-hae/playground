@@ -11,7 +11,7 @@ class Boundary(unittest.TestCase):
     self.a=str(uuid.uuid4());self.b=str(uuid.uuid4())
     self.addCleanup(patch.stopall)
     patch.dict(os.environ,{'APP_ORIGIN':self.origin,'WINTER_SECRET':'x'*36}).start()
-    self.rpc=patch.object(app,'rpc',return_value={'ok':True}).start()
+    self.rpc=patch.object(app,'rpc',return_value={'ok':True,'version':'v'}).start()
  def req(self,path,body=None,cookie='',origin=None):
     data=b'' if body is None else json.dumps(body).encode()
     env=dict(REQUEST_METHOD='GET' if body is None else 'POST',PATH_INFO=path,HTTP_COOKIE=cookie,REMOTE_ADDR='127.0.0.1',HTTP_ORIGIN=self.origin if origin is None else origin,CONTENT_TYPE='application/json',CONTENT_LENGTH=str(len(data)))
@@ -55,8 +55,9 @@ class Boundary(unittest.TestCase):
     self.assertEqual(self.rpc.call_args.args[0]['op'],'guard')
     auth=patch.object(app,'auth',return_value={'id':str(uuid.uuid4()),'is_anonymous':True}).start()
     self.assertEqual(self.req('/create',{},'winter_auth=x')[0],403)
-    auth.return_value={'email_confirmed_at':'now','id':str(uuid.uuid4())}
-    self.assertEqual(self.req('/create',{},'winter_auth=x')[0],303)
-    self.assertEqual(self.rpc.call_args.args[0]['op'],'create')
+    auth.return_value={'app_metadata':{'provider':'google'},'email_confirmed_at':'now','id':str(uuid.uuid4())}
+    request={'specialDate':app.seoul_today().isoformat()}
+    self.assertEqual(self.req('/create',request,'winter_auth=x')[0],303)
+    self.assertEqual(self.rpc.call_args.args[0]['op'],'create_for_day')
     self.assertNotIn('winter_auth',str(self.rpc.call_args.args[0]))
 if __name__=='__main__':unittest.main()

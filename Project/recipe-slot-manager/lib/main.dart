@@ -54,6 +54,20 @@ Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   // Something to look at from the first frame; the stores load behind it.
   runApp(const BootScreen());
+  try {
+    await _start(binding);
+  } on Object catch (e, stack) {
+    // Without this a failed start leaves the dial standing for good
+    // (recipe-v1.0.1 on Android). Show the error so it can be reported.
+    FlutterError.reportError(
+      FlutterErrorDetails(exception: e, stack: stack, library: 'startup'),
+    );
+    runApp(BootFailedScreen(error: e));
+  }
+}
+
+/// Opens the stores and sync behind [BootScreen], then runs the app.
+Future<void> _start(WidgetsBinding binding) async {
   // The start dial's clock, from its first frame.
   final dial = Stopwatch();
   binding.addPostFrameCallback((_) => dial.start());
@@ -236,9 +250,12 @@ Future<PhotoSource?> _reconnect(
   );
 }
 
+/// How long Supabase may take to start before the app goes on without sync.
+const _syncStartLimit = Duration(seconds: 15);
+
 /// Initializes Supabase if configured and starts synchronization when signed
 /// in, syncing the library along with [photos] index and loadout logs.
-/// Returns `(null, null)` when Supabase is not configured.
+/// Returns `(null, null)` when Supabase is not configured or did not start.
 Future<(SyncService?, GoTrueClient?)> _startSync(
   Directory support,
   LibraryStore library,
@@ -247,10 +264,17 @@ Future<(SyncService?, GoTrueClient?)> _startSync(
   DriveClient? drive,
 ) async {
   if (!SupabaseConfig.isConfigured) return (null, null);
-  await Supabase.initialize(
-    url: SupabaseConfig.url,
-    publishableKey: SupabaseConfig.publishableKey,
-  );
+  try {
+    // Only local storage is read here, so this is quick when it works. The
+    // app is used without sync rather than held at the boot screen.
+    await Supabase.initialize(
+      url: SupabaseConfig.url,
+      publishableKey: SupabaseConfig.publishableKey,
+    ).timeout(_syncStartLimit);
+  } on Object catch (e) {
+    log.add('동기화 시작 실패: $e');
+    return (null, null);
+  }
   final client = Supabase.instance.client;
   final sync = SyncService(
     library: library,
