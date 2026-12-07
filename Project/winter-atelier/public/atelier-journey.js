@@ -13,9 +13,9 @@
    card.removeAttribute('aria-hidden');
    for(const node of [pre,foot,card.querySelector('.winter-postcard-top')])node?.setAttribute('aria-hidden','true');
    const scenes=[
-    {key:'path',label:'숲으로',title:'눈길 끝의 우체국',desc:'날짜를 고르면, 함께할 사람들에게 나눠줄 초대장이 생겨요.'},
-    {key:'letter',label:'편지 걸기',title:'가지에 걸린 마음',desc:'손님은 QR로 들어와 장식을 고르고, 짧은 편지를 매달아요.'},
-    {key:'glow',label:'첫 점등',title:'불이 켜지는 밤',desc:'개설자가 불을 켜는 순간, 걸어 둔 마음을 함께 읽어요.'}
+    {key:'path',label:'트리 만들기',title:'날짜를 정하면 초대장이 생겨요',desc:'그 초대장을 함께할 사람들에게 나눠 주세요.'},
+    {key:'letter',label:'편지 걸기',title:'손님이 편지를 걸어요',desc:'QR로 들어와 장식을 고르고 짧은 편지를 걸어요.'},
+    {key:'glow',label:'첫 점등',title:'그날 밤 불을 켜요',desc:'트리 주인이 불을 켜면, 걸린 편지를 다 같이 읽어요.'}
    ];
    const picture=make('div','journey-picture');
    pre.before(picture); picture.append(pre);
@@ -24,9 +24,9 @@
      const p=make('span','journey-trail-point');p.style.setProperty('--x',x);p.style.setProperty('--y',y);p.style.setProperty('--stagger',i*45+'ms');trail.append(p);
    });picture.append(trail);
    const part=make('section','journey-reader');
-   part.setAttribute('aria-label','편지나무 미리보기');foot.after(part);
-   const label=make('p','journey-label','숲의 우편길 미리보기');part.append(label);
-   const list=make('div','journey-tabs');list.setAttribute('role','tablist');list.setAttribute('aria-label','편지나무 이야기의 세 장면');
+   part.setAttribute('aria-label','트리 미리 보기');foot.after(part);
+   const label=make('p','journey-label','미리 보기');part.append(label);
+   const list=make('div','journey-tabs');list.setAttribute('role','tablist');list.setAttribute('aria-label','진행 순서 세 장면');
    const panel=make('div','journey-panel');panel.id='journey-preview';
    panel.setAttribute('role','tabpanel');panel.tabIndex=0;
    const heading=make('h2','journey-heading'),body=make('p','journey-copy');
