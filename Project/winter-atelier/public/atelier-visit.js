@@ -49,6 +49,34 @@
   const sections=desk?.querySelector('.stage-actions');
   if(desk&&sections){
    desk.prepend(anchor('/','내 트리 목록','visit-owner-back'));
+   // The owner names the tree here; guests and the screen see the name on their next refresh.
+   const state=window.atelierState;
+   if(state){
+    const form=element('form','visit-tree-name');
+    const label=element('label',null,'트리 이름');label.htmlFor='visit-tree-name';
+    const input=document.createElement('input');
+    Object.assign(input,{id:'visit-tree-name',maxLength:20,placeholder:'예: 우리 팀 송년회',autocomplete:'off',value:state.name||''});
+    const save=element('button',null,'저장');save.type='submit';
+    const result=element('p','visit-tree-name-result');result.setAttribute('role','status');
+    form.append(label,input,save,result);
+    form.addEventListener('submit',async event=>{
+     event.preventDefault();
+     const name=input.value.split(/\s+/).filter(Boolean).join(' ');
+     save.disabled=true;result.textContent='';
+     try{
+      const response=await fetch('rename',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({name})});
+      if(!response.ok)throw response.status;
+      input.value=name;state.name=name||null;
+      result.textContent=name?'트리 이름을 바꿨어요.':'트리 이름을 지웠어요.';
+      const small=document.querySelector('#atelier header small');
+      if(small)small.textContent=name||'트리 관리';
+      document.title=name?name+' · 그날 밤에 만나요':'그날 밤에 만나요 · 크리스마스 트리';
+     }catch(status){
+      result.textContent=status===410?'마감된 트리는 이름을 바꿀 수 없어요.':'저장하지 못했어요. 다시 눌러 주세요.';
+     }finally{save.disabled=false}
+    });
+    desk.querySelector('.visit-owner-back').after(form);
+   }
    const help=element('p','visit-owner-steps');
    const show=()=>{
     const live=desk.querySelector('#stage-status')?.textContent.trim();
