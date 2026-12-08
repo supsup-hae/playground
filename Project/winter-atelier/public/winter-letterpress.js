@@ -23,6 +23,21 @@
   for(const el of [craft,panel])new MutationObserver(sync).observe(el,{attributes:true,attributeFilter:['hidden','data-step']});
   sync();
  }
+ // On phones the guest window stops above the keeper's speech bubble, wherever the bubble sits (it rises once the sled is found).
+ const room=document.querySelector('#atelier-window'),bubble=document.querySelector('#speech');
+ if(room&&bubble){
+  const narrow=matchMedia('(max-width:760px)');
+  const clear=()=>{
+   let gap=0;
+   if(narrow.matches&&!room.hidden&&bubble.offsetParent&&!document.documentElement.hasAttribute('data-keyboard-open'))gap=Math.max(0,Math.round(innerHeight-bubble.getBoundingClientRect().top+8));
+   room.style.setProperty('--lp-speech-clear',gap+'px');
+  };
+  new ResizeObserver(clear).observe(bubble);
+  new MutationObserver(clear).observe(room,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(clear).observe(document.body,{attributes:true,attributeFilter:['class']});
+  for(const el of [bubble,bubble.parentElement].filter(Boolean))new MutationObserver(clear).observe(el,{attributes:true,attributeFilter:['hidden','style','class']});
+  addEventListener('resize',clear);narrow.addEventListener('change',clear);clear();
+ }
  const speech=document.querySelector('#speech'),say=speech?.querySelector('#say');
  if(speech&&say){
   let last=say.textContent;
