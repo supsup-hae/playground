@@ -1,0 +1,77 @@
+<style>
+.winter-wait{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0f1a24;color:#f6e6c4;transition:opacity .4s ease}
+.winter-wait[data-gone]{opacity:0;pointer-events:none}.winter-wait[hidden]{display:none}
+.winter-wait[data-soon]{animation:winter-wait-in .25s .12s both}
+.winter-wait-tree{font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#7fb08a;text-align:center;white-space:nowrap}
+.winter-wait-tree b{display:block;width:max-content;margin:0 auto;color:#ffd27a;font-size:30px;animation:winter-wait-star 2.6s ease-in-out infinite}
+.winter-wait-tree span{display:block;opacity:.14;animation:winter-wait-row 2.6s ease-in-out infinite}
+.winter-wait-tree i{font-style:normal;color:#ffd29a}
+.winter-wait p{margin:0;padding:0 24px;text-align:center;font:20px/1.4 Potato,system-ui,sans-serif;color:#f6e6c4}
+.wait-dots i{display:inline-block;font-style:normal;animation:winter-wait-dot 1.05s ease-in-out infinite}
+.wait-dots i:nth-child(2){animation-delay:.15s}.wait-dots i:nth-child(3){animation-delay:.3s}
+button.wait-busy:is(#winter-wait-a,*):is(#winter-wait-b,*){cursor:progress!important;opacity:1!important}button.wait-busy:not(:has(.wait-dots)){animation:winter-wait-pulse 1.05s ease-in-out infinite}
+@keyframes winter-wait-in{from{opacity:0}to{opacity:1}}
+@keyframes winter-wait-row{0%{opacity:.14}14%{opacity:1}68%{opacity:1}100%{opacity:.14}}
+@keyframes winter-wait-star{0%,100%{transform:scale(.7);opacity:.5}10%{transform:scale(1.25);opacity:1}30%{transform:scale(1);opacity:1}}
+@keyframes winter-wait-dot{0%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-.28em)}}
+@keyframes winter-wait-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.winter-wait-tree b,.winter-wait-tree span,.wait-dots i,button.wait-busy{animation:none!important;opacity:1}.winter-wait[data-soon]{animation:none}}
+</style>
+<script>
+(()=>{
+ // Waiting feedback: the starlit tree while a page loads, and a wave of . : + on a button while the server answers.
+ const doc=document,TREE='<div class="winter-wait-tree" aria-hidden="true"><b>*</b><span style="animation-delay:.15s">/.\\</span><span style="animation-delay:.3s">/.<i>:</i>.\\</span><span style="animation-delay:.45s">/.<i>:+:</i>.\\</span><span style="animation-delay:.6s">/.<i>:+o+:</i>.\\</span><span style="animation-delay:.75s">/.<i>:+o*o+:</i>.\\</span><span style="animation-delay:.9s;color:#b88f5c">|||</span></div>';
+ let failsafe=0,pressed=null;
+ const sheet=text=>{
+  let el=doc.getElementById('winter-wait');
+  if(!el){el=doc.createElement('div');el.id='winter-wait';el.className='winter-wait';el.setAttribute('role','status');el.innerHTML=TREE+'<p></p>';doc.body.append(el)}
+  el.querySelector('p').textContent=text;el.hidden=false;el.removeAttribute('data-gone');return el;
+ };
+ const hide=()=>{
+  const el=doc.getElementById('winter-wait');clearTimeout(failsafe);
+  if(!el||el.hidden||el.hasAttribute('data-gone'))return;
+  el.setAttribute('data-gone','');setTimeout(()=>{if(el.hasAttribute('data-gone')){el.hidden=true;el.removeAttribute('data-soon')}},450);
+ };
+ const words=url=>url.pathname.replace(/\/$/,'')==='/create'?'트리를 만들고 있어요':/^\/t\//.test(url.pathname)?'트리를 불러오고 있어요':'잠시만 기다려 주세요';
+ const leave=url=>{const el=sheet(words(url));el.setAttribute('data-soon','');clearTimeout(failsafe);failsafe=setTimeout(hide,45000)};
+ doc.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(()=>requestAnimationFrame(hide)));
+ addEventListener('pageshow',e=>{if(e.persisted)hide()});
+ addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button');if(b)pressed={b,at:Date.now()};
+ },true);
+ addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const a=e.target.closest&&e.target.closest('a[href]');
+  if(!a||(a.target&&a.target!=='_self')||a.hasAttribute('download'))return;
+  const url=new URL(a.href,location.href);
+  if(url.origin!==location.origin||/\/export\/?$/.test(url.pathname))return;
+  if(url.pathname===location.pathname&&url.search===location.search&&url.hash)return;
+  leave(url);
+ });
+ addEventListener('submit',e=>{
+  const form=e.target;if(e.defaultPrevented||(form.target&&form.target!=='_self'))return;
+  leave(new URL(form.getAttribute('action')||location.href,location.href));
+ });
+ const busy=(b,text)=>{
+  if(!b||!b.isConnected||'waitBusy' in b.dataset)return()=>{};
+  const plain=b.offsetWidth>=96&&b.textContent.trim(),keep=b.innerHTML,wasOff=b.disabled,width=b.style.minWidth;
+  b.dataset.waitBusy='';b.setAttribute('aria-busy','true');b.classList.add('wait-busy');
+  if(plain){b.style.minWidth=b.offsetWidth+'px';b.innerHTML='<span class="wait-text"></span> <span class="wait-dots" aria-hidden="true"><i>.</i><i>:</i><i>+</i></span>';b.firstChild.textContent=text}
+  b.disabled=true;
+  return()=>{
+   if(!('waitBusy' in b.dataset))return;
+   delete b.dataset.waitBusy;b.removeAttribute('aria-busy');b.classList.remove('wait-busy');
+   if(plain){b.innerHTML=keep;b.style.minWidth=width}
+   b.disabled=wasOff;
+  };
+ };
+ // The button pressed just before a request starts is the one that waits for it.
+ const press=text=>{
+  const last=pressed;pressed=null;
+  return last&&Date.now()-last.at<30000?busy(last.b,text):()=>{};
+ };
+ window.winterWait={busy,press,show:leave,hide};
+})();
+</script>
+<!--winter-wait-mark-->
+<div class="winter-wait" id="winter-wait" role="status"><div class="winter-wait-tree" aria-hidden="true"><b>*</b><span style="animation-delay:.15s">/.\</span><span style="animation-delay:.3s">/.<i>:</i>.\</span><span style="animation-delay:.45s">/.<i>:+:</i>.\</span><span style="animation-delay:.6s">/.<i>:+o+:</i>.\</span><span style="animation-delay:.75s">/.<i>:+o*o+:</i>.\</span><span style="animation-delay:.9s;color:#b88f5c">|||</span></div><p>트리를 불러오고 있어요</p></div>

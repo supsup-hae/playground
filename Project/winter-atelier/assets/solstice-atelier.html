@@ -5695,7 +5695,7 @@ const flowNames={jewel:'세공함',letter:'편지 핀보드',tray:'장식 서랍
 const requestedFlow=new URLSearchParams(location.search).get('flow');
 if(Object.hasOwn(flowNames,requestedFlow))root.dataset.flow=requestedFlow;
 const letterFirst=()=>root.dataset.flow==='letter';
-const letterNext=action(button('form'),'장식 고르기 →',()=>{if(button('#note').value.trim())setStep('tray');else button('#note').focus()});
+const letterNext=action(button('#craft form'),'장식 고르기 →',()=>{if(button('#note').value.trim())setStep('tray');else button('#note').focus()});
 letterNext.className='flow-next';letterNext.type='button';
 const editNote=action(button('#craft'),'← 편지 고치기',()=>setStep('write'));editNote.className='flow-back';
 let readyToPost=false;
@@ -5704,9 +5704,9 @@ function setStep(next,focus=true){
 
  button('#craft').dataset.step=next;
  choices.hidden=!tray;button('.case').hidden=tray;swatches.hidden=next!=='inspect';button('#metal').hidden=swatches.hidden;
- button('#compose').hidden=next!=='inspect';button('form').hidden=!write;
+ button('#compose').hidden=next!=='inspect';button('#craft form').hidden=!write;
  const back=button('.return');back.hidden=tray;back.textContent=write?'← 장식 꾸미기':'← 장식 고르기';
- letterNext.hidden=!(first&&write&&!readyToPost);button('form .primary').hidden=!letterNext.hidden;
+ letterNext.hidden=!(first&&write&&!readyToPost);button('#craft form .primary').hidden=!letterNext.hidden;
  editNote.hidden=!(first&&tray);if(first&&write&&!readyToPost){back.hidden=true;button('.case').hidden=true}
  button('#compose').textContent=first?'편지와 장식 확인하기':'이 장식에 편지 쓰기';
  renderCraft();
@@ -5774,7 +5774,12 @@ choices.addEventListener('pointerdown',e=>{shelfStart=e.clientX;slid=false});
 choices.addEventListener('pointermove',e=>{if(e.buttons&&shelfStart!==null&&Math.abs(e.clientX-shelfStart)>7)slid=true});
 choices.addEventListener('click',e=>{if(slid&&e.detail){e.preventDefault();e.stopImmediatePropagation()}shelfStart=null;slid=false},true);
 preview.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.28:.28;thumbnail(preview,model,pigment,yaw);benchVoice('천천히 돌려 봐요. 뒤쪽 무늬도 보이나요?')}};
+const waitWords={letter:'거는 중',publish:'불 켜는 중',control:'바꾸는 중',moderate:'바꾸는 중',settings:'바꾸는 중',report:'알리는 중',ack_report:'확인하는 중',delete_tree:'지우는 중'};
 async function post(action,data){
+ const done=window.winterWait?window.winterWait.press(waitWords[action]||'처리하는 중'):()=>{};
+ try{return await send(action,data)}finally{done()}
+}
+async function send(action,data){
  try{const response=await fetch(action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!response.ok){
   const {error}=await response.json().catch(()=>({})),messages={letters_paused:'지금은 잠시 편지 받기를 쉬고 있어요. 적어 둔 편지는 그대로 남아 있어요.',guest_limit:'이 기기에서 걸 수 있는 편지를 모두 걸었어요.',tree_limit:'이 트리의 가지마다 편지가 가득 찼어요.',occupied:'그 자리엔 이미 다른 소품이 놓여 있어요.',empty_programme:'아직 불을 밝힐 편지가 없어요. 보여 줄 편지가 한 통 이상 있어야 첫 점등을 켤 수 있어요.'};
   const fallback=action==='letter'?'편지를 걸지 못했어요. 적어 둔 내용은 그대로 남아 있어요.':'잠시 반영하지 못했어요. 조금 뒤에 다시 시도해 주세요.';
@@ -5843,7 +5848,7 @@ function roleUI(){
  }
 }
 button('#join-cta').onclick=()=>switchView('craft',true);
-const feedback=document.createElement('p');feedback.id='letter-feedback';feedback.setAttribute('role','status');button('form').append(feedback);
+const feedback=document.createElement('p');feedback.id='letter-feedback';feedback.setAttribute('role','status');button('#craft form').append(feedback);
 if(remote&&!host&&!projector){
  const report=document.createElement('button');report.type='button';report.className='lp-report';report.textContent='불편한 편지 알리기';
  button('#craft').append(report);
@@ -6058,10 +6063,10 @@ function keepRequest(payload){
  }
  return pendingLetter.key;
 }
-button('form').onsubmit=async e=>{
+button('#craft form').onsubmit=async e=>{
  e.preventDefault();
  const fromTag=carriedFrom;
- const field=button('#note'),text=field.value.trim(),submit=button('form .primary');
+ const field=button('#note'),text=field.value.trim(),submit=button('#craft form .primary');
  if(submit.disabled)return;button('#letter-feedback').textContent='';
  if(letterFirst()&&!readyToPost){letterNext.click();return}
  if(!text){field.focus();return}
@@ -6076,7 +6081,7 @@ button('form').onsubmit=async e=>{
   }
   // Commit acknowledgement is authoritative even when a subsequent view refresh fails.
   pendingLetter=null;try{sessionStorage.removeItem(draftStore)}catch{}
-  button('form').reset();readyToPost=false;
+  button('#craft form').reset();readyToPost=false;
   try{await refresh()}catch{}
   item.idx=items.findIndex(row=>row.id===result.id);
   if(item.idx<0){
@@ -6088,7 +6093,7 @@ button('form').onsubmit=async e=>{
   for(const r of hangRings)if(r.id===result.id)r.at=Infinity;
  }else{
   item.idx=items.length;makeRoom(item.idx+1);items.push(item);store('keeper-study-letters',items);
-  button('form').reset();readyToPost=false;
+  button('#craft form').reset();readyToPost=false;
  }
  const submittedScene=scene;
  const acknowledge=()=>{if(scene===submittedScene&&scene!=='show')speak('저 가지에 불이 하나 더 켜졌어요.')};
@@ -6103,11 +6108,11 @@ button('form').onsubmit=async e=>{
  move.onfinish=()=>{if(item.id!==undefined){for(let k=hangRings.length-1;k>=0;k--)if(hangRings[k].id===item.id)hangRings.splice(k,1);hangRings.push({id:item.id,at:performance.now()})}acknowledge();tile.remove();if(flightIndex===id)flightIndex=-1;redraw=true;submit.disabled=false;setStep('tray',false)}}else{setStep('tray',false);closePanel();acknowledge()}
 };
 let carriedFrom=null;
-const seal=button('form .primary'),landing=document.createElement('div');
+const seal=button('#craft form .primary'),landing=document.createElement('div');
 landing.className='tag-landing';landing.textContent='놓으면 걸려요';landing.hidden=true;root.append(landing);
 const grip=document.createElement('button');
 grip.type='button';grip.className='tag-grip';grip.textContent='원하는 가지로 끌어다 걸기';grip.hidden=projector;
-button('form').prepend(grip);
+button('#craft form').prepend(grip);
 const parcelGhost=document.createElement('div');parcelGhost.className='carried-tag';parcelGhost.hidden=true;parcelGhost.setAttribute('aria-hidden','true');
 parcelGhost.innerHTML='<span></span><div><canvas></canvas></div>';document.body.append(parcelGhost);
 let carry=null,carryFrame=0,skipTap=false;
@@ -6156,7 +6161,7 @@ function releaseTag(e){
  skipTap=carry.moved;carry=null;cancelAnimationFrame(carryFrame);parcelGhost.hidden=true;parcelGhost.lastElementChild.style.transform='';
  landing.hidden=true;landing.classList.remove('ready');root.classList.remove('lifting-tag');
  if(!drop&&skipTap&&e.type==='pointerup'){const msg='조금만 더 가지 가까이! 고리가 닿으면 놓아 주세요.';benchVoice(msg);if(getComputedStyle(bubble).display==='none')button('#letter-feedback').textContent=msg}
- if(drop){carriedFrom=releasedAt;chosenTwig=drop.id;button('form').requestSubmit();carriedFrom=null;chosenTwig=null}
+ if(drop){carriedFrom=releasedAt;chosenTwig=drop.id;button('#craft form').requestSubmit();carriedFrom=null;chosenTwig=null}
 }
 grip.onpointerup=releaseTag;grip.onpointercancel=releaseTag;grip.onlostpointercapture=releaseTag;
 grip.onclick=e=>{if(skipTap&&e.detail){skipTap=false;return}

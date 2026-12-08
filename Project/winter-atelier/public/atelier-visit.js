@@ -62,6 +62,7 @@
     form.addEventListener('submit',async event=>{
      event.preventDefault();
      const name=input.value.split(/\s+/).filter(Boolean).join(' ');
+     const done=window.winterWait?window.winterWait.busy(save,'저장하는 중'):()=>{};
      save.disabled=true;result.textContent='';
      try{
       const response=await fetch('rename',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({name})});
@@ -73,7 +74,7 @@
       document.title=name?name+' · 그날 밤에 만나요':'그날 밤에 만나요 · 크리스마스 트리';
      }catch(status){
       result.textContent=status===410?'마감된 트리는 이름을 바꿀 수 없어요.':'저장하지 못했어요. 다시 눌러 주세요.';
-     }finally{save.disabled=false}
+     }finally{done();save.disabled=false}
     });
     desk.querySelector('.visit-owner-back').after(form);
    }
