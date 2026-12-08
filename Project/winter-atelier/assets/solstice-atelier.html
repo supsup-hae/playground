@@ -433,6 +433,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 #companion #speech{padding-right:16px!important}
 #say::before{content:'';float:right;width:24px;height:1em}
 #speech .speech-acts{display:flex;flex-wrap:wrap;gap:6px}
+#speech .speech-acts:has(>button:not([hidden])){margin-top:14px}
 #speech .speech-acts>button{flex:1 1 auto;margin:0!important}
 @media(prefers-reduced-motion:reduce){#say .say-c.on{animation:none}#speech :is(.keeper-action,#npc-look){transition:none}}
 
