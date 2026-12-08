@@ -4372,6 +4372,8 @@ const TAU=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>(x=clamp(x),x*x
 let greens=['#132c29','#204033','#2d593e','#37794b','#47995a','#69b272','#8bc987','#c2e0a9'],gold=['#614821','#997135','#c99949','#e0b75b','#f4d880','#fff0bd'],red=['#50252d','#8a3238','#b54342','#dc5e50','#ff8973','#ffd3a8'];
 let w,h,size,dx,dy,clock=0,angle=.3,prev=0,drag,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,start=-90,redraw=true;
 let twigs=[],projectTwig=null,dropScale=0,chosenTwig=null;
+// Guests' letter ornaments hang 30% larger than their branch anchor so each letter reads clearly on the tree.
+const ornamentSize=1.3;
 function anchorOf(item){return Number.isInteger(item?.twig)&&twigs[item.twig]?twigs[item.twig]:anchors[item?.idx??0]}
 let branches=[],drawBranches=[],plainLeaves=[],otherBranches=[],otherPlain=new Uint8Array(0),anchors=[],sky,scenery,atlas,atlasStep,chars,colors,rate=1;
 const weatherSeed=Array.from(location.pathname.replace(/(?:manage|join|screen)\/?$/,'')).reduce((seed,ch)=>(31*seed+ch.charCodeAt(0))>>>0,17)%100000;
@@ -5429,7 +5431,7 @@ function paint(){
   // Light spreading from the branch where a letter was just hung: one soft halo that widens with the ring of glyphs.
   for(const r of rings)if(r.id===item.id){const point=transform(anchor),span=Math.max(24,s*r.reach*2.3);
    ctx.save();ctx.globalAlpha=.85*r.fade;ctx.drawImage(glow('#ffd994'),point.x-span/2,point.y-span/2,span,span);ctx.restore()}
-  const radius=anchor.radius*(screening&&i===active&&f>0&&!quiet.matches?1+.5*Math.sin(Math.PI*clamp(f/.32)):1),key='item:'+item.idx;
+  const radius=anchor.radius*ornamentSize*(screening&&i===active&&f>0&&!quiet.matches?1+.5*Math.sin(Math.PI*clamp(f/.32)):1),key='item:'+item.idx;
   const age=time-(effects.get(key)??-Infinity),response=quiet.matches?0:pulse(key,time);
   const spin=item.model===4&&age<1.6&&!quiet.matches?TAU*smooth(age/1.6):0;
   const tilt=item.model===0?.48*response:item.model===2?.84*response:item.model===3?.14*response:0;
@@ -6128,7 +6130,7 @@ button('#craft form').onsubmit=async e=>{
  if(!quiet.matches){submit.disabled=true;const tile=document.createElement('canvas'),dim=108,src=fromTag||preview.getBoundingClientRect();closePanel();resize();const stage=canvas.getBoundingClientRect(),target=projectTwig(a),endX=stage.left+target.x,endY=stage.top+target.y;
  tile.className='flight';tile.style.cssText='left:0;top:0;width:108px;height:108px';document.body.append(tile);thumbnail(tile,model,pigment,yaw);
  flightIndex=items.findIndex(row=>row.idx===item.idx);const id=flightIndex;
- const move=tile.animate([{transform:'translate('+ (src.x+src.width/2-dim/2)+'px,'+(src.y+src.height/2-dim/2)+'px)'},{transform:'translate('+(endX-dim/2)+'px,'+(endY-dim/2)+'px) scale(.35)'}],{duration:740,easing:'cubic-bezier(.35,.02,.19,1)'});
+ const move=tile.animate([{transform:'translate('+ (src.x+src.width/2-dim/2)+'px,'+(src.y+src.height/2-dim/2)+'px)'},{transform:'translate('+(endX-dim/2)+'px,'+(endY-dim/2)+'px) scale('+(.35*ornamentSize)+')'}],{duration:740,easing:'cubic-bezier(.35,.02,.19,1)'});
  move.onfinish=()=>{if(item.id!==undefined){for(let k=hangRings.length-1;k>=0;k--)if(hangRings[k].id===item.id)hangRings.splice(k,1);hangRings.push({id:item.id,at:performance.now()})}acknowledge();tile.remove();if(flightIndex===id)flightIndex=-1;redraw=true;submit.disabled=false;setStep('tray',false)}}else{setStep('tray',false);closePanel();acknowledge()}
 };
 let carriedFrom=null;
