@@ -5005,6 +5005,117 @@ function drawBackdrop(cx,top,s,compact){
  }
  ctx.drawImage(backdrop,0,0,w,h);
 }
+// Glyph pen for the depth layers. Each leaf, letter-ornament glyph, bulb glow, ornament backing, snow cap and
+// music note is one call. With WebGL they are queued and drawn together into an off-screen WebGL canvas, which is
+// copied onto the tree canvas once; this replaces some twenty thousand separate canvas draws per frame.
+// Without WebGL (or when it would run in software, or the context is lost) the same calls draw on the canvas directly.
+// If copying the WebGL layer keeps costing more than 6ms (a browser that has to read the GPU image back),
+// the page also falls back to the canvas. Adding ?pen=webgl or ?pen=canvas to the address pins one of the two.
+const pinnedPen=new URLSearchParams(location.search).get('pen');
+const canvasPen={
+ begin(){},
+ sprite(sx,sy,sw,sh,x,y,dw,dh,a){ctx.globalAlpha=a;ctx.drawImage(atlas,sx,sy,sw,sh,x,y,dw,dh)},
+ rect(x,y,rw,rh,color,a){ctx.globalAlpha=a;ctx.fillStyle=color;ctx.fillRect(x,y,rw,rh)},
+ glow(tone,x,y,size,a){ctx.globalAlpha=a;ctx.drawImage(glow(tone),x,y,size,size)},
+ frost(ch,color,x,y,a){ctx.save();ctx.globalAlpha=a;ctx.fillStyle=color;ctx.fillText(ch,x,y);ctx.restore()},
+ mark(ch,size,color,x,y,a){ctx.save();ctx.globalAlpha=a;ctx.font=size+'px monospace';ctx.fillStyle=color;ctx.fillText(ch,x,y);ctx.restore()},
+ end(){}
+};
+const glyphGL=(()=>{
+ if(pinnedPen==='canvas')return null;
+ const layer=document.createElement('canvas'),pinned=pinnedPen==='webgl';
+ let gl=null,ext=null,program=null,buffer=null,texture=null,lost=false;
+ try{
+  gl=layer.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:!pinned});
+  ext=gl&&gl.getExtension('ANGLE_instanced_arrays');
+  const info=gl&&!pinned&&gl.getExtension('WEBGL_debug_renderer_info');
+  if(info&&/swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))gl=null;
+ }catch{gl=null}
+ if(!gl||!ext)return null;
+ layer.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;redraw=true});
+ const compile=(type,source)=>{const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);return sh};
+ program=gl.createProgram();
+ gl.attachShader(program,compile(gl.VERTEX_SHADER,`attribute vec2 corner;attribute vec4 dst;attribute vec4 src;attribute vec4 tint;uniform vec2 view;varying vec2 uv;varying vec4 col;
+void main(){vec2 p=dst.xy+corner*dst.zw;gl_Position=vec4(p.x/view.x*2.0-1.0,1.0-p.y/view.y*2.0,0.0,1.0);uv=src.xy+corner*src.zw;col=tint;}`));
+ gl.attachShader(program,compile(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D sheet;varying vec2 uv;varying vec4 col;
+void main(){vec4 t=texture2D(sheet,uv);gl_FragColor=vec4(t.rgb*col.rgb,t.a)*col.a;}`));
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+ gl.useProgram(program);
+ const at=name=>gl.getAttribLocation(program,name);
+ const corner=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,corner);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,0,1,1,0,1,1]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(at('corner'));gl.vertexAttribPointer(at('corner'),2,gl.FLOAT,false,0,0);
+ buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ [['dst',0],['src',16],['tint',32]].forEach(([name,offset])=>{const loc=at(name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,4,gl.FLOAT,false,48,offset);ext.vertexAttribDivisorANGLE(loc,1)});
+ const view=gl.getUniformLocation(program,'view');
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ const maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ // The sheet holds the glyph atlas, then one row of extras: a white block for flat rectangles,
+ // a glow sprite for every ribbon tone, white snow-cap glyphs in the tree font and white music notes.
+ let sheetFor=null,sheetW=1,sheetH=1,extras=null,data=new Float32Array(12*4096),count=0;
+ const tones=new Map(),parsed=new Map();
+ const rgb=color=>{let v=parsed.get(color);if(!v){const n=parseInt(color.slice(1),16);v=[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];parsed.set(color,v)}return v};
+ function buildSheet(){
+  const d=canvas.width/w,frostCell=atlasStep,markCell=96,glowCell=48,white=8;
+  const toneList=Object.values(metals).map(m=>m[1]).concat(['#ffd994','#ffe0a5']);
+  const rowH=Math.max(frostCell,markCell,glowCell,white);
+  sheetW=Math.max(atlas.width,white+toneList.length*glowCell+3*frostCell+4*markCell);sheetH=atlas.height+rowH;
+  if(sheetW>maxTexture||sheetH>maxTexture){sheetFor=atlas;return false}
+  const sheet=document.createElement('canvas');sheet.width=sheetW;sheet.height=sheetH;const c=sheet.getContext('2d');
+  c.drawImage(atlas,0,0);
+  let x=0;const y0=atlas.height;extras={};
+  c.fillStyle='#fff';c.fillRect(x,y0,white,white);extras.white=[(x+white/2)/sheetW,(y0+white/2)/sheetH];x+=white;
+  tones.clear();for(const tone of toneList){c.drawImage(glow(tone),x,y0);tones.set(tone,[x/sheetW,y0/sheetH,glowCell/sheetW,glowCell/sheetH]);x+=glowCell}
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+  c.font=(dy*d)+'px Potato,monospace';extras.frost={};
+  for(const ch of ['~',':','.']){c.fillText(ch,x+frostCell/2,y0+frostCell/2);extras.frost[ch]=[x/sheetW,y0/sheetH,frostCell/sheetW,frostCell/sheetH,frostCell/d];x+=frostCell}
+  c.font='64px monospace';extras.mark={};
+  for(const ch of ['♪','♫','~','*']){c.fillText(ch,x+markCell/2,y0+markCell/2);extras.mark[ch]=[x/sheetW,y0/sheetH,markCell/sheetW,markCell/sheetH,markCell/64];x+=markCell}
+  gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
+  sheetFor=atlas;return true;
+ }
+ let usable=false;
+ function push(x,y,qw,qh,u,v,uw,vh,r,g,b,a){
+  if(!(a>0))return;
+  if(count*12+12>data.length){const grown=new Float32Array(data.length*2);grown.set(data);data=grown}
+  const o=count*12;data[o]=x;data[o+1]=y;data[o+2]=qw;data[o+3]=qh;data[o+4]=u;data[o+5]=v;data[o+6]=uw;data[o+7]=vh;
+  data[o+8]=r;data[o+9]=g;data[o+10]=b;data[o+11]=a>1?1:a;count++;
+ }
+ const pen={
+  begin(){count=0},
+  sprite(sx,sy,sw,sh,x,y,dw,dh,a){push(x,y,dw,dh,sx/sheetW,sy/sheetH,sw/sheetW,sh/sheetH,1,1,1,a)},
+  rect(x,y,rw,rh,color,a){const c=rgb(color);push(x,y,rw,rh,extras.white[0],extras.white[1],0,0,c[0],c[1],c[2],a)},
+  glow(tone,x,y,size,a){const t=tones.get(tone);if(t)push(x,y,size,size,t[0],t[1],t[2],t[3],1,1,1,a);else{pen.end();canvasPen.glow(tone,x,y,size,a);pen.begin()}},
+  frost(ch,color,x,y,a){const f=extras.frost[ch],c=rgb(color),half=f[4]/2;push(x-half,y-half,f[4],f[4],f[0],f[1],f[2],f[3],c[0],c[1],c[2],a)},
+  mark(ch,size,color,x,y,a){const m=extras.mark[ch];if(!m){pen.end();canvasPen.mark(ch,size,color,x,y,a);pen.begin();return}
+   const c=rgb(color),q=m[4]*size;push(x-q/2,y-q/2,q,q,m[0],m[1],m[2],m[3],c[0],c[1],c[2],a)},
+  // Draw everything queued since begin() and copy it onto the tree canvas.
+  end(){
+   if(!count)return;
+   gl.viewport(0,0,layer.width,layer.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+   gl.uniform2f(view,w,h);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,count*12),gl.STREAM_DRAW);
+   const from=performance.now();
+   ext.drawArraysInstancedANGLE(gl.TRIANGLES,0,6,count);
+   ctx.save();ctx.globalAlpha=1;ctx.drawImage(layer,0,0,w,h);ctx.restore();count=0;
+   if(!pinned&&copyCosts.length<24){copyCosts.push(performance.now()-from);
+    if(copyCosts.length===24&&copyCosts.sort((a,b)=>a-b)[12]>6){lost=true;redraw=true}}
+  }
+ };
+ const copyCosts=[];
+ return {
+  // The WebGL pen when it can draw this frame, otherwise null.
+  pen(){
+   if(lost||gl.isContextLost())return null;
+   if(layer.width!==canvas.width||layer.height!==canvas.height){layer.width=canvas.width;layer.height=canvas.height}
+   if(sheetFor!==atlas)usable=buildSheet();
+   return usable?pen:null;
+  }
+ };
+})();
 function paint(){
  if(!w)return;ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  const age=letterClock-start,letter=scene==='show'&&screening&&host&&items[active]?.text?items[active]:null,hold=letter?readingTime(letter.text):0,
@@ -5201,35 +5312,37 @@ function paint(){
   }
  }
  const power=circuitBrightness(time-(effects.get('light-circuit')??-Infinity),quiet.matches);
+ const pen=glyphGL?.pen()||canvasPen,penName=pen===canvasPen?'canvas':'webgl';
+ if(document.documentElement.dataset.glyphPen!==penName)document.documentElement.dataset.glyphPen=penName;
+ pen.begin();
  for(const bin of bins)for(let n=0;n<bin.length;n++){const p=bin[n],g=p.g;
- if(g.glyph){ctx.save();ctx.globalAlpha=g.alpha;ctx.font=Math.max(9,s*g.height*p.proj)+'px monospace';ink(p.x,p.y,g.glyph,g.color);ctx.restore();continue}
+ if(g.glyph){pen.mark(g.glyph,Math.max(9,s*g.height*p.proj),g.color,p.x,p.y,g.alpha);continue}
  const near=clamp(.53+p.depth*1.7),side=tile*g.scale*p.proj;
- ctx.globalAlpha=(g.personal?1:.20+.8*near)*(g.owner===-2?.8-.54*f:g.owner===0?1-f:1)*p.light;
+ let alpha=(g.personal?1:.20+.8*near)*(g.owner===-2?.8-.54*f:g.owner===0?1-f:1)*p.light;
  if(g.frost){
   const cover=clamp(canopySnow*g.exposure*1.6-.04);
   if(cover>0){
-   ctx.save();ctx.globalAlpha*=.30+.66*cover;ctx.fillStyle='#d2e4df';
-   const y=p.y-side*.24,x=p.x-side*.13;
-   ctx.fillText(cover>.73?'~':cover>.31?':':'.',x,y);
-   if(cover>.45){ctx.fillStyle='#faf6df';ctx.fillText('.',x+side*.30,y-side*.08)}
-   ctx.restore();
+   const a=alpha*(.30+.66*cover),y=p.y-side*.24,x=p.x-side*.13;
+   pen.frost(cover>.73?'~':cover>.31?':':'.','#d2e4df',x,y,a);
+   if(cover>.45)pen.frost('.','#faf6df',x+side*.30,y-side*.08,a);
    if(p.x>=0&&p.x<w&&p.y>=0&&p.y<h)flakesOnBranches.push({x:p.x,y:p.y-side*.24,mass:cover*2.8});
   }
  }
- if(g.bulb){ctx.globalAlpha=Math.min(1,Math.max(.47,near)*p.light*(1-.55*f)*power);const span=Math.max(14,side*2.85);ctx.drawImage(glow(metals[preferences.ribbon][1]),p.x-span/2,p.y-span/2,span,span)}
- if(!g.bulb&&g.hit==='light-circuit')ctx.globalAlpha*=Math.min(1,power);
+ if(g.bulb){alpha=Math.min(1,Math.max(.47,near)*p.light*(1-.55*f)*power);const span=Math.max(14,side*2.85);pen.glow(metals[preferences.ribbon][1],p.x-span/2,p.y-span/2,span,alpha)}
+ if(!g.bulb&&g.hit==='light-circuit')alpha*=Math.min(1,power);
  if(g.personal){
   // Cover the foliage between character strokes while preserving the mesh silhouette and holes.
   // When ornaments are thinned, the patch also fills this glyph's cell, standing in for the glyphs dropped from it.
-  const patch=side*.46;ctx.fillStyle='#312a34';
+  const patch=side*.46;
   if(p.thinned){const c=p.ornamentStep,cx=Math.floor(p.x/c)*c,cy=Math.floor(p.y/c)*c,x0=Math.min(cx,p.x-patch/2),y0=Math.min(cy,p.y-patch/2);
-   ctx.fillRect(x0,y0,Math.max(cx+c,p.x+patch/2)-x0,Math.max(cy+c,p.y+patch/2)-y0)}
-  else ctx.fillRect(p.x-patch/2,p.y-patch/2,patch,patch);
+   pen.rect(x0,y0,Math.max(cx+c,p.x+patch/2)-x0,Math.max(cy+c,p.y+patch/2)-y0,'#312a34',alpha)}
+  else pen.rect(p.x-patch/2,p.y-patch/2,patch,patch,'#312a34',alpha);
  }
- ctx.drawImage(atlas,p.loading,p.ember>.5?(greens.length+4)*atlasStep:g.ay,atlasStep,atlasStep,p.x-side/2,p.y-side/2,side,side);
+ pen.sprite(p.loading,p.ember>.5?(greens.length+4)*atlasStep:g.ay,atlasStep,atlasStep,p.x-side/2,p.y-side/2,side,side,alpha);
  if(p.light>.25&&p.x>=0&&p.y>=0&&p.x<w&&p.y<h){const k=Math.floor(p.y/5)*hitCols+Math.floor(p.x/5);
   hitStamp[k]=hitFrame;hitValue[k]=g.hit||(g.car!==undefined?'train':g.tree?'tree':'ground')}
  }
+ pen.end();
  const steamAge=time-(effects.get('train')??-Infinity);
  if(steamAge<2&&enabled('train')){
   const engine=cars[0],source=transform({x:engine.x+.031*engine.u,y:.92,z:engine.z+.031*engine.v});
