@@ -319,6 +319,8 @@ body.viewing #companion{display:none!important}body.viewing #gnome canvas{transf
  #speech{width:min(100%,350px);align-self:center}
 }
 .stage>canvas{user-select:none;-webkit-user-select:none}
+/* On a phone the keeper's bubble sits right over the snow hill; while a sled waits there, the bubble rises above it. */
+@media(max-width:760px){body.sled-found #speech{margin-bottom:80px}}
 [data-shared] #keeper-nav, [data-shared] .show .tabs, [data-shared] [hidden]{display:none!important}
 [data-shared][data-projector] #companion{display:none!important}
 [data-shared] #atelier:not(.show) .caption{top:clamp(100px,15vh,170px)}
@@ -3037,7 +3039,9 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  const integratedTrack={integrated:true,left:0,span:0,top:0};
  function activeTrack(){
   if(!sleds.some(s=>!s.santa))return null;
-  if(!groundDock())return dockBank()||null;
+  // A sled rides the control strip when that strip is a visible shelf. When the strip is hidden (the shared
+  // tree pages hide it, including the owner's), the sled falls back to the snow hill so it never goes missing.
+  if(!groundDock()){const dock=dockBank();if(dock)return dock}
   const span=Math.min(150,width*.42);
   Object.assign(integratedTrack,{left:(width-span)*.5,span,top:height-Math.min(23,height*.07)});
   return integratedTrack;
