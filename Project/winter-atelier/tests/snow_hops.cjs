@@ -57,8 +57,8 @@ async function makePage(browser,opts,seed){
  return [p,errors];
 }
 async function openSnow(p){
- await p.locator('#gnome').click();
- await p.locator('#npc-snow').click();
+ // The keeper guides snow play in its bubble; these checks drive the tool panel directly.
+ await p.evaluate(()=>document.getElementById('snow-launch').click());
 }
 const base={v:1,accumulation:2,floor:Array(245).fill(9),dock:Array(20).fill(12),sleds:[],balls:[]};
 function slopes(st){
