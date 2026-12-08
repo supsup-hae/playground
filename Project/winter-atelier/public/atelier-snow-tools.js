@@ -10,13 +10,13 @@ window.openSnowWorkshop = function ({weather,quiet,paused,outdoor}) {
  panel.innerHTML=`
  <div class="snow-title"><h2 id="snow-tools-title">눈밭 놀이</h2><button class="snow-close" type="button" aria-label="눈밭 놀이 닫기">×</button></div>
  <div class="snow-pair" role="group" aria-label="눈밭 놀이 도구">
-   <button type="button" data-snow-mode="sweep" aria-pressed="true"><span class="snow-pict" aria-hidden="true">///</span>눈 쓸기</button>
-   <button type="button" data-snow-mode="roll" aria-pressed="false"><span class="snow-pict" aria-hidden="true">··oO</span>눈 굴리기</button>
+   <button type="button" data-snow-mode="sweep" aria-pressed="true"><span class="snow-pict" aria-hidden="true">///</span>쌓인 눈 쓸기</button>
+   <button type="button" data-snow-mode="roll" aria-pressed="false"><span class="snow-pict" aria-hidden="true">··oO</span>눈덩이 굴리기</button>
  </div>
  <p class="snow-help"></p>
- <button class="snow-build" type="button">눈사람 빚기</button>
+ <button class="snow-build" type="button">눈사람 만들기</button>
  <button type="button" class="snow-perch" hidden>아래 선반에 올리기</button>
- <div class="snow-extra"><button type="button" data-sweep>눈길 한 번 쓸기</button><button type="button" data-clear>눈밭 비우기</button></div>
+ <div class="snow-extra"><button type="button" data-sweep>눈길 내기</button><button type="button" data-clear>눈밭 비우기</button></div>
  <details class="snow-clues"><summary>트리 안 겨울밤의 작은 비밀 · 힌트 보기</summary>
  <details><summary>목도리 속 방울</summary><p>트리 화면에서 눈덩이 셋을 쌓아 눈사람을 빚은 뒤 여러 번 톡톡 깨워 보세요. 아홉 번째엔 숨겨 둔 방울이 딸랑 울린답니다.</p></details>
  <details><summary>언덕 너머로</summary><p>트리 아래 눈밭에 숨어 있던 썰매를 좌우로 밀다가 눈 언덕 끝에서 손을 놓아 보세요.</p></details>
