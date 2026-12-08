@@ -4971,8 +4971,42 @@ let cellFrame=0,cellStamp=new Uint32Array(0),cellDepth=new Float32Array(0),cellP
 // Glyph positions and depth layers are reused every frame. Building them anew allocated several megabytes
 // per frame on a tree full of letters, and the garbage collector then paused the page.
 const placePool=[],depthBins=Array.from({length:512},()=>[]);let placeUsed=0;
+// The sky, the scenery light and the dimming veil are painted into one cached layer.
+// It is repainted when the tree moves on screen or the canvas changes, and the slow aurora refreshes it
+// five times a second; an indoor fire flickers, so that scene repaints it every frame as before.
+let backdrop=null,backdropKey='',backdropAt=-Infinity;
+function paintBackdrop(c,cx,top,s,compact){
+ c.fillStyle='#04070c';c.fillRect(0,0,w,h);
+ c.drawImage(sky,0,0,w,h);
+ if(!compact)WinterScenery.light(c,scenery,w,h,quiet.matches?0:clock);
+ // Keep the dimming on the scenery plane, including animated fire and aurora.
+ // The soft centre follows the tree through zoom, pan and message reveals.
+ c.save();
+ c.translate(cx,top+s*.57);
+ c.scale(s*.65,s*.82);
+ const veil=c.createRadialGradient(0,0,0,0,0,1);
+ veil.addColorStop(0,'rgba(0,0,0,.712)');
+ veil.addColorStop(.52,'rgba(0,0,0,.688)');
+ veil.addColorStop(1,'rgba(0,0,0,.456)');
+ c.fillStyle=veil;
+ c.fillRect(-cx/(s*.65),-(top+s*.57)/(s*.82),w/(s*.65),h/(s*.82));
+ c.restore();
+}
+function drawBackdrop(cx,top,s,compact){
+ const fire=!compact&&scenery?.indoor&&scenery.fire&&!quiet.matches;
+ if(fire){paintBackdrop(ctx,cx,top,s,compact);return}
+ if(!backdrop||backdrop.width!==canvas.width||backdrop.height!==canvas.height){
+  backdrop=document.createElement('canvas');backdrop.width=canvas.width;backdrop.height=canvas.height;backdropKey=''}
+ const key=[cx,top,s,compact,w,h].join(),now=performance.now();
+ const aurora=!compact&&scenery?.curtain&&!quiet.matches;
+ if(key!==backdropKey||backdrop.sky!==sky||aurora&&now-backdropAt>200){
+  const b=backdrop.getContext('2d');b.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+  paintBackdrop(b,cx,top,s,compact);backdropKey=key;backdrop.sky=sky;backdropAt=now;
+ }
+ ctx.drawImage(backdrop,0,0,w,h);
+}
 function paint(){
- if(!w)return;ctx.fillStyle='#04070c';ctx.fillRect(0,0,w,h);ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ if(!w)return;ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  const age=letterClock-start,letter=scene==='show'&&screening&&host&&items[active]?.text?items[active]:null,hold=letter?readingTime(letter.text):0,
  f=letter&&!letter.hidden?smooth(age/driftTime)-smooth((age-driftTime-hold)/driftTime):0,wide=w>580;
  let cx=w*(.5-(wide?.195:0)*f)+panX*(1-f),sceneZoom=1+(zoom-1)*(1-f),top=groundOrigin*(1-f)+h*.095*f+panY*(1-f)+(1-sceneZoom)*size*.5-(wide?0:h*.044*f),s=size*sceneZoom*(1-(wide?0:.18)*f);
@@ -4981,21 +5015,8 @@ function paint(){
   else{cx=w*.295;s=Math.min(size,w*.48,h*.77);top=(h-s)*.46}
  }
  function ink(x,y,char,col){ctx.fillStyle=col;ctx.fillText(char,x,y)}
- ctx.drawImage(sky,0,0,w,h);
  const compact=compactDraw();
- if(!compact)WinterScenery.light(ctx,scenery,w,h,quiet.matches?0:clock);
- // Keep the dimming on the scenery plane, including animated fire and aurora.
- // The soft centre follows the tree through zoom, pan and message reveals.
- ctx.save();
- ctx.translate(cx,top+s*.57);
- ctx.scale(s*.65,s*.82);
- const veil=ctx.createRadialGradient(0,0,0,0,0,1);
- veil.addColorStop(0,'rgba(0,0,0,.712)');
- veil.addColorStop(.52,'rgba(0,0,0,.688)');
- veil.addColorStop(1,'rgba(0,0,0,.456)');
- ctx.fillStyle=veil;
- ctx.fillRect(-cx/(s*.65),-(top+s*.57)/(s*.82),w/(s*.65),h/(s*.82));
- ctx.restore();
+ drawBackdrop(cx,top,s,compact);
  if(!compact||!compactSlow)snowField?.flyby(ctx,canvas.getBoundingClientRect());
 
  let gaze=angle;
