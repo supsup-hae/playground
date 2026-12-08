@@ -429,6 +429,11 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 #speech :is(.keeper-action,#npc-look){transition:opacity .22s ease}
 #speech.typing :is(.keeper-action,#npc-look){opacity:0;visibility:hidden}
 #speech.typing{pointer-events:auto;cursor:pointer}
+/* The bubble hugs its words: a little room for the close mark on the first line only, choices share the row. */
+#companion #speech{padding-right:16px!important}
+#say::before{content:'';float:right;width:24px;height:1em}
+#speech .speech-acts{display:flex;flex-wrap:wrap;gap:6px}
+#speech .speech-acts>button{flex:1 1 auto;margin:0!important}
 @media(prefers-reduced-motion:reduce){#say .say-c.on{animation:none}#speech :is(.keeper-action,#npc-look){transition:none}}
 
 /* Place the desk in the scene's right half, using real viewport space rather than a fixed cap. */
@@ -561,7 +566,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 }
 </style>
 <nav id="keeper-nav" aria-label="시안 장면"><button data-scene="before">점등 전</button><button data-scene="after">점등 후</button><button data-scene="show">상영 화면</button></nav>
-<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 걸기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈밭 놀이</button></div><span id="keeper-hint" aria-hidden="true">저를 톡 눌러 편지 걸기</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
+<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><div class="speech-acts"><button class="keeper-action" id="npc-letter">편지를 써볼까요?</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈을 가지고 놀아볼까요?</button></div></div><span id="keeper-hint" aria-hidden="true">저를 톡 눌러 편지 걸기</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -6100,9 +6105,19 @@ let seen=new Set(),footFrame=0,cookieHeard=false,lastClue='',deerGreeted=false;
 try{seen=new Set(JSON.parse(localStorage.getItem(greetingKey)||'[]'))}catch{}
 // Lay a keeper line out whole (hidden), then reveal it letter by letter so wrapping never jumps.
 // Screen readers get the full line at once; a press on the bubble shows the rest straight away.
+// Balanced lines leave the box as wide as the unbroken line; narrow it to the widest line actually drawn.
+function fitLine(el,letters){
+ const rows=new Map();
+ for(const c of letters){const r=c.getBoundingClientRect();if(!r.width)continue;const k=Math.round(r.top),o=rows.get(k);rows.set(k,o?[Math.min(o[0],r.left),Math.max(o[1],r.right)]:[r.left,r.right])}
+ if(!rows.size)return;
+ const first=Math.min(...rows.keys()),room=parseFloat(getComputedStyle(el,'::before').width)||0;let w=0;
+ for(const [k,[l,r]] of rows)w=Math.max(w,r-l+(k===first?room:0));
+ const k=el.clientWidth?el.getBoundingClientRect().width/el.clientWidth:1;
+ el.style.width=Math.ceil(w/k)+2+'px';
+}
 let typeTimer=0,typeRest=null;
 function typeLine(el,text,box){
- clearTimeout(typeTimer);typeRest=null;box.classList.remove('typing');el.classList.remove('by-sentence');el.replaceChildren();
+ clearTimeout(typeTimer);typeRest=null;box.classList.remove('typing');el.classList.remove('by-sentence');el.style.width='';el.replaceChildren();
  if(!text)return;
  const sr=document.createElement('span');sr.className='say-sr';sr.textContent=text;
  const shown=document.createElement('span');shown.setAttribute('aria-hidden','true');
@@ -6113,14 +6128,23 @@ function typeLine(el,text,box){
   if(i)shown.append(' ');shown.append(line);
  });
  el.append(sr,shown);
- const lh=parseFloat(getComputedStyle(el).lineHeight)||22;
- if(sentences.length>1&&shown.getBoundingClientRect().height>lh*1.5)el.classList.add('by-sentence');
  const finish=()=>{clearTimeout(typeTimer);typeRest=null;for(const c of letters)c.classList.add('on');box.classList.remove('typing')};
- if(quiet.matches||!letters.length){finish();return}
+ // Sentence lines are measured at the bubble's full width (a block per sentence would shrink it), then the bubble hugs them.
+ const layout=()=>{const lh=parseFloat(getComputedStyle(el).lineHeight)||22;el.classList.remove('by-sentence');el.style.width='';
+  // The bubble may be mid pop (scaled), so read sizes in layout pixels.
+  const full=el.clientWidth,k=full?el.getBoundingClientRect().width/full:1;
+  if(full&&sentences.length>1&&shown.getBoundingClientRect().height/k>lh*1.5){el.style.width=full+'px';el.classList.add('by-sentence')}
+  fitLine(el,letters)};
+ if(quiet.matches||!letters.length){finish();layout();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if(shown.isConnected)layout()});return}
  box.classList.add('typing');typeRest=finish;let i=0;
  const step=()=>{const c=letters[i++];c.classList.add('on');if(i>=letters.length){finish();return}
   typeTimer=setTimeout(step,/[.!?…]/.test(c.textContent)?210:/[,~]/.test(c.textContent)?120:36)};
- step();
+ // Measure in the keeper's own letters: wait for the font on the very first line of a visit.
+ const go=()=>{
+  if(!shown.isConnected||typeRest!==finish)return;
+  layout();step();
+ };
+ if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(go);else go();
 }
 bubble.addEventListener('click',e=>{if(typeRest&&!e.target.closest('button'))typeRest()});
 let keeperMenu=false;
