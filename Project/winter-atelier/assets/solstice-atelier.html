@@ -5541,14 +5541,14 @@ function roleUI(){
  root.dataset.role=host?'manager':'member';
  button('.tabs').toggleAttribute('aria-hidden',keeperDock());
  if(remote){
-  button('header small').textContent=host?'트리 관리':remote.published?'지금 다 같이 편지를 읽고 있어요':'걸어 둔 편지는 그날 밤 다 같이 읽어요';
+  button('header small').textContent=remote.name||(host?'트리 관리':remote.published?'지금 다 같이 편지를 읽고 있어요':'걸어 둔 편지는 그날 밤 다 같이 읽어요');
   button('[data-view=craft]').lastElementChild.textContent=host?'장식 꾸미기':'편지 걸기';
   button('#join-cta').hidden=true;
  }
  button('#show').hidden=!host||projector||(!!remote&&!screening);
- if(remote&&!host&&!remote.published){button('.caption h1').textContent='함께 꾸미는 크리스마스 트리';button('#count').textContent='걸린 장식 '+items.length+'개 · 편지는 불이 켜질 때 열려요.'}
+ if(remote&&!host&&!remote.published){button('.caption h1').textContent=remote.name||'함께 꾸미는 크리스마스 트리';button('#count').textContent='걸린 장식 '+items.length+'개 · 편지는 불이 켜질 때 열려요.'}
  else{
-  button('.caption h1').textContent=remote&&host?(remote.published?'다 같이 읽는 중':'첫 점등 준비'):'우리의 크리스마스 트리';
+  button('.caption h1').textContent=remote&&host?(remote.published?'다 같이 읽는 중':'첫 점등 준비'):remote&&remote.name||'우리의 크리스마스 트리';
   if(remote&&host)button('#count').textContent='읽을 편지 '+items.filter(i=>!i.hidden).length+'통 · 숨긴 편지 '+items.filter(i=>i.hidden).length+'통';
  }
 }

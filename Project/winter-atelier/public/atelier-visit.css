@@ -21,6 +21,13 @@ html[data-shared] #console a.visit-owner-back {
  min-height:44px;width:max-content;margin:0 8px 4px 0;padding:0 2px;border:none;background:none;color:#d7e1d2;
  font:650 13px/1.3 system-ui;text-decoration:underline;text-underline-offset:4px;display:flex
 }
+html[data-shared] #console .visit-tree-name {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 8px}
+html[data-shared] #console .visit-tree-name label {flex-basis:100%;font:700 12px/1.3 system-ui;letter-spacing:.05em;color:var(--lp-ink-soft,#5b4a36)}
+html[data-shared] #console .visit-tree-name input {flex:1 1 160px;min-width:0;min-height:40px;box-sizing:border-box;padding:6px 10px;border:1px solid #2b211855;border-radius:6px;background:#fffaf0;color:var(--lp-ink,#2b2118);font:16px/1.3 system-ui}
+html[data-shared] #console .visit-tree-name button {min-height:40px;padding:0 14px;border:1px solid #2b211833!important;border-radius:6px!important;background:#fff7e6!important;color:var(--lp-ink,#2b2118)!important;font:650 14px/1 system-ui;cursor:pointer}
+html[data-shared] #console .visit-tree-name button:disabled {opacity:.55}
+html[data-shared] #console .visit-tree-name-result {flex-basis:100%;margin:0;color:#8a5a1c;font:650 13px/1.4 system-ui}
+html[data-shared] #console .visit-tree-name-result:empty {display:none}
 html[data-shared] #console .visit-owner-steps {
  background:#1529289c;border:1px solid #a5bf9e50;border-radius:8px;
  margin:8px 0 10px;padding:9px 10px;color:#e8e8d5;font:14px/1.5 system-ui;word-break:keep-all

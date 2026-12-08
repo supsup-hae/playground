@@ -100,7 +100,18 @@ def new_links(tree, kinds=('invite','screen')):
         values[kind+'_digest']=mac('verify',code)
     return values
 
+NAME_MAX=20
+
+def tree_name(value):
+    # The tree's own name: optional, one line, up to NAME_MAX characters. Empty means no name.
+    if value is None:return ''
+    if not isinstance(value,str):raise ValueError('tree_name')
+    name=' '.join(value.split())
+    if len(name)>NAME_MAX or re.search(r'[\x00-\x1f\x7f]',name):raise ValueError('tree_name')
+    return name
+
 def validate(op,d):
+    if op=='rename':return dict(name=tree_name(d.get('name')))
     if op=='letter':
         note=d['text'].strip();name=d.get('name','').strip() or '익명'
         if '\0' in note+name: raise ValueError
@@ -192,14 +203,16 @@ def special_date(value, today):
         raise ValueError('special_date')
     return selected
 
-def create_form(today, error=False):
-    message='<p role="alert">오늘부터 1년 사이의 날짜 중에서 골라 주세요.</p>' if error else ''
+def create_form(today, error=None, name=''):
+    message={'date':'<p role="alert">오늘부터 1년 사이의 날짜 중에서 골라 주세요.</p>','name':f'<p role="alert">트리 이름은 {NAME_MAX}자까지 쓸 수 있어요.</p>'}.get(error,'')
     return document('<main><a href="/">← 처음으로</a><h1>트리에 불을 켤 날을 정해요</h1>'
                     '<p>송년회나 크리스마스 파티처럼 다 같이 모이는 밤으로 골라 보세요.</p>'
                     +message+f'<form method="post" action="/create"><label for="special-date">불 켜는 날 (한국 시간)</label>'
                     f'<input id="special-date" name="specialDate" type="date" required min="{today}" '
                     f'max="{today+timedelta(days=MAX_DAYS)}" value="{today+timedelta(days=7)}">'
                     '<p>정한 날 다음 날 아침 6시(한국 시간)까지 편지를 모으고 불을 켤 수 있어요. 마감 뒤에도 30일 동안 편지를 파일로 저장해 간직할 수 있어요.</p>'
+                    f'<label for="tree-name">트리 이름 (안 써도 돼요)</label><input id="tree-name" name="treeName" maxlength="{NAME_MAX}" '
+                    f'placeholder="예: 우리 팀 송년회" autocomplete="off" value="{html.escape(name)}">'
                     '<button>트리 만들기</button></form></main>')
 
 # Owners delete a tree from the home list too, not only from the folded panel on the manage page.
@@ -258,7 +271,7 @@ def dispatch(s):
         if s.get('winter_auth'):
             try:
                 result=call('list',owner=s.user())
-                forms='<section id="my-trees"><h2>내 트리</h2><ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 트리 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 파일로 저장</a> <button type="button" class="tree-delete" data-tree="'+html.escape(r['id'])+'">트리 지우기</button></li>' for r in result['trees'])+'</ul></section>'+TREE_DELETE+'<form action="/logout" method="post"><button>로그아웃</button></form>'
+                forms='<section id="my-trees"><h2>내 트리</h2><ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">'+html.escape(r.get('name') or '내 트리 · '+r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 파일로 저장</a> <button type="button" class="tree-delete" data-tree="'+html.escape(r['id'])+'">트리 지우기</button></li>' for r in result['trees'])+'</ul></section>'+TREE_DELETE+'<form action="/logout" method="post"><button>로그아웃</button></form>'
                 before, account = home.split('<!--account:start-->',1)
                 home = before + forms + account.split('<!--account:end-->',1)[1]
             except Failure as e:
@@ -309,11 +322,14 @@ def dispatch(s):
             raise
         today=seoul_today()
         if not post:return ret(create_form(today),kind='text/html')
+        raw_name=data.get('treeName') if isinstance(data.get('treeName'),str) else ''
+        try:name=tree_name(raw_name)
+        except ValueError:return ret(create_form(today,error='name',name=raw_name[:NAME_MAX]),400,'text/html')
         try:selected=special_date(data.get('specialDate'),today)
-        except ValueError:return ret(create_form(today,error=True),400,'text/html')
+        except ValueError:return ret(create_form(today,error='date',name=name),400,'text/html')
         tree=str(uuid.uuid4())
         try:
-            call('create_for_day',owner=uid,tree=tree,data={'specialDate':selected.isoformat()},**new_links(tree))
+            call('create_for_day',owner=uid,tree=tree,data={'specialDate':selected.isoformat(),'name':name},**new_links(tree))
         except Failure as exc:
             if exc.error not in ('daily_limit','active_limit','creation_paused'):
                 raise
@@ -367,10 +383,14 @@ def dispatch(s):
         page=(ASSETS/'solstice-atelier.html').read_text().replace('<html lang="ko">','<html lang="ko" data-shared>',1)
         page=page.replace('<meta charset=', '<base href="'+prefix+surface+'/"><meta charset=',1)
         for name in STATIC:page=page.replace('"'+name+'"','"/'+name+'"')
+        if state.get('name'):
+            name=html.escape(state['name'])
+            page=page.replace('<title>그날 밤에 만나요 · 크리스마스 트리</title>','<title>'+name+' · 그날 밤에 만나요</title>',1)
+            page=page.replace('<section class="await-light" hidden><small>그날 밤에 만나요</small>','<section class="await-light" hidden><small>'+name+'</small>',1)
         boot=json.dumps(state,ensure_ascii=True).replace('<',r'\u003c')
         return ret(page.replace('<script>','<script>window.atelierState='+boot+';</script><script>',1),kind='text/html')
     if surface=='screen' or surface=='join' and action not in ('letter','report'):raise Failure(403)
-    if action not in ('letter','moderate','publish','settings','control','rotate','screen_rotate','disable','close','report','ack_report','delete_tree'):raise Failure(405)
+    if action not in ('letter','rename','moderate','publish','settings','control','rotate','screen_rotate','disable','close','report','ack_report','delete_tree'):raise Failure(405)
     data=validate(action,data)
     if action=='letter':ctx['fingerprint']=mac('payload',compact(data))
     if action in ('rotate','screen_rotate'):ctx.update(new_links(tree,('invite' if action=='rotate' else 'screen',)))
