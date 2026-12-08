@@ -25,7 +25,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 STATIC = {"atelier-font.css", "atelier-snow-tools.css", "atelier-qrcode.js", "atelier-snow.js", "atelier-scenery.js", "atelier-snow-tools.js"}
 UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 ERRORS = {401:"트리 주인만 들어올 수 있어요. 먼저 로그인해 주세요.",403:"이 트리에 들어올 수 없어요. 트리 주인에게 새 초대 링크를 받아 주세요.",
-          410:"이 트리는 편지 받기를 모두 마쳤어요.",429:"손님이 잠시 많이 모였어요. 조금 뒤에 다시 시도해 주세요.",503:"잠시 연결이 쉬어 가고 있어요. 조금 뒤에 다시 시도해 주세요."}
+          410:"이 트리는 편지 받기를 모두 마쳤어요.",429:"손님이 잠시 많이 모였어요. 조금 뒤에 다시 시도해 주세요.",503:"잠시 연결이 끊겼어요. 조금 뒤에 다시 시도해 주세요."}
 
 class Failure(Exception):
     def __init__(self, status, error=None, retry=None, limit=None):
@@ -278,7 +278,7 @@ def dispatch(s):
                 return go('/account?login_error=1')
             return go('/')
         message='<p role="alert">로그인을 마무리하지 못했어요. 다시 한 번 시도해 주세요.</p>' if 'login_error' in query else ''
-        return ret(document('<h1>트리 주인 로그인</h1><p>겨울 트리를 세우려면 Google 계정으로 로그인해 주세요. 초대장을 받은 손님은 로그인 없이 QR만으로 바로 들어올 수 있어요.</p>'+message+'<form method="post" action="/login"><button>Google로 계속하기</button></form>'),kind='text/html')
+        return ret(document('<h1>트리 주인 로그인</h1><p>크리스마스 트리를 만들려면 Google 계정으로 로그인해 주세요. 초대장을 받은 손님은 로그인 없이 QR만으로 바로 들어올 수 있어요.</p>'+message+'<form method="post" action="/login"><button>Google로 계속하기</button></form>'),kind='text/html')
     if post and path=='/login':
         if env.get('HTTP_ORIGIN')!=s.origin:
             return go(s.origin+'/account')
@@ -316,7 +316,7 @@ def dispatch(s):
             if exc.error=='daily_limit':
                 title=f'오늘은 트리를 최대 {exc.limit}그루까지 세울 수 있어요.' if type(exc.limit) is int else '오늘 세울 수 있는 트리를 모두 세웠어요.'
             else:
-                title='지금 열어 둘 수 있는 트리가 가득 찼어요.' if exc.error=='active_limit' else '공방이 잠시 쉬어 가는 시간이라 지금은 새 트리를 세울 수 없어요.'
+                title='지금 열어 둘 수 있는 트리가 가득 찼어요.' if exc.error=='active_limit' else '지금은 잠시 새 트리를 만들 수 없어요.'
             return ret(document('<main><h1>'+title+'</h1><a href="/#my-trees">내 트리 목록으로</a></main>'),exc.status,'text/html')
         return go('/t/'+tree+'/manage')
     match=re.fullmatch(r'/t/('+UUID+r')/(invite|screen-invite|manage|join|screen)(?:/([a-z_]*))?/?',path)
