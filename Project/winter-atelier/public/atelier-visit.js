@@ -25,14 +25,14 @@
  if(view==='account'){
   const form=document.querySelector('form[action="/login"]');
   if(form){
-   form.after(anchor('/','처음 화면으로','visit-quick'));
+   form.after(anchor('/','처음으로','visit-quick'));
   }
  }
  if(view==='create'){
   const date=document.querySelector('input[type="date"]');
   const form=date?.form;
   if(date&&form){
-   const help=element('p','visit-create-help','편지는 그날 밤 12시까지 받아요(한국 시간). 불은 트리 주인이 원하는 때에 켤 수 있어요.');
+   const help=element('p','visit-create-help','정한 날 밤 12시(한국 시간)까지 편지를 모으고 불을 켤 수 있어요. 마감 뒤에도 30일 동안 편지를 파일로 저장해 간직할 수 있어요.');
    help.id='visit-date-help';
    const original=[...form.children].find(el=>el.tagName==='P');
    if(original)original.replaceWith(help);else date.after(help);
@@ -40,8 +40,8 @@
   }
  }
  if(view==='arrival'&&!main?.classList.contains('visit-recovery')&&main?.querySelector('[role="status"]')){
-  const sub=element('p','visit-arrival-help','받은 링크로 들어오면 로그인하지 않아도 돼요.');
-  main.append(sub,anchor('/','처음 화면으로','visit-quick'));
+  const sub=element('p','visit-arrival-help','초대 링크로 찾아오셨다면 로그인 없이 바로 편지를 걸 수 있어요.');
+  main.append(sub,anchor('/','처음으로','visit-quick'));
  }
  const owner=root?.dataset.role==='manager';
  if(owner){
@@ -53,9 +53,9 @@
    const show=()=>{
     const live=desk.querySelector('#stage-status')?.textContent.trim();
     const publish=desk.querySelector('#publish');
-    const text=live==='읽는 중'?'큰 화면에 지금 편지가 나와요. 다음 편지로 넘기거나 잠깐 멈출 수 있어요.':
-     live==='잠깐 멈춤'?'잠깐 멈춰 있어요. 준비되면 이어서 읽을 수 있어요.':
-     publish?.disabled?'초대 QR을 나눠 주세요. 편지가 한 통이라도 걸리면 첫 점등을 할 수 있어요.':'편지를 미리 보고, 준비되면 첫 점등을 눌러 주세요.';
+    const text=live==='읽는 중'?'상영 화면에 지금 편지가 환하게 열려 있어요. 다음 편지로 넘기거나 잠깐 멈춰 둘 수 있어요.':
+     live==='잠깐 멈춤'?'잠시 편지 읽기를 멈춰 두었어요. 준비되면 이어서 읽을 수 있어요.':
+     publish?.disabled?'초대 QR을 손님들에게 건네 보세요. 가지에 편지가 한 통이라도 걸리면 첫 점등을 켤 수 있어요.':'걸린 편지를 미리 살펴보고, 모두가 모이면 첫 점등을 눌러 불을 켜 보세요.';
     if(text!==help.textContent)help.textContent=text;
    };
    sections.before(help);show();
@@ -68,7 +68,7 @@
  const dialog=document.querySelector('dialog#invite');
  const copy=dialog?.querySelector('#copy-invite');
  if(copy){
-  const help=element('p','visit-invite-help','복사가 안 되면 주소 칸을 길게 눌러 직접 복사할 수 있어요.');
+  const help=element('p','visit-invite-help','복사가 안 되면 링크 칸을 길게 눌러 직접 복사할 수 있어요.');
   help.id='visit-invite-help';
   const input=dialog.querySelector('#invite-url');
   if(input){input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),help.id].filter(Boolean).join(' '));input.after(help);}
@@ -76,7 +76,7 @@
   copy.parentElement.after(result);
   const refresh=()=>{
    const label=copy.textContent.trim();
-   const text=label==='복사했어요'?'초대 링크를 복사했어요.':label.includes('선택한 주소')?'주소를 선택했어요. 기기의 복사 메뉴를 눌러 주세요.':'';
+   const text=label==='복사했어요'?'초대 링크를 복사했어요.':label.includes('선택한 링크')?'링크를 선택했어요. 기기의 복사 메뉴를 눌러 주세요.':'';
    if(result.textContent!==text)result.textContent=text;
   };
   new MutationObserver(refresh).observe(copy,{childList:true,subtree:true,characterData:true});
@@ -104,7 +104,7 @@
   if(feedback&&!feedback.getAttribute('aria-live')&&!feedback.getAttribute('role'))feedback.setAttribute('aria-live','polite');
   const send=note.form?.querySelector('.primary');
   if(feedback && send){
-   const sending='편지를 보내고 있어요. 잠깐만 기다려 주세요.';
+   const sending='편지를 가지로 띄워 보내고 있어요. 잠시만 기다려 주세요.';
    const syncSend=()=>{
     if(send.disabled && note.value.trim() && !feedback.textContent)feedback.textContent=sending;
     else if(!send.disabled && feedback.textContent===sending)feedback.textContent='';
@@ -131,9 +131,10 @@
    hold.prepend(element('span','visit-stage-mark'));
    const mark=hold.querySelector('.visit-stage-mark');mark?.setAttribute('aria-hidden','true');
    const update=()=>{
+    const changed=/바뀌었/.test(h.textContent);
     const ended=/종료|끝났/.test(h.textContent);
-    hold.toggleAttribute('data-show-ended',ended);
-    const text=ended?'편지를 걸어 줘서 고마워요.':'트리 주인이 불을 켜면, 걸어 둔 편지가 한 통씩 열려요.';
+    hold.toggleAttribute('data-show-ended',ended||changed);
+    const text=changed?'트리 주인이 새 상영 링크를 열면 다시 이어서 볼 수 있어요.':ended?'따뜻한 편지를 걸어 주셔서 고마워요.':'트리 주인이 첫 점등을 켜면, 가지에 걸어 둔 편지가 한 통씩 열려요.';
     if(p.textContent!==text)p.textContent=text;
    };
    new MutationObserver(update).observe(h,{childList:true,characterData:true,subtree:true});update();

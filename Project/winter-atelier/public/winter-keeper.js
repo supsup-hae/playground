@@ -57,12 +57,12 @@ function drawKeeper(doll,fine){
 }
 
  const lines=[
-  '어서 와요. 크리스마스 트리를 하나 세워 볼까요?',
-  '날짜만 정하면 초대장은 제가 만들어 둘게요.',
-  '친구들이 편지를 걸어 두면, 그날 밤 트리에 불을 켜요.',
+  '어서 와요. 눈 내리는 겨울밤, 작은 트리 하나 세워 볼까요?',
+  '모이는 날만 들려주세요. 초대장은 제가 곱게 접어 둘게요.',
+  '소중한 사람들이 가지마다 편지를 걸어 두면, 그날 밤 별빛처럼 불이 켜진답니다.',
  ];
  // Click the keeper for the next line.
- const aside=document.createElement('aside');aside.id='home-keeper';aside.setAttribute('aria-label','안내');
+ const aside=document.createElement('aside');aside.id='home-keeper';aside.setAttribute('aria-label','노움의 안내');
  aside.innerHTML='<button type="button" class="home-keeper-doll" aria-label="노움에게 다음 이야기 듣기"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button>'+
   '<div class="home-keeper-speech"><p aria-live="polite"></p></div>';
  // Stand in the story column under the buttons, so the keeper never covers the card or its controls.

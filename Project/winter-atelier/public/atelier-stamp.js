@@ -26,6 +26,7 @@
    if(!el||!path[kind]||el.querySelector(':scope > .post-action-icon'))return;
    const svg=document.createElementNS(ns,'svg');
    for(const [att,value] of Object.entries({class:'post-action-icon',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.65','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(att,value);
+   svg.dataset.icon=kind;
    for(const d of path[kind]){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);svg.append(p);}
    el.classList.add('post-has-icon');el.prepend(svg);
  }
@@ -33,7 +34,7 @@
   'form[action="/create"] button':'calendar','form[action="/logout"] button':'exit',
   'a[href="/account"]':'letter','form[action="/login"] button':'letter','[data-google-continue]':'send',
   '#my-trees a[href$="/manage"]':'tree','#my-trees a[href$="/export"]':'download',
-  '#share':'qr','#projector-link':'screen','#publish':'spark','#pause-cue':'pause','#previous-cue':'play','#next-cue':'next',
+  '#share':'qr','#projector-link':'screen','#publish':'spark','#previous-cue':'play','#next-cue':'next',
   '#scene-settings':'spark','#review-notes':'archive','#copy-invite':'copy','#invite h2':'qr',
   '#snow-launch':'snow','#compose':'letter','#craft form .primary':'send'
  };
@@ -45,14 +46,25 @@
    icon(consolePanel.querySelector('summary'),'archive');
    for(const el of consolePanel.querySelectorAll('.stage-actions > button, .stage-links > button, .sub-actions > :is(button,a)')){
      const s=el.textContent.trim();
-     const k=/미리 ?보기/.test(s)?'play':s.includes('다시 불러오기')||s.includes('새로고침')?'repeat':s.includes('다음')?'next':s.includes('내보내기')?'download':s.includes('큰 화면 주소')||s.includes('상영 주소')?'screen':s.includes('초대 링크')?'qr':s.includes('초대 멈추기')||s.includes('참여 중지')||s.includes('마감')?'lock':null;
+     const k=/미리 ?보기/.test(s)?'play':s.includes('다시 불러오기')||s.includes('새로고침')?'repeat':s.includes('다음')?'next':s.includes('파일로 저장')||s.includes('내보내기')?'download':s.includes('상영 링크')||s.includes('상영 주소')||s.includes('큰 화면 주소')?'screen':s.includes('초대 링크')?'qr':s.includes('초대 멈추기')||s.includes('참여 중지')||s.includes('마감')?'lock':null;
      if(k)icon(el,k);
    }
  }
- const dynamic={'#compose':'letter','#craft form .primary':'send','#pause-cue':'pause'};
+ const dynamic={'#compose':'letter','#craft form .primary':'send','#next-cue':'next','#console summary':'archive'};
  for(const [selector,kind] of Object.entries(dynamic)){
    const el=document.querySelector(selector);
    if(el)new MutationObserver(()=>icon(el,kind)).observe(el,{childList:true});
+ }
+ const pauseCue=document.querySelector('#pause-cue');
+ if(pauseCue){
+   const refreshPause=()=>{
+     const want=pauseCue.textContent.includes('이어서')?'play':'pause';
+     const cur=pauseCue.querySelector(':scope > .post-action-icon');
+     if(cur&&cur.dataset.icon===want)return;
+     cur?.remove();icon(pauseCue,want);
+   };
+   refreshPause();
+   new MutationObserver(refreshPause).observe(pauseCue,{childList:true});
  }
  const toggle=document.querySelector('#winter-panel-toggle');
  if(toggle){
@@ -79,7 +91,7 @@
  const toast=tree?.querySelector('.toast');
  if(toast){
    const stamp=()=>{
-      if(/^편지를 (받았어요|걸었어요)/.test(toast.textContent.trim())) {icon(toast,'check');toast.classList.add('post-confirmed');}
+      if(/^편지를 (잘 )?(받았어요|걸었어요)/.test(toast.textContent.trim())) {icon(toast,'check');toast.classList.add('post-confirmed');}
       else {toast.querySelector(':scope > .post-action-icon')?.remove();toast.classList.remove('post-confirmed');}
    };
    new MutationObserver(stamp).observe(toast,{childList:true,subtree:true,characterData:true});

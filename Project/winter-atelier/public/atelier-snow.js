@@ -147,14 +147,14 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  function tapSnowman(base){
   base.scarf=((base.scarf||0)+1)%4;
-  if(!track||layers(base)!==3){onStatus('눈사람의 목도리 색을 바꿨어요.');return}
+  if(!track||layers(base)!==3){onStatus('눈사람의 목도리를 새 빛깔로 갈아 매 주었어요.');return}
   base.taps=(base.taps||0)+1;
-  if(base.taps<10){onStatus(base.taps===9?'눈사람 안에서 방울 소리가 났어요.':'눈사람의 목도리 색을 바꿨어요.');return}
+  if(base.taps<10){onStatus(base.taps===9?'딸랑! 눈사람 속에서 작은 방울 소리가 울렸어요.':'눈사람의 목도리를 새 빛깔로 갈아 매 주었어요.');return}
   const x=clamp(base.x,23,width-23),members=balls.filter(p=>rootBall(p)===base);
   for(const part of members)balls.splice(balls.indexOf(part),1);
   if(sleds.length>=30)sleds.shift();
   sleds.push({u:x/width,v:0,face:1});track=dockBank()||null;
-  spawnPowder(x,runnerY(x)-10,10);onStatus('썰매를 발견했어요! 좌우로 밀어 보세요.');paint();
+  spawnPowder(x,runnerY(x)-10,10);onStatus('눈 속에 숨어 있던 썰매를 찾았어요! 좌우로 쭉 밀어 보세요.');paint();
  }
  function makeBank(left,top,span,isFloor,previous){
   const length=Math.max(2,Math.ceil(span/cell)+1),depth=new Float32Array(length);
@@ -472,7 +472,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
      age:0,life:Infinity,mass});
    }
   }
-  onStatus('눈덩이가 부서져 다시 쌓였어요.');
+  onStatus('눈덩이가 포슬포슬 흩어져 다시 눈밭이 되었어요.');
  }
  function landBall(b,target){
   const distance=target.y-(b.releaseFoot??target.y);
@@ -644,7 +644,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  function maxBallRadius(){return clamp(width*.142,44,61)}
  function createBall(x,r,bank=floor){
-  if(balls.length>=30){onStatus('눈덩이가 가득 찼어요. 눈밭을 비우면 다시 만들 수 있어요.');return null}
+  if(balls.length>=30){onStatus('눈밭이 눈덩이로 가득 찼어요. 눈밭을 비우면 새로 빚을 수 있어요.');return null}
   const b={id:++serial,x:clamp(x,r,width-r),y:0,r,vy:0,spin:0,base:null};
   rest(b,bank);balls.push(b);return b;
  }
@@ -677,14 +677,14 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(animate){b.join={at:clock,dx:fromX-b.x,dy:fromY-b.y};base.packed=clock}
   // Keep the support before its head in both drawing and settling order.
   balls.splice(balls.indexOf(b),1);balls.push(b);
-  spawnPowder(b.x,b.y+b.r,7);onStatus('눈사람이 완성됐어요.');return true;
+  spawnPowder(b.x,b.y+b.r,7);onStatus('동글동글, 눈사람이 태어났어요!');return true;
  }
  function dropped(b){
   const others=balls.filter(q=>q!==b&&!children(q)&&b.y<q.y&&Math.abs(b.x-q.x)<q.r*.95&&Math.abs((q.y-b.y)-(q.r+b.r)*.84)<Math.max(16,q.r));
   others.sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y));
   if(!children(b)&&stack(b,others[0]))return;
   const bed=nearbyBank(b.x,b.y+b.r*.98,Math.max(20,b.r*.85));
-  if(bed){rest(b,bed);if(!bed.isFloor&&children(b))onStatus('눈사람을 올려놓았어요.')}
+  if(bed){rest(b,bed);if(!bed.isFloor&&children(b))onStatus('눈사람을 사뿐히 올려 두었어요.')}
   else {
    b.releaseFoot=b.y+b.r*.98;
    if(paused()||quiet())landBall(b,firstSupport(b,b.releaseFoot));
@@ -702,7 +702,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  function brush(bank,from,to,seen){
   const removed=strokeSnow(bank,from,to,25,seen,.32,1.45);
-  if(removed>1&&drag&&!drag.swept){drag.swept=true;onStatus('눈을 쓸었어요.',bank.isFloor?'sweep':'sill')}
+  if(removed>1&&drag&&!drag.swept){drag.swept=true;onStatus('소복한 눈 사이로 작은 길을 냈어요.',bank.isFloor?'sweep':'sill')}
   const speed=clamp((to-from)*2,-28,28);
   if(removed>0){
    if(bank.isFloor){
@@ -740,7 +740,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const bank=hit?null:hitBank(x,y,touch);
   if(!bank&&!hit)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(!hit&&mode==='roll'&&!packable(bank,x)){onStatus('여기에 눈이 조금 더 쌓이면 굴릴 수 있어요.');return}
+  if(!hit&&mode==='roll'&&!packable(bank,x)){onStatus('여기는 눈이 아직 얇아요. 조금 더 소복이 쌓이면 굴릴 수 있어요.');return}
   const ball=hit?rootBall(hit):mode==='roll'?createBall(x,8,bank):null;
   const ballBank=ball?(ball.bed==='floor'?floor:levelByElement.get(ball.bed))||bank:null;
   if(!hit&&mode==='roll'&&!ball)return;
@@ -767,7 +767,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(Math.hypot(x-drag.startX,e.clientY-drag.startY)>3)drag.moved=true;
   if(drag.ball&&drag.moved){
    const b=drag.ball;
-   if(!drag.rollSpoken&&!children(b)&&Math.abs(x-drag.startX)>16){drag.rollSpoken=true;onStatus('눈덩이를 옮겼어요.','rollBall')}
+   if(!drag.rollSpoken&&!children(b)&&Math.abs(x-drag.startX)>16){drag.rollSpoken=true;onStatus('눈덩이를 데굴데굴 굴렸어요.','rollBall')}
    // Horizontal motion follows the bank even as the snow is collected under the ball.
    if(e.clientY<drag.startY-Math.max(23,b.r*.80))drag.lifted=true;
    b.bed=null;
@@ -786,7 +786,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(drag.sled){
    const s=drag.sled,canMerge=deer&&!deer.team&&outdoor()&&drag.lifted&&e.type!=='pointercancel';
    if(canMerge&&Math.hypot(e.clientX-deer.x,e.clientY-deer.y)<44*deerScale()){
-    s.santa=true;s.y=null;deer.team=true;onStatus('사슴이 썰매를 이끌고 하늘로 올라갔어요!');saveSnow();
+    s.santa=true;s.y=null;deer.team=true;onStatus('루돌프가 썰매를 끌고 밤하늘로 날아올랐어요!');saveSnow();
    }else if(quiet()||paused()||e.type==='pointercancel'){s.y=null;s.spin=0}
    else if(drag.lifted){const vy=e.timeStamp-drag.at>120?0:s.vy||0;s.spinRate=Math.sign(s.v||1)*Math.min(9,Math.abs(s.v)/55);s.vy=vy}
    else if(drag.kick>160&&s.v&&e.timeStamp-drag.crestAt<180)launch(s,drag.kick*.72);
@@ -805,14 +805,14 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  function sweepSurface(){
   const bank=[...ledges].reverse().find(b=>b.depth.some(d=>d>1))||floor;
   const deepest=bank.depth.indexOf(Math.max(...bank.depth)),center=bank.left+deepest*cell;
-  if(bank.depth[deepest]<.5){onStatus('아직 쓸어낼 눈이 없어요.');return false}
+  if(bank.depth[deepest]<.5){onStatus('아직 쓸어 낼 눈이 쌓이지 않았어요.');return false}
   brush(bank,clamp(center-44,bank.left,bank.left+bank.span),clamp(center+44,bank.left,bank.left+bank.span),new Set());
-  onStatus(bank.isFloor?'바닥의 눈을 한 줌 쓸었어요.':'창 위의 눈을 털었어요.');paint();return true;
+  onStatus(bank.isFloor?'눈밭의 눈을 살살 쓸어 냈어요.':'카드 위의 눈을 사르르 털어 냈어요.');paint();return true;
  }
  function makeSnowman(){
-  if(balls.length>28){onStatus('눈밭을 비우면 새 눈사람을 만들 수 있어요.');return false}
+  if(balls.length>28){onStatus('눈밭에 친구들이 가득해요. 눈밭을 비우면 새 눈사람을 빚을 수 있어요.');return false}
   const volume=floor.depth.reduce((sum,d)=>sum+d*cell,0);
-  if(volume<280){onStatus('바닥에 눈이 조금 더 쌓이면 눈사람을 만들 수 있어요.');return false}
+  if(volume<280){onStatus('눈밭에 눈이 조금 더 소복이 쌓이면 눈사람을 빚을 수 있어요.');return false}
   const r=clamp(Math.sqrt(volume)*.32,12,clamp(width*.031,18,29));
   const spots=Array.from({length:18},(_,i)=>width*(.12+.76*i/17));
   const score=x=>{
@@ -829,15 +829,15 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   measure();const bank=levelByElement.get(el);
   if(!bank)return false;
   const b=[...balls].reverse().find(part=>!part.base&&children(part)&&part.bed!==el);
-  if(!b){onStatus('먼저 눈사람을 빚거나 눈덩이 두 개를 포개 주세요.');return false}
+  if(!b){onStatus('먼저 눈사람을 빚거나 눈덩이 둘을 쌓아 올려 주세요.');return false}
   const spots=Array.from({length:9},(_,i)=>bank.left+bank.span*(.12+.095*i));
   const placed=balls.filter(part=>part.bed===el);
   b.x=placed.length?spots.sort((a,c)=>Math.min(...placed.map(p=>Math.abs(c-p.x)))-Math.min(...placed.map(p=>Math.abs(a-p.x))))[0]:spots[4];
-  rest(b,bank);alignResting();paint();onStatus('눈사람을 도구 막대 위에 올렸어요. 톡 누르면 목도리 색이 바뀌어요.');return true;
+  rest(b,bank);alignResting();paint();onStatus('눈사람을 아래 선반 위에 사뿐히 올렸어요. 톡 건드리면 목도리 색이 바뀌어요.');return true;
  }
  function reset(){
   flakes.length=balls.length=powder.length=sleds.length=0;drag=null;deer=null;track=null;passStart=skyClock+nextPass('first');floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
-  onStatus('이 화면의 눈밭을 비웠어요.');paint();
+  onStatus('눈사람들과 작별하고 새하얀 눈밭을 펴 두었어요.');paint();
  }
  function dockBank(){
   return ledges.find(bank=>bank.element?.classList?.contains('tabs'));

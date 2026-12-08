@@ -8,20 +8,20 @@ window.openSnowWorkshop = function ({weather,quiet,paused,outdoor}) {
  panel.setAttribute('role','dialog');
  panel.setAttribute('aria-labelledby','snow-tools-title');
  panel.innerHTML=`
- <div class="snow-title"><h2 id="snow-tools-title">눈 놀이</h2><button class="snow-close" type="button" aria-label="눈 놀이 닫기">×</button></div>
- <div class="snow-pair" role="group" aria-label="눈 놀이 도구">
+ <div class="snow-title"><h2 id="snow-tools-title">눈밭 놀이</h2><button class="snow-close" type="button" aria-label="눈밭 놀이 닫기">×</button></div>
+ <div class="snow-pair" role="group" aria-label="눈밭 놀이 도구">
    <button type="button" data-snow-mode="sweep" aria-pressed="true"><span class="snow-pict" aria-hidden="true">///</span>눈 쓸기</button>
    <button type="button" data-snow-mode="roll" aria-pressed="false"><span class="snow-pict" aria-hidden="true">··oO</span>눈 굴리기</button>
  </div>
  <p class="snow-help"></p>
  <button class="snow-build" type="button">눈사람 빚기</button>
- <button type="button" class="snow-perch" hidden>도구 막대 위에 올리기</button>
- <div class="snow-extra"><button type="button" data-sweep>한 줌 쓸기</button><button type="button" data-clear>눈밭 비우기</button></div>
- <details class="snow-clues"><summary>겨울의 비밀 · 힌트 보기</summary>
- <details><summary>목도리 속 방울</summary><p>눈덩이 셋을 포개고 눈사람을 여러 번 톡톡 두드려 보세요. 아홉 번째엔 방울이 울려요.</p></details>
- <details><summary>언덕 너머로</summary><p>썰매를 좌우로 밀다가 경사 끝에서 손을 놓아 보세요.</p></details>
- <details><summary>밤하늘의 손님</summary><p>설원이나 숲에서 사슴이 지나가면 썰매를 들어 가까이 가져가 보세요. 하늘 사슴 연출이 켜져 있어야 해요.</p></details></details>
- <p class="snow-scope">눈사람과 바닥 눈은 이 브라우저에 저장돼요.</p>`;
+ <button type="button" class="snow-perch" hidden>아래 선반에 올리기</button>
+ <div class="snow-extra"><button type="button" data-sweep>눈길 한 번 쓸기</button><button type="button" data-clear>눈밭 비우기</button></div>
+ <details class="snow-clues"><summary>트리 안 겨울밤의 작은 비밀 · 힌트 보기</summary>
+ <details><summary>목도리 속 방울</summary><p>트리 화면에서 눈덩이 셋을 쌓아 눈사람을 빚은 뒤 여러 번 톡톡 깨워 보세요. 아홉 번째엔 숨겨 둔 방울이 딸랑 울린답니다.</p></details>
+ <details><summary>언덕 너머로</summary><p>트리 아래 눈밭에 숨어 있던 썰매를 좌우로 밀다가 눈 언덕 끝에서 손을 놓아 보세요.</p></details>
+ <details><summary>밤하늘의 손님</summary><p>트리 화면의 별빛 설원이나 전나무 숲 위로 루돌프가 지나갈 때, 썰매를 들어 가까이 데려가 보세요. (트리 연출에서 루돌프가 켜져 있어야 해요.)</p></details></details>
+ <p class="snow-scope">빚어 둔 눈사람과 쌓인 눈은 지금 쓰는 기기에 조용히 남아 있어요.</p>`;
  const notice=document.createElement('output');
  notice.className='snow-notice';notice.setAttribute('aria-live','polite');
  document.body.append(panel,notice);
@@ -36,7 +36,7 @@ window.openSnowWorkshop = function ({weather,quiet,paused,outdoor}) {
   weather,quiet,paused,outdoor,storageKey:'atelier:snow:v1:'+location.pathname,onStatus:report
  });
  const help=panel.querySelector('.snow-help');
- const hints={sweep:'창 위의 눈을 옆으로 쓸어 보세요. 눈 덮인 가지를 톡 누르면 아래로 떨어져요.',roll:'눈가루가 도톰하게 모인 곳을 누르고 옆으로 굴려요. 눈사람 위에 살짝 놓으면 붙고, 높이 들어 놓으면 부서져요.'};
+ const hints={sweep:'카드나 바닥에 소복이 쌓인 눈을 옆으로 살살 쓸어 보세요.',roll:'눈이 소복하게 쌓인 곳을 누른 채 옆으로 굴려 보세요. 눈덩이를 쌓아 올리면 눈사람이 태어나고, 높이 들었다가 놓으면 포슬포슬 흩어져요.'};
  help.textContent=hints.sweep;
  let moved=false;
  function place(x,y){
@@ -90,7 +90,7 @@ window.openSnowWorkshop = function ({weather,quiet,paused,outdoor}) {
   if(Date.now()<confirmUntil){
    clearTimeout(resetTimer);confirmUntil=0;clear.textContent='눈밭 비우기';engine.reset();return;
   }
-  confirmUntil=Date.now()+5000;clear.textContent='눈사람도 모두 비울까요?';
+  confirmUntil=Date.now()+5000;clear.textContent='눈사람들과 작별 인사할까요?';
   resetTimer=setTimeout(()=>{clear.textContent='눈밭 비우기';confirmUntil=0},5000);
  };
  return engine;
