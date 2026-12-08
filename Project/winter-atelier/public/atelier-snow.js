@@ -44,6 +44,13 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   }
  }
  function sledX(s){return clamp(s.u*width,23,width-23)}
+ // Keep only the latest sled Rudolph flew away with; the page knows a sled only while one waits on the ground.
+ function syncSleds(){
+  const flown=sleds.filter(s=>s.santa);
+  for(const s of flown.slice(0,-1))sleds.splice(sleds.indexOf(s),1);
+  track=sleds.some(s=>!s.santa)?dockBank()||null:null;
+  document.body.classList.toggle('sled-found',sleds.some(s=>!s.santa));
+ }
  function drawSled(s){
   const x=sledX(s),y=s.y??runnerY(x);
   ctx.save();ctx.translate(x,y-1);ctx.rotate(s.y==null?Math.atan(runnerSlope(x)):s.spin||0);ctx.scale(s.face,1);
@@ -111,7 +118,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(!skyOpen){skyOpen=true;passStart=skyClock+nextPass('first')}
   if(paused()&&!quiet())return;
   skyClock+=dt;
-  const team=sleds.some(s=>s.santa),duration=team?24:16;
+  const team=sleds.some(s=>s.santa)&&!sleds.some(s=>!s.santa),duration=team?24:16;
   if(!deer&&skyClock>=passStart)deer={start:skyClock,dir:Math.random()<.5?-1:1,team};
   if(!deer)return;
   const t=(skyClock-deer.start)/duration;
@@ -153,7 +160,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const x=clamp(base.x,23,width-23),members=balls.filter(p=>rootBall(p)===base);
   for(const part of members)balls.splice(balls.indexOf(part),1);
   if(sleds.length>=30)sleds.shift();
-  sleds.push({u:x/width,v:0,face:1});track=dockBank()||null;
+  sleds.push({u:x/width,v:0,face:1});syncSleds();
   spawnPowder(x,runnerY(x)-10,10);onStatus('눈 속에 숨어 있던 썰매를 찾았어요! 좌우로 쭉 밀어 보세요.');paint();
  }
  function makeBank(left,top,span,isFloor,previous){
@@ -731,7 +738,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const obscured=ledges.some(b=>insideBody(b,x,y));
   const hit=!obscured&&[...balls].reverse().find(b=>Math.hypot(x-b.x,y-b.y)<b.r+(touch?12:4));
   if(overKeeper&&!hit)return;
-  const sled=!overKeeper&&track&&!obscured&&[...sleds].reverse().find(s=>!s.santa&&Math.abs(x-sledX(s))<25&&Math.abs(y-(s.y??runnerY(sledX(s)))+10)<(touch?20:13));
+  const sled=!overKeeper&&track&&!obscured&&!(hit&&Math.hypot(x-hit.x,y-hit.y)<hit.r)&&[...sleds].reverse().find(s=>!s.santa&&Math.abs(x-sledX(s))<25&&Math.abs(y-(s.y??runnerY(sledX(s)))+10)<(touch?20:13));
   if(sled){
    sled.v=0;drag={id:e.pointerId,sled,element:e.target,lastX:x,lastY:y,startY:y,lifted:sled.y!=null,offsetY:(sled.y??runnerY(sledX(sled)))-y,offsetX:sledX(sled)-x,at:e.timeStamp};
    try{e.target.setPointerCapture(e.pointerId)}catch{}
@@ -786,7 +793,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(drag.sled){
    const s=drag.sled,canMerge=deer&&!deer.team&&outdoor()&&drag.lifted&&e.type!=='pointercancel';
    if(canMerge&&Math.hypot(e.clientX-deer.x,e.clientY-deer.y)<44*deerScale()){
-    s.santa=true;s.y=null;deer.team=true;onStatus('루돌프가 썰매를 끌고 밤하늘로 날아올랐어요!');saveSnow();
+    s.santa=true;s.y=null;deer.team=true;syncSleds();onStatus('루돌프가 썰매를 끌고 밤하늘로 날아올랐어요!');saveSnow();
    }else if(quiet()||paused()||e.type==='pointercancel'){s.y=null;s.spin=0}
    else if(drag.lifted){const vy=e.timeStamp-drag.at>120?0:s.vy||0;s.spinRate=Math.sign(s.v||1)*Math.min(9,Math.abs(s.v)/55);s.vy=vy}
    else if(drag.kick>160&&s.v&&e.timeStamp-drag.crestAt<180)launch(s,drag.kick*.72);
@@ -836,7 +843,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   rest(b,bank);alignResting();paint();onStatus('눈사람을 아래 선반 위에 사뿐히 올렸어요. 톡 건드리면 목도리 색이 바뀌어요.');return true;
  }
  function reset(){
-  flakes.length=balls.length=powder.length=sleds.length=0;drag=null;deer=null;track=null;passStart=skyClock+nextPass('first');floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
+  flakes.length=balls.length=powder.length=sleds.length=0;drag=null;deer=null;track=null;document.body.classList.remove('sled-found');passStart=skyClock+nextPass('first');floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
   onStatus('눈사람들과 작별하고 새하얀 눈밭을 펴 두었어요.');paint();
  }
  function dockBank(){
@@ -877,8 +884,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
     if(sum>0)for(let j=0;j<length;j++)floor.depth[j]*=was/sum;
    }
    for(const saved of (Array.isArray(s.sleds)?s.sleds:[]).slice(0,30))if(Number.isFinite(saved?.u))sleds.push({u:clamp(saved.u,0,1),v:0,santa:saved.santa===true,face:saved.face===-1?-1:1});
-   track=sleds.some(s=>!s.santa)?dockBank()||null:null;
-   if(sleds.length)document.body.classList.add('sled-found');
+   syncSleds();
    const restored=[];
    for(const part of s.balls){
     if(!part||![part.x,part.r,part.u].every(Number.isFinite)){restored.push(null);continue}
