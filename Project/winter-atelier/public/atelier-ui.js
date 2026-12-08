@@ -49,11 +49,11 @@
   copy.append(bar,words,title);
   const p=[...main.querySelectorAll(':scope > p')];
   const how=p[1];
-  if(p[0]){p[0].classList.add('winter-story-intro');p[0].textContent='하고 싶은 말을 편지로 써서 트리에 걸어 두세요. 약속한 날 밤, 불을 켜고 다 같이 읽어요.';copy.append(p[0]);}
+  if(p[0]){p[0].classList.add('winter-story-intro');p[0].textContent='전하고 싶은 마음을 편지에 담아 트리 가지에 걸어 두어요. 약속한 날 밤, 불이 켜지면 다 같이 열어 읽어요.';copy.append(p[0]);}
   const primary=main.querySelector('form[action="/create"]');
   if(primary)copy.append(primary);
   p.slice(2).forEach(x=>copy.append(x));
-  if(how){const extra=document.createElement('details');extra.className='winter-how';const label=document.createElement('summary');label.textContent='어떻게 진행되나요?';extra.append(label,how);copy.append(extra);}
+  if(how){const extra=document.createElement('details');extra.className='winter-how';const label=document.createElement('summary');label.textContent='어떻게 꾸미고 읽나요?';extra.append(label,how);copy.append(extra);}
   main.prepend(copy);
   return;
  }
@@ -77,7 +77,7 @@
  let lastMail='';
  if(toast)new MutationObserver(()=>{
   const message=toast.textContent.trim();
-  if(!/^편지를 (받았어요|걸었어요)/.test(message)){lastMail='';return}
+  if(!/^편지를 (잘 )?(받았어요|걸었어요)/.test(message)){lastMail='';return}
   if(message===lastMail)return;
   lastMail=message;
   tree.classList.remove('winter-mailed');

@@ -249,7 +249,7 @@ html[data-look] #atelier.show .caption{border:0;background:transparent;box-shado
 #atelier.hanging form .primary{cursor:pointer;touch-action:manipulation}
 .carried-tag{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-10px);width:126px;text-align:center}.carried-tag>span{display:block;text-align:left;padding:11px 10px;border-radius:3px 9px;background:#f4e2bd;color:#433221;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:16px Potato,serif;box-shadow:0 3px 8px #0006}
 .carried-tag>div{transform-origin:50% 0}.carried-tag>div:before{content:'';display:block;height:22px;width:1px;background:#e2c593;margin:auto}.carried-tag canvas{width:76px;height:84px}.lifting-tag #craft :is(.case,form){opacity:.38}.lifting-tag .tag-grip{cursor:grabbing}
-.tag-landing.ready{padding:0;width:17px;height:17px;font-size:0;border:2px solid #ffeac0;border-radius:50%;background:#99683555;box-shadow:0 0 0 4px #f6cf892d}.tag-landing.ready:after{content:'놓아서 걸기';position:absolute;bottom:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:#21392d;color:#fff3cb;border-radius:12px;padding:3px 9px}
+.tag-landing.ready{padding:0;width:17px;height:17px;font-size:0;border:2px solid #ffeac0;border-radius:50%;background:#99683555;box-shadow:0 0 0 4px #f6cf892d}.tag-landing.ready:after{content:'놓으면 걸려요';position:absolute;bottom:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:#21392d;color:#fff3cb;border-radius:12px;padding:3px 9px}
 /* Each row is a rail. Narrow shelves gain a second rail instead of scrolling. */
 .panel-scroll{container-type:inline-size}
 #atelier .bench #craft .choices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible}
@@ -269,19 +269,19 @@ html[data-look] #atelier.show .caption{border:0;background:transparent;box-shado
 #invite{max-width:min(390px,92vw);color:#f0e7d2;background:#192825;border:1px solid #8f8f72;border-radius:16px;padding:24px}#invite::backdrop{background:#07100eb8}.invite-close{float:right;font:24px system-ui}#invite-qr svg{display:block;margin:12px auto;width:min(190px,64vw);height:auto}#invite-url{width:100%;margin:5px 0 16px}#invite a{color:#f1d59b}#copy-invite,#join-cta{background:#ebd2a4;color:#35291b;padding:10px 16px;border-radius:9px;min-height:44px}#join-cta{pointer-events:auto}#atelier.guest-pending .caption:not(:has([hidden])){max-width:90vw}
 #atelier[data-role=member] header small,#atelier[data-role=manager] header small{display:inline;color:#c6d6c7}
 @media(max-width:760px){#atelier[data-role=manager]>header{align-items:flex-start}#atelier[data-role=manager]>header>div:last-child{flex-wrap:wrap;justify-content:flex-end;max-width:64%}#atelier[data-role=manager] .caption{top:135px}}
-</style><main id="atelier" data-flow="jewel"><header><div><b>그날 밤에 만나요</b><small>트리 꾸미기</small></div><div><a id="projector-link" href="?projector=1" target="_blank" rel="noopener" hidden>큰 화면 열기 ↗</a><button id="share" hidden>초대 QR</button> <button id="publish" hidden>행사 공개</button> <button id="show">읽기 화면</button></div></header><aside id="console" aria-label="편지 읽기 진행" hidden><span class="state" id="stage-status" role="status">준비 중</span><h2>걸린 편지</h2>
-<section><h3>지금 편지</h3><blockquote id="current-note"></blockquote><small id="current-author"></small></section>
-<section><h3>다음 편지</h3><blockquote id="next-note"></blockquote><small id="next-author"></small></section>
-<div class="stage-actions"><button id="preview-cue">미리 보기</button><button id="pause-cue">잠깐 멈춤</button><button id="next-cue">다음</button></div>
-<div class="stage-links"></div><details><summary>트리 설정과 편지 관리</summary><div class="sub-actions"><button id="scene-settings">눈 · 조명 · 소품</button><button id="review-notes">편지 보관함</button></div></details></aside><dialog id="invite"><button type="button" class="invite-close" aria-label="초대 창 닫기">×</button><h2>초대 QR</h2><div id="invite-qr"></div><p>손님은 QR을 찍거나 아래 링크를 열면 돼요.</p><label>초대 링크<input id="invite-url" readonly></label><div><button id="copy-invite">링크 복사</button> <a id="guest-view" target="_blank" rel="noopener">손님 화면 열기 ↗</a></div></dialog><section class="await-light" hidden><small>그날 밤에 만나요</small><h1>곧 불이 켜져요</h1><p>잠시 뒤, 다 같이 꾸민 트리에 불이 켜져요.</p></section><div class="layout"><section class="stage"><canvas tabindex="0" aria-label="돌아가는 크리스마스 트리"></canvas><div class="caption"><h1>우리의 크리스마스 트리</h1><p id="count"></p><button id="join-cta" hidden>장식에 편지 담기</button><div class="transport"><button data-replay>첫 점등 다시 보기</button><button type="button" data-gift>선물 열기</button><button data-p></button><span class="tree-zoom" role="group" aria-label="트리 배율"><button type="button" data-zoom="out" aria-label="트리 축소">−</button><button type="button" data-zoom="reset" aria-label="트리 기본 배율로 복귀" title="기본 배율로 복귀">100%</button><button type="button" data-zoom="in" aria-label="트리 확대">＋</button></span></div><small data-pan-hint hidden>드래그로 이동 · 배율을 누르면 제자리</small></div><output class="toast" aria-live="polite"></output></section><nav class="tabs" data-snow-surface aria-label="꾸미기 도구">
+</style><main id="atelier" data-flow="jewel"><header><div><b>그날 밤에 만나요</b><small>트리 꾸미기</small></div><div><a id="projector-link" href="?projector=1" target="_blank" rel="noopener" hidden>상영 화면 열기 ↗</a><button id="share" hidden>초대 QR</button> <button id="publish" hidden>첫 점등</button> <button id="show">상영 화면</button></div></header><aside id="console" aria-label="편지 읽기 진행" hidden><span class="state" id="stage-status" role="status">준비 중</span><h2>걸린 편지</h2>
+<section><h3 id="current-heading">먼저 열릴 편지</h3><blockquote id="current-note"></blockquote><small id="current-author"></small></section>
+<section><h3 id="next-heading">이어서 열릴 편지</h3><blockquote id="next-note"></blockquote><small id="next-author"></small></section>
+<div class="stage-actions"><button id="preview-cue">미리보기</button><button id="pause-cue">잠깐 멈춤</button><button id="next-cue">다음 편지</button></div>
+<div class="stage-links"></div><details><summary>트리 설정과 편지 관리</summary><div class="sub-actions"><button id="scene-settings">눈 · 조명 · 소품</button><button id="review-notes">편지 보관함</button></div></details></aside><dialog id="invite"><button type="button" class="invite-close" aria-label="초대 창 닫기">×</button><h2>초대 QR</h2><div id="invite-qr"></div><p>이 QR이나 아래 링크를 건네면, 손님이 로그인 없이 바로 트리에 편지를 걸 수 있어요.</p><label>초대 링크<input id="invite-url" readonly></label><div><button id="copy-invite">링크 복사</button> <a id="guest-view" target="_blank" rel="noopener">손님 화면 열기 ↗</a></div></dialog><section class="await-light" hidden><small>그날 밤에 만나요</small><h1>곧 불이 켜져요</h1><p>트리 주인이 첫 점등을 켜면, 가지에 걸어 둔 편지가 한 통씩 열려요.</p></section><div class="layout"><section class="stage"><canvas tabindex="0" aria-label="돌아가는 크리스마스 트리"></canvas><div class="caption"><h1>우리의 크리스마스 트리</h1><p id="count"></p><button id="join-cta" hidden>트리에 편지 걸기</button><div class="transport"><button data-replay>첫 점등 다시 보기</button><button type="button" data-gift>선물 열기</button><button data-p></button><span class="tree-zoom" role="group" aria-label="트리 크기"><button type="button" data-zoom="out" aria-label="트리 축소">−</button><button type="button" data-zoom="reset" aria-label="원래 크기로 되돌리기" title="원래 크기로 되돌리기">100%</button><button type="button" data-zoom="in" aria-label="트리 확대">＋</button></span></div><small data-pan-hint hidden>끌어서 둘러보기 · 100%를 누르면 원래 크기로</small></div><output class="toast" aria-live="polite"></output></section><nav class="tabs" data-snow-surface aria-label="꾸미기 도구">
 <button type="button" data-view="craft" aria-haspopup="dialog" aria-expanded="false" aria-controls="atelier-window"><span class="tool-mark" aria-hidden="true">✧</span><span>장식 꾸미기</span></button>
 <button type="button" data-view="style" aria-haspopup="dialog" aria-expanded="false" aria-controls="atelier-window"><span class="tool-mark" aria-hidden="true">⋇</span><span>트리 연출</span></button>
 <button type="button" data-view="archive" aria-haspopup="dialog" aria-expanded="false" aria-controls="atelier-window"><span class="tool-mark" aria-hidden="true">✉</span><span>편지 보관함</span></button>
-<button type="button" id="snow-launch" aria-expanded="false" aria-controls="snow-tools"><span class="tool-mark" aria-hidden="true">❄</span><span>눈 놀이</span></button>
+<button type="button" id="snow-launch" aria-expanded="false" aria-controls="snow-tools"><span class="tool-mark" aria-hidden="true">❄</span><span>눈밭 놀이</span></button>
 </nav>
 <aside class="bench" id="atelier-window" role="dialog" aria-labelledby="panel-title" data-snow-surface hidden>
 <div class="panel-head"><span class="knurl" aria-hidden="true"></span><strong id="panel-title">장식 꾸미기</strong><button type="button" class="panel-close" aria-label="창 닫기">×</button></div>
-<div class="panel-scroll"><section id="craft"><button type="button" class="return" hidden></button><h2 id="object"></h2><div class="case" data-no-snow-drag><canvas id="turntable" tabindex="0" aria-label="장식 회전 미리보기, 좌우 방향키로 회전"></canvas><small><button type="button" data-spin="-1" aria-label="장식 왼쪽으로 회전">↶</button> <button type="button" data-spin="1" aria-label="장식 오른쪽으로 회전">↷</button></small></div><div class="choices" data-no-snow-drag></div><div class="swatches" aria-label="장식 바탕색"></div><div id="metal" class="swatches" role="group" aria-label="장식 띠 색"><strong>띠 색</strong></div><button class="primary" id="compose" hidden>이 장식에 편지 걸기</button><form hidden><label for="note">장식에 걸 편지</label><textarea id="note" required maxlength="80" rows="2" placeholder="예: 올해 고마웠던 일"></textarea><small id="tag-demo" hidden></small><label for="author">보내는 이름 · 선택</label><input id="author" maxlength="24" placeholder="비워 두면 익명"><button class="primary">자동으로 걸기</button></form></section><section id="style" hidden><h2>트리 연출</h2><div id="styles"></div></section><section id="archive" hidden><h2>편지 보관함</h2><div class="shelf"></div></section></div></aside></div></main>
+<div class="panel-scroll"><section id="craft"><button type="button" class="return" hidden></button><h2 id="object"></h2><div class="case" data-no-snow-drag><canvas id="turntable" tabindex="0" aria-label="장식 회전 미리보기, 좌우 방향키로 회전"></canvas><small><button type="button" data-spin="-1" aria-label="장식 왼쪽으로 회전">↶</button> <button type="button" data-spin="1" aria-label="장식 오른쪽으로 회전">↷</button></small></div><div class="choices" data-no-snow-drag></div><div class="swatches" aria-label="장식 바탕색"></div><div id="metal" class="swatches" role="group" aria-label="장식 고리 색"><strong>고리 색</strong></div><button class="primary" id="compose" hidden>이 장식에 편지 쓰기</button><form hidden><label for="note">장식에 담을 편지</label><textarea id="note" required maxlength="80" rows="2" placeholder="예: 올 한 해 함께해 주셔서 고마웠어요"></textarea><small id="tag-demo" hidden></small><label for="author">보내는 사람 (선택)</label><input id="author" maxlength="24" placeholder="비워 두면 익명으로 걸려요"><button class="primary">빈 가지에 바로 걸기</button></form></section><section id="style" hidden><h2>트리 연출</h2><div id="styles"></div></section><section id="archive" hidden><h2>편지 보관함</h2><div class="shelf"></div></section></div></aside></div></main>
 <style>
 html:not([data-shared]) :is(#atelier>header,.tabs,.caption,.await-light){display:none!important}
 html:not([data-shared]) #atelier .tabs{display:block!important;visibility:hidden;width:1px;min-height:1px;height:1px;pointer-events:none;background:none;border:0;padding:0}
@@ -551,8 +551,8 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
  #atelier.hanging #craft[data-step=write] form .primary{order:2;touch-action:manipulation;margin:2px 0}
 }
 </style>
-<nav id="keeper-nav" aria-label="시안 장면"><button data-scene="before">공개 전</button><button data-scene="after">공개 후</button><button data-scene="show">행사 상영</button></nav>
-<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 걸기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈 놀이</button></div><span id="keeper-hint" aria-hidden="true">저를 눌러 편지를 걸어요</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
+<nav id="keeper-nav" aria-label="시안 장면"><button data-scene="before">점등 전</button><button data-scene="after">점등 후</button><button data-scene="show">상영 화면</button></nav>
+<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 걸기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈밭 놀이</button></div><span id="keeper-hint" aria-hidden="true">저를 톡 눌러 편지 걸기</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -3497,7 +3497,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
      age:0,life:Infinity,mass});
    }
   }
-  onStatus('눈덩이가 부서져 다시 쌓였어요.','crumble');
+  onStatus('눈덩이가 포슬포슬 흩어져 다시 눈밭이 되었어요.','crumble');
  }
  function landBall(b,target){
   const distance=target.y-(b.releaseFoot??target.y);
@@ -3870,7 +3870,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  function maxBallRadius(){return clamp(width*.142,44,61)}
  function createBall(x,r,bank=floor){
-  if(balls.length>=30){onStatus('눈덩이가 가득 찼어요. 눈밭을 비우면 다시 만들 수 있어요.','full');return null}
+  if(balls.length>=30){onStatus('눈밭이 눈덩이로 가득 찼어요. 눈밭을 비우면 새로 빚을 수 있어요.','full');return null}
   const b={id:++serial,x:clamp(x,r,width-r),y:0,r,vy:0,spin:0,base:null};
   rest(b,bank);balls.push(b);return b;
  }
@@ -3903,7 +3903,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(animate){b.join={at:clock,dx:fromX-b.x,dy:fromY-b.y};base.packed=clock}
   // Keep the support before its head in both drawing and settling order.
   balls.splice(balls.indexOf(b),1);balls.push(b);
-  onStatus('눈사람이 완성됐어요.',layers(rootBall(base))===3?'snow':'two');
+  onStatus('동글동글, 눈사람이 태어났어요!',layers(rootBall(base))===3?'snow':'two');
   spawnPowder(b.x,b.y+b.r,7);return true;
  }
  function dropped(b){
@@ -3911,7 +3911,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   others.sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y));
   if(!children(b)&&stack(b,others[0]))return;
   const bed=nearbyBank(b.x,b.y+b.r*.98,Math.max(20,b.r*.85));
-  if(bed){rest(b,bed);if(!bed.isFloor&&children(b))onStatus('눈사람을 올려놓았어요.','perch')}
+  if(bed){rest(b,bed);if(!bed.isFloor&&children(b))onStatus('눈사람을 사뿐히 올려 두었어요.','perch')}
   else {
    b.releaseFoot=b.y+b.r*.98;
    if(paused()||quiet())landBall(b,firstSupport(b,b.releaseFoot));
@@ -3929,7 +3929,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  function brush(bank,from,to,seen){
   const removed=strokeSnow(bank,from,to,25,seen,.32,1.45);
-  if(removed>1&&drag&&!drag.swept){drag.swept=true;onStatus('눈을 쓸었어요.',bank.isFloor?'sweep':'sill')}
+  if(removed>1&&drag&&!drag.swept){drag.swept=true;onStatus('소복한 눈 사이로 작은 길을 냈어요.',bank.isFloor?'sweep':'sill')}
   const speed=clamp((to-from)*2,-28,28);
   if(removed>0){
    if(bank.isFloor){
@@ -3967,11 +3967,11 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const bank=hit?null:hitBank(x,y,touch);
   if(!bank&&!hit)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(!hit&&mode==='roll'&&!packable(bank,x)){onStatus('여기에 눈이 조금 더 쌓이면 굴릴 수 있어요.','thin');return}
+  if(!hit&&mode==='roll'&&!packable(bank,x)){onStatus('여기는 눈이 아직 얇아요. 조금 더 소복이 쌓이면 굴릴 수 있어요.','thin');return}
   const ball=hit?rootBall(hit):mode==='roll'?createBall(x,8,bank):null;
   const ballBank=ball?(ball.bed==='floor'?floor:levelByElement.get(ball.bed))||bank:null;
   if(!hit&&mode==='roll'&&!ball)return;
-  if(ball&&!hit)onStatus('눈을 뭉쳤어요.','ball');
+  if(ball&&!hit)onStatus('눈덩이를 뭉쳤어요.','ball');
   drag={id:e.pointerId,bank,ball,hit,startX:x,startY:y,moved:false,lastX:x,ballBank,seen:new Set(),lifted:false,overKeeper,offsetX:ball?ball.x-x:0,offsetY:ball?ball.y-y:0,element:e.target};
   if(!ball)brush(bank,x,x,drag.seen);
   try{e.target.setPointerCapture(e.pointerId)}catch{}
@@ -3996,7 +3996,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(Math.hypot(x-drag.startX,e.clientY-drag.startY)>3)drag.moved=true;
   if(drag.ball&&drag.moved){
    const b=drag.ball;
-   if(!drag.rollSpoken&&!children(b)&&Math.abs(x-drag.startX)>16){drag.rollSpoken=true;onStatus('눈덩이를 옮겼어요.','rollBall')}
+   if(!drag.rollSpoken&&!children(b)&&Math.abs(x-drag.startX)>16){drag.rollSpoken=true;onStatus('눈덩이를 데굴데굴 굴렸어요.','rollBall')}
    // Horizontal motion follows the bank even as the snow is collected under the ball.
    if(e.clientY<drag.startY-Math.max(23,b.r*.80))drag.lifted=true;
    b.bed=null;
@@ -4037,14 +4037,14 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  function sweepSurface(){
   const bank=[...ledges].reverse().find(b=>b.depth.some(d=>d>1))||floor;
   const deepest=bank.depth.indexOf(Math.max(...bank.depth)),center=bank.left+deepest*cell;
-  if(bank.depth[deepest]<.5){onStatus('아직 쓸어낼 눈이 없어요.','noSweep');return false}
+  if(bank.depth[deepest]<.5){onStatus('아직 쓸어 낼 눈이 쌓이지 않았어요.','noSweep');return false}
   brush(bank,clamp(center-44,bank.left,bank.left+bank.span),clamp(center+44,bank.left,bank.left+bank.span),new Set());
-  onStatus('눈을 쓸었어요.',bank.isFloor?'sweep':'sill');paint();return true;
+  onStatus('소복한 눈 사이로 작은 길을 냈어요.',bank.isFloor?'sweep':'sill');paint();return true;
  }
  function makeSnowman(){
-  if(balls.length>28){onStatus('눈밭을 비우면 새 눈사람을 만들 수 있어요.','full');return false}
+  if(balls.length>28){onStatus('눈밭에 친구들이 가득해요. 눈밭을 비우면 새 눈사람을 빚을 수 있어요.','full');return false}
   const volume=floor.depth.reduce((sum,d)=>sum+d*cell,0);
-  if(volume<280){onStatus('바닥에 눈이 조금 더 쌓이면 눈사람을 만들 수 있어요.','thin');return false}
+  if(volume<280){onStatus('눈밭에 눈이 조금 더 소복이 쌓이면 눈사람을 빚을 수 있어요.','thin');return false}
   const r=clamp(Math.sqrt(volume)*.32,12,clamp(width*.031,18,29));
   const spots=Array.from({length:18},(_,i)=>width*(.12+.76*i/17));
   const score=x=>{
@@ -4058,10 +4058,10 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   paint();return true;
  }
  function perchSnowman(el){
-  measure();const integrated=groundDock(),bank=integrated?floor:levelByElement.get(el);
+  measure();const integrated=groundDock()||!levelByElement.get(el),bank=integrated?floor:levelByElement.get(el);
   if(!bank)return false;
   const b=[...balls].reverse().find(part=>!part.base&&children(part)&&(integrated||part.bed!==el));
-  if(!b){onStatus('먼저 눈사람을 빚거나 눈덩이 두 개를 포개 주세요.','needTwo');return false}
+  if(!b){onStatus('먼저 눈사람을 빚거나 눈덩이 둘을 쌓아 올려 주세요.','needTwo');return false}
   const spots=Array.from({length:9},(_,i)=>bank.left+bank.span*(integrated?.34+.04*i:.12+.095*i));
   const placed=balls.filter(part=>part.bed===el);
   b.x=placed.length?spots.sort((a,c)=>Math.min(...placed.map(p=>Math.abs(c-p.x)))-Math.min(...placed.map(p=>Math.abs(a-p.x))))[0]:spots[4];
@@ -4070,7 +4070,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  function reset(){
   flakes.length=balls.length=powder.length=sleds.length=0;drag=null;deer=null;track=null;finishTraces();passStart=skyClock+nextPass('first');floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
   document.body.classList.remove('sled-found');saveSnow();
-  onStatus('이 화면의 눈밭을 비웠어요.','clearSnow');paint();
+  onStatus('눈사람들과 작별하고 새하얀 눈밭을 펴 두었어요.','clearSnow');paint();
  }
  function dockBank(){
   return ledges.find(bank=>bank.element?.classList?.contains('tabs'));
@@ -4157,16 +4157,16 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  panel.setAttribute('role','dialog');
  panel.setAttribute('aria-labelledby','snow-tools-title');
  panel.innerHTML=`
- <div class="snow-title"><h2 id="snow-tools-title">눈 놀이</h2><button class="snow-close" type="button" aria-label="눈 놀이 닫기">×</button></div>
- <div class="snow-pair" role="group" aria-label="눈 놀이 도구">
+ <div class="snow-title"><h2 id="snow-tools-title">눈밭 놀이</h2><button class="snow-close" type="button" aria-label="눈밭 놀이 닫기">×</button></div>
+ <div class="snow-pair" role="group" aria-label="눈밭 놀이 도구">
    <button type="button" data-snow-mode="sweep" aria-pressed="true"><span class="snow-pict" aria-hidden="true">///</span>눈 쓸기</button>
    <button type="button" data-snow-mode="roll" aria-pressed="false"><span class="snow-pict" aria-hidden="true">··oO</span>눈 굴리기</button>
  </div>
  <p class="snow-help"></p>
  <button class="snow-build" type="button">눈사람 빚기</button>
- <button type="button" class="snow-perch" hidden>도구 막대 위에 올리기</button>
- <div class="snow-extra"><button type="button" data-sweep>한 줌 쓸기</button><button type="button" data-clear>눈밭 비우기</button></div>
- <p class="snow-scope">눈사람과 바닥 눈은 이 브라우저에 저장돼요.</p>`;
+ <button type="button" class="snow-perch" hidden>아래 선반에 올리기</button>
+ <div class="snow-extra"><button type="button" data-sweep>눈길 한 번 쓸기</button><button type="button" data-clear>눈밭 비우기</button></div>
+ <p class="snow-scope">빚어 둔 눈사람과 쌓인 눈은 지금 쓰는 기기에 조용히 남아 있어요.</p>`;
  const notice=document.createElement('output');
  notice.className='snow-notice';notice.setAttribute('aria-live','polite');
  document.body.append(panel,notice);
@@ -4182,7 +4182,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   weather,quiet,paused,outdoor,renderProfile,footsteps,groundDock,storageKey:'atelier:snow:v1:'+location.pathname,onStatus:report
  });
  const help=panel.querySelector('.snow-help');
- const hints={sweep:'창 위의 눈을 옆으로 쓸어 보세요. 눈 덮인 가지를 톡 누르면 아래로 떨어져요.',roll:'눈가루가 도톰하게 모인 곳을 누르고 옆으로 굴려요. 눈사람 위에 살짝 놓으면 붙고, 높이 들어 놓으면 부서져요.'};
+ const hints={sweep:'창가나 바닥에 소복이 쌓인 눈을 옆으로 살살 쓸어 보세요. 눈 덮인 가지를 톡 건드리면 눈이 아래로 사르르 떨어져요.',roll:'눈이 소복하게 쌓인 곳을 누른 채 옆으로 굴려 보세요. 눈덩이를 쌓아 올리면 눈사람이 태어나고, 높이 들었다가 놓으면 포슬포슬 흩어져요.'};
  help.textContent=hints.sweep;
  let moved=false;
  function place(x,y){
@@ -4203,7 +4203,8 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  launch.addEventListener('click',()=>{
   if(!panel.hidden){close(true);return}
   panel.hidden=false;launch.setAttribute('aria-expanded','true');moved=false;align();engine.refresh();
-  if(dock)perch.textContent=groundDock?.()?'눈사람을 가운데로 옮기기':'도구 막대 위에 올리기';panel.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  const dockVisible=dock&&getComputedStyle(dock).visibility!=='hidden'&&dock.getClientRects().length>0;
+  if(dock)perch.textContent=(groundDock?.()||!dockVisible)?'눈밭 가운데로 옮기기':'아래 선반에 올리기';panel.querySelector('[aria-pressed=true]').focus({preventScroll:true});
  });
  panel.querySelector('.snow-close').onclick=()=>{close();document.getElementById('gnome').focus()};
  window.addEventListener('atelier:close-snow',()=>close());
@@ -4242,7 +4243,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(Date.now()<confirmUntil){
    clearTimeout(resetTimer);confirmUntil=0;clear.textContent='눈밭 비우기';engine.reset();return;
   }
-  report('눈밭을 비울까요?','clearAsk');confirmUntil=Date.now()+5000;clear.textContent='눈사람도 모두 비울까요?';
+  report('눈밭을 비울까요?','clearAsk');confirmUntil=Date.now()+5000;clear.textContent='눈사람들과 작별 인사할까요?';
   resetTimer=setTimeout(()=>{clear.textContent='눈밭 비우기';confirmUntil=0},5000);
  };
  return engine;
@@ -4295,12 +4296,13 @@ function rememberedOrnament(){
  return remote&&!host&&!projector&&!screening&&bench.hidden&&items.find(item=>item.id===lastOrnament&&!item.hidden);
 }
 function visitBranch(){
+ speak('');
  const item=rememberedOrnament();
- if(!item){speak('요 가지는 지금 쉬고 있어요.');return}
+ if(!item){speak('그 장식은 지금 가지 사이에서 잠시 쉬고 있나 봐요.');return}
  const a=anchorOf(item),delta=-Math.atan2(a.x,a.z)-angle,at=performance.now();
  branchFocus={id:item.id,at,turn:Math.atan2(Math.sin(delta),Math.cos(delta))};
  birdVisit={id:item.id,at};redraw=true;
- speak('꼬리 긴 뱁새 보이죠? 방금 그 가지를 찾아냈대요.');
+ speak('저기 꼬리 긴 뱁새 보이죠? 아까 걸어 둔 그 가지를 단번에 찾아냈대요.');
 }
 function drawPerchedBird(transform,scale){
  if(!birdVisit)return;
@@ -4332,7 +4334,7 @@ const palettes={amber:['#30271b','#443521','#60502b','#796333','#9d834b','#b49a6
 const pearl=['#4e5b65','#72818c','#a3b1ba','#d3dce0','#f6f3e7'];
 const preferences={backdrop:'night',gift:'chocolate',palette:'pine',crown:'star',ground:'pair',ornament:'pearl',weather:'auto',candy:'off',candle:'off',wreath:'off',ribbon:'gold',lights:'fairy'};
 const switches={
- moon:'달',aurora:'오로라',wildlife:'하늘 사슴',fire:'화롯불',chocolate:'초콜릿 상자',cookie:'진저브레드',music:'황동 오르골',train:'순환 열차',bear:'곰 인형',wire:'빛의 띠',bulbs:'전구',topper:'꼭대기',beads:'기본 장식'
+ moon:'달',aurora:'오로라',wildlife:'루돌프',fire:'벽난로 불',chocolate:'초콜릿 상자',cookie:'진저브레드 쿠키',music:'황동 오르골',train:'꼬마 기차',bear:'곰 인형',wire:'빛의 띠',bulbs:'꼬마 전구',topper:'꼭대기 장식',beads:'기본 장식'
 };
 function enabled(key){
  if(preferences[key]==='on'||preferences[key]==='off')return preferences[key]==='on';
@@ -4342,9 +4344,9 @@ function enabled(key){
  if(key==='topper')return preferences.crown!=='none';
  return true;
 }
-const patterns=['유리 솔방울','설화 방울','겨울 종','고드름 결정','리본 팽이','촛불 등롱','벨벳 리본'];
+const patterns=['유리 솔방울','눈꽃 방울','겨울 종','유리 고드름','리본 팽이','촛불 등불','벨벳 리본'];
 const pigments={'석류':'#e48390','샴페인':'#edc87e','빙하':'#9fd6df','비취':'#83c8a6','라일락':'#c0a7ef','진주':'#f1e8d6'};
-const metals={gold:['샴페인','#ffe4ac','#b09355'],silver:['은빛','#dbedf5','#859da9'],rose:['로즈골드','#ffc3ae','#b77e72'],mint:['민트','#c6eedc','#719e91']};
+const metals={gold:['금빛','#ffe4ac','#b09355'],silver:['은빛','#dbedf5','#859da9'],rose:['로즈골드','#ffc3ae','#b77e72'],mint:['민트','#c6eedc','#719e91']};
 let trimKey='gold';
 let scene='before';
 let model=0,pigment=Object.values(pigments)[0],yaw=.25,view='craft',spinDrag=null,screening=false;
@@ -5209,7 +5211,7 @@ function cue(index){
 let active=-1,arrival=-1,nextLetter=9,flightIndex=-1;
 function store(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 function enter(){arrival=quiet.matches?-1:performance.now();redraw=true}
-function label(){button('[data-p]').textContent=playing?'움직임 멈춤':'움직임 재생'}
+function label(){button('[data-p]').textContent=playing?'움직임 멈춤':'움직임 켜기'}
 button('[data-p]').onclick=()=>{playing=!playing;label();remark(playing?'resume':'pause')};
 button('[data-replay]').onclick=()=>{enter();remark('replay')};
 button('[data-gift]').onclick=()=>{const keys=[...parcels.keys()],key=selectedGift||keys[(keys.indexOf(lastGift)+1)%keys.length];if(key)touchObject(key)};
@@ -5242,13 +5244,42 @@ function loop(now){
  }
  requestAnimationFrame(loop)
 }
-const settings={backdrop:['겨울 배경',{night:'별빛 설원',forest:'전나무 숲',hearth:'벽난로 오두막'}],gift:['선물 내용물',{chocolate:'초콜릿 서랍',cookie:'진저브레드 쿠키',music:'황동 오르골'}],ribbon:['트리 띠 색',Object.fromEntries(Object.entries(metals).map(([k,m])=>[k,m[0]]))],lights:['전구 디자인',{fairy:'반딧불 전구',drop:'물방울 전구',stars:'쌍별 전구',none:'띠만 두기'}],weather:['눈 내림',{off:'맑음',light:'가랑눈',steady:'함박눈',heavy:'소복한 눈보라',auto:'자동 변화'}],palette:['나뭇잎',{pine:'솔잎',ice:'서리',plum:'자줏빛',amber:'호박빛'}],crown:['꼭대기',{star:'금빛 별',snow:'눈 결정',comet:'꼬리별',none:'비우기'}],ground:['눈밭',{pair:'선물 한 쌍',cluster:'선물 더미',clear:'새 눈',bear:'곰돌이 인형',train:'순환 열차',village:'선물 · 곰 · 열차'}],ornament:['기본 장신구',{pearl:'흰 진주',crystal:'은 결정',ruby:'루비',gold:'금빛 방울'}]};
+const settings={backdrop:['겨울 풍경',{night:'별빛 설원',forest:'전나무 숲',hearth:'벽난로 오두막'}],gift:['상자 속 선물',{chocolate:'초콜릿 상자',cookie:'진저브레드 쿠키',music:'황동 오르골'}],ribbon:['트리 띠 색',Object.fromEntries(Object.entries(metals).map(([k,m])=>[k,m[0]]))],lights:['전구 모양',{fairy:'반딧불 전구',drop:'물방울 전구',stars:'별빛 전구',none:'전구 끄기'}],weather:['겨울 날씨',{off:'맑은 밤',light:'가랑눈',steady:'함박눈',heavy:'거센 눈보라',auto:'바람 따라'}],palette:['나뭇잎 색',{pine:'솔잎빛',ice:'서리빛',plum:'자줏빛',amber:'호박빛'}],crown:['꼭대기 장식',{star:'금빛 별',snow:'눈꽃 결정',comet:'별똥별',none:'비워 두기'}],ground:['눈밭',{pair:'선물 한 쌍',cluster:'선물 더미',clear:'하얀 눈밭',bear:'곰 인형',train:'꼬마 기차',village:'선물 · 곰 · 기차'}],ornament:['기본 장식',{pearl:'흰 진주',crystal:'은빛 결정',ruby:'루비',gold:'금빛 방울'}]};
+const styleVoice={
+ backdrop:{night:'별빛이 소복이 내려앉은 넓은 설원으로 옮겨 왔어요.',forest:'고요한 전나무 숲 한가운데에 트리를 세웠어요.',hearth:'벽난로가 타닥이는 따뜻한 오두막 안으로 들어왔어요.'},
+ weather:{off:'구름이 걷히고 맑은 겨울밤이 펼쳐졌어요.',light:'가랑눈이 살랑살랑 흩날리기 시작했어요.',steady:'포근한 함박눈이 송이송이 내려앉고 있어요.',heavy:'거센 눈보라가 몰아쳐요! 모자가 날아가지 않게 꼭 잡아야겠어요.',auto:'이제 겨울바람이 이끄는 대로 눈이 오락가락할 거예요.'},
+ palette:{pine:'싱그러운 초록 솔잎 향이 나는 것 같지 않나요?',ice:'가지마다 하얀 겨울 서리가 사르르 내려앉았어요.',plum:'깊은 겨울밤을 닮은 자줏빛 잎으로 갈아입었어요.',amber:'따스한 호박빛이 나뭇잎마다 은은하게 스며들었어요.'},
+ ribbon:{gold:'가지를 따라 따스한 금빛 띠를 감아 두었어요.',silver:'달빛처럼 맑은 은빛 띠가 트리를 감싸 안았어요.',rose:'은은한 로즈골드 띠를 두르니 트리가 한결 포근해졌어요.',mint:'상쾌한 민트빛 띠가 트리와 참 잘 어울리네요.'},
+ lights:{fairy:'반딧불처럼 작은 불빛들이 가지 사이에서 반짝여요.',drop:'동글동글 물방울 전구가 이슬처럼 매달렸어요.',stars:'별빛 전구가 가지마다 초롱초롱 빛나기 시작했어요.',none:'꼬마 전구는 잠시 끄고 빛의 띠만 남겨 두었어요.'},
+ ornament:{pearl:'하얀 진주 알이 가지 사이마다 고이 놓였어요.',crystal:'맑은 은빛 결정이 불빛을 받아 반짝반짝 빛나요.',ruby:'붉은 루비 장식이 트리에 따뜻한 생기를 불어넣네요.',gold:'동그란 금빛 방울이 달릴 때마다 기분이 좋아져요.'},
+ crown:{star:'꼭대기에 금빛 별을 올렸어요. 밤길의 등대 같죠?',snow:'가장 높은 곳에 커다란 눈꽃 결정을 얹어 두었어요.',comet:'빛나는 별똥별이 트리 꼭대기에 내려앉았어요.',none:'트리 꼭대기를 잠시 비워 두었어요.'},
+ ground:{pair:'트리 아래에 나란히 선물 한 쌍을 놓아 두었어요.',cluster:'트리 아래가 수북한 선물 더미로 가득해졌어요.',clear:'트리 아래에 하얀 눈밭이 고요히 펼쳐졌어요.',bear:'포근한 곰 인형이 트리 곁에 앉아 손님을 기다려요.',train:'칙칙폭폭! 꼬마 기차가 트리 둘레를 달리기 시작했어요.',village:'선물과 곰 인형, 꼬마 기차가 트리 아래에 함께 모였어요.'},
+ gift:{chocolate:'상자 안에 달콤한 초콜릿을 차곡차곡 채워 두었어요.',cookie:'상자 안에 발을 동동 구르는 진저브레드 쿠키를 담아 두었어요.',music:'상자 안에 맑은 소리를 내는 황동 오르골을 넣어 두었어요.'}
+};
+const switchVoice={
+ moon:['밤하늘에 둥근 달이 떠올랐어요.','달님이 구름 뒤로 잠시 숨었어요.'],
+ aurora:['저기 봐요, 밤하늘에 푸른 오로라가 일렁여요.','오로라가 별빛 속으로 살며시 걷혔어요.'],
+ wildlife:['조금만 기다려 보세요. 밤하늘로 빨간 코 루돌프가 지나갈 거예요.','루돌프는 잠시 마구간에서 쉬고 있대요.'],
+ fire:['벽난로에 불을 지폈어요. 장작 타는 소리가 들리는 듯하죠?','벽난로 불을 잠시 재워 두었어요.'],
+ wire:['가지를 감싸는 빛의 띠를 살며시 둘렀어요.','빛의 띠를 잠시 걷어 두었어요.'],
+ bulbs:['가지마다 꼬마 전구에 불을 밝혔어요.','꼬마 전구들을 잠시 꺼 두었어요.'],
+ topper:['트리 꼭대기 장식을 다시 올려 두었어요.','꼭대기 장식을 잠시 비워 두었어요.'],
+ beads:['가지 사이사이에 기본 장식을 걸어 두었어요.','기본 장식은 잠시 상자에 넣어 두었어요.'],
+ chocolate:['달콤한 초콜릿 상자를 트리 아래에 놓아 두었어요.','초콜릿 상자는 잠시 치워 두었어요.'],
+ cookie:['진저브레드 쿠키 상자를 꺼내 두었어요. 안에서 바스락 소리가 나지 않나요?','진저브레드 쿠키 친구는 잠시 쉬러 들어갔어요.'],
+ music:['황동 오르골을 꺼내 놓았어요. 뚜껑을 열면 음표가 피어나요.','황동 오르골은 잠시 덮어 두었어요.'],
+ bear:['포근한 곰 인형이 트리 곁에 앉아 손님을 기다려요.','곰 인형은 잠시 쉬러 들어갔어요.'],
+ train:['칙칙폭폭! 꼬마 기차가 트리 둘레를 달리기 시작했어요.','꼬마 기차가 역에서 잠시 쉬고 있어요.'],
+ candy:['따뜻한 코코아 머그를 눈밭에 놓아 두었어요.','코코아 머그는 잠시 치워 두었어요.'],
+ candle:['눈밭에 작은 촛불을 밝혀 두었어요.','촛불을 호, 불어 잠시 꺼 두었어요.'],
+ wreath:['솔방울 한 줌을 눈밭에 가지런히 놓아 두었어요.','솔방울 한 줌은 잠시 바구니에 담아 두었어요.']
+};
 try{const saved=remote?remote.settings:JSON.parse(localStorage.getItem('keeper-study-light'));for(const k in settings)if(Object.hasOwn(settings[k][1],saved?.[k]))preferences[k]=saved[k];
  for(const key in switches)if(['on','off'].includes(saved?.[key]))preferences[key]=saved[key];
  for(const key in sceneProps)if(saved?.[key]==='off'||Object.hasOwn(scenePlaces,saved?.[key]))preferences[key]=saved[key]}catch{}
 function action(parent,text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b}
 const styleDesk=button('#styles'),styleControls=[];
-const monitor=document.createElement('canvas');monitor.className='scene-monitor';monitor.width=480;monitor.height=156;monitor.setAttribute('aria-label','현재 장면 실시간 미리보기');styleDesk.append(monitor);
+const monitor=document.createElement('canvas');monitor.className='scene-monitor';monitor.width=480;monitor.height=156;styleDesk.append(monitor);
 let editing=false,monitorAt=-1;
 function syncDesk(){for(const refresh of styleControls)refresh()}
 async function setControl(key,value){
@@ -5257,7 +5288,10 @@ async function setControl(key,value){
   if(remote&&!await post('settings',{key,value}))return;
   preferences[key]=value;if(!remote)store('keeper-study-light',preferences);
   resize();roleUI();syncDesk();paintPropDesk();
-  const label=settings[key]?.[1]?.[value];benchVoice(label?label+' 분위기가 되었네요. 트리에서 살펴봐요.':(switches[key]||sceneProps[key]?.[0]||'장식')+(value==='off'?' 장식을 쉬게 해 두었어요.':' 장식을 꺼내 두었어요.'));
+  const voice=(key==='weather'&&preferences.backdrop==='hearth')
+   ?'오두막 안이라 눈은 창밖에만 내려요. 설원이나 숲으로 나가면 눈이 보일 거예요.'
+   :(styleVoice[key]?.[value]??switchVoice[key]?.[value==='off'?1:0]);
+  if(voice)benchVoice(voice);
  }finally{editing=false}
 }
 function group(name,css){const h=document.createElement('h3');h.textContent=name;const g=document.createElement('div');g.className=css;styleDesk.append(h,g);return g}
@@ -5280,19 +5314,19 @@ function lever(parent,key,title){
  sw.className='scene-lever';sw.setAttribute('role','switch');
  styleControls.push(()=>{sw.setAttribute('aria-checked',String(on()));sw.disabled=['moon','aurora','wildlife'].includes(key)?preferences.backdrop==='hearth':key==='fire'&&preferences.backdrop!=='hearth'});
 }
-monitor.tabIndex=0;monitor.setAttribute('role','slider');monitor.setAttribute('aria-label','무대 회전');monitor.setAttribute('aria-valuemin','0');monitor.setAttribute('aria-valuemax','359');
+monitor.tabIndex=0;monitor.setAttribute('role','slider');monitor.setAttribute('aria-label','트리 돌려 보기');monitor.setAttribute('aria-valuemin','0');monitor.setAttribute('aria-valuemax','359');
 let orbit=null;
 monitor.onpointerdown=e=>{if(e.button!==0)return;orbit=e.clientX;monitor.setPointerCapture(e.pointerId)};
 monitor.onpointermove=e=>{if(orbit===null)return;angle+=(e.clientX-orbit)*.018;orbit=e.clientX;redraw=true};
 monitor.onlostpointercapture=()=>orbit=null;
 monitor.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();angle+=e.key==='ArrowRight'?.18:-.18;redraw=true}};
-const climate=group('무대와 날씨','dial-grid');dial(climate,'backdrop');dial(climate,'weather');
-const atmosphere=group('하늘과 가지','lever-grid');for(const k of ['moon','aurora','wildlife','fire','wire','bulbs','topper','beads'])lever(atmosphere,k,switches[k]);
-const objects=group('무대에 놓기','lever-grid');for(const k of ['chocolate','cookie','music','bear','train',...Object.keys(sceneProps)])lever(objects,k,switches[k]||sceneProps[k][0]);
-const finish=group('색과 무늬','dial-grid');for(const k of ['palette','ribbon','lights','ornament','crown'])dial(finish,k);
+const climate=group('풍경과 날씨','dial-grid');dial(climate,'backdrop');dial(climate,'weather');
+const atmosphere=group('밤하늘과 트리','lever-grid');for(const k of ['moon','aurora','wildlife','fire','wire','bulbs','topper','beads'])lever(atmosphere,k,switches[k]);
+const objects=group('트리 아래 소품','lever-grid');for(const k of ['chocolate','cookie','music','bear','train',...Object.keys(sceneProps)])lever(objects,k,switches[k]||sceneProps[k][0]);
+const finish=group('색과 불빛','dial-grid');for(const k of ['palette','ribbon','lights','ornament','crown'])dial(finish,k);
 syncDesk();
 const propDesk=document.createElement('section');propDesk.className='prop-desk';
-propDesk.innerHTML='<h3>눈밭 소품 배치</h3><p>소품을 고르고 놓을 자리를 누르세요.</p><div class="presets prop-picker"></div><div class="prop-map" aria-label="트리 주변 배치도" role="group"></div>';
+propDesk.innerHTML='<h3>소품 자리 정하기</h3><p>소품을 하나 고른 뒤, 트리 주변에 놓을 자리를 톡 눌러 보세요.</p><div class="presets prop-picker"></div><div class="prop-map" aria-label="트리 주변 배치도" role="group"></div>';
 styleDesk.append(propDesk);
 let selectedProp='candy',savingProp=false;
 const propButtons=new Map(),placeButtons=new Map(),propMap=propDesk.querySelector('.prop-map');
@@ -5316,18 +5350,19 @@ async function positionProp(value){
  try{
   if(remote&&!await post('settings',{key,value}))return;
   preferences[key]=value;if(!remote)store('keeper-study-light',preferences);
-  resize();benchVoice(value==='off'?'다음에 다시 꺼내기로 해요.':scenePlaces[value][2]+'에 놓으니 잘 어울려요.');
+  resize();benchVoice(value==='off'?switchVoice[key][1]:scenePlaces[value][2]+'에 놓으니 참 잘 어울려요.');
  }finally{savingProp=false;paintPropDesk();syncDesk()}
 }
+const propAsk={candy:'따뜻한 코코아 머그는 어느 자리에 놓아 둘까요?',candle:'작은 촛불은 어디에 켜 두면 좋을까요?',wreath:'솔방울 한 줌은 트리 어느 쪽에 놓아 볼까요?'};
 for(const [key,[title]] of Object.entries(sceneProps)){
- const b=action(propDesk.querySelector('.prop-picker'),title,()=>{selectedProp=key;paintPropDesk();benchVoice(title+' 자리를 골라 볼까요?')});
+ const b=action(propDesk.querySelector('.prop-picker'),title,()=>{selectedProp=key;paintPropDesk();benchVoice(propAsk[key])});
  b.className='opt';propButtons.set(key,b);
 }
 for(const key of ['nw','n','ne','w','tree','e','sw','s','se']){
  if(key==='tree'){const trunk=document.createElement('span');trunk.textContent='트리';propMap.append(trunk);continue}
  const b=action(propMap,scenePlaces[key][2],()=>positionProp(key));placeButtons.set(key,b);
 }
-const removeProp=action(propDesk,'선택한 소품 거두기',()=>positionProp('off'));removeProp.className='opt';
+const removeProp=action(propDesk,'선택한 소품 치우기',()=>positionProp('off'));removeProp.className='opt';
 paintPropDesk();
 const preview=button('#turntable'),choices=button('.choices'),swatches=button('.swatches'),colorLabel=document.createElement('output');
 let lastTurntable=0,step='tray';
@@ -5348,17 +5383,17 @@ function setStep(next,focus=true){
  const back=button('.return');back.hidden=tray;back.textContent=write?'← 장식 꾸미기':'← 장식 고르기';
  letterNext.hidden=!(first&&write&&!readyToPost);button('form .primary').hidden=!letterNext.hidden;
  editNote.hidden=!(first&&tray);if(first&&write&&!readyToPost){back.hidden=true;button('.case').hidden=true}
- button('#compose').textContent=first?'편지와 장식 확인':'종이 태그 달기';
+ button('#compose').textContent=first?'편지와 장식 확인하기':'이 장식에 편지 쓰기';
  renderCraft();
  if(first&&write)button('#object').textContent=readyToPost?'걸어 둘 편지':'그날 밤 읽을 한마디';
- if(!bench.hidden)benchVoice(tray?'고리에 매달린 장식 중에 어떤 게 마음에 들어요?':write?'그날 밤 전하고 싶은 말을 적어요. 이름은 비워 둬도 돼요.':ornamentLines[model]);
+ if(!bench.hidden)benchVoice(tray?'고리에 매달린 장식 중에 어떤 게 마음에 들어요?':write?'그날 밤 전하고 싶은 마음을 적어 보세요. 이름은 비워 두어도 괜찮아요.':ornamentLines[model]);
  if(focus)(tray?choices.children[model]:write?button('#note'):preview).focus({preventScroll:true});
  if(write)scheduleWriter();
 }
 button('.return').onclick=()=>setStep(step==='write'?'inspect':'tray');
 button('#compose').onclick=()=>{readyToPost=true;setStep('write')};
 function renderCraft(){
- button('#object').textContent=letterFirst()&&step==='write'?(readyToPost?'걸어 둘 편지':'그날 밤 읽을 한마디'):step==='tray'?'장식을 집어 보세요':patterns[model];thumbnail(preview,model,pigment,yaw);
+ button('#object').textContent=letterFirst()&&step==='write'?(readyToPost?'걸어 둘 편지':'그날 밤 읽을 한마디'):step==='tray'?'마음에 드는 장식을 골라 보세요':patterns[model];thumbnail(preview,model,pigment,yaw);
  [...choices.children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===model);thumbnail(b.querySelector('canvas'),i,pigment,.25)});
  for(const b of swatches.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.color===pigment);
  for(const b of button('#metal').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.metal===trimKey);metalLabel.textContent=metals[trimKey][0];
@@ -5385,7 +5420,7 @@ function wireShelfSwing(hit,hanger,index){
   hanger.style.transform='rotate('+angle+'deg)';frame=requestAnimationFrame(tick)
  }
  hit.addEventListener('pointerenter',e=>{
-  if(e.pointerType==='mouse'&&!quiet.matches&&!bench.hidden&&step==='tray')benchVoice('살짝 스치니 고리가 흔들리죠? 마음에 드는 장식을 집어 봐요.');
+  if(e.pointerType==='mouse'&&!quiet.matches&&!bench.hidden&&step==='tray')benchVoice('살짝 스치니 고리가 흔들리죠? 마음에 드는 장식을 골라 봐요.');
   if(quiet.matches||e.pointerType==='touch')return;
   const recent=previousShelfPointer&&e.timeStamp-previousShelfPointer.time<180;
   const dx=recent?e.clientX-previousShelfPointer.x:e.movementX;
@@ -5401,10 +5436,10 @@ patterns.forEach((name,i)=>{const b=action(choices,name,()=>{const from=b.queryS
  wireShelfSwing(b,hanger,i);
 });
 
-for(const [name,color] of Object.entries(pigments)){const b=action(swatches,'',()=>{pigment=color;renderCraft();benchVoice(name+' 빛이 도네요. 가지에 걸면 어떤 느낌일까요?')});b.dataset.color=color;b.style.setProperty('--pigment',color);b.setAttribute('aria-label',name)}
+for(const [name,color] of Object.entries(pigments)){const b=action(swatches,'',()=>{pigment=color;renderCraft();benchVoice(name+' 색을 입혔어요. 가지에 걸면 어떤 느낌일까요?')});b.dataset.color=color;b.style.setProperty('--pigment',color);b.setAttribute('aria-label',name)}
 swatches.append(colorLabel);
 for(const [key,[name,color]] of Object.entries(metals)){
- const b=action(button('#metal'),'',()=>{trimKey=key;renderCraft();benchVoice('고리에 '+name+' 띠를 둘렀어요.')});b.dataset.metal=key;b.style.setProperty('--pigment',color);b.setAttribute('aria-label','띠 색 '+name);b.title=name
+ const b=action(button('#metal'),'',()=>{trimKey=key;renderCraft();benchVoice('고리에 '+name+' 띠를 둘렀어요.')});b.dataset.metal=key;b.style.setProperty('--pigment',color);b.setAttribute('aria-label','고리 색 '+name);b.title=name
 }
 const metalLabel=document.createElement('output');button('#metal').append(metalLabel);
 for(const b of root.querySelectorAll('[data-spin]'))b.onclick=()=>{yaw+=Number(b.dataset.spin)*.36;thumbnail(preview,model,pigment,yaw);benchVoice('천천히 돌려 봐요. 뒤쪽 무늬도 보이나요?')};
@@ -5416,10 +5451,11 @@ choices.addEventListener('click',e=>{if(slid&&e.detail){e.preventDefault();e.sto
 preview.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowLeft'?-.28:.28;thumbnail(preview,model,pigment,yaw);benchVoice('천천히 돌려 봐요. 뒤쪽 무늬도 보이나요?')}};
 async function post(action,data){
  try{const response=await fetch(action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!response.ok){
-  const {error}=await response.json().catch(()=>({})),messages={letters_paused:'지금은 편지를 받지 않아요. 적은 내용은 그대로 있어요.',guest_limit:'이 브라우저에서 보낼 수 있는 편지를 모두 달았어요.',tree_limit:'이 트리가 받을 수 있는 편지를 모두 모았어요.',occupied:'다른 소품이 있는 자리예요.',empty_programme:'먼저 읽을 편지를 한 통 골라 주세요.'};
-  const message=response.status===429?(response.headers.get('Retry-After')||60)+'초 뒤에 다시 시도해 주세요.':messages[error]||(response.status===403?'초대 링크가 바뀌었어요. 트리 주인에게 새 링크를 받아 주세요.':response.status===410?'이 트리는 편지 받기가 끝났어요.':'저장하지 못했어요. 입력한 내용은 그대로 있어요.');
+  const {error}=await response.json().catch(()=>({})),messages={letters_paused:'지금은 잠시 편지 받기를 쉬고 있어요. 적어 둔 편지는 그대로 남아 있어요.',guest_limit:'이 기기에서 걸 수 있는 편지를 모두 걸었어요.',tree_limit:'이 트리의 가지마다 편지가 가득 찼어요.',occupied:'그 자리엔 이미 다른 소품이 놓여 있어요.',empty_programme:'아직 불을 밝힐 편지가 없어요. 보여 줄 편지가 한 통 이상 있어야 첫 점등을 켤 수 있어요.'};
+  const fallback=action==='letter'?'편지를 걸지 못했어요. 적어 둔 내용은 그대로 남아 있어요.':'잠시 반영하지 못했어요. 조금 뒤에 다시 시도해 주세요.';
+  const message=response.status===429?'잠시 숨을 고른 뒤 '+(response.headers.get('Retry-After')||60)+'초 뒤에 다시 시도해 주세요.':messages[error]||(response.status===401?'로그인이 풀렸어요. 다시 로그인해 주세요.':response.status===403?'초대장이 새로 바뀌었어요. 트리 주인에게 새 초대 링크를 받아 주세요.':response.status===410?'이 트리는 마감되어 더 이상 바꿀 수 없어요.':fallback);
   button('.toast').textContent=message;const feedback=button('#letter-feedback');if(action==='letter')feedback.textContent=message;return false;
- }return await response.json()}catch{button('.toast').textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.';if(action==='letter')button('#letter-feedback').textContent='연결이 끊겼어요. 입력한 편지를 다시 보낼 수 있어요.';return false}}
+ }return await response.json()}catch{button('.toast').textContent='잠시 연결이 흔들렸어요. 조금 뒤에 다시 시도해 주세요.';if(action==='letter')button('#letter-feedback').textContent='잠시 연결이 끊겼어요. 적어 둔 편지는 그대로 있으니 다시 걸 수 있어요.';return false}}
 // Serialize reads so a delayed poll cannot replace the snapshot read after a successful write.
 let readQueue=Promise.resolve();
 function refresh(){
@@ -5427,7 +5463,7 @@ function refresh(){
 }
 async function readState(){
  const response=await fetch('state',{cache:'no-store'});if(!response.ok){
-  if(projector&&[401,403,404,410].includes(response.status)){items.length=0;active=-1;liveCue=null;remote.published=false;button('.await-light').hidden=false;button('.await-light h1').textContent='다 같이 읽기가 끝났어요';redraw=true;paint()}
+  if(projector&&[401,403,404,410].includes(response.status)){items.length=0;active=-1;liveCue=null;remote.published=false;button('.await-light').hidden=false;button('.await-light h1').textContent=response.status===403?'상영 링크가 새로 바뀌었어요':'오늘 밤의 편지 읽기가 끝났어요';redraw=true;paint()}
   throw Error('state');
  }
  const state=await response.json(),priorIds=new Set(items.map(i=>i.id));
@@ -5470,12 +5506,12 @@ function roleUI(){
  root.dataset.role=host?'manager':'member';
  button('.tabs').toggleAttribute('aria-hidden',keeperDock());
  if(remote){
-  button('header small').textContent=host?'트리 관리':remote.published?'지금 큰 화면에서 편지를 읽고 있어요':'편지는 그날 밤 다 같이 읽어요';
-  button('[data-view=craft]').lastElementChild.textContent=host?'장식 꾸미기':'편지 달기';
+  button('header small').textContent=host?'트리 관리':remote.published?'지금 다 같이 편지를 읽고 있어요':'걸어 둔 편지는 그날 밤 다 같이 읽어요';
+  button('[data-view=craft]').lastElementChild.textContent=host?'장식 꾸미기':'편지 걸기';
   button('#join-cta').hidden=true;
  }
  button('#show').hidden=!host||projector||(!!remote&&!screening);
- if(remote&&!host&&!remote.published){button('.caption h1').textContent='함께 꾸미는 크리스마스 트리';button('#count').textContent='걸린 장식 '+items.length+'개 · 편지는 첫 점등 때 열어요.'}
+ if(remote&&!host&&!remote.published){button('.caption h1').textContent='함께 꾸미는 크리스마스 트리';button('#count').textContent='걸린 장식 '+items.length+'개 · 편지는 불이 켜질 때 열려요.'}
  else{
   button('.caption h1').textContent=remote&&host?(remote.published?'다 같이 읽는 중':'첫 점등 준비'):'우리의 크리스마스 트리';
   if(remote&&host)button('#count').textContent='읽을 편지 '+items.filter(i=>!i.hidden).length+'통 · 숨긴 편지 '+items.filter(i=>i.hidden).length+'통';
@@ -5484,19 +5520,19 @@ function roleUI(){
 button('#join-cta').onclick=()=>switchView('craft',true);
 const feedback=document.createElement('p');feedback.id='letter-feedback';feedback.setAttribute('role','status');button('form').append(feedback);
 if(remote&&!host&&!projector){
- const report=document.createElement('button');report.type='button';report.className='lp-report';report.textContent='트리 주인에게 알리기';
+ const report=document.createElement('button');report.type='button';report.className='lp-report';report.textContent='불편한 편지 알리기';
  button('#craft').append(report);
- report.onclick=async()=>{if(confirm('이 트리에 불편한 편지가 있다고 트리 주인에게 알릴까요?')&&await post('report',{})){report.textContent='트리 주인에게 알렸어요';report.disabled=true}};
+ report.onclick=async()=>{if(confirm('상영 화면에 나온 편지 중 확인이 필요한 내용이 있다고 트리 주인에게 알릴까요?')&&await post('report',{})){report.textContent='트리 주인에게 알렸어요';report.disabled=true}};
 }
 const invite=button('#invite');
 button('#share').onclick=()=>{
- if(!remote.joinPath){button('.toast').textContent='초대가 멈춰 있어요. 트리 설정에서 초대 링크를 새로 만들어 주세요.';return}
+ if(!remote.joinPath){button('.toast').textContent='지금은 초대가 멈춰 있어요. 트리 설정과 편지 관리에서 초대 링크를 새로 만들어 주세요.';return}
  const url=new URL(remote.joinPath,location.origin).href,qr=qrcode(0,'M');
  qr.addData(url);qr.make();button('#invite-qr').innerHTML=qr.createSvgTag(4,16,'초대 링크 QR');
  button('#invite-url').value=url;button('#guest-view').href=url;button('#copy-invite').textContent='링크 복사';invite.showModal()
 };
 button('.invite-close').onclick=()=>invite.close();
-button('#copy-invite').onclick=async()=>{try{await navigator.clipboard.writeText(button('#invite-url').value);button('#copy-invite').textContent='복사했어요'}catch{const field=button('#invite-url');field.focus();field.select();field.setSelectionRange(0,field.value.length);button('#copy-invite').textContent='선택한 주소를 복사해 주세요'}};
+button('#copy-invite').onclick=async()=>{try{await navigator.clipboard.writeText(button('#invite-url').value);button('#copy-invite').textContent='복사했어요'}catch{const field=button('#invite-url');field.focus();field.select();field.setSelectionRange(0,field.value.length);button('#copy-invite').textContent='선택한 링크를 복사해 주세요'}};
 button('#publish').onclick=async()=>{
  if(!remote||remote.published)return;
  button('#publish').disabled=true;
@@ -5512,15 +5548,18 @@ function renderConsole(){
  const stage=remote.stage,rows=items.filter(i=>!i.hidden),live=remote.published;
  const current=rows.find(i=>i.id===(live?stage.current:standbyId))||rows[0],index=rows.indexOf(current);
  const next=rows.length>1?rows[(index+1)%rows.length]:null;
- desk.querySelector('summary').textContent=remote.reviewRequested?'트리 설정과 편지 관리 · 손님 신고가 있어요':'트리 설정과 편지 관리';
+ desk.querySelector('summary').textContent=remote.reviewRequested?'트리 설정과 편지 관리 · 손님 알림이 있어요':'트리 설정과 편지 관리';
  button('#stage-status').textContent=!live?'준비 중':stage.status==='paused'?'잠깐 멈춤':'읽는 중';
+ button('#current-heading').textContent=live?'지금 읽는 편지':'먼저 열릴 편지';
+ button('#next-heading').textContent=live?'다음 편지':'이어서 열릴 편지';
  for(const [prefix,item] of [['current',current],['next',next]]){
-  button('#'+prefix+'-note').textContent=item?.text||(prefix==='current'?'첫 편지를 기다리고 있어요.':'다음 편지를 기다리고 있어요.');
+  button('#'+prefix+'-note').textContent=item?.text||(prefix==='current'?'가지에 걸릴 첫 편지를 기다리고 있어요.':'다음에 걸릴 편지를 기다리고 있어요.');
   button('#'+prefix+'-author').textContent=item?.name||'';
  }
  button('#preview-cue').disabled=!current;
  button('#publish').hidden=live;button('#publish').disabled=!current;
  button('#pause-cue').disabled=!live||!current;button('#pause-cue').textContent=stage.status==='paused'?'이어서 읽기':'잠깐 멈춤';
+ button('#next-cue').textContent=live?'다음 편지':'다음 편지 고르기';
  button('#next-cue').disabled=!current||(!live&&rows.length<2);
 }
 function setupConsole(){
@@ -5528,18 +5567,25 @@ function setupConsole(){
  const desk=button('#console'),actions=desk.querySelector('.stage-actions'),links=desk.querySelector('.stage-links');
  actions.insertBefore(button('#publish'),button('#pause-cue'));button('#publish').textContent='첫 점등';
  links.append(button('#projector-link'),button('#share'));button('#share').textContent='초대 QR';
- button('#projector-link').textContent='큰 화면 열기 ↗';button('#projector-link').href=remote.screenPath;
+ button('#projector-link').textContent='상영 화면 열기 ↗';button('#projector-link').href=remote.screenPath;
  const more=desk.querySelector('.sub-actions');
- const download=document.createElement('a');download.href='export';download.textContent='편지 내보내기';more.append(download);
- for(const [key,label] of [['rotate','초대 링크 새로 만들기'],['disable','초대 멈추기 (이미 들어온 손님 포함)'],['screen_rotate','큰 화면 주소 새로 만들기'],['close','편지 받기 마감']]){
-  const control=document.createElement('button');control.textContent=label;more.append(control);
-  control.onclick=async()=>{if(!confirm(label+'할까요?'))return;if(await post(key,{})){await refresh();button('#projector-link').href=remote.screenPath;button('.toast').textContent=key==='close'?'마감했어요. 30일 동안 편지를 내보낼 수 있어요.':'링크 설정을 반영했어요.'}};
+ const download=document.createElement('a');download.href='export';download.textContent='편지 파일로 저장';more.append(download);
+ for(const [key,label,ask,done] of [
+  ['rotate','초대 링크 새로 만들기','초대 링크를 새로 만들까요? 이전에 나눠 준 링크와 QR로는 새로 들어올 수 없어요.','새 초대 링크를 준비했어요.'],
+  ['disable','초대 멈추기 (이미 들어온 손님 포함)','초대를 잠시 멈출까요? 이미 들어와 있는 손님도 새 편지를 걸 수 없게 돼요.','초대를 잠시 멈춰 두었어요.'],
+  ['screen_rotate','상영 링크 새로 만들기','상영 링크를 새로 만들까요? 지금 열어 둔 상영 화면은 연결이 끊겨요.','새 상영 링크를 준비했어요.'],
+  ['close','트리 마감하기','이 트리를 지금 마감할까요? 마감하면 편지 받기와 첫 점등, 상영 화면이 모두 영구 종료되고 되돌릴 수 없어요. (30일 동안 편지 파일 저장만 가능해요.)','트리를 마감했어요. 30일 동안 편지를 파일로 저장할 수 있어요.']
+ ]){
+  const control=document.createElement('button');control.textContent=label;
+  if(key==='close'){control.id='close-tree';control.dataset.destructive=''}
+  more.append(control);
+  control.onclick=async()=>{if(!confirm(ask))return;if(await post(key,{})){await refresh();button('#projector-link').href=remote.screenPath;button('.toast').textContent=done}};
  }
- const review=document.createElement('button');review.id='ack-report';review.textContent='신고 확인 완료';more.append(review);
+ const review=document.createElement('button');review.id='ack-report';review.textContent='알림 확인 완료';more.append(review);
  review.onclick=async()=>{if(await post('ack_report',{}))await refresh()};
- const remove=document.createElement('button');remove.textContent='트리 지우기';more.append(remove);
- remove.onclick=async()=>{if(confirm('트리와 걸린 편지를 모두 지울까요? 지우면 되돌릴 수 없어요. 남기고 싶은 편지는 먼저 내보내 주세요.')&&await post('delete_tree',{}))location.replace('/#my-trees')};
- const reload=document.createElement('button');reload.textContent='편지 다시 불러오기';reload.onclick=()=>refresh().catch(()=>{button('.toast').textContent='다시 연결해 주세요.'});links.append(reload);
+ const remove=document.createElement('button');remove.id='delete-tree';remove.dataset.destructive='';remove.textContent='트리 지우기';more.append(remove);
+ remove.onclick=async()=>{if(confirm('이 트리와 가지에 걸린 편지를 모두 지우고 작별할까요? 한 번 지우면 되돌릴 수 없으니, 간직할 편지는 먼저 파일로 저장해 두세요.')&&await post('delete_tree',{}))location.replace('/#my-trees')};
+ const reload=document.createElement('button');reload.textContent='편지 다시 불러오기';reload.onclick=()=>refresh().catch(()=>{button('.toast').textContent='편지를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'});links.append(reload);
  button('#scene-settings').onclick=()=>switchView('style',true);
  button('#review-notes').onclick=()=>switchView('archive',true);
  button('#preview-cue').onclick=async()=>{
@@ -5560,11 +5606,11 @@ async function stageCommand(command){
  try{await refresh()}catch{return}
  if(await post('control',{command,seq:remote.stage.seq}))await refresh();
 }
-function shelf(){const list=button('.shelf');list.replaceChildren();if(!items.length)list.textContent='가지에 건 편지가 여기에 모여요.';
+function shelf(){const list=button('.shelf');list.replaceChildren();if(!items.length)list.textContent='가지에 걸린 편지가 이곳에 차곡차곡 모여요.';
  for(const item of [...items].reverse()){const row=document.createElement('article'),art=document.createElement('canvas'),wrap=document.createElement('div'),name=document.createElement('small');name.textContent=item.name;wrap.append(document.createTextNode(item.text),document.createElement('br'),name);row.append(art,wrap);list.append(row);row.dataset.hidden=!!item.hidden;
- if(!item.hidden)action(row,'큰 화면 미리 보기',()=>{setScene('show');cue(items.findIndex(row=>row===item))});
- action(row,item.hidden?'다시 표시':'큰 화면에서 숨기기',async()=>{
-  const hidden=!item.hidden;if(remote){if(await post('moderate',{id:item.id,hidden}))await refresh()}else{item.hidden=hidden;store('keeper-study-letters',items);start=-90;shelf();redraw=true}benchVoice(hidden?'이 편지는 다 같이 읽을 때 건너뛸게요.':'이 편지도 첫 점등 때 함께 읽어요.')});
+ if(!item.hidden)action(row,'상영 화면 미리보기',()=>{setScene('show');cue(items.findIndex(row=>row===item))});
+ action(row,item.hidden?'다시 보이기':'상영 화면에서 숨기기',async()=>{
+  const hidden=!item.hidden;if(remote){if(await post('moderate',{id:item.id,hidden}))await refresh()}else{item.hidden=hidden;store('keeper-study-letters',items);start=-90;shelf();redraw=true}benchVoice(hidden?'이 편지는 다 같이 읽을 때 살며시 건너뛸게요.':'이 편지도 상영 화면에서 함께 열어 볼게요.')});
  thumbnail(art,item.model,item.color,.25,metals[item.trim]?item.trim:'gold')}}
 const bench=button('.bench'),panelTitle=button('#panel-title'),dock=button('.tabs'),panelHead=button('.panel-head');
 const mobileWriter=matchMedia('(max-width:760px), (max-height:540px) and (pointer:coarse)');
@@ -5664,7 +5710,7 @@ function showMode(on){
  if(selectedGift)toggleGift(selectedGift);
  window.dispatchEvent(new Event('atelier:close-snow'));
  closePanel(false);screening=on;root.classList.toggle('show',on);
- button('#show').textContent=on?'트리로 돌아가기':'읽기 화면';
+ button('#show').textContent=on?'트리로 돌아가기':'상영 화면';
  start=-90;nextLetter=letterClock+2;active=items.length-1;resize();button('#show').focus({preventScroll:true});
 }
 button('#show').onclick=()=>setScene(screening?(remote&&!remote.published?'before':'after'):'show');
@@ -5710,7 +5756,7 @@ button('form').onsubmit=async e=>{
   item.idx=items.findIndex(row=>row.id===result.id);
   if(item.idx<0){
    submit.disabled=false;setStep('tray',false);closePanel();
-   button('.toast').textContent='편지를 받았어요. 장식이 곧 나타나요.';
+   button('.toast').textContent='편지를 잘 받았어요. 곧 가지에 장식이 반짝일 거예요.';
    speak('저 가지에 불이 하나 더 켜졌어요.');return;
   }
   item.id=result.id;item.idx=items[item.idx].idx;
@@ -5724,7 +5770,7 @@ button('form').onsubmit=async e=>{
  count();arrival=-1;submit.disabled=false;
  const a=anchorOf(item),delta=-Math.atan2(a.x,a.z)-angle;
  branchFocus={id:item.id,at:performance.now(),turn:Math.atan2(Math.sin(delta),Math.cos(delta))};
- if(item.id)newLights.set(item.id,nowSeconds());redraw=true;button('.toast').textContent='가지에 걸었어요 · '+patterns[model];
+ if(item.id)newLights.set(item.id,nowSeconds());redraw=true;button('.toast').textContent='편지를 걸었어요 · '+patterns[model];
  if(!quiet.matches){submit.disabled=true;const tile=document.createElement('canvas'),dim=108,src=fromTag||preview.getBoundingClientRect();closePanel();resize();const stage=canvas.getBoundingClientRect(),target=projectTwig(a),endX=stage.left+target.x,endY=stage.top+target.y;
  tile.className='flight';tile.style.cssText='left:0;top:0;width:108px;height:108px';document.body.append(tile);thumbnail(tile,model,pigment,yaw);
  flightIndex=items.findIndex(row=>row.idx===item.idx);const id=flightIndex;
@@ -5733,9 +5779,9 @@ button('form').onsubmit=async e=>{
 };
 let carriedFrom=null;
 const seal=button('form .primary'),landing=document.createElement('div');
-landing.className='tag-landing';landing.textContent='여기에 걸기';landing.hidden=true;root.append(landing);
+landing.className='tag-landing';landing.textContent='놓으면 걸려요';landing.hidden=true;root.append(landing);
 const grip=document.createElement('button');
-grip.type='button';grip.className='tag-grip';grip.textContent='원하는 가지로 끌기';grip.hidden=projector;
+grip.type='button';grip.className='tag-grip';grip.textContent='원하는 가지로 끌어다 걸기';grip.hidden=projector;
 button('form').prepend(grip);
 const parcelGhost=document.createElement('div');parcelGhost.className='carried-tag';parcelGhost.hidden=true;parcelGhost.setAttribute('aria-hidden','true');
 parcelGhost.innerHTML='<span></span><div><canvas></canvas></div>';document.body.append(parcelGhost);
@@ -5784,13 +5830,14 @@ function releaseTag(e){
  const releasedAt=drop?parcelGhost.querySelector('canvas').getBoundingClientRect():null;
  skipTap=carry.moved;carry=null;cancelAnimationFrame(carryFrame);parcelGhost.hidden=true;parcelGhost.lastElementChild.style.transform='';
  landing.hidden=true;landing.classList.remove('ready');root.classList.remove('lifting-tag');
- if(!drop&&skipTap&&e.type==='pointerup')benchVoice('조금만 더 가지 가까이! 고리가 닿으면 놓아 주세요.');
+ if(!drop&&skipTap&&e.type==='pointerup'){const msg='조금만 더 가지 가까이! 고리가 닿으면 놓아 주세요.';benchVoice(msg);if(getComputedStyle(bubble).display==='none')button('#letter-feedback').textContent=msg}
  if(drop){carriedFrom=releasedAt;chosenTwig=drop.id;button('form').requestSubmit();carriedFrom=null;chosenTwig=null}
 }
 grip.onpointerup=releaseTag;grip.onpointercancel=releaseTag;grip.onlostpointercapture=releaseTag;
 grip.onclick=e=>{if(skipTap&&e.detail){skipTap=false;return}
  if(!button('#note').value.trim()){button('#note').focus();return}
- benchVoice('이 끈을 잡고 가지까지 끌어요. 아래 버튼으로 걸어도 좋아요.')
+ const msg='이 끈을 잡고 원하는 가지까지 끌어 보세요. 아래에서 빈 가지에 바로 걸 수도 있어요.';
+ benchVoice(msg);if(getComputedStyle(bubble).display==='none')button('#letter-feedback').textContent=msg
 };
 
 function pick(x,y){
@@ -5956,19 +6003,19 @@ function drawKeeper(){
 drawKeeper();keeperLarge.addEventListener('change',drawKeeper);
 
 const dialogue={
- before:window.atelierState&&!window.atelierState.owner&&!window.atelierState.projector?'어서 와요. 저를 누르면 편지를 써서 트리에 걸 수 있어요.':'어서 와요. 오늘 밤 트리에 걸 편지를 써 볼래요?',
- after:'어서 와요. 이제 트리에 불이 들어왔어요. 가지마다 편지가 하나씩 숨어 있답니다.',
- again:'다시 왔네요. 그새 가지가 조금 더 반짝이는 것 같아요.',
- call:'저를 눌러 보세요! 편지를 써서 트리에 걸 수 있어요.',
- callLit:'저를 눌러 보세요! 불 켜진 트리에 편지를 더 걸 수 있어요.',
- menu:'무엇을 해 볼까요? 편지를 써서 걸어도 되고, 눈밭에서 놀아도 돼요.',
+ before:window.atelierState&&!window.atelierState.owner&&!window.atelierState.projector?'어서 와요. 저를 톡 눌러 주시면 트리에 걸 편지를 함께 준비해 드릴게요.':'어서 와요. 오늘 밤 트리에 걸 편지를 써 볼까요?',
+ after:'어서 와요. 드디어 트리에 불이 켜졌어요. 가지마다 소중한 편지가 하나씩 숨어 있답니다.',
+ again:'다시 찾아와 주셨네요! 그새 가지가 조금 더 반짝이는 것 같아요.',
+ call:'저를 톡 눌러 보세요! 마음에 드는 장식에 편지를 담아 걸어 드릴게요.',
+ callLit:'저를 톡 눌러 보세요! 불 켜진 가지에도 편지를 더 걸 수 있답니다.',
+ menu:'무엇부터 해 볼까요? 가지에 편지를 걸어도 좋고, 눈밭에서 잠깐 놀다 가도 좋아요.',
  sealed:'편지 잘 받았어요. 트리에 불이 켜지는 날까지 제가 맡아 둘게요.',
  hung:'저기 봐요. 방금 건넨 편지가 가지 끝에 달렸어요.',
- snow:'쉿. 저 눈사람, 자는 척하는 거예요. 살짝 톡 건드려 볼래요?',
- perchFloor:'눈사람을 눈밭 가운데로 옮겼어요.',
- 'little-tracks':'쉿, 뱁새가 눈밭에 콩콩 글씨를 남기고 있어요.',
- two:'멋진 눈사람이네요! 작은 눈덩이를 하나 더 얹어 볼까요?',
- wake1:'어라, 방금 움찔했어요. 조금 더 깨워 줄래요?',
+ snow:'쉿. 저 눈사람, 자는 척하는 거예요. 살짝 톡 건드려 볼까요?',
+ perchFloor:'눈사람을 눈밭 한가운데로 사뿐히 옮겨 두었어요.',
+ 'little-tracks':'쉿, 뱁새가 눈밭에 콩콩 발자국으로 글씨를 남기고 있어요.',
+ two:'멋진 눈사람이네요! 작은 눈덩이를 하나 더 쌓아 올려 볼까요?',
+ wake1:'어라, 방금 움찔했어요. 한 번 더 깨워 볼까요?',
  wake2:'귀 기울여 봐요. 눈 속에서 바스락 소리가 나요.',
  wake3:'호호, 세 번이나 불렀는데 아직 졸린가 봐요.',
  wake4:'목도리가 또 바뀌었죠? 듣고 있는 게 분명해요.',
@@ -5978,32 +6025,32 @@ const dialogue={
  wake8:'눈 속에 뭘 숨겨 뒀나 봐요. 두 번만 더 톡톡!',
  wake9:'딸랑! 이제 딱 한 번만 더 깨워 주세요.',
  scarf:'새 목도리도 잘 어울려요. 작은 눈덩이를 굴려 머리 위에 살짝 놓아 볼까요?',
- ball:'첫 눈뭉치가 손에 쏙 들어오네요. 눈 위로 굴려 봐요.',
+ ball:'동그란 눈덩이가 손에 쏙 뭉쳐졌네요. 눈 위로 데굴데굴 굴려 봐요.',
  rollBall:'데굴데굴, 눈밭에 동그란 자국이 생기겠어요.',
- pack:'볼이 한결 통통해졌어요. 눈 한 줌이 쏙 들어갔네요.',
+ pack:'눈덩이가 한결 통통해졌어요. 눈 한 줌을 더 뭉쳐 주었네요.',
  crumble:'포슬포슬! 방금 그 눈덩이가 다시 눈밭이 됐어요.',
  perch:'거기 앉으니 트리가 잘 보이겠네요.',
  sweep:'눈 사이로 길이 났어요. 작은 발자국을 남기고 싶네요.',
- sill:'창가에 소복하던 눈이 아래로 사르르 떨어져요.',
- rollMode:'도톰한 눈을 누르고 옆으로 밀어 봐요. 손끝에 눈뭉치가 생겨요.',
+ sill:'창가에 소복이 쌓여 있던 눈이 아래로 사르르 떨어져요.',
+ rollMode:'눈이 소복하게 쌓인 곳을 누르고 옆으로 굴려 봐요. 손끝에 동그란 눈덩이가 생겨요.',
  sweepMode:'눈 위를 손으로 가볍게 쓸어 봐요.',
- thin:'여기는 눈이 얇네요. 하얗게 도톰한 자리를 찾아봐요.',
+ thin:'여기는 눈이 아직 얇아요. 하얗게 소복이 쌓인 자리를 찾아봐요.',
  full:'눈밭이 친구들로 꽉 찼네요. 자리를 비우면 또 빚을 수 있어요.',
  noSweep:'벌써 말끔하네요. 눈이 좀 더 내리면 다시 쓸어 봐요.',
- needTwo:'눈덩이 둘을 먼저 포개 볼까요? 그러면 위로 옮길 수 있어요.',
- clearAsk:'눈사람까지 함께 치워도 될까요? 비우려면 한 번 더 눌러 주세요.',
- clearSnow:'새 눈밭이 생겼네요. 다음엔 뭘 빚어 볼까요?',
+ needTwo:'눈덩이 둘을 먼저 쌓아 올려 볼까요? 눈사람이 되면 자리를 옮길 수 있어요.',
+ clearAsk:'눈사람 친구들과도 작별 인사할까요? 새 눈밭을 펴려면 한 번 더 눌러 주세요.',
+ clearSnow:'눈사람들이 겨울바람을 타고 돌아갔어요. 새하얀 눈밭에 다음엔 뭘 빚어 볼까요?',
  lift:'썰매를 번쩍 들었네요. 하늘에서 누가 보고 있을까요?',
- push:'자, 쭉 밀어요. 눈비탈 끝까지 갈 수 있을까요?',
+ push:'자, 쭉 밀어요. 눈 언덕 끝까지 갈 수 있을까요?',
  jump:'와, 떴어요! 제 모자보다 높이 날았어요.',
  land:'사뿐! 두 줄로 난 자국, 썰매가 지나간 자리예요.',
  shake:'가지 끝이 살랑이네요. 제 모자도 같이 흔들렸어요.',
  shakeSnow:'앗, 모자에 눈이! 가지에 얹혔던 눈이 쏟아져요.',
  'light-circuit':'반짝, 반짝. 꼬마 전구들이 서로 신호를 보내나 봐요.',
- bead:'하얀 장식이 대롱대롱 춤추네요.',
+ bead:'작은 구슬 장식이 대롱대롱 춤추네요.',
  bear:'곰이 앞발을 들었어요. 저도 손을 흔들어 줄래요.',
- train:'칙칙폭폭! 기관차가 하얀 김을 남기고 지나가요.',
- 'prop:candy':'코코아에 따뜻한 김이 올라요. 한 모금 마시고 싶네요.',
+ train:'칙칙폭폭! 꼬마 기차가 하얀 김을 뿜으며 지나가요.',
+ 'prop:candy':'코코아에서 따뜻한 김이 모락모락 올라와요. 한 모금 마시고 싶네요.',
  'prop:candle':'후우. 작은 불꽃이 옆으로 살짝 기울었어요.',
  'prop:wreath':'솔방울 비늘 사이로 눈가루가 폴폴 날려요.',
  'gift-cookie':'발을 구르던 친구가 여기 있었군요. 저랑 박자가 딱 맞아요!',
@@ -6016,15 +6063,15 @@ const dialogue={
  turn:'이쪽 가지 뒤에도 장식이 숨어 있어요.',
  pan:'가까이서 천천히, 옆 가지도 살펴봐요.',
  pause:'잠깐 쉬어 가요. 가지 끝을 찬찬히 들여다볼까요?',
- resume:'자, 다시 트리와 함께 돌아봐요.',
- replay:'꼭대기 별을 봐요. 빛이 가지를 따라 내려올 거예요.',
- sled:'호호, 거기 숨어 있었구나! 자, 눈비탈까지 쭉 밀어 봐요.',
- deer:'저기, 사슴이 고삐만 달고 가네요. 썰매를 들어 올리면 알아볼까요?',
+ resume:'자, 트리가 다시 천천히 돌기 시작해요.',
+ replay:'트리 꼭대기를 봐요. 빛이 가지를 따라 내려올 거예요.',
+ sled:'호호, 여기에 숨어 있었네요! 자, 눈 언덕까지 쭉 밀어 봐요.',
+ deer:'저기, 빨간 코 루돌프가 고삐만 달고 가네요. 썰매를 들어 올리면 알아볼까요?',
  santa:'아, 이제야 둘이 만났네요. 오늘 밤엔 지붕 위에서 방울 소리가 나겠어요.',
- play:'눈이 도톰한 곳을 옆으로 굴려 봐요. 둥글게 뭉친 눈은 서로 포갤 수 있어요.',
+ play:'눈밭에 오셨네요! 쌓인 눈을 살살 쓸어 보거나, 눈 굴리기를 골라 눈사람을 빚어 보세요.',
  cookie:'가만히 들어 봐요. 저 상자 안에서 누가 발을 구르고 있어요.'
 };
-const ornamentLines=['유리 솔방울의 비늘마다 빛이 걸렸어요.','동그란 방울에 작은 눈꽃이 피었네요.','겨울 종이 까딱, 하고 인사하네요.','고드름 끝이 한 방울처럼 길쭉해요.','리본 팽이는 한 바퀴 돌 때가 제일 예뻐요.','조그만 등롱 안에 불빛이 담겼네요.','벨벳 리본의 두 꼬리가 살랑이네요.'];
+const ornamentLines=['유리 솔방울의 비늘마다 빛이 걸렸어요.','동그란 방울에 작은 눈꽃이 피었네요.','겨울 종이 까딱, 하고 인사하네요.','유리 고드름이 맑고 길쭉하게 반짝여요.','리본 팽이는 한 바퀴 돌 때가 제일 예뻐요.','조그만 등불 안에 따뜻한 불빛이 담겼네요.','벨벳 리본의 양쪽 끝자락이 살랑이네요.'];
 function benchVoice(text){
  if(projector||screening||bench.hidden)return;
  speak(text);
@@ -6088,10 +6135,10 @@ doll.onclick=()=>{
  if(keeperDock()){
   if(keeperMenu){speak('');return}
   const bird=rememberedOrnament();
-  speak(bird?'뱁새가 아까 그 장식을 기억한대요. 눈밭에도 같이 갈까요?':dialogue.menu,bird?['letter','snow','bird']:['letter','snow'],true);
+  speak(bird?'뱁새가 아까 걸어 둔 장식을 기억하고 있대요. 편지를 더 걸까요, 눈밭에 놀러 갈까요?':dialogue.menu,bird?['letter','snow','bird']:['letter','snow'],true);
   return;
  }
- if(rememberedOrnament())speak('뱁새 한 마리가 아까 그 장식을 기억한대요.',['bird']);
+ if(rememberedOrnament())speak('뱁새 한 마리가 아까 걸어 둔 장식을 기억하고 있대요.',['bird']);
  else speak(dialogue.menu,['letter','snow']);
 };
 compactView.addEventListener('change',()=>{if(keeperMenu)speak('')});

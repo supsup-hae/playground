@@ -6,8 +6,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from .index import app as tree_app
 
-_DESK = b'<link rel="stylesheet" href="/atelier-snow-tools.css?v=keeper-20261207b">'
-_UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=copy-20261207"><script src="/atelier-ui.js?v=copy-20261207" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=copy-20261207"><script src="/atelier-stamp.js?v=copy-20261207" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=copy-20261207"><script src="/atelier-journey.js?v=copy-20261207" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=copy-20261207"><script src="/atelier-visit.js?v=copy-20261207" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=copy-20261207"><link rel="stylesheet" href="/winter-polish.css?v=copy-20261207"><link rel="stylesheet" href="/winter-letterpress.css?v=copy-20261207"><script src="/winter-letterpress.js?v=copy-20261207" defer></script><link rel="stylesheet" href="/winter-keeper.css?v=copy-20261207"><script src="/winter-keeper.js?v=copy-20261207" defer></script>'
+_DESK = b'<link rel="stylesheet" href="/atelier-snow-tools.css?v=copy-20261208">'
+_UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=copy-20261208"><script src="/atelier-ui.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=copy-20261208"><script src="/atelier-stamp.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=copy-20261208"><script src="/atelier-journey.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=copy-20261208"><script src="/atelier-visit.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=copy-20261208"><link rel="stylesheet" href="/winter-polish.css?v=copy-20261208"><link rel="stylesheet" href="/winter-letterpress.css?v=copy-20261208"><script src="/winter-letterpress.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/winter-keeper.css?v=copy-20261208"><script src="/winter-keeper.js?v=copy-20261208" defer></script>'
 _TREE = b'<html lang="ko" data-shared>'
 _ROOT = b'<html lang="ko">'
 _FOREST = (Path(__file__).resolve().parents[1] / 'assets' / 'winter-postcard.html').read_bytes()
@@ -22,12 +22,12 @@ _VIEW = {'': b'home', 'account': b'account', 'create': b'create'}
 
 _NAV_TREE = re.compile(r't/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/(?:join|screen|manage|invite|screen-invite)/?')
 _RECOVERY = {
-    '401': ('로그인이 필요해요', '트리 주인은 로그인해 주세요. 초대받은 손님은 받은 QR이나 링크로 들어와 주세요.'),
-    '403': ('이 초대장은 쓸 수 없어요', '받은 링크를 다시 열어 보세요. 그래도 안 되면 트리 주인에게 새 초대장을 부탁해 주세요.'),
-    '404': ('트리를 찾을 수 없어요', '주소가 맞는지 확인하거나, 트리 주인에게 새 초대장을 부탁해 주세요.'),
-    '410': ('이 트리는 편지 받기가 끝났어요', '이제 새 편지는 걸 수 없어요. 걸린 편지가 궁금하면 트리 주인에게 물어봐 주세요.'),
-    '429': ('방문이 잠시 몰렸어요', '조금 뒤에 받은 링크를 다시 열어 주세요.'),
-    '503': ('잠시 연결이 끊겼어요', '잠시 기다렸다가 다시 시도해 주세요.'),
+    '401': ('트리 주인 확인이 필요해요', '트리 주인이라면 로그인해 주세요. 초대장을 받은 손님은 받은 QR이나 링크로 바로 들어올 수 있어요.'),
+    '403': ('이 링크로는 들어갈 수 없어요', '받은 링크를 다시 열어 보세요. 그래도 열리지 않으면 트리 주인에게 새 링크를 부탁해 주세요.'),
+    '404': ('트리를 찾을 수 없어요', '링크가 맞는지 살펴보시거나, 트리 주인에게 새 초대 링크를 부탁해 주세요.'),
+    '410': ('이 트리는 마감되었어요', '이제 새 편지를 걸거나 상영할 수 없어요. 걸려 있던 편지가 궁금하다면 트리 주인에게 물어봐 주세요.'),
+    '429': ('손님이 잠시 많이 모였어요', '조금 뒤에 받은 링크를 다시 열어 주세요.'),
+    '503': ('잠시 연결이 끊겼어요', '잠시 뒤에 받은 링크를 다시 열어 주세요.'),
 }
 
 def _recovery_page(code):
@@ -36,9 +36,9 @@ def _recovery_page(code):
     if code == '401':
         cta += '<a href="/account">트리 주인 로그인</a>'
     cta += '</div>'
-    return ('''<!doctype html><html lang="ko" data-winter-ui="arrival"><meta charset="utf-8">
+    return (f'''<!doctype html><html lang="ko" data-winter-ui="arrival"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>트리로 가는 중</title>''' + _UI.decode() + '<main id="visit-main" class="visit-recovery">' +
+<title>{title} · 그날 밤에 만나요</title>''' + _UI.decode() + '<main id="visit-main" class="visit-recovery">' +
             _ENVELOPE.decode() + f'<p class="visit-kicker">그날 밤에 만나요</p><h1>{title}</h1><p>{message}</p>{cta}</main></html>').encode()
 
 def _redirect_page(location):
@@ -47,8 +47,8 @@ def _redirect_page(location):
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Google 로그인 중 · 그날 밤에 만나요</title>'''
         + _UI.decode() + '''<main>''' + _ENVELOPE.decode() + '''
 <p class="winter-eyebrow">그날 밤에 만나요</p>
-<h1>Google 로그인으로 가는 중이에요</h1>
-<p role="status">잠시만 기다려 주세요.</p>
+<h1>Google 로그인 화면으로 안내하고 있어요</h1>
+<p role="status">잠시만 기다려 주세요. 곧 Google 로그인 화면이 열려요.</p>
 <a class="winter-action" data-google-continue href="''' + link + '''" rel="noreferrer">Google로 바로 이동 <span aria-hidden="true">↗</span></a>
 <a class="winter-back" href="/account">로그인 화면으로 돌아가기</a></main></html>''').encode()
 
@@ -101,7 +101,7 @@ def app(environ, start_response):
                 body = body.replace(b'<h1>', b'<main id="visit-main" tabindex="-1">' + _ENVELOPE + b'<h1>', 1)
                 body = body.replace(b'</html>', b'</main></html>', 1)
             if route == '':
-                story = '<h1>편지를 걸어 두면,<br>그날 밤 불이 켜져요.</h1>'.encode()
+                story = '<h1>편지를 걸어 두면,<br>그날 밤 불이 켜져요</h1>'.encode()
                 body = re.sub(rb'<h1>[^<]+</h1>', lambda _: story, body, count=1)
                 body = body.replace(b'</main>', _FOREST + b'</main>', 1)
         elif _ROOT in raw and route.startswith('t/') and route.rstrip('/').rsplit('/', 1)[-1] in ('invite', 'screen-invite'):

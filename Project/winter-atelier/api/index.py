@@ -24,8 +24,8 @@ MAX_DAYS = 365
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 STATIC = {"atelier-font.css", "atelier-snow-tools.css", "atelier-qrcode.js", "atelier-snow.js", "atelier-scenery.js", "atelier-snow-tools.js"}
 UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
-ERRORS = {401:"트리 주인만 들어올 수 있어요. 로그인해 주세요.",403:"이 트리에 들어올 수 없어요. 트리 주인에게 새 초대 링크를 받아 주세요.",
-          410:"이 트리는 편지 받기가 끝났어요.",429:"잠시 쉬었다가 다시 시도해 주세요.",503:"잠시 연결할 수 없어요."}
+ERRORS = {401:"트리 주인만 들어올 수 있어요. 먼저 로그인해 주세요.",403:"이 트리에 들어올 수 없어요. 트리 주인에게 새 초대 링크를 받아 주세요.",
+          410:"이 트리는 편지 받기를 모두 마쳤어요.",429:"손님이 잠시 많이 모였어요. 조금 뒤에 다시 시도해 주세요.",503:"잠시 연결이 끊겼어요. 조금 뒤에 다시 시도해 주세요."}
 
 class Failure(Exception):
     def __init__(self, status, error=None, retry=None, limit=None):
@@ -168,16 +168,17 @@ def document(body):
     return '<!doctype html><html lang="ko"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>그날 밤에 만나요</title><style>body{font:17px/1.6 system-ui;background:#17120f;color:#f4e3c9;max-width:37rem;margin:12vh auto;padding:1rem}a,button{color:#f2c889}button,input{font:inherit;padding:.55em}button{background:#3a2a1c;border:1px solid #ad8c65;border-radius:8px;cursor:pointer}label{display:block;margin:.6em 0}input{max-width:92%}</style>'+body+'</html>'
 
 def landing(kind, base):
-    label='큰 화면' if kind=='screen' else '트리'
-    return document('<base href="'+base+'"><main><h1>'+label+'</h1><p role=status>초대장을 확인하고 있어요.</p></main>'+"""
+    label='상영 화면으로 가는 중' if kind=='screen' else '트리로 가는 중'
+    status='상영 링크를 확인하고 있어요…' if kind=='screen' else '초대장의 봉인을 확인하고 있어요…'
+    return document('<base href="'+base+'"><main><h1>'+label+'</h1><p role=status>'+status+'</p></main>'+"""
 <script>(async()=>{
  const code=location.hash.slice(1);history.replaceState(null,'',location.pathname);
  const destination='../'+(document.baseURI.endsWith('/screen-invite/')?'screen':'join');
  if(!code){location.replace(new URL(destination,document.baseURI));return}
  try{const r=await fetch('redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
  if(r.ok){location.replace(new URL(destination,document.baseURI));return}
- document.querySelector('p').textContent=r.status===410?'이 트리는 편지 받기가 끝났어요.':r.status===429?'입장이 몰렸어요. 잠시 뒤 원래 초대 링크를 다시 열어 주세요.':'초대장을 사용할 수 없어요. 새 링크를 받아 주세요.';
- }catch{document.querySelector('p').textContent='연결이 끊겼어요. 원래 초대 링크를 다시 열어 주세요.'}
+ document.querySelector('p').textContent=r.status===410?'이 트리는 편지 받기를 모두 마쳤어요.':r.status===429?'손님이 한꺼번에 많이 찾아왔어요. 잠시 숨을 고른 뒤 받은 링크를 다시 열어 주세요.':'이 초대 링크는 쓸 수 없어요. 트리 주인에게 새 초대 링크를 받아 주세요.';
+ }catch{document.querySelector('p').textContent='눈길에서 연결이 잠시 끊겼어요. 받은 링크를 다시 열어 주세요.'}
 })();</script>""")
 
 def seoul_today():
@@ -192,30 +193,32 @@ def special_date(value, today):
     return selected
 
 def create_form(today, error=False):
-    message='<p role="alert">오늘부터 1년 안의 날짜를 골라 주세요.</p>' if error else ''
-    return document('<main><a href="/">← 처음으로</a><h1>불을 켤 날을 정해요</h1>'
-                    '<p>송년회, 크리스마스 파티처럼 다 같이 모이는 날로 정해 보세요.</p>'
+    message='<p role="alert">오늘부터 1년 사이의 날짜 중에서 골라 주세요.</p>' if error else ''
+    return document('<main><a href="/">← 처음으로</a><h1>트리에 불을 켤 날을 정해요</h1>'
+                    '<p>송년회나 크리스마스 파티처럼 다 같이 모이는 밤으로 골라 보세요.</p>'
                     +message+f'<form method="post" action="/create"><label for="special-date">불 켜는 날 (한국 시간)</label>'
                     f'<input id="special-date" name="specialDate" type="date" required min="{today}" '
                     f'max="{today+timedelta(days=MAX_DAYS)}" value="{today+timedelta(days=7)}">'
-                    '<p>편지는 그날 밤 12시까지 받아요. 불은 트리 주인이 직접 켜요.</p>'
+                    '<p>정한 날 밤 12시(한국 시간)까지 편지를 모으고 불을 켤 수 있어요. 마감 뒤에도 30일 동안 편지를 파일로 저장해 간직할 수 있어요.</p>'
                     '<button>트리 만들기</button></form></main>')
 
 # Owners delete a tree from the home list too, not only from the folded panel on the manage page.
 TREE_DELETE="""<script>document.querySelector('#my-trees')?.addEventListener('click',async e=>{
  const b=e.target.closest('.tree-delete');if(!b||b.disabled)return;
- if(!confirm('이 트리와 걸린 편지를 모두 지울까요? 지우면 되돌릴 수 없어요. 남기고 싶은 편지는 먼저 내보내 주세요.'))return;
+ if(!confirm('이 트리와 가지에 걸린 편지를 모두 지우고 작별할까요? 한 번 지우면 되돌릴 수 없으니, 간직할 편지는 먼저 파일로 저장해 두세요.'))return;
  b.disabled=true;b.textContent='지우는 중…';
  try{const r=await fetch('/t/'+b.dataset.tree+'/manage/delete_tree',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',credentials:'same-origin'});
   if(!r.ok)throw r.status;const list=b.closest('ul');b.closest('li').remove();
-  if(!list.children.length)list.insertAdjacentHTML('afterend','<p>트리를 지웠어요.</p>');
- }catch{b.disabled=false;b.textContent='지우지 못했어요 · 다시 시도'}
+  if(!list.children.length)list.insertAdjacentHTML('afterend','<p>트리를 고이 정리했어요.</p>');
+ }catch{b.disabled=false;b.textContent='지우지 못했어요 · 다시 눌러 주세요'}
 });</script>"""
 
 def closing_label(closes):
     try:
-        display=(datetime.fromisoformat(closes).astimezone(KST)-timedelta(microseconds=1)).date()
-        return ' · 편지 받기 마감 '+f'{display.year}년 {display.month}월 {display.day}일'
+        dt=datetime.fromisoformat(closes).astimezone(KST)
+        display=(dt-timedelta(microseconds=1)).date()
+        stamp=f'{display.year}년 {display.month}월 {display.day}일'
+        return f' · 마감됨 ({stamp})' if dt<=datetime.now(KST) else f' · 편지 마감 {stamp}'
     except (ValueError,TypeError):
         return ''
 
@@ -251,7 +254,7 @@ def dispatch(s):
         if s.get('winter_auth'):
             try:
                 result=call('list',owner=s.user())
-                forms='<section id="my-trees"><h2>내 트리</h2><ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 트리 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 내보내기</a> <button type="button" class="tree-delete" data-tree="'+html.escape(r['id'])+'">트리 지우기</button></li>' for r in result['trees'])+'</ul></section>'+TREE_DELETE+'<form action="/logout" method="post"><button>로그아웃</button></form>'
+                forms='<section id="my-trees"><h2>내 트리</h2><ul>'+''.join('<li><a href="/t/'+r['id']+'/manage">내 트리 · '+html.escape(r['id'][:8])+'</a>'+closing_label(r.get('closes'))+' · <a href="/t/'+r['id']+'/manage/export">편지 파일로 저장</a> <button type="button" class="tree-delete" data-tree="'+html.escape(r['id'])+'">트리 지우기</button></li>' for r in result['trees'])+'</ul></section>'+TREE_DELETE+'<form action="/logout" method="post"><button>로그아웃</button></form>'
                 before, account = home.split('<!--account:start-->',1)
                 home = before + forms + account.split('<!--account:end-->',1)[1]
             except Failure as e:
@@ -274,8 +277,8 @@ def dispatch(s):
             except Failure:
                 return go('/account?login_error=1')
             return go('/')
-        message='<p role="alert">로그인을 마치지 못했어요. 다시 시도해 주세요.</p>' if 'login_error' in query else ''
-        return ret(document('<h1>트리 주인 로그인</h1><p>트리를 만들려면 Google 계정으로 로그인해 주세요. 초대받은 손님은 로그인 없이 QR로 들어올 수 있어요.</p>'+message+'<form method="post" action="/login"><button>Google로 계속하기</button></form>'),kind='text/html')
+        message='<p role="alert">로그인을 마무리하지 못했어요. 다시 한 번 시도해 주세요.</p>' if 'login_error' in query else ''
+        return ret(document('<h1>트리 주인 로그인</h1><p>크리스마스 트리를 만들려면 Google 계정으로 로그인해 주세요. 초대장을 받은 손님은 로그인 없이 QR만으로 바로 들어올 수 있어요.</p>'+message+'<form method="post" action="/login"><button>Google로 계속하기</button></form>'),kind='text/html')
     if post and path=='/login':
         if env.get('HTTP_ORIGIN')!=s.origin:
             return go(s.origin+'/account')
@@ -311,10 +314,10 @@ def dispatch(s):
             if exc.error not in ('daily_limit','active_limit','creation_paused'):
                 raise
             if exc.error=='daily_limit':
-                title=f'오늘은 트리를 {exc.limit}개 만들었어요.' if type(exc.limit) is int else '오늘 만들 수 있는 트리를 다 만들었어요.'
+                title=f'오늘은 트리를 최대 {exc.limit}그루까지 세울 수 있어요.' if type(exc.limit) is int else '오늘 세울 수 있는 트리를 모두 세웠어요.'
             else:
-                title='한 번에 열어 둘 수 있는 트리 수가 다 찼어요.' if exc.error=='active_limit' else '지금은 새 트리를 만들 수 없어요.'
-            return ret(document('<main><h1>'+title+'</h1><a href="/#my-trees">내 트리 열기</a></main>'),exc.status,'text/html')
+                title='지금 열어 둘 수 있는 트리가 가득 찼어요.' if exc.error=='active_limit' else '지금은 잠시 새 트리를 만들 수 없어요.'
+            return ret(document('<main><h1>'+title+'</h1><a href="/#my-trees">내 트리 목록으로</a></main>'),exc.status,'text/html')
         return go('/t/'+tree+'/manage')
     match=re.fullmatch(r'/t/('+UUID+r')/(invite|screen-invite|manage|join|screen)(?:/([a-z_]*))?/?',path)
     if not match:raise Failure(404)
@@ -379,7 +382,7 @@ def app(environ,start_response):
         try:status,kind,body=dispatch(session)
         finally:headers.extend(session.headers)
     except Failure as e:
-        status,kind,body=e.status,'application/json',compact({'error':e.error or ERRORS.get(e.status,'요청을 처리할 수 없어요.')})
+        status,kind,body=e.status,'application/json',compact({'error':e.error or ERRORS.get(e.status,'잠시 처리하지 못했어요. 다시 한 번 시도해 주세요.')})
         if status==429:headers.append(('Retry-After',str(e.retry or 60)))
     except (ValueError,KeyError,TypeError,AttributeError,UnicodeError):
         status,kind,body=400,'application/json','{"error":"invalid_request"}'
