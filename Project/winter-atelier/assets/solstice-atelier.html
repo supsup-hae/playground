@@ -4349,7 +4349,7 @@ let greens=['#132c29','#204033','#2d593e','#37794b','#47995a','#69b272','#8bc987
 let w,h,size,dx,dy,clock=0,angle=.3,prev=0,drag,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,start=-90,redraw=true;
 let twigs=[],projectTwig=null,dropScale=0,chosenTwig=null;
 function anchorOf(item){return Number.isInteger(item?.twig)&&twigs[item.twig]?twigs[item.twig]:anchors[item?.idx??0]}
-let branches=[],drawBranches=[],anchors=[],sky,scenery,atlas,atlasStep,chars,colors,rate=1;
+let branches=[],drawBranches=[],plainLeaves=[],otherBranches=[],otherPlain=new Uint8Array(0),anchors=[],sky,scenery,atlas,atlasStep,chars,colors,rate=1;
 const weatherSeed=Array.from(location.pathname.replace(/(?:manage|join|screen)\/?$/,'')).reduce((seed,ch)=>(31*seed+ch.charCodeAt(0))>>>0,17)%100000;
 let treeNumber=1,zoom=1;
 const paper=['#396c87','#5391a6','#80b3c5','#983f44','#c15751','#ec8c77'];
@@ -4846,6 +4846,8 @@ function resize(){
  bg.fillStyle=shade;bg.fillRect(-radius,-radius,2*radius,2*radius);bg.restore();
  // Subsample decorative leaf glyphs only. Branch paths, lights, objects and letter ornaments stay exact.
  drawBranches=compact?branches.filter((g,i)=>!g.detail||g.frost||i%3===0):branches;
+ // Plain leaves (most of the tree) take a short path in paint(): no props, lights or owners, only position and culling.
+ plainLeaves=drawBranches.filter(isPlainLeaf);otherBranches=drawBranches.filter(g=>!isPlainLeaf(g));otherPlain=Uint8Array.from(otherBranches,g=>isPlainGlyph(g)?1:0);
  makeRoom(items.reduce((n,item)=>Math.max(n,(item.idx??0)+1),items.length));redraw=true;paint()
 }
 function makeRoom(total){
@@ -4971,6 +4973,8 @@ let cellFrame=0,cellStamp=new Uint32Array(0),cellDepth=new Float32Array(0),cellP
 // Glyph positions and depth layers are reused every frame. Building them anew allocated several megabytes
 // per frame on a tree full of letters, and the garbage collector then paused the page.
 const placePool=[],depthBins=Array.from({length:512},()=>[]);let placeUsed=0;
+const isPlainGlyph=g=>g.tree&&g.owner<0&&!g.hit&&g.ny===undefined&&g.car===undefined&&!g.drawer&&!g.paw&&!g.head&&g.flame===undefined;
+const isPlainLeaf=g=>isPlainGlyph(g)&&g.detail&&!g.frost;
 // The sky, the scenery light and the dimming veil are painted into one cached layer.
 // It is repainted when the tree moves on screen or the canvas changes, and the slow aurora refreshes it
 // five times a second; an indoor fire flickers, so that scene repaints it every frame as before.
@@ -5187,13 +5191,22 @@ function paint(){
  const step=compact?6:desktopTiers[desktopTier].cell,cellCols=Math.ceil((w+80)/step),cells=cellCols*Math.ceil((h+80)/step)*2;
  if(cellStamp.length<cells){cellStamp=new Uint32Array(cells);cellDepth=new Float32Array(cells);cellPair=new Array(cells)}
  if(++cellFrame>4e9){cellStamp.fill(0);cellFrame=1}
- for(const g of drawBranches){if(occupied.has(g.owner)||g.owner>=0&&!enabled('beads'))continue;if(g.ny!==undefined && g.nz*co-g.nx*si-.21*g.ny<=0)continue;
+ // After first light and with no ring spreading, plain leaves only need their position and the cell test,
+ // and a leaf hidden behind another in its cell is never written into a pooled object.
+ const plainPath=phase===1&&!rings.length;
+ const glyphList=plainPath?otherBranches:drawBranches,plainOK=plainPath&&!occupied.has(-1);
+ for(let gi=0,gn=glyphList.length;gi<gn;gi++){const g=glyphList[gi];
+ if(plainOK&&otherPlain[gi]){const p=place(g.x,g.y,g.z,g);
+  if(p.x < -38 || p.x > w+38 || p.y < -38 || p.y > h+38)continue;
+  p.x+=s*.050*(1-g.y)*treeSwing;p.loading=g.ax;bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p);continue}
+ if(occupied.has(g.owner)||g.owner>=0&&!enabled('beads'))continue;if(g.ny!==undefined && g.nz*co-g.nx*si-.21*g.ny<=0)continue;
  let world=g;
  if(g.car!==undefined){const car=cars[g.car];world={x:car.x+car.u*g.x-car.v*g.z,y:1.005+g.y,z:car.z+car.v*g.x+car.u*g.z}}
  if(g.drawer){
   const open=lidAngles.get(g.hit)||0;
   if(g.inside&&open<.015)continue;
-  world={x:g.x+g.slideX*open,y:g.y,z:g.z+g.slideZ*open};
+  // A closed lid keeps its glyphs where they were built, so no new position object is needed.
+  if(open)world={x:g.x+g.slideX*open,y:g.y,z:g.z+g.slideZ*open};
   if(g.roller!==undefined&&open>.02&&!quiet.matches){
    const box=parcels.get(g.hit),phase=Math.max(0,clock-giftBeat)*3.2;
    const travel=box.depth*.14*(Math.cos(g.roller+phase)-Math.cos(g.roller))*open;
@@ -5232,8 +5245,23 @@ function paint(){
    continue}
  }
  bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p)}
+ if(plainPath&&!occupied.has(-1)){
+  for(let i=0,n=plainLeaves.length;i<n;i++){
+   const g=plainLeaves[i],x=g.x,y=g.y,z=g.z,depth=z*co-x*si,proj=1/(1-.48*depth);
+   let px=cx+(x*co+z*si)*s*proj;const py=top+s*(.5+(y-.5+.15*depth)*proj);
+   if(px < -38 || px > w+38 || py < -38 || py > h+38)continue;
+   px+=s*.050*(1-y)*treeSwing;
+   const k=(Math.floor((py+40)/step)*cellCols+Math.floor((px+40)/step))*2+(depth<-.05?0:1);
+   if(k>=0&&k<cells){
+    if(cellStamp[k]!==cellFrame){cellStamp[k]=cellFrame;cellDepth[k]=depth;cellPair[k]=i;cellsUsed.push(k)}
+    else if(cellDepth[k]<depth){cellDepth[k]=depth;cellPair[k]=i}
+   }else{const p=place(x,y,z,g);p.x+=s*.050*(1-y)*treeSwing;p.loading=g.ax;bins[Math.max(0,Math.min(511,Math.floor((depth+.72)*352)))].push(p)}
+  }
+ }
  // Only the leaf kept in each cell enters the depth layers, so hidden leaves are never walked again.
- for(const k of cellsUsed){const p=cellPair[k];bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p)}
+ for(const k of cellsUsed){let p=cellPair[k];
+  if(typeof p==='number'){const g=plainLeaves[p];p=place(g.x,g.y,g.z,g);p.x+=s*.050*(1-g.y)*treeSwing;p.loading=g.ax;cellPair[k]=p}
+  bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p)}
  cellsUsed.length=0;
  // Place each glyph at its own world position, even when its branch faces away.
  // A letter ornament stacks several tiny glyphs on each pixel. On a computer keep the frontmost glyph per
