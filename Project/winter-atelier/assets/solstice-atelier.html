@@ -3078,6 +3078,19 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   }
  }
  function sledX(s){return clamp(s.u*width,23,width-23)}
+ // A sled on the ground waits on top of the snow hill; off the hill it would slide into a screen corner and look lost.
+ function sledOnHill(s,x){
+  if(!track?.integrated){s.u=x/width;return}
+  s.u=clamp(x,track.left+23,track.left+track.span-23)/width;
+ }
+ // One sled state for the page and the keeper: a sled on the ground, or the one Rudolph flew away with.
+ function syncSleds(){
+  const flown=sleds.filter(s=>s.santa);
+  for(const s of flown.slice(0,-1))sleds.splice(sleds.indexOf(s),1);
+  track=activeTrack();
+  document.body.classList.toggle('sled-found',sleds.some(s=>!s.santa));
+  document.body.classList.toggle('sled-flown',flown.length>0);
+ }
  function drawSled(s){
   const x=sledX(s),y=s.y??runnerY(x);
   ctx.save();ctx.translate(x,y-1);ctx.rotate(s.y==null?Math.atan(runnerSlope(x)):s.spin||0);ctx.scale(s.face,1);
@@ -3145,7 +3158,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(!skyOpen){skyOpen=true;passStart=skyClock+nextPass('first')}
   if(paused()&&!quiet())return;
   skyClock+=dt;
-  const team=sleds.some(s=>s.santa),duration=team?24:16;
+  const team=sleds.some(s=>s.santa)&&!sleds.some(s=>!s.santa),duration=team?24:16;
   if(!deer&&skyClock>=passStart){deer={start:skyClock,dir:Math.random()<.5?-1:1,team};if(!team)window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'deer'}))}
   if(!deer)return;
   const t=(skyClock-deer.start)/duration;
@@ -3187,7 +3200,8 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const x=clamp(base.x,23,width-23),members=balls.filter(p=>rootBall(p)===base);
   for(const part of members)balls.splice(balls.indexOf(part),1);
   if(sleds.length>=30)sleds.shift();
-  window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'sled'}));document.body.classList.add('sled-found');sleds.push({u:x/width,v:0,face:1});track=activeTrack();
+  const sled={u:x/width,v:0,face:1};sleds.push(sled);syncSleds();sledOnHill(sled,x);
+  window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'sled'}));
   spawnPowder(x,runnerY(x)-10,10);paint();
  }
  function makeBank(left,top,span,isFloor,previous){
@@ -3967,18 +3981,22 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(e.button!==0||!e.isPrimary)return;
   keeperClick=null;
   const overKeeper=!!e.target.closest?.('#gnome');
-  if(!overKeeper&&e.target.closest?.('button,input,textarea,select,a,label,[contenteditable=true],[data-no-snow-drag]'))return;
+  // While the keeper is still typing, the speech bubble takes taps to finish the line. On a phone that bubble
+  // sits over the bottom of the snowfield, so a snowman or sled underneath still gets the tap.
+  const overSpeech=!overKeeper&&!!e.target.closest?.('#speech')&&!e.target.closest('button');
+  if(!overKeeper&&!overSpeech&&e.target.closest?.('button,input,textarea,select,a,label,[contenteditable=true],[data-no-snow-drag]'))return;
   if(e.pointerType==='touch')measure();
   const x=e.clientX,y=e.clientY,touch=e.pointerType==='touch';
   const obscured=ledges.some(b=>insideBody(b,x,y));
   const hit=!obscured&&[...balls].reverse().find(b=>Math.hypot(x-b.x,y-b.y)<b.r+(touch?12:4));
   if(overKeeper&&!hit)return;
-  const sled=!overKeeper&&track&&!obscured&&[...sleds].reverse().find(s=>!s.santa&&Math.abs(x-sledX(s))<25&&Math.abs(y-(s.y??runnerY(sledX(s)))+10)<(touch?20:13));
+  const sled=!overKeeper&&track&&!obscured&&!(hit&&Math.hypot(x-hit.x,y-hit.y)<hit.r)&&[...sleds].reverse().find(s=>!s.santa&&Math.abs(x-sledX(s))<25&&Math.abs(y-(s.y??runnerY(sledX(s)))+10)<(touch?20:13));
   if(sled){
    sled.v=0;drag={id:e.pointerId,sled,element:e.target,lastX:x,lastY:y,startY:y,lifted:sled.y!=null,offsetY:(sled.y??runnerY(sledX(sled)))-y,offsetX:sledX(sled)-x,at:e.timeStamp};
    try{e.target.setPointerCapture(e.pointerId)}catch{}
    e.preventDefault();e.stopImmediatePropagation();return;
   }
+  if(overSpeech&&!hit)return;
   const bank=hit?null:hitBank(x,y,touch);
   if(!bank&&!hit)return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -4031,7 +4049,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(drag.sled){
    const s=drag.sled,canMerge=deer&&!deer.team&&outdoor()&&drag.lifted&&!cancelled;
    if(canMerge&&Math.hypot(e.clientX-deer.x,e.clientY-deer.y)<44*deerScale()){
-    s.santa=true;s.y=null;deer.team=true;window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'santa'}));saveSnow();
+    s.santa=true;s.y=null;deer.team=true;syncSleds();window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'santa'}));saveSnow();
    }else if(quiet()||paused()||cancelled){s.y=null;s.spin=0}
    else if(drag.lifted){const vy=e.timeStamp-drag.at>120?0:s.vy||0;s.spinRate=Math.sign(s.v||1)*Math.min(9,Math.abs(s.v)/55);s.vy=vy}
    else if(track&&drag.kick>160&&s.v&&e.timeStamp-drag.crestAt<180)launch(s,drag.kick*.72);
@@ -4084,7 +4102,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  function reset(){
   flakes.length=balls.length=powder.length=sleds.length=0;drag=null;deer=null;track=null;finishTraces();passStart=skyClock+nextPass('first');floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
-  document.body.classList.remove('sled-found');saveSnow();
+  document.body.classList.remove('sled-found','sled-flown');saveSnow();
   onStatus('눈사람들과 작별하고 새하얀 눈밭을 펴 두었어요.','clearSnow');paint();
  }
  function dockBank(){
@@ -4131,8 +4149,8 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
     if(sum>0)for(let j=0;j<length;j++)floor.depth[j]*=was/sum;
    }
    for(const saved of (Array.isArray(s.sleds)?s.sleds:[]).slice(0,30))if(Number.isFinite(saved?.u))sleds.push({u:clamp(saved.u,0,1),v:0,santa:saved.santa===true,face:saved.face===-1?-1:1});
-   track=activeTrack();
-   document.body.classList.toggle('sled-found',sleds.some(s=>!s.santa));
+   syncSleds();
+   sleds.filter(s=>!s.santa).forEach((s,i,all)=>{if(track?.integrated)sledOnHill(s,track.left+track.span*(i+1)/(all.length+1))});
    const restored=[];
    for(const part of s.balls){
     if(!part||![part.x,part.r,part.u].every(Number.isFinite)){restored.push(null);continue}
@@ -4192,9 +4210,15 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   notice.textContent=text;
   clearTimeout(timer);timer=setTimeout(()=>{notice.textContent=''},3200);
  }
+ // /t/…/join and /t/…/join/ are the same page, so they share one snow field.
+ function snowKey(){
+  const key='atelier:snow:v1:'+location.pathname.replace(/\/+$/,'');
+  try{if(!localStorage.getItem(key)){const old=localStorage.getItem(key+'/');if(old)localStorage.setItem(key,old)}}catch{}
+  return key;
+ }
  const engine=window.AtelierSnow({
   surfaces:()=>Array.from(document.querySelectorAll('[data-snow-surface]')).filter(el=>el.getClientRects().length),
-  weather,quiet,paused,outdoor,renderProfile,footsteps,groundDock,storageKey:'atelier:snow:v1:'+location.pathname,onStatus:report
+  weather,quiet,paused,outdoor,renderProfile,footsteps,groundDock,storageKey:snowKey(),onStatus:report
  });
  const help=panel.querySelector('.snow-help');
  const hints={sweep:'창가나 바닥에 소복이 쌓인 눈을 옆으로 살살 쓸어 보세요. 눈 덮인 가지를 톡 건드리면 눈이 아래로 사르르 떨어져요.',roll:'눈이 소복하게 쌓인 곳을 누른 채 옆으로 굴려 보세요. 눈덩이를 쌓아 올리면 눈사람이 태어나고, 높이 들었다가 놓으면 포슬포슬 흩어져요.'};
@@ -6399,6 +6423,7 @@ const dialogue={
  deer:'저기, 빨간 코 루돌프가 고삐만 달고 지나가요. 썰매를 번쩍 들어 루돌프 쪽으로 데려가 볼까요?',
  deerAlone:'저기, 빨간 코 루돌프가 고삐만 달고 지나가요. 썰매만 있으면 같이 날 수 있을 텐데요.',
  sledAsk:'썰매는 어떻게 만드냐고요? 먼저 3단 눈사람부터 만들어 볼까요?',
+ sledAgain:'썰매는 루돌프가 타고 날아갔어요. 하나 더 만들어 볼까요? 이번에도 3단 눈사람부터예요.',
  sledHave:'썰매는 벌써 눈밭에 있어요! 좌우로 쭉 밀어 보거나, 루돌프가 지나갈 때 번쩍 들어 보세요.',
  buildStart:'눈이 소복하게 쌓인 곳을 누른 채 옆으로 쓱 굴려 보세요. 동그란 눈덩이가 생겨요.',
  buildBall:'좋아요, 눈덩이가 생겼어요! 하나 더 굴려서 이 눈덩이 위에 살짝 올려 보세요.',
@@ -6504,6 +6529,7 @@ function announceClue(key){
   if(!hasSled()){speak(dialogue.deerAlone);lastClue='deer';afterLine(2400,()=>{if(lastClue==='deer')askSled()});return}
  }
  if(key==='cookie')cookieHeard=true;
+ if(key==='santa')deerGreeted=false;
  if(sledGuide&&key==='sled'){sledGuide=false;speak(dialogue.guideSled);lastClue=key;return}
  speak(dialogue[key]);
  lastClue=key;
@@ -6521,7 +6547,7 @@ function guideBuild(key){
  return ['ball','rollBall','pack'].includes(key);
 }
 const hasSled=()=>document.body.classList.contains('sled-found');
-function askSled(){speak(dialogue.sledAsk,['start','later'],true);lastClue='sledAsk'}
+function askSled(){speak(document.body.classList.contains('sled-flown')&&!hasSled()?dialogue.sledAgain:dialogue.sledAsk,['start','later'],true);lastClue='sledAsk'}
 // Waits until the current line has finished rising, then a little longer.
 function afterLine(ms,fn){
  clearTimeout(lineWait);
