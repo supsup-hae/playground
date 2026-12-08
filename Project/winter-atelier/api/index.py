@@ -199,7 +199,7 @@ def create_form(today, error=False):
                     +message+f'<form method="post" action="/create"><label for="special-date">불 켜는 날 (한국 시간)</label>'
                     f'<input id="special-date" name="specialDate" type="date" required min="{today}" '
                     f'max="{today+timedelta(days=MAX_DAYS)}" value="{today+timedelta(days=7)}">'
-                    '<p>정한 날 밤 12시(한국 시간)까지 편지를 모으고 불을 켤 수 있어요. 마감 뒤에도 30일 동안 편지를 파일로 저장해 간직할 수 있어요.</p>'
+                    '<p>정한 날 다음 날 아침 6시(한국 시간)까지 편지를 모으고 불을 켤 수 있어요. 마감 뒤에도 30일 동안 편지를 파일로 저장해 간직할 수 있어요.</p>'
                     '<button>트리 만들기</button></form></main>')
 
 # Owners delete a tree from the home list too, not only from the folded panel on the manage page.
@@ -216,8 +216,12 @@ TREE_DELETE="""<script>document.querySelector('#my-trees')?.addEventListener('cl
 def closing_label(closes):
     try:
         dt=datetime.fromisoformat(closes).astimezone(KST)
-        display=(dt-timedelta(microseconds=1)).date()
-        stamp=f'{display.year}년 {display.month}월 {display.day}일'
+        # Trees made before 2026-12-08 close at midnight: show that as the evening before.
+        if (dt.hour,dt.minute,dt.second)==(0,0,0):
+            day=dt-timedelta(days=1);clock='밤 12시'
+        else:
+            day=dt;clock=('오전 ' if dt.hour<12 else '오후 ')+f'{dt.hour%12 or 12}시'+(f' {dt.minute}분' if dt.minute else '')
+        stamp=f'{day.year}년 {day.month}월 {day.day}일 {clock}'
         return f' · 마감됨 ({stamp})' if dt<=datetime.now(KST) else f' · 편지 마감 {stamp}'
     except (ValueError,TypeError):
         return ''

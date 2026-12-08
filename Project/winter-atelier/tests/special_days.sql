@@ -14,7 +14,8 @@ begin
  assert not exists(select from winter.trees where id=tid);
  result:=public.winter_request(p||jsonb_build_object('data',jsonb_build_object('specialDate',chosen::text)));
  assert result->>'id'=tid::text;
- cutoff:=(chosen+1)::timestamp at time zone 'Asia/Seoul';
+ -- The day's party may run past midnight: letters stay open until 6 a.m. the next morning (KST).
+ cutoff:=((chosen+1)::timestamp+interval '6 hours') at time zone 'Asia/Seoul';
  assert (result->>'closes')::timestamptz=cutoff;
  assert exists(select from winter.trees where id=tid and closes=cutoff and purge_at=cutoff+interval '30 days');
  assert public.winter_request((p-'owner')||jsonb_build_object('data',jsonb_build_object('specialDate',chosen::text)))->>'status'='401';

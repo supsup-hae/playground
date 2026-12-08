@@ -32,7 +32,7 @@
   const date=document.querySelector('input[type="date"]');
   const form=date?.form;
   if(date&&form){
-   const help=element('p','visit-create-help','정한 날 밤 12시(한국 시간)까지 편지를 모으고 불을 켤 수 있어요. 마감 뒤에도 30일 동안 편지를 파일로 저장해 간직할 수 있어요.');
+   const help=element('p','visit-create-help','정한 날 다음 날 아침 6시(한국 시간)까지 편지를 모으고 불을 켤 수 있어요. 마감 뒤에도 30일 동안 편지를 파일로 저장해 간직할 수 있어요.');
    help.id='visit-date-help';
    const original=[...form.children].find(el=>el.tagName==='P');
    if(original)original.replaceWith(help);else date.after(help);
