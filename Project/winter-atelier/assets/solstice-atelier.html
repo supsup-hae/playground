@@ -424,7 +424,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 /* Keeper lines rise one letter at a time. Sentences take their own line once the text wraps. */
 #say .say-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #say .say-line{text-wrap:balance}#say.by-sentence .say-line{display:block}
-#say .say-c{opacity:0;position:relative}#say .say-c.on{opacity:1;animation:say-rise .24s ease-out}
+#say .say-c{opacity:0;position:relative}#say .say-c.on{opacity:1;animation:say-rise .18s ease-out}
 @keyframes say-rise{from{opacity:0;top:.28em}to{opacity:1;top:0}}
 #speech :is(.keeper-action,#npc-look){transition:opacity .22s ease}
 #speech.typing :is(.keeper-action,#npc-look){opacity:0;visibility:hidden}
@@ -6138,12 +6138,15 @@ function typeLine(el,text,box){
   fitLine(el,letters)};
  if(quiet.matches||!letters.length){finish();layout();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if(shown.isConnected)layout()});return}
  box.classList.add('typing');typeRest=finish;let i=0;
- const step=()=>{const c=letters[i++];c.classList.add('on');if(i>=letters.length){finish();return}
-  typeTimer=setTimeout(step,/[.!?…]/.test(c.textContent)?210:/[,~]/.test(c.textContent)?120:36)};
+ // Each letter has its own time from the start, so a busy frame that delays the timer catches up instead of slowing the line.
+ const due=[];let t=0;for(const c of letters){due.push(t);t+=/[.!?…]/.test(c.textContent)?105:/[,~]/.test(c.textContent)?60:18}
+ let t0=0;
+ const step=()=>{const now=performance.now()-t0;while(i<letters.length&&due[i]<=now)letters[i++].classList.add('on');if(i>=letters.length){finish();return}
+  typeTimer=setTimeout(step,Math.max(0,due[i]-now))};
  // Measure in the keeper's own letters: wait for the font on the very first line of a visit.
  const go=()=>{
   if(!shown.isConnected||typeRest!==finish)return;
-  layout();step();
+  layout();t0=performance.now();step();
  };
  if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(go);else go();
 }

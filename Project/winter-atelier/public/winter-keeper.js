@@ -96,10 +96,13 @@ function drawKeeper(doll,fine){
   const loading=document.fonts&&document.fonts.status!=='loaded';
   if(quiet.matches||!letters.length){finish();layout();if(loading)document.fonts.ready.then(()=>{if(shown.isConnected)layout()});return}
   bubble.classList.add('typing');typeRest=finish;let i=0;
-  const step=()=>{const c=letters[i++];c.classList.add('on');if(i>=letters.length){finish();return}
-   typeTimer=setTimeout(step,/[.!?…]/.test(c.textContent)?210:/[,~]/.test(c.textContent)?120:36)};
+  // Each letter has its own time from the start, so a busy frame that delays the timer catches up instead of slowing the line.
+  const due=[];let t=0;for(const c of letters){due.push(t);t+=/[.!?…]/.test(c.textContent)?105:/[,~]/.test(c.textContent)?60:18}
+  let t0=0;
+  const step=()=>{const now=performance.now()-t0;while(i<letters.length&&due[i]<=now)letters[i++].classList.add('on');if(i>=letters.length){finish();return}
+   typeTimer=setTimeout(step,Math.max(0,due[i]-now))};
   // Measure in the keeper's own letters: wait for the font on the first line of a visit.
-  const go=()=>{if(shown.isConnected&&typeRest===finish){layout();step()}};
+  const go=()=>{if(shown.isConnected&&typeRest===finish){layout();t0=performance.now();step()}};
   if(loading)document.fonts.ready.then(go);else go();
  }
  let at=0;const speak=()=>{aside.classList.remove('speaking');void aside.offsetWidth;aside.classList.add('speaking');typeLine(lines[at])};
