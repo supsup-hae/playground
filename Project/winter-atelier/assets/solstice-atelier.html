@@ -4984,21 +4984,66 @@ function penPaths(ink,ratio,strokes,step){
  }
 }
 function letterShadow(on){ctx.shadowColor=on?'#000a':'transparent';ctx.shadowBlur=on?26:0;ctx.shadowOffsetY=on?12:0}
-// open: 0 = at the ornament, folded in three; 1 = at its place on screen, unfolded.
-function foldedLetter(L,image,home,open,top,bottom,alpha){
- if(alpha<=0)return;
- const cx=L.left+L.cardW/2,cy=L.top+L.cardH/2,bend={x:(home.x+cx)/2,y:Math.min(home.y,cy)-h*.16};
- const u=1-open,x=u*u*home.x+2*u*open*bend.x+open*open*cx,y=u*u*home.y+2*u*open*bend.y+open*open*cy;
- const W=L.cardW,ph=L.cardH/3,r=L.ratio,kT=2*top-1,kB=2*bottom-1;
- ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(-.35*u);ctx.scale(.14+.86*open,.14+.86*open);
- const upper=-ph/2-ph*Math.max(kT,0),lower=ph/2+ph*Math.max(kB,0);
- letterShadow(true);ctx.fillStyle='#f6e6c4';ctx.beginPath();ctx.roundRect?ctx.roundRect(-W/2,upper,W,lower-upper,6):ctx.rect(-W/2,upper,W,lower-upper);ctx.fill();letterShadow(false);
- ctx.drawImage(image,0,ph*r,W*r,ph*r,-W/2,-ph/2,W,ph);
- if(kB>=0)ctx.drawImage(image,0,2*ph*r,W*r,ph*r,-W/2,ph/2,W,ph*kB);
- else{ctx.fillStyle='#e2cca2';ctx.fillRect(-W/2,ph/2+ph*kB,W,-ph*kB)}
- if(kT>=0)ctx.drawImage(image,0,0,W*r,ph*r,-W/2,-ph/2-ph*kT,W,ph*kT);
- else{ctx.fillStyle='#ead6ae';ctx.fillRect(-W/2,-ph/2,W,-ph*kT)}
- ctx.restore();
+// Draws a letter folded in three as a 3D sheet: each panel is cut into thin strips, every strip is placed with
+// perspective, the back of a flap shows plain paper, and panels turned away from the light are darker.
+// st: x, y (screen centre), scale (1 = flat on screen), rx, ry, rz (radians), top, bottom (fold angles, 0 open .. PI folded), alpha.
+function foldLetter3D(img, ratio, W, H, st) {
+  if (st.alpha <= 0) return;
+  const ph = H / 3, P = W * 2.4, depth = P / Math.max(.05, st.scale) - P, N = 12;
+  const cxr = Math.cos(st.rx), sxr = Math.sin(st.rx), cyr = Math.cos(st.ry), syr = Math.sin(st.ry), czr = Math.cos(st.rz), szr = Math.sin(st.rz);
+  const rot = (x, y, z) => {
+    const y1 = y * cxr - z * sxr, z1 = y * sxr + z * cxr;
+    const x2 = x * cyr + z1 * syr, z2 = -x * syr + z1 * cyr;
+    return [x2 * czr - y1 * szr, x2 * szr + y1 * czr, z2];
+  };
+  const put = p => { const k = P / (P + p[2] + depth); return [st.x + p[0] * k, st.y + p[1] * k]; };
+  const lit = [-.45, -.6];
+  const panels = [
+    { src: ph, at: v => [-ph / 2 + v, 0] },
+    { src: 2 * ph, at: v => [ph / 2 + v * Math.cos(st.bottom), -v * Math.sin(st.bottom) - .6 * Math.sin(st.bottom / 2)] },
+    { src: 0, at: v => { const d = ph - v; return [-ph / 2 - d * Math.cos(st.top), -d * Math.sin(st.top) - 1.2 * Math.sin(st.top / 2)]; } }
+  ];
+  ctx.save();
+  // A soft shadow under the sheet, smaller and lighter while it is still far away.
+  const sk = st.scale, sh = ctx.createRadialGradient(st.x, st.y + H * .18 * sk + 14 * sk, 0, st.x, st.y + H * .18 * sk + 14 * sk, W * .62 * sk);
+  sh.addColorStop(0, 'rgba(0,0,0,' + (.42 * st.alpha * sk) + ')'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sh; ctx.fillRect(st.x - W * .7 * sk, st.y - H * .5 * sk, W * 1.4 * sk, H * 1.4 * sk);
+  // Flat and facing the viewer: one picture is enough.
+  if (!st.top && !st.bottom && !st.rx && !st.ry && !st.rz && st.scale === 1) {
+    ctx.globalAlpha = st.alpha; ctx.drawImage(img, st.x - W / 2, st.y - H / 2, W, H); ctx.restore(); return;
+  }
+  for (const panel of panels) {
+    for (let j = 0; j < N; j++) {
+      const v0 = ph * j / N, v1 = ph * (j + 1) / N, a0 = panel.at(v0), a1 = panel.at(v1);
+      const r00 = rot(-W / 2, a0[0], a0[1]), r10 = rot(W / 2, a0[0], a0[1]), r01 = rot(-W / 2, a1[0], a1[1]);
+      const p00 = put(r00), p10 = put(r10), p01 = put(r01);
+      const a = (p10[0] - p00[0]) / W, b = (p10[1] - p00[1]) / W, c = (p01[0] - p00[0]) / (v1 - v0), d = (p01[1] - p00[1]) / (v1 - v0);
+      const front = a * d - b * c > 0;
+      // Light: the strip's normal against a light from the upper left, in front.
+      const eu = [r10[0] - r00[0], r10[1] - r00[1], r10[2] - r00[2]], ev = [r01[0] - r00[0], r01[1] - r00[1], r01[2] - r00[2]];
+      let n = [eu[1] * ev[2] - eu[2] * ev[1], eu[2] * ev[0] - eu[0] * ev[2], eu[0] * ev[1] - eu[1] * ev[0]];
+      const len = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map(q => q / len);
+      // tilt 0 = facing the viewer; the side turned toward the upper-left light stays brighter.
+      const tilt = 1 - Math.abs(n[2]), toward = (n[2] < 0 ? 1 : -1) * (n[0] * lit[0] + n[1] * lit[1]);
+      ctx.save(); ctx.globalAlpha = st.alpha; ctx.transform(a, b, c, d, p00[0], p00[1]);
+      if (front) ctx.drawImage(img, 0, (panel.src + v0) * ratio, W * ratio, (v1 - v0) * ratio, 0, 0, W, v1 - v0 + .7);
+      else { ctx.fillStyle = '#e6d1a6'; ctx.fillRect(0, 0, W, v1 - v0 + .7); }
+      const dark = Math.max(0, tilt * .5 - toward * .35) + (front ? 0 : .05);
+      if (dark > .01) { ctx.globalAlpha = st.alpha * Math.min(.6, dark); ctx.fillStyle = '#3a2814'; ctx.fillRect(0, 0, W, v1 - v0 + .7); }
+      if (toward > .12) { ctx.globalAlpha = st.alpha * Math.min(.22, (toward - .12) * .5); ctx.fillStyle = '#fff6df'; ctx.fillRect(0, 0, W, v1 - v0 + .7); }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+// open: 0 = at the ornament, small, far away, turned aside and folded in three; 1 = at its place on screen, open and flat.
+// The sheet turns toward the viewer while it unfolds, and away while it folds on the way home.
+function foldedLetter(L,image,home,open,top,bottom,alpha,out){
+ const cx=L.left+L.cardW/2,cy=L.top+L.cardH/2,bend={x:(home.x+cx)/2,y:Math.min(home.y,cy)-h*.16},u=1-open;
+ const st={x:u*u*home.x+2*u*open*bend.x+open*open*cx,y:u*u*home.y+2*u*open*bend.y+open*open*cy,scale:.12+.88*open,
+  rx:u*.95,ry:u*(out?-1.15:1.15),rz:u*(out?-.3:.3),top:Math.PI*(1-top),bottom:Math.PI*(1-bottom),alpha};
+ if(open>=1&&top>=1&&bottom>=1){st.scale=1;st.rx=st.ry=st.rz=st.top=st.bottom=0}
+ foldLetter3D(image,L.ratio,L.cardW,L.cardH,st);
 }
 // Each letter is drawn by a pen following its path; a small light marks the pen's tip.
 function writeLetter(L,elapsed){
@@ -5026,7 +5071,7 @@ function windLetter(item,age,transform,anchor,scale,wide){
  }
  if(age<back){
   // Flying out and unfolding take the same time, so the paper settles the moment it is open.
-  foldedLetter(L,L.paper,home,smooth(age/LETTER_FLY),smooth(age/(LETTER_FLY*.83)),smooth((age-LETTER_FLY*.17)/(LETTER_FLY*.83)),clamp(age/.15));
+  foldedLetter(L,L.paper,home,smooth(age/LETTER_FLY),smooth(age/(LETTER_FLY*.83)),smooth((age-LETTER_FLY*.17)/(LETTER_FLY*.83)),clamp(age/.15),true);
   const elapsed=age-LETTER_FLY;
   if(elapsed>0){
    const signed=smooth((elapsed-L.written)/.35);
@@ -5036,7 +5081,7 @@ function windLetter(item,age,transform,anchor,scale,wide){
  }else{
   // Folding up and flying home also take the same time; the writing stays inside the folds.
   const c=age-back;
-  foldedLetter(L,L.full,home,1-smooth(c/LETTER_FLY),1-smooth((c-LETTER_FLY*.17)/(LETTER_FLY*.83)),1-smooth(c/(LETTER_FLY*.83)),1-smooth((c-LETTER_FLY*.87)/(LETTER_FLY*.13)));
+  foldedLetter(L,L.full,home,1-smooth(c/LETTER_FLY),1-smooth((c-LETTER_FLY*.17)/(LETTER_FLY*.83)),1-smooth(c/(LETTER_FLY*.83)),1-smooth((c-LETTER_FLY*.87)/(LETTER_FLY*.13)),false);
   const flash=smooth((c-LETTER_FLY*.85)/.2)*(1-smooth((c-LETTER_FLY-.1)/.5));
   if(flash>0){const span=Math.max(30,scale*.16);ctx.globalAlpha=flash;ctx.drawImage(glow('#ffe0a5'),home.x-span/2,home.y-span/2,span,span)}
  }
