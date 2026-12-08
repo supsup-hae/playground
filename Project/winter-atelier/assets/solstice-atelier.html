@@ -4885,9 +4885,9 @@ function letterFontReady(){
  if(!letterFontLoaded&&document.fonts?.check('20px Potato','편지'))letterFontLoaded=true;
  return letterFontLoaded;
 }
-// The screen letter is a folded note: it flies out of the ornament while it unfolds, the words are typed
-// one letter at a time at the keeper's pace, and it folds up again on its way back to the ornament.
-const LETTER_FLY=1.2,LETTER_CARET=.6;
+// The screen letter is a folded note: it flies out of the ornament while it unfolds, the words are written
+// by a pen that follows each letter's strokes, and it folds up again on its way back to the ornament.
+const LETTER_FLY=1.2,LETTER_PEN=.11;
 function letterLayout(item,wide){
  // The screen letter uses the app's Potato face; lay it out again once that face has loaded.
  const ratio=canvas.width/w,key=JSON.stringify([item.text,item.name,w,h,ratio,letterFontReady()]);
@@ -4944,11 +4944,44 @@ function letterLayout(item,wide){
   const from=pad+textWidth/2-widths[i]/2;let written='';
   for(const ch of line){
    const x=from+brush.measureText(written).width;written+=ch;
-   strokes.push({x,y:pad+i*lineHeight,w:Math.max(1,from+brush.measureText(written).width-x),h:lineHeight+3,due});
-   due+=/[.!?…]/.test(ch)?.105:/[,~]/.test(ch)?.06:.018;
+   strokes.push({x,y:pad+i*lineHeight,w:Math.max(1,from+brush.measureText(written).width-x),h:lineHeight+3,due,path:[]});
+   // A letter takes a little longer than the keeper's typing so its strokes can be seen; pauses after commas and sentence ends match the keeper.
+   due+=ch===' '?.04:.085+(/[.!?…]/.test(ch)?.105:/[,~]/.test(ch)?.06:0);
   }
  });
- return lettering={key,ratio,left,top,cardW,cardH,strokes,written:due+LETTER_CARET,paper:sheet(false),ink:sheet('ink'),full:sheet(true)};
+ const ink=sheet('ink'),pen=Math.max(1.5,font/16);penPaths(ink,ratio,strokes,pen);
+ return lettering={key,ratio,left,top,cardW,cardH,strokes,pen:pen*1.25,written:due+LETTER_PEN,paper:sheet(false),ink,full:sheet(true)};
+}
+// Pen paths for handwriting: a letter's ink is split into its separate pieces (roughly its jamo), taken
+// top-left first, and each piece is walked from its top-left corner to its nearest unwritten ink, like a stroke.
+function penPaths(ink,ratio,strokes,step){
+ const data=ink.getContext('2d',{willReadFrequently:true}).getImageData(0,0,ink.width,ink.height).data;
+ for(const s of strokes){
+  const cells=[],at=new Map();
+  for(let gy=0;s.y+gy*step<s.y+s.h;gy++)for(let gx=0;s.x+gx*step<s.x+s.w;gx++){
+   const x=s.x+gx*step,y=s.y+gy*step,px=Math.round(x*ratio),py=Math.round(y*ratio);
+   if(px<0||py<0||px>=ink.width||py>=ink.height||data[(py*ink.width+px)*4+3]<=80)continue;
+   at.set(gx+','+gy,cells.length);cells.push({x,y,gx,gy,part:-1});
+  }
+  const parts=[];
+  for(const first of cells){
+   if(first.part>=0)continue;
+   const part=[],todo=[first];first.part=parts.length;
+   while(todo.length){const q=todo.pop();part.push(q);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=at.get((q.gx+dx)+','+(q.gy+dy));if(j!==undefined&&cells[j].part<0){cells[j].part=parts.length;todo.push(cells[j])}}}
+   let mx=Infinity,my=Infinity;for(const q of part){mx=Math.min(mx,q.x);my=Math.min(my,q.y)}
+   parts.push({part,key:my+.5*mx});
+  }
+  parts.sort((a,b)=>a.key-b.key);
+  for(const {part} of parts){
+   let cur=part.reduce((a,b)=>a.x+a.y<=b.x+b.y?a:b);
+   while(part.length){
+    let best=0,d=Infinity;
+    for(let i=0;i<part.length;i++){const e=(part[i].x-cur.x)**2+(part[i].y-cur.y)**2;if(e<d){d=e;best=i}}
+    cur=part.splice(best,1)[0];s.path.push(cur);
+   }
+  }
+ }
 }
 function letterShadow(on){ctx.shadowColor=on?'#000a':'transparent';ctx.shadowBlur=on?26:0;ctx.shadowOffsetY=on?12:0}
 // open: 0 = at the ornament, folded in three; 1 = at its place on screen, unfolded.
@@ -4967,20 +5000,20 @@ function foldedLetter(L,image,home,open,top,bottom,alpha){
  else{ctx.fillStyle='#ead6ae';ctx.fillRect(-W/2,-ph/2,W,-ph*kT)}
  ctx.restore();
 }
-// Letters appear one at a time like key presses, rising a little as the keeper's do, with a caret after the last one.
+// Each letter is drawn by a pen following its path; a small light marks the pen's tip.
 function writeLetter(L,elapsed){
- let caret=null;const r=L.ratio;
+ let tip=null;const r=L.ratio;
  for(const s of L.strokes){
-  const t=elapsed-s.due;if(t<0)break;
-  ctx.globalAlpha=clamp(t/.04);
-  ctx.drawImage(L.ink,s.x*r,s.y*r,s.w*r,s.h*r,L.left+s.x,L.top+s.y+(1-smooth(t/.12))*s.h*.12,s.w,s.h);
-  caret=s;
+  const p=clamp((elapsed-s.due)/LETTER_PEN);if(p<=0)break;
+  if(p<1&&s.path.length){
+   const k=Math.max(1,Math.ceil(s.path.length*p));
+   ctx.save();ctx.beginPath();
+   for(let n=0;n<k;n++){const q=s.path[n];ctx.moveTo(L.left+q.x+L.pen,L.top+q.y);ctx.arc(L.left+q.x,L.top+q.y,L.pen,0,TAU)}
+   ctx.clip();ctx.drawImage(L.ink,s.x*r,s.y*r,s.w*r,s.h*r,L.left+s.x,L.top+s.y,s.w,s.h);ctx.restore();
+   const q=s.path[k-1];tip={x:L.left+q.x,y:L.top+q.y};
+  }else ctx.drawImage(L.ink,s.x*r,s.y*r,s.w*r,s.h*r,L.left+s.x,L.top+s.y,s.w,s.h);
  }
- if(caret&&elapsed<L.written&&Math.floor(elapsed/.265)%2===0){
-  ctx.globalAlpha=1;ctx.fillStyle='#33251a';
-  ctx.fillRect(L.left+caret.x+caret.w+1,L.top+caret.y+caret.h*.2,Math.max(1.5,caret.h*.04),caret.h*.62);
- }
- ctx.globalAlpha=1;
+ if(tip){const span=Math.max(12,L.pen*6);ctx.drawImage(glow('#ffe0a5'),tip.x-span/2,tip.y-span/2,span,span)}
 }
 function windLetter(item,age,transform,anchor,scale,wide){
  const hold=readingTime(item.text),back=driftTime+hold;
