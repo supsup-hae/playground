@@ -42,6 +42,8 @@ html[data-winter-ui="home"] #my-trees .tree-delete{
  border-radius:6px!important;outline:1.5px dashed #f6e6c466;outline-offset:-5px;font-family:Potato,system-ui,sans-serif!important
 }
 html[data-winter-ui="home"] #my-trees .tree-delete{outline-color:#e4839088;transform:rotate(.8deg)}
+/* The owner login link: keep its words inside the perforation. */
+html[data-winter-ui="home"] main a[href="/account"]{padding:0 15px!important;max-width:100%;box-sizing:border-box}
 
 /* ---------- Owner console: letter paper ---------- */
 html[data-shared] #console{
