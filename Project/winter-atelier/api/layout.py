@@ -7,7 +7,11 @@ from urllib.parse import parse_qs, urlsplit
 from .index import app as tree_app
 
 _DESK = b'<link rel="stylesheet" href="/atelier-snow-tools.css?v=voice-20261208">'
-_UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=copy-20261208"><script src="/atelier-ui.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=copy-20261208"><script src="/atelier-stamp.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=copy-20261208"><script src="/atelier-journey.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=name-20261208"><script src="/atelier-visit.js?v=name-20261208" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=copy-20261208"><link rel="stylesheet" href="/winter-polish.css?v=copy-20261208"><link rel="stylesheet" href="/winter-letterpress.css?v=copy-20261208"><script src="/winter-letterpress.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/winter-keeper.css?v=voice-20261208c"><script src="/winter-keeper.js?v=voice-20261208c" defer></script>'
+_UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=copy-20261208"><script src="/atelier-ui.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=copy-20261208"><script src="/atelier-stamp.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=copy-20261208"><script src="/atelier-journey.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=name-20261208"><script src="/atelier-visit.js?v=wait-20261208" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=copy-20261208"><link rel="stylesheet" href="/winter-polish.css?v=copy-20261208"><link rel="stylesheet" href="/winter-letterpress.css?v=copy-20261208"><script src="/winter-letterpress.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/winter-keeper.css?v=voice-20261208c"><script src="/winter-keeper.js?v=voice-20261208c" defer></script>'
+# Waiting feedback (styles and script in every page head, the loading sheet at the top of tree pages).
+_WAIT, _WAIT_SHEET = (Path(__file__).resolve().parents[1] / 'assets' / 'winter-wait.html').read_bytes().split(b'<!--winter-wait-mark-->\n', 1)
+_UI = _WAIT + _UI
+_VIEWPORT = b'<meta name="viewport" content="width=device-width,initial-scale=1">'
 _TREE = b'<html lang="ko" data-shared>'
 _ROOT = b'<html lang="ko">'
 _FOREST = (Path(__file__).resolve().parents[1] / 'assets' / 'winter-postcard.html').read_bytes()
@@ -91,7 +95,7 @@ def app(environ, start_response):
     elif is_html:
         raw = b''.join(chunks)
         if _TREE in raw and route.startswith('t/'):
-            body = raw.replace(_TREE, _TREE + _DESK + _UI, 1)
+            body = raw.replace(_TREE, _TREE + _DESK + _UI, 1).replace(_VIEWPORT, _VIEWPORT + _WAIT_SHEET, 1)
         elif route in _VIEW and _ROOT in raw:
             marker = b'<html lang="ko" data-winter-ui="' + _VIEW[route] + b'">'
             body = raw.replace(_ROOT, marker + _UI, 1)

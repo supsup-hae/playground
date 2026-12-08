@@ -219,11 +219,12 @@ def create_form(today, error=None, name=''):
 TREE_DELETE="""<script>document.querySelector('#my-trees')?.addEventListener('click',async e=>{
  const b=e.target.closest('.tree-delete');if(!b||b.disabled)return;
  if(!confirm('이 트리와 가지에 걸린 편지를 모두 지우고 작별할까요? 한 번 지우면 되돌릴 수 없으니, 간직할 편지는 먼저 파일로 저장해 두세요.'))return;
- b.disabled=true;b.textContent='지우는 중…';
+ const done=window.winterWait?window.winterWait.busy(b,'지우는 중'):()=>{};
+ b.disabled=true;
  try{const r=await fetch('/t/'+b.dataset.tree+'/manage/delete_tree',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',credentials:'same-origin'});
   if(!r.ok)throw r.status;const list=b.closest('ul');b.closest('li').remove();
   if(!list.children.length)list.insertAdjacentHTML('afterend','<p>트리를 고이 정리했어요.</p>');
- }catch{b.disabled=false;b.textContent='지우지 못했어요 · 다시 눌러 주세요'}
+ }catch{done();b.disabled=false;b.textContent='지우지 못했어요 · 다시 눌러 주세요'}
 });</script>"""
 
 def closing_label(closes):
