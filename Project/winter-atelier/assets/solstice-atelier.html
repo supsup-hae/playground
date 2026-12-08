@@ -434,7 +434,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 #say::before{content:'';float:right;width:24px;height:1em}
 #speech .speech-acts{display:flex;flex-wrap:wrap;gap:6px}
 #speech .speech-acts:has(>button:not([hidden])){margin-top:14px}
-#speech .speech-acts>button{flex:1 1 auto;margin:0!important}#speech .speech-acts>.keeper-more,html[data-shared] #companion #speech #npc-tools{flex-basis:100%;min-height:34px!important;background:none!important;border-color:transparent!important;box-shadow:none!important;text-decoration:underline!important;text-underline-offset:3px}
+#speech .speech-acts>button{flex:1 1 auto;margin:0!important}
 @media(prefers-reduced-motion:reduce){#say .say-c.on{animation:none}#speech :is(.keeper-action,#npc-look){transition:none}}
 
 /* Place the desk in the scene's right half, using real viewport space rather than a fixed cap. */
@@ -567,7 +567,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 }
 </style>
 <nav id="keeper-nav" aria-label="시안 장면"><button data-scene="before">점등 전</button><button data-scene="after">점등 후</button><button data-scene="show">상영 화면</button></nav>
-<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><div class="speech-acts"><button class="keeper-action" id="npc-letter">편지를 써볼까요?</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈을 가지고 놀아볼까요?</button><button class="keeper-action" id="npc-roll" hidden>눈덩이를 굴려 볼까요?</button><button class="keeper-action" id="npc-sweep" hidden>쌓인 눈을 쓸어 볼까요?</button><button class="keeper-action" id="npc-build" hidden>눈사람을 만들어 볼까요?</button><button class="keeper-action" id="npc-sled" hidden>썰매를 찾아볼까요?</button><button class="keeper-action" id="npc-start" hidden>좋아요, 만들어 볼래요</button><button class="keeper-action" id="npc-later" hidden>다음에 할게요</button><button class="keeper-action keeper-more" id="npc-tools" hidden>도구 모두 보기</button></div></div><span id="keeper-hint" aria-hidden="true">저를 톡 눌러 편지 걸기</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
+<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><div class="speech-acts"><button class="keeper-action" id="npc-letter">편지를 써볼까요?</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈을 가지고 놀아볼까요?</button><button class="keeper-action" id="npc-roll" hidden>눈덩이를 굴려 볼까요?</button><button class="keeper-action" id="npc-sweep" hidden>쌓인 눈을 쓸어 볼까요?</button><button class="keeper-action" id="npc-build" hidden>눈사람을 만들어 볼까요?</button><button class="keeper-action" id="npc-sled" hidden>썰매를 찾아볼까요?</button><button class="keeper-action" id="npc-start" hidden>좋아요, 만들어 볼래요</button><button class="keeper-action" id="npc-later" hidden>다음에 할게요</button><button class="keeper-action" id="npc-clear" hidden>새 눈밭을 펼까요?</button></div></div><span id="keeper-hint" aria-hidden="true">저를 톡 눌러 편지 걸기</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -6232,7 +6232,7 @@ const dialogue={
  rollMode:'눈이 소복하게 쌓인 곳을 누르고 옆으로 굴려 봐요. 손끝에 동그란 눈덩이가 생겨요.',
  sweepMode:'눈 위를 손으로 가볍게 쓸어 봐요.',
  thin:'여기는 눈이 아직 얇아요. 하얗게 소복이 쌓인 자리를 찾아봐요.',
- full:'눈밭이 친구들로 꽉 찼네요. 자리를 비우면 또 빚을 수 있어요.',
+ full:'눈밭이 친구들로 꽉 찼네요. 새 눈밭을 펴면 또 만들 수 있어요.',
  noSweep:'벌써 말끔하네요. 눈이 좀 더 내리면 다시 쓸어 봐요.',
  needTwo:'눈덩이 둘을 먼저 쌓아 올려 볼까요? 눈사람이 되면 자리를 옮길 수 있어요.',
  clearAsk:'눈사람 친구들과도 작별 인사할까요? 새 눈밭을 펴려면 한 번 더 눌러 주세요.',
@@ -6267,12 +6267,14 @@ const dialogue={
  deerAlone:'저기, 빨간 코 루돌프가 고삐만 달고 지나가요. 썰매만 있으면 같이 날 수 있을 텐데요.',
  sledAsk:'썰매는 어떻게 만드냐고요? 먼저 3단 눈사람부터 만들어 볼까요?',
  sledHave:'썰매는 벌써 눈밭에 있어요! 좌우로 쭉 밀어 보거나, 루돌프가 지나갈 때 번쩍 들어 보세요.',
- guideTwo:'좋아요, 2단까지 쌓았어요! 이제 눈덩이 하나를 굴려서 머리 위에 올려 주세요.',
+ buildStart:'눈이 소복하게 쌓인 곳을 누른 채 옆으로 쓱 굴려 보세요. 동그란 눈덩이가 생겨요.',
+ buildBall:'좋아요, 눈덩이가 생겼어요! 하나 더 굴려서 이 눈덩이 위에 살짝 올려 보세요.',
+ buildCrumble:'앗, 포슬포슬 흩어졌어요. 괜찮아요, 다시 굴려 볼까요?',
+ guideTwo:'좋아요, 2단까지 쌓았어요! 작은 눈덩이 하나만 더 올리면 3단 눈사람이에요.',
  guideSnow:'3단 눈사람 완성! 이제 눈사람을 톡톡, 열 번 깨워 보세요.',
  guideSled:'찾았다! 썰매가 눈사람 속에 숨어 있었네요. 루돌프가 다시 지나가면 썰매를 번쩍 들어 가까이 데려가 보세요.',
  snowMenu:'눈밭에서 무얼 하고 놀까요?',
  santa:'아, 이제야 둘이 만났네요. 오늘 밤엔 지붕 위에서 방울 소리가 나겠어요.',
- play:'눈밭 도구를 모두 꺼내 두었어요. 쌓인 눈을 쓸거나, 눈덩이를 굴려 눈사람을 만들어 보세요.',
  cookie:'가만히 들어 봐요. 저 상자 안에서 누가 발을 구르고 있어요.'
 };
 const ornamentLines=['유리 솔방울의 비늘마다 빛이 걸렸어요.','동그란 방울에 작은 눈꽃이 피었네요.','겨울 종이 까딱, 하고 인사하네요.','유리 고드름이 맑고 길쭉하게 반짝여요.','리본 팽이는 한 바퀴 돌 때가 제일 예뻐요.','조그만 등불 안에 따뜻한 불빛이 담겼네요.','벨벳 리본의 양쪽 끝자락이 살랑이네요.'];
@@ -6341,7 +6343,7 @@ function typeLine(el,text,box){
 }
 bubble.addEventListener('click',e=>{if(e.target.closest('button'))return;if(typeRest)typeRest();else if(lastClue==='deer'&&!hasSled()){clearTimeout(lineWait);askSled()}});
 let keeperMenu=false;
-const snowChoices=['roll','sweep','build','sled','start','later','tools'];
+const snowChoices=['roll','sweep','build','sled','start','later','clear'];
 function speak(text,buttons=[],asked=false){
  if(keeperDock()&&keeperMenu&&!asked&&text)return;
  keeperMenu=keeperDock()&&asked&&!!text;
@@ -6359,6 +6361,8 @@ function announceClue(key){
  if(scene==='show'||!bench.hidden||!dialogue[key])return;
  const wake=key==='snow'||key.startsWith('wake');
  if(wake)wakingUntil=performance.now()+5500;
+ if(buildStep&&guideBuild(key))return;
+ if(key==='full'){speak('');speak(dialogue.full,['clear'],true);return}
  if(!wake&&!['sled','santa','two','deer','cookie'].includes(key)){remark(key);return}
  if(key==='deer'){
   if(deerGreeted||performance.now()<wakingUntil)return;
@@ -6367,18 +6371,22 @@ function announceClue(key){
   if(!hasSled()){speak(dialogue.deerAlone);lastClue='deer';afterLine(2400,()=>{if(lastClue==='deer')askSled()});return}
  }
  if(key==='cookie')cookieHeard=true;
- const guided=sledGuide&&{two:'guideTwo',snow:'guideSnow',sled:'guideSled'}[key];
- if(guided){
-  speak(dialogue[guided]);lastClue=key;
-  if(key==='two')snowField?.pickMode?.('roll',true);
-  if(key==='sled')sledGuide=false;
-  return;
- }
+ if(sledGuide&&key==='sled'){sledGuide=false;speak(dialogue.guideSled);lastClue=key;return}
  speak(dialogue[key]);
  lastClue=key;
 }
 // The sled hides inside a three-ball snowman that is woken ten times.
-let sledGuide=false,lineWait=0;
+let sledGuide=false,lineWait=0,buildStep=0;
+// The keeper walks a visitor through a snowman one ball at a time: roll one, roll another onto it, then a head.
+function startBuild(){speak('');snowField?.pickMode?.('roll',true);buildStep=1;speak(dialogue.buildStart);lastClue='build'}
+function guideBuild(key){
+ if(key==='ball'&&buildStep===1){buildStep=2;speak(dialogue.buildBall);lastClue=key;return true}
+ if(key==='two'){buildStep=3;speak(dialogue.guideTwo);lastClue=key;return true}
+ if(key==='snow'){buildStep=0;speak(sledGuide?dialogue.guideSnow:dialogue.snow);lastClue=key;return true}
+ if(key==='crumble'){speak(dialogue.buildCrumble);lastClue=key;return true}
+ // Small remarks would push the instruction out of the bubble while the visitor is still rolling.
+ return ['ball','rollBall','pack'].includes(key);
+}
 const hasSled=()=>document.body.classList.contains('sled-found');
 function askSled(){speak(dialogue.sledAsk,['start','later'],true);lastClue='sledAsk'}
 // Waits until the current line has finished rising, then a little longer.
@@ -6423,15 +6431,14 @@ id('dismiss').onclick=()=>{speak('');doll.focus()};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&keeperMenu){e.preventDefault();speak('');doll.focus({preventScroll:true})}});
 id('npc-look').onclick=()=>{speak('');canvas.focus({preventScroll:true});if(enabled('cookie')&&!cookieHeard)announceClue('cookie')};
 id('npc-letter').onclick=()=>{speak('');switchView('craft',true)};
-id('npc-snow').onclick=()=>speak(dialogue.snowMenu,['roll','sweep','build','sled','tools'],true);
-id('npc-roll').onclick=()=>{speak('');snowField?.pickMode('roll')};
-id('npc-sweep').onclick=()=>{speak('');snowField?.pickMode('sweep')};
-// A ready-made snowman has two balls; rolling a third onto it comes next.
-id('npc-build').onclick=()=>{speak('');snowField?.pickMode('roll',true);id('snow-tools').querySelector('.snow-build').click()};
+id('npc-snow').onclick=()=>speak(dialogue.snowMenu,['roll','sweep','build','sled'],true);
+id('npc-roll').onclick=()=>{buildStep=0;speak('');snowField?.pickMode('roll')};
+id('npc-sweep').onclick=()=>{buildStep=0;speak('');snowField?.pickMode('sweep')};
+id('npc-build').onclick=startBuild;
 id('npc-sled').onclick=()=>{if(hasSled()){speak('');speak(dialogue.sledHave)}else askSled()};
-id('npc-start').onclick=()=>{sledGuide=true;id('npc-build').click()};
-id('npc-later').onclick=()=>{sledGuide=false;speak('')};
-id('npc-tools').onclick=()=>{speak('');if(id('snow-tools').hidden)button('#snow-launch').click();speak(dialogue.play)};
+id('npc-start').onclick=()=>{sledGuide=true;startBuild()};
+id('npc-later').onclick=()=>{sledGuide=false;buildStep=0;speak('')};
+id('npc-clear').onclick=()=>{buildStep=0;speak('');snowField?.reset()};
 window.addEventListener('keeper:clue',e=>{
  if(e.detail==='little-tracks'){
   if(!keeperMenu&&performance.now()>=wakingUntil&&scene!=='show'&&bench.hidden){
