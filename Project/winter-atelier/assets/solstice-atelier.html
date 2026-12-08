@@ -4885,12 +4885,15 @@ function letterFontReady(){
  if(!letterFontLoaded&&document.fonts?.check('20px Potato','편지'))letterFontLoaded=true;
  return letterFontLoaded;
 }
+// The screen letter is a folded note: it flies out of the ornament while it unfolds, the words are written
+// one letter at a time at the keeper's typing pace, and it folds up again on its way back to the ornament.
+const LETTER_FLY=1.2,LETTER_STROKE=.11;
 function letterLayout(item,wide){
  // The screen letter uses the app's Potato face; lay it out again once that face has loaded.
- const key=JSON.stringify([item.text,w,h,letterFontReady()]);
+ const ratio=canvas.width/w,key=JSON.stringify([item.text,item.name,w,h,ratio,letterFontReady()]);
  if(lettering?.key===key)return lettering;
  const width=Math.max(50,Math.floor(w*(wide?.44:.88))),maxHeight=h*(wide?.62:.32);
- const mask=document.createElement('canvas'),brush=mask.getContext('2d',{willReadFrequently:true});
+ const brush=document.createElement('canvas').getContext('2d');
  let font=Math.min(64,Math.max(22,width*.105)),lines,lineHeight;
  do{
   brush.font=font+'px '+LETTER_FONT;lines=[];
@@ -4908,57 +4911,98 @@ function letterLayout(item,wide){
   if(lines.length*lineHeight<=maxHeight||font<=12)break;
   font-=2;
  }while(true);
- mask.width=width;mask.height=lineHeight*lines.length+6;
- brush.font=font+'px '+LETTER_FONT;brush.fillStyle='#33251a';brush.textAlign='center';brush.textBaseline='middle';
- lines.forEach((line,i)=>brush.fillText(line,width/2,(i+.5)*lineHeight+3));
- const pixels=brush.getImageData(0,0,width,mask.height).data,points=[];
- const gap=Math.max(2,Math.round(font/13));
- for(let y=1;y<mask.height;y+=gap)for(let x=1;x<width;x+=gap){
-  if(pixels[(y*width+x)*4+3]>96)points.push({x,y});
- }
- const count=Math.min(1250,points.length);
- const grains=Array.from({length:count},(_,i)=>{
-  const p=points[Math.floor((i+.5)*points.length/count)];
-  // Grains settle line by line, left to right, so the letter looks written on the paper.
-  return {...p,seed:hash(i+21),curl:hash(i+55),delay:.40*p.y/mask.height+.14*p.x/width+.05*hash(i+73)};
+ const widths=lines.map(line=>brush.measureText(line).width),nameFont=Math.max(15,Math.min(28,w*.018));
+ brush.font=nameFont+'px '+LETTER_FONT;
+ // The paper fits the longest line (or the name) instead of always taking the full measure.
+ const textWidth=Math.ceil(Math.min(width,Math.max(font*3,brush.measureText(item.name).width,...widths)+8));
+ const textHeight=lineHeight*lines.length+6,pad=Math.max(16,font*.75),nameHeight=Math.max(26,font*.9);
+ const cardW=textWidth+pad*2,cardH=textHeight+pad*2+nameHeight;
+ const left=(wide?w*.735:w*.5)-cardW/2,top=(wide?h*.46:h*.74)-textHeight/2-pad;
+ const sheet=withWords=>{
+  const c=document.createElement('canvas');c.width=Math.ceil(cardW*ratio);c.height=Math.ceil(cardH*ratio);
+  const g=c.getContext('2d');g.scale(ratio,ratio);
+  if(withWords!=='ink'){
+   g.fillStyle='#f6e6c4';g.beginPath();g.roundRect?g.roundRect(0,0,cardW,cardH,[6,18,6,18]):g.rect(0,0,cardW,cardH);g.fill();
+   g.strokeStyle='#d9c19a';g.lineWidth=1;g.beginPath();
+   for(let y=pad+3+lineHeight;y<cardH-pad*.6;y+=lineHeight){g.moveTo(pad*.6,y);g.lineTo(cardW-pad*.6,y)}
+   g.stroke();
+  }
+  if(withWords){
+   g.font=font+'px '+LETTER_FONT;g.fillStyle='#33251a';g.textAlign='center';g.textBaseline='middle';
+   lines.forEach((line,i)=>g.fillText(line,cardW/2,pad+(i+.5)*lineHeight+3));
+  }
+  if(withWords===true){
+   g.font=nameFont+'px '+LETTER_FONT;g.fillStyle='#7a5a32';
+   g.fillText(item.name,cardW/2,pad+textHeight+nameHeight*.55,textWidth);
+  }
+  return c;
+ };
+ // Each letter gets a box and a start time, spaced like the keeper's typing (letter, comma, sentence end).
+ brush.font=font+'px '+LETTER_FONT;
+ const strokes=[];let due=0;
+ lines.forEach((line,i)=>{
+  const from=pad+textWidth/2-widths[i]/2;let written='';
+  for(const ch of line){
+   const x=from+brush.measureText(written).width;written+=ch;
+   strokes.push({x,y:pad+i*lineHeight,w:Math.max(1,from+brush.measureText(written).width-x),h:lineHeight+3,due});
+   due+=/[.!?…]/.test(ch)?.105:/[,~]/.test(ch)?.06:.018;
+  }
  });
- return lettering={key,mask,grains,lineHeight,font,left:(wide?w*.735:w*.5)-width/2,top:(wide?h*.46:h*.74)-mask.height/2};
+ return lettering={key,ratio,left,top,cardW,cardH,strokes,written:due+LETTER_STROKE,paper:sheet(false),ink:sheet('ink'),full:sheet(true)};
+}
+function letterShadow(on){ctx.shadowColor=on?'#000a':'transparent';ctx.shadowBlur=on?26:0;ctx.shadowOffsetY=on?12:0}
+// open: 0 = at the ornament, folded in three; 1 = at its place on screen, unfolded.
+function foldedLetter(L,image,home,open,top,bottom,alpha){
+ if(alpha<=0)return;
+ const cx=L.left+L.cardW/2,cy=L.top+L.cardH/2,bend={x:(home.x+cx)/2,y:Math.min(home.y,cy)-h*.16};
+ const u=1-open,x=u*u*home.x+2*u*open*bend.x+open*open*cx,y=u*u*home.y+2*u*open*bend.y+open*open*cy;
+ const W=L.cardW,ph=L.cardH/3,r=L.ratio,kT=2*top-1,kB=2*bottom-1;
+ ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(-.35*u);ctx.scale(.14+.86*open,.14+.86*open);
+ const upper=-ph/2-ph*Math.max(kT,0),lower=ph/2+ph*Math.max(kB,0);
+ letterShadow(true);ctx.fillStyle='#f6e6c4';ctx.beginPath();ctx.roundRect?ctx.roundRect(-W/2,upper,W,lower-upper,6):ctx.rect(-W/2,upper,W,lower-upper);ctx.fill();letterShadow(false);
+ ctx.drawImage(image,0,ph*r,W*r,ph*r,-W/2,-ph/2,W,ph);
+ if(kB>=0)ctx.drawImage(image,0,2*ph*r,W*r,ph*r,-W/2,ph/2,W,ph*kB);
+ else{ctx.fillStyle='#e2cca2';ctx.fillRect(-W/2,ph/2+ph*kB,W,-ph*kB)}
+ if(kT>=0)ctx.drawImage(image,0,0,W*r,ph*r,-W/2,-ph/2-ph*kT,W,ph*kT);
+ else{ctx.fillStyle='#ead6ae';ctx.fillRect(-W/2,-ph/2,W,-ph*kT)}
+ ctx.restore();
+}
+// Letters appear left to right inside their own box, as if a pen were passing over them.
+function writeLetter(L,elapsed){
+ let tip=null;const r=L.ratio;
+ for(const s of L.strokes){
+  const p=clamp((elapsed-s.due)/LETTER_STROKE);if(p<=0)break;
+  const sw=s.w*smooth(p);
+  ctx.drawImage(L.ink,s.x*r,s.y*r,sw*r,s.h*r,L.left+s.x,L.top+s.y,sw,s.h);
+  if(p<1)tip={x:L.left+s.x+sw,y:L.top+s.y+s.h*.55};
+ }
+ if(tip){const span=Math.max(14,L.strokes[0].h*.5);ctx.drawImage(glow('#ffe0a5'),tip.x-span/2,tip.y-span/2,span,span)}
 }
 function windLetter(item,age,transform,anchor,scale,wide){
- const hold=readingTime(item.text),inward=age>driftTime+hold;
+ const hold=readingTime(item.text),back=driftTime+hold;
  if(age<0||age>=2*driftTime+hold)return;
- const phase=clamp(inward?1-(age-driftTime-hold)/driftTime:age/driftTime);
- const {mask,grains,left,top,lineHeight,font}=letterLayout(item,wide);
- const solid=quiet.matches?smooth(phase):smooth((phase-.80)/.20);
+ const L=letterLayout(item,wide),home=transform(anchor);
  ctx.save();
- // Letter paper: it unfolds before the ornament's grains arrive and folds after they go home.
- const unfold=quiet.matches?smooth(phase):smooth(phase/.30);
- if(unfold>0){
-  const pad=Math.max(16,font*.75),pw=mask.width+pad*2,ph=mask.height+pad*2+Math.max(26,font*.9),px=left-pad,py=top-pad;
-  ctx.save();ctx.globalAlpha=Math.min(1,unfold*1.4);ctx.translate(px,py);ctx.scale(1,Math.max(.02,unfold));
-  ctx.shadowColor='#000a';ctx.shadowBlur=26;ctx.shadowOffsetY=12;ctx.fillStyle='#f6e6c4';
-  ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,pw,ph,[6,18,6,18]):ctx.rect(0,0,pw,ph);ctx.fill();
-  ctx.shadowColor='transparent';ctx.strokeStyle='#d9c19a';ctx.lineWidth=1;ctx.beginPath();
-  for(let y=pad+3+lineHeight;y<ph-pad*.6;y+=lineHeight){ctx.moveTo(pad*.6,y);ctx.lineTo(pw-pad*.6,y)}
-  ctx.stroke();ctx.restore();
+ if(quiet.matches){
+  ctx.globalAlpha=age<back?smooth(age/.6):1-smooth((age-back)/.6);
+  letterShadow(true);ctx.drawImage(L.full,L.left,L.top,L.cardW,L.cardH);ctx.restore();return;
  }
- if(!quiet.matches&&solid<1){
-  const mesh=hangingMesh(item.model),radius=anchor.radius,trim=(metals[item.trim]||metals.gold)[1];
-  const direction=inward?-1:1;
-  for(let i=0;i<grains.length;i++){
-   const dust=grains[i],point=mesh[(i*37)%mesh.length];
-   const origin=transform({x:anchor.x+radius*point.x,y:anchor.y+radius*point.y,z:anchor.z+radius*point.z});
-   const t=smooth((phase-dust.delay*.65)/(1-dust.delay*.65)),arc=Math.sin(Math.PI*t);
-   const x=origin.x+(left+dust.x-origin.x)*t+arc*scale*(.07+.10*dust.seed)*Math.sin(t*5+dust.curl*3)*direction;
-   const y=origin.y+(top+dust.y-origin.y)*t+arc*scale*(-.10+.12*Math.sin(t*6+dust.seed*4+direction));
-   ctx.globalAlpha=(1-solid)*(.48+.52*dust.seed)*smooth(phase/.09);
-   ctx.fillStyle=t>.86?'#33251a':point.trim?trim:item.color;
-   const side=1.5+2.4*dust.curl;ctx.fillRect(x,y,side,side);
+ if(age<back){
+  // Flying out and unfolding take the same time, so the paper settles the moment it is open.
+  foldedLetter(L,L.paper,home,smooth(age/LETTER_FLY),smooth(age/(LETTER_FLY*.83)),smooth((age-LETTER_FLY*.17)/(LETTER_FLY*.83)),clamp(age/.15));
+  const elapsed=age-LETTER_FLY;
+  if(elapsed>0){
+   const signed=smooth((elapsed-L.written)/.35);
+   if(signed<1)writeLetter(L,elapsed);
+   if(signed>0){ctx.globalAlpha=signed;ctx.drawImage(L.full,L.left,L.top,L.cardW,L.cardH)}
   }
+ }else{
+  // Folding up and flying home also take the same time; the writing stays inside the folds.
+  const c=age-back;
+  foldedLetter(L,L.full,home,1-smooth(c/LETTER_FLY),1-smooth((c-LETTER_FLY*.17)/(LETTER_FLY*.83)),1-smooth(c/(LETTER_FLY*.83)),1-smooth((c-LETTER_FLY*.87)/(LETTER_FLY*.13)));
+  const flash=smooth((c-LETTER_FLY*.85)/.2)*(1-smooth((c-LETTER_FLY-.1)/.5));
+  if(flash>0){const span=Math.max(30,scale*.16);ctx.globalAlpha=flash;ctx.drawImage(glow('#ffe0a5'),home.x-span/2,home.y-span/2,span,span)}
  }
- if(solid>0){ctx.globalAlpha=solid;ctx.drawImage(mask,left,top);
-  ctx.font=Math.max(15,Math.min(28,w*.018))+'px '+LETTER_FONT;ctx.fillStyle='#7a5a32';ctx.textAlign='center';
-  ctx.fillText(item.name,left+mask.width/2,top+mask.height+22,mask.width)}
  ctx.restore();
 }
 function snowLevel(){
@@ -5404,6 +5448,8 @@ function cue(index){
  active=index;const item=items[index],a=anchorOf(item);turnStart=angle;
  const delta=-Math.atan2(a.x,a.z)-angle;turnDelta=Math.atan2(Math.sin(delta),Math.cos(delta));
  start=letterClock+1.15;nextLetter=start+2*driftTime+readingTime(item.text)+5;
+ // Lay the letter out now, while the tree turns, so its first frame on screen does not stall.
+ if(item.text&&w)letterLayout(item,w>580);
 }
 let active=-1,arrival=-1,nextLetter=9,flightIndex=-1;
 function store(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
