@@ -69,6 +69,31 @@ function drawKeeper(doll,fine){
  (document.querySelector('.winter-story')||document.querySelector('main')||document.body).append(aside);
  const doll=aside.querySelector('.home-keeper-doll'),say=aside.querySelector('p'),large=matchMedia('(min-width:1280px) and (min-height:720px)');
  const draw=()=>drawKeeper(doll,large.matches);draw();large.addEventListener('change',draw);
- let at=0;const speak=()=>{say.textContent=lines[at];aside.classList.remove('speaking');void aside.offsetWidth;aside.classList.add('speaking')};
- speak();doll.addEventListener('click',()=>{at=(at+1)%lines.length;speak()});
+ // Same letter-by-letter reveal as the tree page's typeLine: keep the two in step.
+ const bubble=aside.querySelector('.home-keeper-speech'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
+ let typeTimer=0,typeRest=null;
+ function typeLine(text){
+  clearTimeout(typeTimer);typeRest=null;bubble.classList.remove('typing');say.classList.remove('by-sentence');say.replaceChildren();
+  const sr=document.createElement('span');sr.className='say-sr';sr.textContent=text;
+  const shown=document.createElement('span');shown.setAttribute('aria-hidden','true');
+  const sentences=text.match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)/g)?.map(x=>x.trim()).filter(Boolean)||[text],letters=[];
+  sentences.forEach((sentence,i)=>{
+   const line=document.createElement('span');line.className='say-line';
+   for(const ch of sentence){if(ch===' '){line.append(' ');continue}const c=document.createElement('span');c.className='say-c';c.textContent=ch;line.append(c);letters.push(c)}
+   if(i)shown.append(' ');shown.append(line);
+  });
+  say.append(sr,shown);
+  const lh=parseFloat(getComputedStyle(say).lineHeight)||24;
+  if(sentences.length>1&&shown.getBoundingClientRect().height>lh*1.5)say.classList.add('by-sentence');
+  const finish=()=>{clearTimeout(typeTimer);typeRest=null;for(const c of letters)c.classList.add('on');bubble.classList.remove('typing')};
+  if(quiet.matches||!letters.length){finish();return}
+  bubble.classList.add('typing');typeRest=finish;let i=0;
+  const step=()=>{const c=letters[i++];c.classList.add('on');if(i>=letters.length){finish();return}
+   typeTimer=setTimeout(step,/[.!?…]/.test(c.textContent)?210:/[,~]/.test(c.textContent)?120:36)};
+  step();
+ }
+ let at=0;const speak=()=>{aside.classList.remove('speaking');void aside.offsetWidth;aside.classList.add('speaking');typeLine(lines[at])};
+ // Like a game NPC: a press while the line is still rising finishes it; the next press moves on.
+ speak();doll.addEventListener('click',()=>{if(typeRest){typeRest();return}at=(at+1)%lines.length;speak()});
+ bubble.addEventListener('click',()=>typeRest?.());
 })();
