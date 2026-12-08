@@ -4885,9 +4885,9 @@ function letterFontReady(){
  if(!letterFontLoaded&&document.fonts?.check('20px Potato','편지'))letterFontLoaded=true;
  return letterFontLoaded;
 }
-// The screen letter is a folded note: it flies out of the ornament while it unfolds, the words are written
-// one letter at a time at the keeper's typing pace, and it folds up again on its way back to the ornament.
-const LETTER_FLY=1.2,LETTER_STROKE=.11;
+// The screen letter is a folded note: it flies out of the ornament while it unfolds, the words are typed
+// one letter at a time at the keeper's pace, and it folds up again on its way back to the ornament.
+const LETTER_FLY=1.2,LETTER_CARET=.6;
 function letterLayout(item,wide){
  // The screen letter uses the app's Potato face; lay it out again once that face has loaded.
  const ratio=canvas.width/w,key=JSON.stringify([item.text,item.name,w,h,ratio,letterFontReady()]);
@@ -4948,7 +4948,7 @@ function letterLayout(item,wide){
    due+=/[.!?…]/.test(ch)?.105:/[,~]/.test(ch)?.06:.018;
   }
  });
- return lettering={key,ratio,left,top,cardW,cardH,strokes,written:due+LETTER_STROKE,paper:sheet(false),ink:sheet('ink'),full:sheet(true)};
+ return lettering={key,ratio,left,top,cardW,cardH,strokes,written:due+LETTER_CARET,paper:sheet(false),ink:sheet('ink'),full:sheet(true)};
 }
 function letterShadow(on){ctx.shadowColor=on?'#000a':'transparent';ctx.shadowBlur=on?26:0;ctx.shadowOffsetY=on?12:0}
 // open: 0 = at the ornament, folded in three; 1 = at its place on screen, unfolded.
@@ -4967,16 +4967,20 @@ function foldedLetter(L,image,home,open,top,bottom,alpha){
  else{ctx.fillStyle='#ead6ae';ctx.fillRect(-W/2,-ph/2,W,-ph*kT)}
  ctx.restore();
 }
-// Letters appear left to right inside their own box, as if a pen were passing over them.
+// Letters appear one at a time like key presses, rising a little as the keeper's do, with a caret after the last one.
 function writeLetter(L,elapsed){
- let tip=null;const r=L.ratio;
+ let caret=null;const r=L.ratio;
  for(const s of L.strokes){
-  const p=clamp((elapsed-s.due)/LETTER_STROKE);if(p<=0)break;
-  const sw=s.w*smooth(p);
-  ctx.drawImage(L.ink,s.x*r,s.y*r,sw*r,s.h*r,L.left+s.x,L.top+s.y,sw,s.h);
-  if(p<1)tip={x:L.left+s.x+sw,y:L.top+s.y+s.h*.55};
+  const t=elapsed-s.due;if(t<0)break;
+  ctx.globalAlpha=clamp(t/.04);
+  ctx.drawImage(L.ink,s.x*r,s.y*r,s.w*r,s.h*r,L.left+s.x,L.top+s.y+(1-smooth(t/.12))*s.h*.12,s.w,s.h);
+  caret=s;
  }
- if(tip){const span=Math.max(14,L.strokes[0].h*.5);ctx.drawImage(glow('#ffe0a5'),tip.x-span/2,tip.y-span/2,span,span)}
+ if(caret&&elapsed<L.written&&Math.floor(elapsed/.265)%2===0){
+  ctx.globalAlpha=1;ctx.fillStyle='#33251a';
+  ctx.fillRect(L.left+caret.x+caret.w+1,L.top+caret.y+caret.h*.2,Math.max(1.5,caret.h*.04),caret.h*.62);
+ }
+ ctx.globalAlpha=1;
 }
 function windLetter(item,age,transform,anchor,scale,wide){
  const hold=readingTime(item.text),back=driftTime+hold;
