@@ -4968,6 +4968,9 @@ function snowLevel(){
 // Letter ornaments are thinned per ornament in a small stamped grid, so no Map or string keys are built per frame.
 let ornamentFrame=0,ornamentStamp=new Uint32Array(0),ornamentBest=new Int32Array(0);const ornamentGlyphs=[];
 let cellFrame=0,cellStamp=new Uint32Array(0),cellDepth=new Float32Array(0),cellPair=[];const cellsUsed=[];
+// Glyph positions and depth layers are reused every frame. Building them anew allocated several megabytes
+// per frame on a tree full of letters, and the garbage collector then paused the page.
+const placePool=[],depthBins=Array.from({length:512},()=>[]);let placeUsed=0;
 function paint(){
  if(!w)return;ctx.fillStyle='#04070c';ctx.fillRect(0,0,w,h);ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  const age=letterClock-start,letter=scene==='show'&&screening&&host&&items[active]?.text?items[active]:null,hold=letter?readingTime(letter.text):0,
@@ -5004,6 +5007,13 @@ function paint(){
  }
  const co=Math.cos(gaze),si=Math.sin(gaze),tile=dy*1.5*s/size,first=anchorOf(items[active]);
  const transform=p=>{const depth=p.z*co-p.x*si,proj=1/(1-.48*depth);return {depth,proj,x:cx+(p.x*co+p.z*si)*s*proj,y:top+s*(.5+(p.y-.5+.15*depth)*proj)}};
+ // The same projection for glyphs painted this frame, written into pooled objects of one fixed shape.
+ placeUsed=0;
+ const place=(x,y,z,g)=>{
+  const p=placePool[placeUsed]||(placePool[placeUsed]={g:null,depth:0,proj:0,x:0,y:0,light:1,loading:0,ember:0,ornamentStep:1,cx:0,cy:0,cell:0,thinned:false});placeUsed++;
+  const depth=z*co-x*si,proj=1/(1-.48*depth);
+  p.g=g;p.depth=depth;p.proj=proj;p.x=cx+(x*co+z*si)*s*proj;p.y=top+s*(.5+(y-.5+.15*depth)*proj);p.light=1;p.loading=0;p.ember=0;p.thinned=false;
+  return p};
 
  projectTwig=transform;dropScale=s;
  const phase=arrival<0?1:clamp((performance.now()-arrival)/4200);
@@ -5032,7 +5042,7 @@ function paint(){
  if(hitStamp.length<hitCells){hitStamp=new Uint32Array(hitCells);hitValue=new Array(hitCells)}
  if(++hitFrame>4e9){hitStamp.fill(0);hitFrame=1}
  // 512 thin depth layers keep letter ornaments and leaves in order without sorting every frame.
- const bins=Array.from({length:512},()=>[]);
+ const bins=depthBins;for(const bin of bins)bin.length=0;
  const cars=[0,1,2].map(i=>{const t=clock*.24-i*.24,dx=track.x*Math.cos(t),dz=-track.z*Math.sin(t),len=Math.hypot(dx,dz);return {x:track.x*Math.sin(t),z:track.z*Math.cos(t),u:dx/len,v:dz/len}});
  const lidAngles=new Map([...lids.keys()].map(key=>[key,lidPose(key,time).value]));
  const bearAge=time-(effects.get('bear')??-Infinity);
@@ -5068,7 +5078,7 @@ function paint(){
   const breeze=.003*Math.sin(clock*4.3)+.002*Math.sin(clock*7.1)+.010*Math.sin(Math.min(age,2)*7)*Math.exp(-age*2);
   world={...g,x:g.x+breeze*g.flame*g.flame,y:g.y-.003*Math.sin(clock*5.2)*g.flame};
  }
- const p=transform(world);
+ const p=place(world.x,world.y,world.z,g);
  if(p.x < -38 || p.x > w+38 || p.y < -38 || p.y > h+38)continue;
  if(g.tree)p.x+=s*.050*(1-g.y)*treeSwing;
  if(g.hit&&g.tree&&g.owner!==-2&&!quiet.matches)p.x+=s*.026*pulse(g.hit,time);
@@ -5082,17 +5092,16 @@ function paint(){
   const band=r.reach-Math.hypot(world.x-r.x,dy,world.z-r.z);
   if(band>-.04&&band<.07&&r.fade>hash(g.x*977+g.z*331)){const edge=band<-.01?'.':band<.025?':':'+';p.loading=chars.indexOf(edge)*atlasStep;p.ember=Math.max(p.ember,1.4-Math.abs(band-.015)/.055);p.light=Math.max(p.light,r.fade)}
  }
- const pair=[g,p];
  if(g.detail&&!g.frost){
   const k=(Math.floor((p.y+40)/step)*cellCols+Math.floor((p.x+40)/step))*2+(p.depth<-.05?0:1);
   if(k>=0&&k<cells){
-   if(cellStamp[k]!==cellFrame){cellStamp[k]=cellFrame;cellDepth[k]=p.depth;cellPair[k]=pair;cellsUsed.push(k)}
-   else if(cellDepth[k]<p.depth){cellDepth[k]=p.depth;cellPair[k]=pair}
+   if(cellStamp[k]!==cellFrame){cellStamp[k]=cellFrame;cellDepth[k]=p.depth;cellPair[k]=p;cellsUsed.push(k)}
+   else if(cellDepth[k]<p.depth){cellDepth[k]=p.depth;cellPair[k]=p}
    continue}
  }
- bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(pair)}
+ bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p)}
  // Only the leaf kept in each cell enters the depth layers, so hidden leaves are never walked again.
- for(const k of cellsUsed){const pair=cellPair[k];bins[Math.max(0,Math.min(511,Math.floor((pair[1].depth+.72)*352)))].push(pair)}
+ for(const k of cellsUsed){const p=cellPair[k];bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p)}
  cellsUsed.length=0;
  // Place each glyph at its own world position, even when its branch faces away.
  // A letter ornament stacks several tiny glyphs on each pixel. On a computer keep the frontmost glyph per
@@ -5123,15 +5132,13 @@ function paint(){
    const flutter=item.model===6&&!quiet.matches&&lag>0&&lag<2.5?Math.sin(lag*11)*Math.exp(-lag*2.3):0;
    const localX=g.x*Math.cos(spin)+g.z*Math.sin(spin)+flutter*(g.tail||0)*.42,localZ=g.z*Math.cos(spin)-g.x*Math.sin(spin)+flutter*(g.tail||0)*(g.side||0)*.25;
    const localY=g.y*(item.model===3?1-.18*Math.abs(response):1);
-   const world={x:anchor.x+radius*(localX*Math.cos(tilt)-localY*Math.sin(tilt))*stretch,
-    y:anchor.y+radius*(localY*Math.cos(tilt)+localX*Math.sin(tilt))/stretch,z:anchor.z+radius*localZ};
-
-   const p=transform(world),lit=phase===1?1:smooth((front-world.y)/.105);
+   const wy=anchor.y+radius*(localY*Math.cos(tilt)+localX*Math.sin(tilt))/stretch;
+   const p=place(anchor.x+radius*(localX*Math.cos(tilt)-localY*Math.sin(tilt))*stretch,wy,anchor.z+radius*localZ,null),lit=phase===1?1:smooth((front-wy)/.105);
    if(!lit)continue;p.x+=s*.050*(1-anchor.y)*treeSwing;
    p.light=lit*(screening?(i===active?1-smooth(f/.45):1-.28*f):1)*(.90+.10*g.shade);
    if(flash&&Math.abs(g.x)<.35)p.light*=quiet.matches?1:.78+.22*Math.cos(age*6);
    p.loading=chars.indexOf(g.ch)*atlasStep;p.ember=0;p.ornamentStep=cell;
-   p.glyph=g.trim||flash&&Math.abs(g.x)<.35?trimmed:tinted;
+   p.g=g.trim||flash&&Math.abs(g.x)<.35?trimmed:tinted;
    ornamentGlyphs.push(p);
   }
   const n=ornamentGlyphs.length;if(!n)return;
@@ -5147,12 +5154,12 @@ function paint(){
   }
   for(let j=0;j<n;j++){const p=ornamentGlyphs[j];
    if(thin&&ornamentBest[p.cell]!==j)continue;
-   p.thinned=thin;bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push([p.glyph,p]);
+   p.thinned=thin;bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p);
   }
  });
  function floatingMark(world,glyph,alpha,color,height){
-  const p=transform(world),layer=Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)));
-  bins[layer].push([{glyph,alpha,color,height},p]);
+  const p=place(world.x,world.y,world.z,{glyph,alpha,color,height});
+  bins[Math.max(0,Math.min(511,Math.floor((p.depth+.72)*352)))].push(p);
  }
  for(const [key,box] of parcels){
   const open=lidAngles.get(key)||0;
@@ -5173,7 +5180,7 @@ function paint(){
   }
  }
  const power=circuitBrightness(time-(effects.get('light-circuit')??-Infinity),quiet.matches);
- for(const bin of bins)for(let n=0;n<bin.length;n++){const pair=bin[n],g=pair[0],p=pair[1];
+ for(const bin of bins)for(let n=0;n<bin.length;n++){const p=bin[n],g=p.g;
  if(g.glyph){ctx.save();ctx.globalAlpha=g.alpha;ctx.font=Math.max(9,s*g.height*p.proj)+'px monospace';ink(p.x,p.y,g.glyph,g.color);ctx.restore();continue}
  const near=clamp(.53+p.depth*1.7),side=tile*g.scale*p.proj;
  ctx.globalAlpha=(g.personal?1:.20+.8*near)*(g.owner===-2?.8-.54*f:g.owner===0?1-f:1)*p.light;
