@@ -62,7 +62,7 @@ html[data-shared]:not([data-projector]) #companion #gnome canvas{
 @media (min-width:900px) and (min-height:521px){
  html[data-shared]:not([data-projector]) #companion{align-items:flex-end}
  html[data-shared]:not([data-projector]) #companion #speech{
-  width:clamp(300px,25vw,480px);max-width:calc(100vw - var(--keeper-right) - 24px)!important;align-self:flex-end;
+  width:max-content;max-width:min(clamp(300px,25vw,480px),calc(100vw - var(--keeper-right) - 24px))!important;align-self:flex-end;
   padding:14px 36px 14px 18px
  }
  html[data-shared]:not([data-projector]) #companion #speech:after{left:auto;right:calc(var(--keeper-width) / 2 - 6px)}

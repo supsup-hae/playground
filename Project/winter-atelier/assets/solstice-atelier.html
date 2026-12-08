@@ -421,6 +421,21 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
  [data-shared] #speech .keeper-action{min-height:44px;text-decoration:none;border-radius:11px;padding:0 9px;background:#fff7e49c;margin:2px 2px 0 0}
 }
 #speech .keeper-action[hidden]{display:none!important}
+/* Keeper lines rise one letter at a time. Sentences take their own line once the text wraps. */
+#say .say-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#say .say-line{text-wrap:balance}#say.by-sentence .say-line{display:block}
+#say .say-c{opacity:0;position:relative}#say .say-c.on{opacity:1;animation:say-rise .24s ease-out}
+@keyframes say-rise{from{opacity:0;top:.28em}to{opacity:1;top:0}}
+#speech :is(.keeper-action,#npc-look){transition:opacity .22s ease}
+#speech.typing :is(.keeper-action,#npc-look){opacity:0;visibility:hidden}
+#speech.typing{pointer-events:auto;cursor:pointer}
+/* The bubble hugs its words: a little room for the close mark on the first line only, choices share the row. */
+#companion #speech{padding-right:16px!important}
+#say::before{content:'';float:right;width:24px;height:1em}
+#speech .speech-acts{display:flex;flex-wrap:wrap;gap:6px}
+#speech .speech-acts:has(>button:not([hidden])){margin-top:14px}
+#speech .speech-acts>button{flex:1 1 auto;margin:0!important}
+@media(prefers-reduced-motion:reduce){#say .say-c.on{animation:none}#speech :is(.keeper-action,#npc-look){transition:none}}
 
 /* Place the desk in the scene's right half, using real viewport space rather than a fixed cap. */
 @media (min-width:900px) and (min-height:520px){
@@ -552,7 +567,7 @@ html[data-shared]{color-scheme:dark;--ink:#f5e9d8;--amber:#e8b46e;--edge:#503d2f
 }
 </style>
 <nav id="keeper-nav" aria-label="시안 장면"><button data-scene="before">점등 전</button><button data-scene="after">점등 후</button><button data-scene="show">상영 화면</button></nav>
-<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><button class="keeper-action" id="npc-letter">편지 걸기</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈밭 놀이</button></div><span id="keeper-hint" aria-hidden="true">저를 톡 눌러 편지 걸기</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
+<aside id="companion" data-no-snow-drag><div id="speech"><button id="dismiss" aria-label="안내 접기">×</button><p id="say" aria-live="polite" aria-atomic="true"></p><div class="speech-acts"><button class="keeper-action" id="npc-letter">편지를 써볼까요?</button><button class="keeper-action" id="npc-bird" hidden>내 장식 찾기</button><button id="npc-look">트리 둘러보기</button><button class="keeper-action" id="npc-snow">눈을 가지고 놀아볼까요?</button></div></div><span id="keeper-hint" aria-hidden="true">저를 톡 눌러 편지 걸기</span><button id="gnome" aria-label="노움에게 말 걸기" aria-controls="speech"><canvas width="480" height="558" aria-hidden="true"></canvas><canvas class="keeper-head" width="480" height="558" aria-hidden="true"></canvas></button></aside>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -6089,6 +6104,50 @@ let wakingUntil=0;
 const greetingKey='keeper-greetings-v3:'+location.pathname+':'+(new URLSearchParams(location.search).get('tree')||'preview');
 let seen=new Set(),footFrame=0,cookieHeard=false,lastClue='',deerGreeted=false;
 try{seen=new Set(JSON.parse(localStorage.getItem(greetingKey)||'[]'))}catch{}
+// Lay a keeper line out whole (hidden), then reveal it letter by letter so wrapping never jumps.
+// Screen readers get the full line at once; a press on the bubble shows the rest straight away.
+// Balanced lines leave the box as wide as the unbroken line; narrow it to the widest line actually drawn.
+function fitLine(el,letters){
+ const rows=new Map();
+ for(const c of letters){const r=c.getBoundingClientRect();if(!r.width)continue;const k=Math.round(r.top),o=rows.get(k);rows.set(k,o?[Math.min(o[0],r.left),Math.max(o[1],r.right)]:[r.left,r.right])}
+ if(!rows.size)return;
+ const first=Math.min(...rows.keys()),room=parseFloat(getComputedStyle(el,'::before').width)||0;let w=0;
+ for(const [k,[l,r]] of rows)w=Math.max(w,r-l+(k===first?room:0));
+ const k=el.clientWidth?el.getBoundingClientRect().width/el.clientWidth:1;
+ el.style.width=Math.ceil(w/k)+2+'px';
+}
+let typeTimer=0,typeRest=null;
+function typeLine(el,text,box){
+ clearTimeout(typeTimer);typeRest=null;box.classList.remove('typing');el.classList.remove('by-sentence');el.style.width='';el.replaceChildren();
+ if(!text)return;
+ const sr=document.createElement('span');sr.className='say-sr';sr.textContent=text;
+ const shown=document.createElement('span');shown.setAttribute('aria-hidden','true');
+ const sentences=text.match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)/g)?.map(x=>x.trim()).filter(Boolean)||[text],letters=[];
+ sentences.forEach((sentence,i)=>{
+  const line=document.createElement('span');line.className='say-line';
+  for(const ch of sentence){if(ch===' '){line.append(' ');continue}const c=document.createElement('span');c.className='say-c';c.textContent=ch;line.append(c);letters.push(c)}
+  if(i)shown.append(' ');shown.append(line);
+ });
+ el.append(sr,shown);
+ const finish=()=>{clearTimeout(typeTimer);typeRest=null;for(const c of letters)c.classList.add('on');box.classList.remove('typing')};
+ // Sentence lines are measured at the bubble's full width (a block per sentence would shrink it), then the bubble hugs them.
+ const layout=()=>{const lh=parseFloat(getComputedStyle(el).lineHeight)||22;el.classList.remove('by-sentence');el.style.width='';
+  // The bubble may be mid pop (scaled), so read sizes in layout pixels.
+  const full=el.clientWidth,k=full?el.getBoundingClientRect().width/full:1;
+  if(full&&sentences.length>1&&shown.getBoundingClientRect().height/k>lh*1.5){el.style.width=full+'px';el.classList.add('by-sentence')}
+  fitLine(el,letters)};
+ if(quiet.matches||!letters.length){finish();layout();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if(shown.isConnected)layout()});return}
+ box.classList.add('typing');typeRest=finish;let i=0;
+ const step=()=>{const c=letters[i++];c.classList.add('on');if(i>=letters.length){finish();return}
+  typeTimer=setTimeout(step,/[.!?…]/.test(c.textContent)?210:/[,~]/.test(c.textContent)?120:36)};
+ // Measure in the keeper's own letters: wait for the font on the very first line of a visit.
+ const go=()=>{
+  if(!shown.isConnected||typeRest!==finish)return;
+  layout();step();
+ };
+ if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(go);else go();
+}
+bubble.addEventListener('click',e=>{if(typeRest&&!e.target.closest('button'))typeRest()});
 let keeperMenu=false;
 function speak(text,buttons=[],asked=false){
  if(keeperDock()&&keeperMenu&&!asked&&text)return;
@@ -6098,7 +6157,7 @@ function speak(text,buttons=[],asked=false){
  id('npc-bird').hidden=!buttons.includes('bird');
  lastClue='';
  bubble.hidden=!text;
- id('say').textContent=text;
+ typeLine(id('say'),text,bubble);
  comp.classList.toggle('speaking',Boolean(text));
  doll.setAttribute('aria-expanded',String(Boolean(text)));
  for(const k of ['letter','snow','look'])id('npc-'+k).hidden=!buttons.includes(k);

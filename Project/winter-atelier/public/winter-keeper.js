@@ -69,6 +69,41 @@ function drawKeeper(doll,fine){
  (document.querySelector('.winter-story')||document.querySelector('main')||document.body).append(aside);
  const doll=aside.querySelector('.home-keeper-doll'),say=aside.querySelector('p'),large=matchMedia('(min-width:1280px) and (min-height:720px)');
  const draw=()=>drawKeeper(doll,large.matches);draw();large.addEventListener('change',draw);
- let at=0;const speak=()=>{say.textContent=lines[at];aside.classList.remove('speaking');void aside.offsetWidth;aside.classList.add('speaking')};
- speak();doll.addEventListener('click',()=>{at=(at+1)%lines.length;speak()});
+ // Same letter-by-letter reveal as the tree page's typeLine: keep the two in step.
+ const bubble=aside.querySelector('.home-keeper-speech'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
+ let typeTimer=0,typeRest=null;
+ function typeLine(text){
+  clearTimeout(typeTimer);typeRest=null;bubble.classList.remove('typing');say.classList.remove('by-sentence');say.style.width='';say.replaceChildren();
+  const sr=document.createElement('span');sr.className='say-sr';sr.textContent=text;
+  const shown=document.createElement('span');shown.setAttribute('aria-hidden','true');
+  const sentences=text.match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)/g)?.map(x=>x.trim()).filter(Boolean)||[text],letters=[];
+  sentences.forEach((sentence,i)=>{
+   const line=document.createElement('span');line.className='say-line';
+   for(const ch of sentence){if(ch===' '){line.append(' ');continue}const c=document.createElement('span');c.className='say-c';c.textContent=ch;line.append(c);letters.push(c)}
+   if(i)shown.append(' ');shown.append(line);
+  });
+  say.append(sr,shown);
+  // Balanced lines leave the bubble as wide as the unbroken line; narrow it to the widest line drawn.
+  const layout=()=>{
+   say.classList.remove('by-sentence');say.style.width='';
+   const lh=parseFloat(getComputedStyle(say).lineHeight)||24,full=say.clientWidth,k=full?say.getBoundingClientRect().width/full:1;
+   if(full&&sentences.length>1&&shown.getBoundingClientRect().height/k>lh*1.5){say.style.width=full+'px';say.classList.add('by-sentence')}
+   const rows=new Map();
+   for(const c of letters){const r=c.getBoundingClientRect();if(!r.width)continue;const k=Math.round(r.top),o=rows.get(k);rows.set(k,o?[Math.min(o[0],r.left),Math.max(o[1],r.right)]:[r.left,r.right])}
+   if(rows.size)say.style.width=Math.ceil(Math.max(...[...rows.values()].map(([l,r])=>r-l))/k)+2+'px';
+  };
+  const finish=()=>{clearTimeout(typeTimer);typeRest=null;for(const c of letters)c.classList.add('on');bubble.classList.remove('typing')};
+  const loading=document.fonts&&document.fonts.status!=='loaded';
+  if(quiet.matches||!letters.length){finish();layout();if(loading)document.fonts.ready.then(()=>{if(shown.isConnected)layout()});return}
+  bubble.classList.add('typing');typeRest=finish;let i=0;
+  const step=()=>{const c=letters[i++];c.classList.add('on');if(i>=letters.length){finish();return}
+   typeTimer=setTimeout(step,/[.!?…]/.test(c.textContent)?210:/[,~]/.test(c.textContent)?120:36)};
+  // Measure in the keeper's own letters: wait for the font on the first line of a visit.
+  const go=()=>{if(shown.isConnected&&typeRest===finish){layout();step()}};
+  if(loading)document.fonts.ready.then(go);else go();
+ }
+ let at=0;const speak=()=>{aside.classList.remove('speaking');void aside.offsetWidth;aside.classList.add('speaking');typeLine(lines[at])};
+ // Like a game NPC: a press while the line is still rising finishes it; the next press moves on.
+ speak();doll.addEventListener('click',()=>{if(typeRest){typeRest();return}at=(at+1)%lines.length;speak()});
+ bubble.addEventListener('click',()=>typeRest?.());
 })();
