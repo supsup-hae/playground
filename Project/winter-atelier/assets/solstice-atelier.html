@@ -32,7 +32,8 @@
 [data-projector] #snow-melt,#atelier.show ~ #snow-melt,body.viewing #snow-melt,body:has(#atelier-window:not([hidden])) #snow-melt{display:none}
 /* The owner's settings window never covers the keeper. On wide screens it opens on the left, where the hidden console was;
    on phones it stops above the keeper and his bubble. The keeper stays on top either way. */
-@media(min-width:761px) and (min-height:461px){[data-shared] #atelier[data-role=manager]:not(.hanging) #atelier-window{left:var(--pad);right:auto}}
+@media(min-width:761px) and (min-height:461px){[data-shared] #atelier[data-role=manager]:not(.hanging) #atelier-window{left:16px!important;right:auto}
+ [data-shared] #atelier[data-role=manager]:not(.hanging):has(.bench:not([hidden])) .stage>canvas{inset:0;width:100%}}
 @media(max-width:760px){[data-shared] #atelier[data-role=manager]:not(.hanging) #atelier-window{bottom:var(--keeper-clearance)!important;max-height:min(43dvh,calc(100dvh - var(--keeper-clearance) - 72px))!important}}
 @media (max-width:640px) {#snow-tools {padding:12px 14px}#snow-tools .snow-title{cursor:default}}
 
@@ -5353,6 +5354,11 @@ void main(){vec4 t=texture2D(sheet,uv);gl_FragColor=vec4(t.rgb*col.rgb,t.a)*col.
   }
  };
 })();
+function settingsShift(){
+ const panel=document.getElementById('atelier-window');
+ if(!panel||panel.hidden||w<=760||root.classList.contains('hanging')||root.dataset.role!=='manager'||!document.documentElement.hasAttribute('data-shared'))return 0;
+ return Math.max(0,(panel.offsetLeft+panel.offsetWidth)/2);
+}
 function paint(){
  if(!w)return;ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  const age=letterClock-start,letter=scene==='show'&&screening&&host&&items[active]?.text?items[active]:null,hold=letter?readingTime(letter.text):0,
@@ -5362,6 +5368,9 @@ function paint(){
   if(w<=760){const foot=h*.51;s=Math.min(size,foot*.77,w*.72);cx=w*.5;top=foot-s}
   else{cx=w*.295;s=Math.min(size,w*.48,h*.77);top=(h-s)*.46}
  }
+ // The owner's settings window opens on the left over a full-width sky; the tree steps into the open sky beside it.
+ const shift=settingsShift();
+ if(shift){cx+=shift;const room=(w-2*shift)*.94;if(s>room){top+=s-room;s=room}}
  function ink(x,y,char,col){ctx.fillStyle=col;ctx.fillText(char,x,y)}
  const compact=compactDraw();
  drawBackdrop(cx,top,s,compact);
