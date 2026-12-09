@@ -248,7 +248,7 @@ html[data-look] #atelier.show .caption{border:0;background:transparent;box-shado
 .tag-grip:before{content:'';width:12px;height:18px;border:2px solid #926f40;border-radius:50%;transform:rotate(24deg)}
 #atelier.hanging form .primary{cursor:pointer;touch-action:manipulation}
 .carried-tag{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-10px);width:126px;text-align:center}.carried-tag>span{display:block;text-align:left;padding:11px 10px;border-radius:3px 9px;background:#f4e2bd;color:#433221;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:16px Potato,serif;box-shadow:0 3px 8px #0006}
-.carried-tag>div{transform-origin:50% 0}.carried-tag>div:before{content:'';display:block;height:22px;width:1px;background:#e2c593;margin:auto}.carried-tag canvas{width:76px;height:84px}.lifting-tag #craft :is(.case,form){opacity:.38}.lifting-tag .tag-grip{cursor:grabbing}
+.carried-tag>div{transform-origin:50% 0}.carried-tag>div:before{content:'';display:block;height:22px;width:1px;background:#e2c593;margin:auto}.carried-tag canvas{width:76px;height:84px}.lifting-tag #craft :is(.case,form){opacity:.38}.lifting-tag .tag-grip{cursor:grabbing}#atelier.tucking-tag .bench{opacity:0!important;pointer-events:none;transition:opacity .16s}
 .tag-landing.ready{padding:0;width:17px;height:17px;font-size:0;border:2px solid #ffeac0;border-radius:50%;background:#99683555;box-shadow:0 0 0 4px #f6cf892d}.tag-landing.ready:after{content:'놓으면 걸려요';position:absolute;bottom:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:#21392d;color:#fff3cb;border-radius:12px;padding:3px 9px}
 /* Each row is a rail. Narrow shelves gain a second rail instead of scrolling. */
 .panel-scroll{container-type:inline-size}
@@ -6003,7 +6003,7 @@ window.addEventListener('resize',scheduleWriter);
 let opener=null,windowDrag=null;
 function closePanel(restore=true){
  if(bench.hidden)return;
- bench.hidden=true;root.classList.remove('hanging');document.documentElement.style.removeProperty('--keeper-keyboard');document.documentElement.removeAttribute('data-keyboard-open');redraw=true;
+ bench.hidden=true;root.classList.remove('hanging','tucking-tag');document.documentElement.style.removeProperty('--keeper-keyboard');document.documentElement.removeAttribute('data-keyboard-open');redraw=true;
  if(opener){opener.setAttribute('aria-expanded','false');if(restore){if(keeperDock())document.getElementById('gnome').focus({preventScroll:true});else if(!opener.hidden)opener.focus({preventScroll:true})}}
  windowDrag=null;
 }
@@ -6093,7 +6093,7 @@ function keepRequest(payload){
  }
  return pendingLetter.key;
 }
-button('#craft form').onsubmit=async e=>{
+async function sendLetter(e){
  e.preventDefault();
  const fromTag=carriedFrom;
  const field=button('#note'),text=field.value.trim(),submit=button('#craft form .primary');
@@ -6136,12 +6136,14 @@ button('#craft form').onsubmit=async e=>{
  flightIndex=items.findIndex(row=>row.idx===item.idx);const id=flightIndex;
  const move=tile.animate([{transform:'translate('+ (src.x+src.width/2-dim/2)+'px,'+(src.y+src.height/2-dim/2)+'px)'},{transform:'translate('+(endX-dim/2)+'px,'+(endY-dim/2)+'px) scale('+(.35*ornamentSize)+')'}],{duration:740,easing:'cubic-bezier(.35,.02,.19,1)'});
  move.onfinish=()=>{if(item.id!==undefined){for(let k=hangRings.length-1;k>=0;k--)if(hangRings[k].id===item.id)hangRings.splice(k,1);hangRings.push({id:item.id,at:performance.now()})}acknowledge();tile.remove();if(flightIndex===id)flightIndex=-1;redraw=true;submit.disabled=false;setStep('tray',false)}}else{setStep('tray',false);closePanel();acknowledge()}
-};
+}
+// A failed or interrupted send brings the tucked letter window back with everything still filled in.
+button('#craft form').onsubmit=e=>{sendLetter(e).catch(()=>{button('#craft form .primary').disabled=false}).finally(()=>{if(!bench.hidden)root.classList.remove('tucking-tag')})};
 let carriedFrom=null;
 const seal=button('#craft form .primary'),landing=document.createElement('div');
 landing.className='tag-landing';landing.textContent='놓으면 걸려요';landing.hidden=true;root.append(landing);
 const grip=document.createElement('button');
-grip.type='button';grip.className='tag-grip';grip.textContent='원하는 가지로 끌어다 걸기';grip.hidden=projector;
+grip.type='button';grip.className='tag-grip';grip.textContent='내가 직접 걸래요';grip.title='꾹 누른 채 원하는 가지까지 끌어다 놓아요';grip.hidden=projector;
 button('#craft form').prepend(grip);
 const parcelGhost=document.createElement('div');parcelGhost.className='carried-tag';parcelGhost.hidden=true;parcelGhost.setAttribute('aria-hidden','true');
 parcelGhost.innerHTML='<span></span><div><canvas></canvas></div>';document.body.append(parcelGhost);
@@ -6157,6 +6159,25 @@ function nearestTwig(clientX,clientY){
   if(distance<limit){best={id:i,x:p.x+rect.left,y:p.y+rect.top};limit=distance}
  }
  return best;
+}
+// While the tag is carried, step the letter window aside if it hides the tree (phones, or a window over the branches).
+function windowHidesTree(){
+ if(mobileWriter.matches||document.documentElement.hasAttribute('data-keyboard-open'))return true;
+ if(!projectTwig||!twigs.length)return false;
+ const panel=bench.getBoundingClientRect(),rect=canvas.getBoundingClientRect();
+ let seen=0,covered=0;
+ for(let i=0;i<twigs.length;i+=3){
+  const p=projectTwig(twigs[i]);if(p.depth<0)continue;
+  const x=p.x+rect.left,y=p.y+rect.top;seen++;
+  if(x>=panel.left&&x<=panel.right&&y>=panel.top&&y<=panel.bottom)covered++;
+ }
+ return seen>0&&covered/seen>.12;
+}
+function tuckWindow(){
+ if(!windowHidesTree())return;
+ const field=document.activeElement;
+ if(field===button('#note')||field===button('#author'))field.blur();
+ root.classList.add('tucking-tag');
 }
 function swing(now){
  if(!carry?.moved)return;
@@ -6176,7 +6197,7 @@ grip.onpointermove=e=>{
  if(!carry.moved&&Math.hypot(e.clientX-carry.x,e.clientY-carry.y)<5)return;
  if(!carry.moved){
   carry.moved=true;benchVoice('마음에 드는 가지 끝에서 끈을 놓아 봐요.');parcelGhost.hidden=false;parcelGhost.firstElementChild.textContent=button('#note').value;
-  thumbnail(parcelGhost.querySelector('canvas'),model,pigment,yaw,trimKey);root.classList.add('lifting-tag');
+  thumbnail(parcelGhost.querySelector('canvas'),model,pigment,yaw,trimKey);root.classList.add('lifting-tag');tuckWindow();
   if(!quiet.matches)carryFrame=requestAnimationFrame(swing)
  }
  parcelGhost.style.left=e.clientX+'px';parcelGhost.style.top=e.clientY+'px';
@@ -6189,14 +6210,14 @@ function releaseTag(e){
  const drop=carry.moved&&e.type==='pointerup'&&nearestTwig(e.clientX,e.clientY);
  const releasedAt=drop?parcelGhost.querySelector('canvas').getBoundingClientRect():null;
  skipTap=carry.moved;carry=null;cancelAnimationFrame(carryFrame);parcelGhost.hidden=true;parcelGhost.lastElementChild.style.transform='';
- landing.hidden=true;landing.classList.remove('ready');root.classList.remove('lifting-tag');
+ landing.hidden=true;landing.classList.remove('ready');root.classList.remove('lifting-tag');if(!drop)root.classList.remove('tucking-tag');
  if(!drop&&skipTap&&e.type==='pointerup'){const msg='조금만 더 가지 가까이! 고리가 닿으면 놓아 주세요.';benchVoice(msg);if(getComputedStyle(bubble).display==='none')button('#letter-feedback').textContent=msg}
  if(drop){carriedFrom=releasedAt;chosenTwig=drop.id;button('#craft form').requestSubmit();carriedFrom=null;chosenTwig=null}
 }
 grip.onpointerup=releaseTag;grip.onpointercancel=releaseTag;grip.onlostpointercapture=releaseTag;
 grip.onclick=e=>{if(skipTap&&e.detail){skipTap=false;return}
  if(!button('#note').value.trim()){button('#note').focus();return}
- const msg='이 끈을 잡고 원하는 가지까지 끌어 보세요. 아래에서 빈 가지에 바로 걸 수도 있어요.';
+ const msg='이 끈을 꾹 누른 채 원하는 가지까지 끌어다 놓아 보세요. 편지 창이 트리를 가리면 끄는 동안 잠깐 비켜 있을게요.';
  benchVoice(msg);if(getComputedStyle(bubble).display==='none')button('#letter-feedback').textContent=msg
 };
 
