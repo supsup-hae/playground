@@ -3041,11 +3041,12 @@ window.WinterScenery = (() => {
   if(!scene)return;
   if(scene.curtain){
    const tint=fx?.tint||0,a=tint?scene.tints[tint]||(scene.tints[tint]=curtain(w,h,tint)):scene.curtain;
-   const wave=fx?.wave,swell=wave?wave.amount:0;
-   for(let x=0;x<a.width;x+=12){
-    const sw=Math.min(12,a.width-x),sx=x/a.width*w;
+   // While a finger lifts the curtain, thinner strips keep the swell from looking stepped.
+   const wave=fx?.wave,swell=wave?wave.amount:0,strip=swell>.01?6:12,reach=w*.2;
+   for(let x=0;x<a.width;x+=strip){
+    const sw=Math.min(strip,a.width-x),sx=(x+sw/2)/a.width*w;
     let dy=h*.014*Math.sin(x/a.width*9+time*.21);
-    if(swell)dy-=h*.04*swell*Math.max(0,1-Math.abs(sx-wave.x)/(w*.13));
+    if(swell){const d=Math.abs(sx-wave.x)/reach;if(d<1)dy-=h*.032*swell*(.5+.5*Math.cos(Math.PI*d))}
     c.drawImage(a,x,0,sw,a.height,x/a.width*w,h*.055+dy,sw/a.width*w+.2,h*.36);
    }
   }
@@ -4850,18 +4851,30 @@ const skyFx=(()=>{
   ctx.fillStyle='#c27a40';ctx.fillText(step&&!hop?'| |':'/ \\',0,0);
   ctx.restore();
  }
+ // The aurora swell is a small spring: it rises over about a third of a second while the pointer moves,
+ // drifts after the pointer instead of jumping to it, and settles back over about a second and a half.
+ function swell(t){
+  const v=st.wave;if(!v)return null;
+  const dt=Math.min(.1,Math.max(0,t-v.t));v.t=t;
+  const held=t-v.at<.18,goal=held?1:0;
+  v.lift+=(goal-v.lift)*(1-Math.exp(-dt*(held?5.5:1.9)));
+  v.x+=(v.aim-v.x)*(1-Math.exp(-dt*4.5));
+  if(!held&&v.lift<.004){st.wave=null;return null}
+  const e=v.lift*v.lift*(3-2*v.lift);
+  return {x:v.x,amount:e};
+ }
  return {
   tree(cx,top,s){st.tree={cx,top,s}},
   phase:()=>st.phase,
   rabbit:()=>st.rabbit,
   tilt(){if(st.wob<0||quiet.matches)return 0;const t=now()-st.wob;return t<.8?.11*Math.sin(t*18)*(1-t/.8):0},
   light(){
-   const t=now(),wave=st.wave&&!quiet.matches?{x:st.wave.x,amount:Math.max(0,1-(t-st.wave.at)/1.1)}:null;
-   return {tint:st.tint,wave:wave&&wave.amount>0?wave:null,boost:st.stoke<0||quiet.matches?0:Math.max(0,1-(t-st.stoke)/1.8)};
+   const t=now();if(quiet.matches)st.wave=null;const wave=swell(t);
+   return {tint:st.tint,wave,boost:st.stoke<0||quiet.matches?0:Math.max(0,1-(t-st.stoke)/1.8)};
   },
   key:()=>st.version,
   // The cached backdrop repaints every frame only while the moon wobbles or the aurora answers a finger.
-  live(){const t=now();return st.wob>=0&&t-st.wob<.85||!!st.wave&&t-st.wave.at<1.15},
+  live(){const t=now();return st.wob>=0&&t-st.wob<.85||!!st.wave&&t-st.wave.at<4},
   busy(){
    const t=now();
    return this.live()||st.streaks.length>0||st.motes.length>0||!!st.owl||st.formedAt&&t-st.formedAt<5||
@@ -4903,7 +4916,7 @@ const skyFx=(()=>{
    if(!allowed()||!scenery||inTree(x,y))return;
    if(scenery.indoor){if(inWindow(x,y))wipe(x,y);return}
    if(auroraOn()&&y>h*.04&&y<h*.43){
-    const t=now();if(!st.wave||t-st.wave.at>.05||Math.abs(st.wave.x-x)>8)st.wave={x,at:t};
+    const t=now();if(!st.wave)st.wave={x,aim:x,lift:0,at:t,t};else{st.wave.aim=x;st.wave.at=t}
     if(finger)once('auroraWave');
    }
   },
