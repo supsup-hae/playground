@@ -6217,7 +6217,7 @@ function releaseTag(e){
 grip.onpointerup=releaseTag;grip.onpointercancel=releaseTag;grip.onlostpointercapture=releaseTag;
 grip.onclick=e=>{if(skipTap&&e.detail){skipTap=false;return}
  if(!button('#note').value.trim()){button('#note').focus();return}
- const msg='이 끈을 꾹 누른 채 원하는 가지까지 끌어다 놓아 보세요. 끄는 동안 편지 창은 잠깐 비켜 있을게요.';
+ const msg='이 끈을 꾹 누른 채 원하는 가지까지 끌어다 놓아 보세요. 편지 창이 트리를 가리면 끄는 동안 잠깐 비켜 있을게요.';
  benchVoice(msg);if(getComputedStyle(bubble).display==='none')button('#letter-feedback').textContent=msg
 };
 
