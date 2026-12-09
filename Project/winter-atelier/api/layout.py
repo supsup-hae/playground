@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from .index import app as tree_app
 
-_DESK = b'<link rel="stylesheet" href="/atelier-snow-tools.css?v=voice-20261208">'
+_DESK = b'<link rel="stylesheet" href="/atelier-snow-tools.css?v=keeper-20261209">'
 _UI = b'<link rel="stylesheet" href="/atelier-ui.css?v=copy-20261208"><script src="/atelier-ui.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-stamp.css?v=copy-20261208"><script src="/atelier-stamp.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-journey.css?v=copy-20261208"><script src="/atelier-journey.js?v=copy-20261208" defer></script><link rel="stylesheet" href="/atelier-visit.css?v=name-20261208"><script src="/atelier-visit.js?v=wait-20261208" defer></script><link rel="stylesheet" href="/winter-illustrated.css?v=copy-20261208"><link rel="stylesheet" href="/winter-polish.css?v=copy-20261208"><link rel="stylesheet" href="/winter-letterpress.css?v=phone-20261208"><script src="/winter-letterpress.js?v=phone-20261208" defer></script><link rel="stylesheet" href="/winter-keeper.css?v=voice-20261208c"><script src="/winter-keeper.js?v=voice-20261208c" defer></script>'
 # Waiting feedback (styles and script in every page head, the loading sheet at the top of tree pages).
 _WAIT, _WAIT_SHEET = (Path(__file__).resolve().parents[1] / 'assets' / 'winter-wait.html').read_bytes().split(b'<!--winter-wait-mark-->\n', 1)

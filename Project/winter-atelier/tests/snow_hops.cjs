@@ -155,11 +155,12 @@ function slopes(st){
     const box=await melt.boundingBox();assert.ok(box.x+box.width>=375&&box.y<=20,'thaw button is not in the top-right corner');
     await melt.tap();
     await hill.waitForFunction(()=>snowProbe.read().total<.01,null,{timeout:5000});
-    const after=await hill.evaluate(()=>({s:snowProbe.read(),saved:snowProbe.saved()}));
-    assert.equal(after.s.balls.length,1,'the thaw removed a snowball');
-    assert.ok(after.saved.floor.every(v=>v===0),'melted snow came back after reload');
-    await hill.waitForTimeout(3000);
-    assert.ok((await hill.evaluate(()=>snowProbe.read().total))<.01,'fresh flakes piled up right after the thaw');
+    assert.equal((await hill.evaluate(()=>snowProbe.read())).balls.length,1,'the thaw removed a snowball');
+    // Falling snow lays the usual thin layer back down right after the thaw, without a reload, and no more than that.
+    await hill.waitForFunction(()=>snowProbe.read().total>40,null,{timeout:15000});
+    await hill.waitForTimeout(20000);
+    const settled=await hill.evaluate(()=>snowProbe.saved().floor);
+    assert.ok(Math.max(...settled)<=12,'the thin layer grew back into a hill');
     assert.deepEqual(he,[]);await hill.close();
    }
    console.log('PASS floor ceiling, saved hill cut, thaw button');
