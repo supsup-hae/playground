@@ -22,6 +22,14 @@
 #snow-tools .snow-extra button {text-decoration:underline;text-underline-offset:3px;min-height:44px;color:#dce6dd}
 .snow-notice {position:fixed;z-index:85;pointer-events:none;left:50%;top:16%;transform:translateX(-50%);max-width:min(400px,90vw);width:max-content;background:#17272bf5;color:#eceddd;border:1px solid #66796e;border-radius:18px;padding:8px 16px;text-align:center;font:15px/1.4 Potato,system-ui,sans-serif}
 .snow-notice:empty {opacity:0}
+/* Magic thaw: a small letter-paper stamp in the top-right corner. On the owner's page it sits under the panel toggle. */
+#snow-melt{position:fixed;z-index:6;top:max(14px,env(safe-area-inset-top));right:max(15px,env(safe-area-inset-right));display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:#f6e6c4;color:#2b2118;outline:1.5px dashed #c79a5a;outline-offset:-5px;box-shadow:0 3px 0 #b88f5c;font:15px Potato,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+#snow-melt .melt-mark{color:#b5642f;font-size:17px;line-height:1}
+#snow-melt:hover{background:#fbf1dc}#snow-melt:focus-visible{box-shadow:0 0 0 3px #ffe7b7}
+#snow-melt:disabled{opacity:.62;cursor:default}
+@media(prefers-reduced-motion:no-preference){#snow-melt:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #b88f5c}#snow-melt.melting .melt-mark{animation:melt-glow .8s ease-in-out 2 alternate}@keyframes melt-glow{to{color:#f0a040;text-shadow:0 0 8px #ffd584}}}
+[data-shared] #atelier[data-role=manager] ~ #snow-melt{top:calc(max(14px,env(safe-area-inset-top)) + 54px)}
+[data-projector] #snow-melt,#atelier.show ~ #snow-melt,body.viewing #snow-melt{display:none}
 @media (max-width:640px) {#snow-tools {padding:12px 14px}#snow-tools .snow-title{cursor:default}}
 
 #snow-tools .snow-scope {margin:2px 0 0;color:#afc2bb;font-size:13px}
@@ -3234,6 +3242,9 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   return {left,top,span,depth,capacity,seed,isFloor,driftCredit:previous?.driftCredit||0,flow:new Float32Array(length-1)};
  }
  function indexAt(bank,x){return clamp(Math.round((x-bank.left)/cell),0,bank.depth.length-1)}
+ // The ground drift stops at one and a half wind pockets. Snow shed from branches, swept or crumbled
+ // beyond that melts away, so taps and saved visits can never raise a hill over the keeper and the tree.
+ function floorLimit(bank,j){return bank.capacity[j]*1.5}
  function cornerInset(offset,radius){
   if(!radius||offset>=radius)return 0;
   const dx=radius-Math.max(0,offset);
@@ -3367,7 +3378,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   for(let j=low;j<=high;j++)total+=weight(j);
   for(let j=low;j<=high;j++){
    const take=amount*weight(j)/total;
-   const cap=weatherCap===null?(bank.isFloor?Infinity:bank.capacity[j]):bank.capacity[j]*weatherCap;
+   const cap=weatherCap===null?(bank.isFloor?floorLimit(bank,j):bank.capacity[j]):bank.capacity[j]*weatherCap;
    const accepted=Math.min(take,Math.max(0,cap-bank.depth[j]));
    bank.depth[j]+=accepted;stored+=accepted;
   }
@@ -3424,6 +3435,42 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   }
   return volume;
  }
+ // Magic thaw: the piled snow sinks away with warm sparks rising from it. Snowmen and sleds stay put.
+ let thaw=null,warmUntil=0;const sparks=[];
+ function melt(){
+  if(thaw||!floor)return false;
+  window.dispatchEvent(new CustomEvent('atelier:thaw'));
+  warmUntil=performance.now()+25000;
+  if(quiet()){
+   floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
+   alignResting();saveSnow();paint();onStatus('','melt');return true;
+  }
+  thaw={t:0,dur:1.7,left:1,spark:0};onStatus('','melt');return true;
+ }
+ function stepThaw(dt){
+  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.age+=dt;if(p.age>=p.life){sparks.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy*=.985}
+  if(!thaw)return;
+  thaw.t+=dt;
+  const k=clamp(thaw.t/thaw.dur,0,1),left=1-k*k*(3-2*k),ratio=thaw.left>0?left/thaw.left:0;thaw.left=left;
+  for(const b of [floor,...ledges])for(let j=0;j<b.depth.length;j++)b.depth[j]*=ratio;
+  thaw.spark+=dt*70*(left+.15);
+  while(thaw.spark>=1&&sparks.length<110){
+   thaw.spark--;
+   const banks=[floor,...ledges],b=banks[Math.floor(Math.random()*banks.length)],x=b.left+Math.random()*b.span;
+   if(b.depth[indexAt(b,x)]<.3&&Math.random()<.7)continue;
+   sparks.push({x,y:surfaceY(b,x)-2,vx:(Math.random()-.5)*16,vy:-24-Math.random()*44,age:0,life:.7+Math.random()*.9,mark:Math.random()<.22?'*':Math.random()<.5?'+':'.'});
+  }
+  if(k>=1){
+   thaw=null;floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);saveSnow();
+  }
+  alignResting();
+ }
+ function paintSparks(){
+  if(!sparks.length)return;
+  ctx.save();ctx.font='11px Potato,monospace';
+  for(const p of sparks){const fade=1-p.age/p.life;ctx.fillStyle=p.mark==='*'?'rgba(255,213,132,'+fade+')':'rgba(255,241,201,'+fade*.85+')';ctx.fillText(p.mark,p.x,p.y)}
+  ctx.restore();
+ }
  function targetFlakes(intensity){
   const capacity=Math.min(320,Math.max(80,width*height/3800))*(renderProfile().flakeFactor??1);
   return Math.round(capacity*intensity**1.3);
@@ -3466,7 +3513,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
    if(!bed&&f.y>=surfaceY(floor,f.x))bed=floor;
    if(bed){
     // Weather limits new snowfall. Snow already piled by hand keeps its height.
-    if(intensity>0)deposit(bed,f.x,((f.drift?1.6:1.15)+f.seed*.65)*(.60+intensity),.24+.76*intensity);
+    if(intensity>0&&performance.now()>=warmUntil)deposit(bed,f.x,((f.drift?1.6:1.15)+f.seed*.65)*(.60+intensity),.24+.76*intensity);
     flakes.splice(n,1);
    }
   }
@@ -3882,6 +3929,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
    else{ctx.fillStyle='rgba(221,238,235,'+(1-p.age/p.life)+')';ctx.font='9px Potato,monospace';ctx.fillText('.',p.x,p.y)}
   }
   ctx.restore();
+  paintSparks();
   // The discovery is placed on the stage; do not clip the little bird behind a snow shelf.
   paintTraces();
  }
@@ -3895,7 +3943,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
    const elapsed=now-(last||now);
    if(elapsed>=frameMs&&(!quiet()||elapsed>=44||drag)){
     const dt=Math.min(.05,elapsed/1000);
-    if(!paused()){clock+=dt;simulate(dt)}
+    stepThaw(dt);if(!paused()){clock+=dt;simulate(dt)}
     advanceSleds(dt);paint();last=now;
    }else if(!last)last=now;
   }else last=now;
@@ -4130,7 +4178,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
     if(!bank||!Array.isArray(data)||data.length<2||!data.every(Number.isFinite))return;
     for(let j=0;j<bank.depth.length;j++){
      const idx=Math.round((data.length-1)*j/(bank.depth.length-1));
-     bank.depth[j]=clamp(data[idx],0,bank.isFloor?300:Math.max(24,bank.capacity[j]*2));
+     bank.depth[j]=clamp(data[idx],0,bank.isFloor?floorLimit(bank,j):Math.max(24,bank.capacity[j]*2));
     }
    }
    const dock=dockBank();restoreBank(floor,s.floor);restoreBank(dock,s.dock);
@@ -4178,7 +4226,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  window.addEventListener('touchmove',touchMove,{capture:true,passive:false});
  measure();restoreSnow();for(let i=0;i<targetFlakes(clamp(Number(weather())||0,0,1));i++)newFlake(true);
  paint();frame=requestAnimationFrame(tick);
- return {keeperContext:()=>({snowman:balls.find(b=>!b.base&&layers(b)===3),deer:!!deer&&!deer.team}),flyby,previewTraces,setMode(value){mode=['auto','sweep','roll'].includes(value)?value:'auto'},shed,makeSnowman,perchSnowman,sweepSurface,reset,refresh:measure,destroy(){
+ return {keeperContext:()=>({snowman:balls.find(b=>!b.base&&layers(b)===3),deer:!!deer&&!deer.team}),flyby,previewTraces,melt,melting:()=>!!thaw,setMode(value){mode=['auto','sweep','roll'].includes(value)?value:'auto'},shed,makeSnowman,perchSnowman,sweepSurface,reset,refresh:measure,destroy(){
   saveSnow();window.removeEventListener('pagehide',saveSnow);if(storageKey)document.removeEventListener('visibilitychange',saveOnHide);disposed=true;cancelAnimationFrame(frame);canvas.remove();for(const [type,handler] of Object.entries(handlers))window.removeEventListener(type,handler,true);
   window.removeEventListener('touchstart',touchMove,true);window.removeEventListener('touchmove',touchMove,true);
  }};
@@ -4206,7 +4254,12 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  <p class="snow-scope">빚어 둔 눈사람과 쌓인 눈은 지금 쓰는 기기에 조용히 남아 있어요.</p>`;
  const notice=document.createElement('output');
  notice.className='snow-notice';notice.setAttribute('aria-live','polite');
- document.body.append(panel,notice);
+ // A magic thaw in the top-right corner melts every pile of snow at once.
+ const meltButton=document.createElement('button');
+ meltButton.type='button';meltButton.id='snow-melt';
+ meltButton.innerHTML='<span class="melt-mark" aria-hidden="true">✺</span>눈 녹이기';
+ meltButton.setAttribute('aria-label','쌓인 눈 한 번에 녹이기');
+ document.body.append(panel,notice,meltButton);
  let timer;
  function report(text,key){
   if(key){window.dispatchEvent(new CustomEvent('keeper:clue',{detail:key}));return}
@@ -4274,6 +4327,11 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  if(dock){perch.hidden=false;perch.onclick=()=>{close(true);engine.perchSnowman(dock)}}
  panel.querySelector('.snow-build').onclick=()=>{close(true);engine.makeSnowman()};
  panel.querySelector('[data-sweep]').onclick=()=>engine.sweepSurface();
+ meltButton.onclick=()=>{
+  if(!engine.melt())return;
+  meltButton.disabled=true;meltButton.classList.add('melting');
+  setTimeout(()=>{meltButton.disabled=false;meltButton.classList.remove('melting')},1900);
+ };
  if(footsteps?.preview){
   const show=document.createElement('button');show.type='button';show.textContent='뱁새 장면 미리보기';
   show.title='이 테스트 파일에서만 볼 수 있는 리허설';show.className='snow-perch';
@@ -4500,7 +4558,7 @@ function toggleGift(key){
  if(opening)lastGift=key;button('[data-gift]').setAttribute('aria-pressed',String(opening));button('[data-gift]').textContent=opening?'선물 닫기':'선물 열기';
  redraw=true;
 }
-let canopySnow=0,flakesOnBranches=[],snowField=null,gesture=null,panX=0,panY=0;
+let canopySnow=0,branchSnowFell=false,flakesOnBranches=[],snowField=null,gesture=null,panX=0,panY=0;
 function moveView(x,y){
  const limitX=Math.min(w*.48,size*.73)*Math.max(0,zoom-1);
  const limitY=Math.min(h*.48,size*.73)*Math.max(0,zoom-1);
@@ -4546,7 +4604,9 @@ function touchObject(key){
  }else if(key.startsWith('bead:'))remark('bead');
  else if(key!=='tree')remark(key);
  if(key==='tree'){
-  if(canopySnow>.055&&flakesOnBranches.length&&snowField){
+  // Branch snow falls once per visit. Later taps only sway the branches, so taps never pile up the ground.
+  if(!branchSnowFell&&canopySnow>.055&&flakesOnBranches.length&&snowField){
+   branchSnowFell=true;
    const rect=canvas.getBoundingClientRect();
    snowField.shed(flakesOnBranches.map(p=>({x:rect.left+p.x,y:rect.top+p.y,mass:p.mass})));
    canopySnow*=.12;flakesOnBranches=[];remark('shakeSnow');
@@ -6325,6 +6385,7 @@ snowField=window.openSnowWorkshop({groundDock:()=>!remote||keeperDock(),footstep
 },outdoor:()=>!projector&&(!!remote||scene!=='before')&&enabled('wildlife')&&preferences.backdrop!=='hearth',weather:snowLevel,quiet:()=>quiet.matches,paused:()=>!playing,renderProfile:()=>compactDraw()
  ?{pixelRatio:1,flakeFactor:.66,frameMs:32,layoutMs:220,suspend:writerFocused(),flybyLayer:compactSlow}
  :{...desktopTier>=2?{pixelRatio:1,flakeFactor:desktopTier>=3?.66:.85,frameMs:desktopTier>=3?32:0}:desktopTier?{pixelRatio:1.5}:{},...deskHold()?{frameMs:32}:{}}});
+window.addEventListener('atelier:thaw',()=>{canopySnow=0;flakesOnBranches=[];redraw=true});
 compactView.addEventListener('change',()=>{overBudget=0;compactSlow=false;delete document.documentElement.dataset.lightScene;roleUI();resize();snowField?.refresh()});
 const id=s=>document.getElementById(s),doll=id('gnome'),bubble=id('speech'),comp=id('companion');
 // Render true glyphs at the density appropriate to this display, then animate the two cached layers.
@@ -6427,6 +6488,7 @@ const dialogue={
  land:'사뿐! 두 줄로 난 자국, 썰매가 지나간 자리예요.',
  shake:'가지 끝이 살랑이네요. 제 모자도 같이 흔들렸어요.',
  shakeSnow:'앗, 모자에 눈이! 가지에 얹혔던 눈이 쏟아져요.',
+ melt:'반짝! 쌓였던 눈이 사르르 녹았어요. 눈은 다시 천천히 내려 쌓일 거예요.',
  'light-circuit':'반짝, 반짝. 꼬마 전구들이 서로 신호를 보내나 봐요.',
  bead:'작은 구슬 장식이 대롱대롱 춤추네요.',
  bear:'곰이 앞발을 들었어요. 저도 손을 흔들어 줄래요.',
