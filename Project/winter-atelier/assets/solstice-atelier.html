@@ -2893,6 +2893,8 @@ window.WinterScenery = (() => {
   c.fillStyle=g;c.fillRect(0,0,w,h);c.font=row+'px monospace';c.textBaseline='middle';c.textAlign='center';
   const put=(x,y,ch,color)=>{c.fillStyle=color;c.fillText(ch,x,y)};
   const hearth={x:.82*w,y:h*.59,rx:Math.min(w*.113,h*.14),ry:h*.095};
+  // Places a tap can reach: the moon is drawn later with its phase, the near pines and the window are remembered.
+  let moon=null;const pines=[];
   const panelLeft=.18,panelRight=.83;
   if(indoor){
    const fx=hearth.x/w,fy=hearth.y/h,rx=hearth.rx/w,ry=hearth.ry/h;
@@ -2951,11 +2953,7 @@ window.WinterScenery = (() => {
    if(options.moon){
     const mx=w*.77,my=h*.171,r=Math.min(w*.052,h*.071);
     mist(c,mx,my,r*2.45,'rgba(190,214,211,.13)');
-    for(let yy=-r;yy<=r;yy+=row*.70)for(let xx=-r;xx<=r;xx+=step*.72){
-     const d=Math.hypot(xx,yy)/r;if(d>1)continue;
-     const crater=Math.cos(xx/r*9+yy/r*4)+Math.sin(yy/r*13);
-     put(mx+xx,my+yy,crater>1?'o':d>.92?'+':':',crater>1?'#899b9e':d>.92?'#e6e7ca':'#becdcb');
-    }
+    moon={x:mx,y:my,r,step,row};
    }
    function pine(cx,foot,high,span,k,layer){
     const size=Math.max(4,Math.min(14,high/19)),dx=size*.61,dy=size*.91;
@@ -2972,6 +2970,7 @@ window.WinterScenery = (() => {
      }
     }
     put(cx,foot+dy,'H',tone[0]);
+    if(layer>=2)pines.push({x:cx,foot,high,span});
    }
    const layers=forest?4:2;
    for(let l=0;l<layers;l++){
@@ -2992,32 +2991,66 @@ window.WinterScenery = (() => {
    c.fillStyle=shade;c.fillRect(0,0,w,h);
   }
   c.textAlign='start';
-  return {hearth,indoor,fire:options.fire,curtain:!indoor&&options.aurora?curtain(w,h):null};
+  const skyline=x=>h*(.49+.035*Math.sin(x/w*13+.4)+.039*Math.sin(x/w*21)-.045*Math.abs(Math.sin(x/w*29)));
+  return {hearth,indoor,fire:options.fire,curtain:!indoor&&options.aurora?curtain(w,h):null,tints:[],moon,pines,
+   window:indoor?{x:w*.197,y:h*.255,w:w*.225,h:h*.28}:null,skyline:indoor?null:skyline};
  }
- function curtain(w,h){
+ // Aurora colours a visitor can cycle with each shooting star: green, violet, rose, ice blue.
+ const auroraTints=[['#8be7bd','#72c4c0','#9b8fbc'],['#d0b2f6','#a48ae2','#e6a9d2'],['#f6b4cd','#e48fb7','#b99de2'],['#ace3f6','#74b6de','#a9bcf2']];
+ function curtain(w,h,tint=0){
+  const ink=auroraTints[tint]||auroraTints[0];
   const tile=document.createElement('canvas');tile.width=Math.min(1100,w);tile.height=Math.max(24,Math.ceil(tile.width*h/w*.36));
   const c=tile.getContext('2d'),a=tile.width,b=tile.height,step=Math.max(4,a/140);
   c.font=step*1.65+'px monospace';
   for(let x=0;x<a;x+=step){
    const t=x/a,z=.57+.21*Math.sin(t*8)+.097*Math.sin(t*19),tall=.16+.18*(1+Math.cos(t*17));
    for(let j=0;j<13;j++){
-    const f=j/13;c.fillStyle=j<3?'#8be7bd':j>8?'#9b8fbc':'#72c4c0';c.globalAlpha=(1-f*.85)**1.45*(.34+.52*(.5+.5*Math.sin(t*83)));
+    const f=j/13;c.fillStyle=j<3?ink[0]:j>8?ink[2]:ink[1];c.globalAlpha=(1-f*.85)**1.45*(.34+.52*(.5+.5*Math.sin(t*83)));
     c.fillText(j<2?'~':j<6?'|':':',x+f*step*1.4,(z-f*tall)*b);
    }
   }
   return tile;
  }
- function light(c,scene,w,h,time){
+ // The moon is drawn over the sky in its current phase: 0 full, 1 gibbous, 2 half, 3 crescent, 4 hidden.
+ function moonLit(x,y,phase){
+  if(phase===2)return x>-.05;
+  const k=[9,1.45,0,.42][phase];
+  return k!==undefined&&Math.hypot(x+k,y)>=1;
+ }
+ function drawMoon(c,m,phase=0,rabbit=false,tilt=0){
+  if(!m)return;
+  const {x:mx,y:my,r,step,row}=m;
+  c.save();c.translate(mx,my);if(tilt)c.rotate(tilt);
+  c.font=row+'px monospace';c.textAlign='center';c.textBaseline='middle';
+  const hare=rabbit&&phase!==4,size=Math.max(5,r*.25);
+  for(let yy=-r;yy<=r;yy+=row*.70)for(let xx=-r;xx<=r;xx+=step*.72){
+   const d=Math.hypot(xx,yy)/r;if(d>1)continue;
+   // The rabbit sits in a clearing of the moon's glyphs so it reads at a glance.
+   if(hare&&Math.abs(xx+r*.12)<size*2.6&&Math.abs(yy-r*.08)<size*1.9)continue;
+   if(!moonLit(xx/r,yy/r,phase)){if(phase===4&&d>.9){c.fillStyle='#3c5262';c.fillText('.',xx,yy)}continue}
+   const crater=Math.cos(xx/r*9+yy/r*4)+Math.sin(yy/r*13);
+   c.fillStyle=crater>1?'#899b9e':d>.92?'#e6e7ca':'#becdcb';c.fillText(crater>1?'o':d>.92?'+':':',xx,yy);
+  }
+  if(hare){
+   c.font='bold '+size+'px monospace';c.fillStyle='#f4ecd0';
+   ['(\\(\\','( -.-)','o_(")(")'].forEach((line,i)=>c.fillText(line,-r*.12,(i-1)*size*1.05+r*.08));
+  }
+  c.restore();
+ }
+ function light(c,scene,w,h,time,fx){
   if(!scene)return;
   if(scene.curtain){
-   const a=scene.curtain;
+   const tint=fx?.tint||0,a=tint?scene.tints[tint]||(scene.tints[tint]=curtain(w,h,tint)):scene.curtain;
+   const wave=fx?.wave,swell=wave?wave.amount:0;
    for(let x=0;x<a.width;x+=12){
-    const sw=Math.min(12,a.width-x),dy=h*.014*Math.sin(x/a.width*9+time*.21);
+    const sw=Math.min(12,a.width-x),sx=x/a.width*w;
+    let dy=h*.014*Math.sin(x/a.width*9+time*.21);
+    if(swell)dy-=h*.04*swell*Math.max(0,1-Math.abs(sx-wave.x)/(w*.13));
     c.drawImage(a,x,0,sw,a.height,x/a.width*w,h*.055+dy,sw/a.width*w+.2,h*.36);
    }
   }
   if(!scene.indoor||!scene.fire)return;
-  const {x,y,rx,ry}=scene.hearth,pulse=.62+.13*Math.sin(time*2.6)+.07*Math.sin(time*5.1+.7);
+  const {x,y,rx,ry}=scene.hearth,boost=fx?.boost||0,pulse=(.62+.13*Math.sin(time*2.6)+.07*Math.sin(time*5.1+.7))*(1+.6*boost);
   c.save();mist(c,x,y,Math.max(w*.38,rx*4),'rgba(239,123,48,'+(.09*pulse)+')');
   c.save();c.translate(x-rx*.29,y+ry*1.62);c.scale(1,.20);
   mist(c,0,0,rx*2.45,'rgba(236,149,78,'+(.20*pulse)+')');c.restore();
@@ -3025,15 +3058,15 @@ window.WinterScenery = (() => {
   g.addColorStop(0,'rgba(255,142,53,.29)');g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(-1.35,-1.35,2.7,2.7);c.restore();
   c.save();c.globalAlpha*=.78;c.textAlign='center';const font=Math.max(5,rx*.12);c.font='bold '+font+'px monospace';
   for(let i=-7;i<=7;i++){
-   const u=i/8,flame=(1-Math.abs(u))*(.65+.26*Math.sin(time*3.8+i*.83)+.17*Math.sin(time*6+i));
+   const u=i/8,flame=(1-Math.abs(u))*(.65+.26*Math.sin(time*3.8+i*.83)+.17*Math.sin(time*6+i))*(1+.55*boost);
    for(let j=0;j<=flame*10;j++){c.fillStyle=j<2?'#fff1aa':j<5?'#e8a25c':'#bf653d';c.fillText(j<2?'#':j<5?'v':'^',x+u*rx*.78+Math.sin(time*3+j)*j*.37,y+ry*(.79-j*.13))}
   }
   c.restore();
  }
- return {build,light};
+ return {build,light,drawMoon};
 })();
 </script><script>/* Local snowfield. Coordinates and snow volumes use CSS pixels, independent of device scale. */
-window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, weather=()=>.6, quiet=()=>false, paused=()=>false, storageKey=null, onStatus=()=>{}, renderProfile=()=>({}), footsteps=null, groundDock=()=>false}={}) {
+window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, weather=()=>.6, quiet=()=>false, paused=()=>false, storageKey=null, onStatus=()=>{}, renderProfile=()=>({}), footsteps=null, groundDock=()=>false, sky=()=>null, onSky=()=>{}, claim=()=>false}={}) {
  const canvas=document.createElement('canvas');
  canvas.id='atelier-snowfield';
  canvas.setAttribute('aria-hidden','true');
@@ -3100,10 +3133,12 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(!track?.integrated){s.u=x/width;return}
   s.u=clamp(x,track.left+23,track.left+track.span-23)/width;
  }
- // One sled state for the page and the keeper: a sled on the ground, or the one Rudolph flew away with.
+ // One sled state for the page and the keeper: sleds on the ground, and up to five that Rudolph pulls as a train.
+ const trainMax=5,trainInks=['#c15153','#4f8f6a','#5d7fc0','#c98a3d','#9a64b4'];
+ const flownCount=()=>sleds.reduce((n,s)=>n+(s.santa?1:0),0);
  function syncSleds(){
   const flown=sleds.filter(s=>s.santa);
-  for(const s of flown.slice(0,-1))sleds.splice(sleds.indexOf(s),1);
+  for(const s of flown.slice(0,-trainMax))sleds.splice(sleds.indexOf(s),1);
   track=activeTrack();
   document.body.classList.toggle('sled-found',sleds.some(s=>!s.santa));
   document.body.classList.toggle('sled-flown',flown.length>0);
@@ -3117,7 +3152,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   ctx.fillStyle='#ffe0a2';ctx.fillText('|| ||',-1,-1);
   ctx.fillStyle='#d89e53';ctx.fillText('=====/)',0,3);ctx.restore();
  }
- const deerScale=()=>width>=1280?1.72:width>=761?1.48:1.32;
+ const deerScale=()=>width>=1280?1.72:width>=761?1.48:1.32,loopTime=1.3;
  const nextPass=(kind)=>kind==='first'?42+Math.random()*14:kind==='team'?68+Math.random()*24:91+Math.random()*30;
  let skyClock=0,passStart=nextPass('first'),deer=null,skyOpen=false;
  const deerSprites=new Map();
@@ -3155,35 +3190,78 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   c.save();c.shadowColor='#ff6d62';c.shadowBlur=7;c.fillStyle='#ff7165';c.font='bold 8px monospace';c.fillText('*',36,-13);c.restore();
   deerSprites.set(frame,tile);return tile;
  }
+ // The same deer in one dark ink, for the moment he crosses in front of the moon.
+ const shadowSprites=new Map();
+ function deerShadow(frame){
+  if(shadowSprites.has(frame))return shadowSprites.get(frame);
+  const src=deerSprite(frame),tile=document.createElement('canvas');tile.width=src.width;tile.height=src.height;
+  const c=tile.getContext('2d');c.drawImage(src,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#121a24';c.fillRect(0,0,tile.width,tile.height);
+  shadowSprites.set(frame,tile);return tile;
+ }
+ function drawTeam(ctx,frame,dark){
+  if(deer.team){
+   ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+   for(let i=0;i<deer.team;i++){
+    const ox=-i*80;
+    ctx.fillStyle=dark||'#d4a462';ctx.fillText('~~~~~~',-58+ox,-2);
+    if(i===0){ctx.fillStyle=dark||'#e87d72';ctx.fillText('/^',-85,-18);ctx.fillStyle=dark||'#f1dec0';ctx.fillText('o',-83,-13)}
+    ctx.fillStyle=dark||trainInks[i%trainInks.length];ctx.fillText(i===0?'(O)[###]':'{%}[###]',-93+ox,-4);
+    ctx.fillStyle=dark||'#f3cd88';ctx.fillText('====/)',-93+ox,4);
+   }
+  }
+  ctx.drawImage(dark?deerShadow(frame):deerSprite(frame),-50,-36,102,61);
+  const flash=Math.max(dark?.55:0,deer.poked==null?0:1-(skyClock-deer.poked)/1.4);
+  if(flash>0){
+   const glow=ctx.createRadialGradient(36,-13,0,36,-13,13);
+   glow.addColorStop(0,'rgba(255,214,204,'+flash+')');glow.addColorStop(.45,'rgba(255,109,98,'+(flash*.7)+')');glow.addColorStop(1,'rgba(255,109,98,0)');
+   ctx.fillStyle=glow;ctx.fillRect(23,-26,26,26);
+  }
+ }
  function flyby(ctx,stage){
   if(!deer||!outdoor())return;
   const scale=deerScale(),frame=quiet()?0:Math.floor(skyClock*8)%4;
-  ctx.save();ctx.translate(deer.x-stage.left,deer.y-stage.top);
-  ctx.scale(deer.dir*scale,scale);
-  if(deer.team){
-   ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.fillStyle='#d4a462';ctx.fillText('~~~~~~',-58,-2);
-   ctx.fillStyle='#e87d72';ctx.fillText('/^',-85,-18);ctx.fillStyle='#f1dec0';ctx.fillText('o',-83,-13);
-   ctx.fillStyle='#c15153';ctx.fillText('(O)[###]',-93,-4);
-   ctx.fillStyle='#f3cd88';ctx.fillText('====/)',-93,4);
+  const place=()=>{
+   ctx.translate(deer.x-stage.left,deer.y-stage.top);ctx.scale(deer.dir*scale,scale);
+   // A poked Rudolph turns one loop in the air around a point above his back; the train follows.
+   const loop=deer.poked==null||quiet()?1:(skyClock-deer.poked)/loopTime;
+   if(loop<1){const turn=loop<.5?2*loop*loop:1-2*(1-loop)**2;ctx.translate(0,-30);ctx.rotate(-turn*Math.PI*2);ctx.translate(0,30)}
+  };
+  ctx.save();place();drawTeam(ctx,frame,null);ctx.restore();
+  // In front of a lit moon he turns into a silhouette, with only the red nose still shining.
+  const moon=sky()?.moon,reach=scale*(60+80*(deer.team||0));
+  if(moon&&Math.abs(deer.x-moon.x)<moon.r+reach&&Math.abs(deer.y-moon.y)<moon.r+40*scale){
+   // The glyph moon is airy, so it brightens into a full disc while he passes and the silhouette reads against it.
+   const glow=Math.max(0,1-Math.abs(deer.x-moon.x)/(moon.r+reach)),mx=moon.x-stage.left,my=moon.y-stage.top;
+   ctx.save();ctx.beginPath();ctx.arc(mx,my,moon.r,0,Math.PI*2);ctx.clip();
+   const disc=ctx.createRadialGradient(mx,my,0,mx,my,moon.r);
+   disc.addColorStop(0,'rgba(236,236,210,'+(.62*glow)+')');disc.addColorStop(1,'rgba(214,224,214,'+(.4*glow)+')');
+   ctx.fillStyle=disc;ctx.fillRect(mx-moon.r,my-moon.r,moon.r*2,moon.r*2);
+   ctx.globalAlpha=Math.min(1,glow*2.2);place();drawTeam(ctx,frame,'#121a24');ctx.restore();
+   if(!deer.eclipsed&&Math.abs(deer.x-moon.x)<moon.r*.6){deer.eclipsed=true;onSky('moonPass')}
   }
-  ctx.drawImage(deerSprite(frame),-50,-36,102,61);
-  ctx.restore();
  }
  function advanceSky(dt){
   if(!outdoor()){deer=null;skyOpen=false;return}
   if(!skyOpen){skyOpen=true;passStart=skyClock+nextPass('first')}
   if(paused()&&!quiet())return;
   skyClock+=dt;
-  const team=sleds.some(s=>s.santa)&&!sleds.some(s=>!s.santa),duration=team?24:16;
-  if(!deer&&skyClock>=passStart){deer={start:skyClock,dir:Math.random()<.5?-1:1,team};if(!team)window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'deer'}))}
+  if(!deer&&skyClock>=passStart){
+   const team=flownCount(),waiting=sleds.some(s=>!s.santa)&&team<trainMax,room=Math.min(trainMax,team+(waiting?1:0));
+   // The margin leaves room for one more sled, so a sled joining mid-flight never makes the train jump.
+   deer={start:skyClock,dir:Math.random()<.5?-1:1,team,duration:team?24+2*(team-1):16,margin:room?126+80*(room-1):55,poked:null};
+   if(!team)window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'deer'}));
+   else if(waiting)window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'deerTrain'}));
+  }
   if(!deer)return;
-  const t=(skyClock-deer.start)/duration;
-  if(t>=1){window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'deer-left'}));deer=null;passStart=skyClock+nextPass(team?'team':'solo');return}
+  const t=(skyClock-deer.start)/deer.duration;
+  if(t>=1){window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'deer-left'}));passStart=skyClock+nextPass(deer.team?'team':'solo');deer=null;return}
   const u=quiet()?.65:t;
-  const margin=deerScale()*(deer.team?126:55);
+  const margin=deerScale()*deer.margin;
   deer.x=deer.dir===1?-margin+u*(width+2*margin):width+margin-u*(width+2*margin);
   deer.y=height*((width<600?.32:.20)+.042*Math.sin(u*5+.6));
+  // On a phone his path runs below the moon, so he rises to cross in front of it and glides back down.
+  const moon=width<600&&sky()?.moon;
+  if(moon){const k=Math.max(0,1-Math.abs(deer.x-moon.x)/(width*.38)),lift=k*k*(3-2*k);deer.y+=(moon.y+moon.r*.15-deer.y)*lift*.92}
  }
  function launch(s,up){
   s.y=s.y??runnerY(sledX(s));s.vy=-Math.min(Math.sqrt(height*830),Math.max(190,up));
@@ -4060,6 +4138,12 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const obscured=ledges.some(b=>insideBody(b,x,y));
   const hit=!obscured&&[...balls].reverse().find(b=>Math.hypot(x-b.x,y-b.y)<b.r+(touch?12:4));
   if(overKeeper&&!hit)return;
+  if(!overKeeper&&!overSpeech&&!hit&&deer&&outdoor()&&Math.hypot(x-deer.x,y-deer.y)<deerScale()*(touch?40:32)){
+   if(deer.poked==null||skyClock-deer.poked>loopTime+.4){deer.poked=skyClock;onStatus('루돌프를 톡 건드렸어요.','deerPoke')}
+   e.preventDefault();e.stopImmediatePropagation();return;
+  }
+  // Little walkers on the floor (the indoor cookies) answer before the snow and the tree do.
+  if(!overKeeper&&!overSpeech&&!hit&&claim(x,y,touch)){e.preventDefault();e.stopImmediatePropagation();return}
   const sled=!overKeeper&&track&&!obscured&&!(hit&&Math.hypot(x-hit.x,y-hit.y)<hit.r)&&[...sleds].reverse().find(s=>!s.santa&&Math.abs(x-sledX(s))<25&&Math.abs(y-(s.y??runnerY(sledX(s)))+10)<(touch?20:13));
   if(sled){
    sled.v=0;drag={id:e.pointerId,sled,element:e.target,lastX:x,lastY:y,startY:y,lifted:sled.y!=null,offsetY:(sled.y??runnerY(sledX(sled)))-y,offsetX:sledX(sled)-x,at:e.timeStamp};
@@ -4090,6 +4174,9 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
    if(drag.startY-e.clientY>17&&!drag.lifted){drag.lifted=true;onStatus('썰매를 들었어요.','lift')}
    if(!drag.lifted&&!drag.pushed&&Math.abs(dx)>2){drag.pushed=true;onStatus('썰매를 밀었어요.','push')}
    if(drag.lifted){s.y=clamp(e.clientY+drag.offsetY,14,runnerY(pos));s.vy=clamp((e.clientY-drag.lastY)*1000/Math.max(12,e.timeStamp-drag.at),-800,800);s.spin=0;s.spinRate=0}
+   // A sled carried up into the moon bumps it once; it must leave the moon before it can bump again.
+   const moon=drag.lifted&&sky()?.moon;
+   if(moon){const d=Math.hypot(pos-moon.x,s.y-10-moon.y);if(d<moon.r+12&&!drag.moonHit){drag.moonHit=true;onSky('moonBump')}else if(d>moon.r+36)drag.moonHit=false}
    const crossed=track&&((drag.lastX<track.left&&pos>=track.left)||(drag.lastX>track.left+track.span&&pos<=track.left+track.span));
    if(crossed&&!drag.lifted){drag.kick=Math.abs(s.v);drag.crestAt=e.timeStamp}
    drag.lastY=e.clientY;
@@ -4117,9 +4204,14 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const cancelled=e.type==='pointercancel'||e.type==='lostpointercapture';
   if(drag.sled&&(quiet()||paused()||cancelled||e.timeStamp-drag.at>120))drag.sled.v=0;
   if(drag.sled){
-   const s=drag.sled,canMerge=deer&&!deer.team&&outdoor()&&drag.lifted&&!cancelled;
-   if(canMerge&&Math.hypot(e.clientX-deer.x,e.clientY-deer.y)<44*deerScale()){
-    s.santa=true;s.y=null;deer.team=true;syncSleds();window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'santa'}));saveSnow();
+   const s=drag.sled,canMerge=deer&&outdoor()&&drag.lifted&&!cancelled,near=canMerge&&Math.hypot(e.clientX-deer.x,e.clientY-deer.y)<44*deerScale();
+   if(near&&flownCount()>=trainMax){
+    s.y=null;s.spin=0;window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'trainFull'}));
+   }else if(near){
+    // A new sled joins the tail of the train; the oldest records stay, up to five.
+    sleds.splice(sleds.indexOf(s),1);sleds.push(s);
+    s.santa=true;s.y=null;syncSleds();deer.team=flownCount();
+    window.dispatchEvent(new CustomEvent('keeper:clue',{detail:deer.team===1?'santa':deer.team<trainMax?'train':'trainDone'}));saveSnow();
    }else if(quiet()||paused()||cancelled){s.y=null;s.spin=0}
    else if(drag.lifted){const vy=e.timeStamp-drag.at>120?0:s.vy||0;s.spinRate=Math.sign(s.v||1)*Math.min(9,Math.abs(s.v)/55);s.vy=vy}
    else if(track&&drag.kick>160&&s.v&&e.timeStamp-drag.crestAt<180)launch(s,drag.kick*.72);
@@ -4244,13 +4336,13 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  window.addEventListener('touchmove',touchMove,{capture:true,passive:false});
  measure();restoreSnow();for(let i=0;i<targetFlakes(clamp(Number(weather())||0,0,1));i++)newFlake(true);
  paint();frame=requestAnimationFrame(tick);
- return {keeperContext:()=>({snowman:balls.find(b=>!b.base&&layers(b)===3),deer:!!deer&&!deer.team}),flyby,previewTraces,melt,melting:()=>!!thaw,setMode(value){mode=['auto','sweep','roll'].includes(value)?value:'auto'},shed,makeSnowman,perchSnowman,sweepSurface,reset,refresh:measure,destroy(){
+ return {keeperContext:()=>({snowman:balls.find(b=>!b.base&&layers(b)===3),deer:!!deer&&(deer.team||0)<trainMax}),flyby,previewTraces,melt,melting:()=>!!thaw,setMode(value){mode=['auto','sweep','roll'].includes(value)?value:'auto'},shed,makeSnowman,perchSnowman,sweepSurface,reset,refresh:measure,destroy(){
   saveSnow();window.removeEventListener('pagehide',saveSnow);if(storageKey)document.removeEventListener('visibilitychange',saveOnHide);disposed=true;cancelAnimationFrame(frame);canvas.remove();for(const [type,handler] of Object.entries(handlers))window.removeEventListener(type,handler,true);
   window.removeEventListener('touchstart',touchMove,true);window.removeEventListener('touchmove',touchMove,true);
  }};
 };
 </script>
-<script>window.openSnowWorkshop = function ({weather,quiet,paused,outdoor,renderProfile,footsteps,groundDock}) {
+<script>window.openSnowWorkshop = function ({weather,quiet,paused,outdoor,renderProfile,footsteps,groundDock,sky,onSky,claim}) {
  const launch=document.getElementById('snow-launch');
  if(!launch)return;
  const panel=document.createElement('section');
@@ -4293,7 +4385,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  const engine=window.AtelierSnow({
   surfaces:()=>Array.from(document.querySelectorAll('[data-snow-surface]')).filter(el=>el.getClientRects().length),
-  weather,quiet,paused,outdoor,renderProfile,footsteps,groundDock,storageKey:snowKey(),onStatus:report
+  weather,quiet,paused,outdoor,renderProfile,footsteps,groundDock,sky,onSky,claim,storageKey:snowKey(),onStatus:report
  });
  const help=panel.querySelector('.snow-help');
  const hints={sweep:'창가나 바닥에 소복이 쌓인 눈을 옆으로 살살 쓸어 보세요. 눈 덮인 가지를 톡 건드리면 눈이 아래로 사르르 떨어져요.',roll:'눈이 소복하게 쌓인 곳을 누른 채 옆으로 굴려 보세요. 눈덩이를 쌓아 올리면 눈사람이 태어나고, 높이 들었다가 놓으면 포슬포슬 흩어져요.'};
@@ -4632,6 +4724,256 @@ function touchObject(key){
  }
  redraw=true;
 }
+// Scenery that answers a touch: the moon, the sky, the aurora, the hearth, the window, the near pines and the
+// indoor cookies. A tap reaches the scenery only when no button, snow, sled, Rudolph or tree glyph took it, and never
+// inside the tree's own outline, so the older games keep their places. Effects are drawn on top of the cached
+// backdrop for a second or two; the backdrop itself is repainted only when the moon or the aurora changes.
+const skyFx=(()=>{
+ const key='atelier:sky:v1:'+location.pathname.replace(/\/+$/,''),between=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const st={phase:0,rabbit:false,bumps:0,formed:false,tint:0,lit:[],wishes:0,wob:-1,wave:null,stoke:-1,stokes:0,
+  streaks:[],motes:[],owl:null,pineTaps:0,fog:null,fogAt:0,cookies:[],cookieAt:0,said:new Set(),tree:null,version:0};
+ try{const saved=JSON.parse(localStorage.getItem(key));if(saved){st.phase=between(Math.trunc(saved.phase)||0,0,4);st.rabbit=saved.rabbit===true;st.bumps=Math.max(0,Math.trunc(saved.bumps)||0);st.formed=saved.formed===true}}catch{}
+ if(st.formed)st.lit=[0,1,2,3,4];
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify({phase:st.phase,rabbit:st.rabbit,bumps:st.bumps,formed:st.formed}))}catch{}};
+ const now=()=>performance.now()/1000;
+ const once=k=>{if(st.said.has(k))return;st.said.add(k);remark(k)};
+ const allowed=()=>!!w&&!projector&&!screening&&scene!=='show'&&bench.hidden&&!root.classList.contains('hanging');
+ // Phones draw the backdrop without the aurora, so its colour and ripple only answer on larger screens.
+ const auroraOn=()=>!!scenery?.curtain&&!compactDraw();
+ const touchPad=touch=>touch?12:4;
+ // The tree's inner outline plus the gifts at its feet.
+ function inTree(x,y){
+  const t=st.tree;if(!t)return false;
+  const v=(y-t.top)/t.s;if(v<-.03||v>1.1)return false;
+  // Only the trunk side of the outline is kept; the scenery seen through gaps between outer branches can be tapped.
+  return Math.abs(x-t.cx)<t.s*(v>.97?.42:.03+.33*clamp(v));
+ }
+ function stars(){
+  const narrow=w<600,bw=narrow?w*.3:Math.min(w*.15,250),bh=bw*.7,x0=w*(narrow?.06:.08),y0=h*(narrow?.12:.14);
+  return [[.5,0],[.28,.45],[.72,.45],[.06,.95],[.94,.95]].map(([u,v])=>({x:x0+u*bw,y:y0+v*bh}));
+ }
+ const edges=[[0,1],[0,2],[1,2],[1,3],[2,4],[3,4]];
+ function burst(x,y,count,opts){
+  for(let i=0;i<count&&st.motes.length<90;i++){
+   const a=(opts.spread??Math.PI)*(Math.random()-.5)+(opts.angle??Math.PI/2),speed=(opts.speed??60)*(.5+Math.random());
+   st.motes.push({x:x+(Math.random()-.5)*(opts.jitter||0),y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,g:opts.g??120,at:now(),life:(opts.life??1.2)*(.7+.5*Math.random()),
+    ch:opts.chars[i%opts.chars.length],color:opts.colors[i%opts.colors.length],size:opts.size||12});
+  }
+ }
+ function setPhase(){
+  st.phase=(st.phase+1)%5;st.wob=now();st.version++;save();remark('moon'+st.phase);
+ }
+ function bumpMoon(){
+  const m=scenery?.moon;if(!m||st.phase===4)return;
+  st.bumps++;st.wob=now();st.version++;
+  burst(m.x,m.y+m.r*.6,14,{chars:['*','.','+','.',"'"],colors:['#ffe1a1','#e6e7ca'],angle:Math.PI/2,spread:1.6,speed:70,g:160,life:1.6,jitter:m.r,size:Math.max(10,m.r*.22)});
+  if(st.bumps>=5&&!st.rabbit){st.rabbit=true;remark('moonRabbit')}else remark(st.bumps===1?'moonBump':'moonBump2');
+  save();
+ }
+ function wish(x,y){
+  if(st.wishes<3){st.wishes++;st.streaks.push({x,y,at:now()});remark('wish'+st.wishes)}
+  else if(!auroraOn())remark('wishDone');
+  if(auroraOn()){st.tint=(st.tint+1)%4;st.version++;if(st.wishes>=3)remark('auroraTint')}
+ }
+ function lightStar(i){
+  if(st.lit.includes(i))return;
+  st.lit.push(i);const p=stars()[i];
+  burst(p.x,p.y,5,{chars:['+','.'],colors:['#ffe1a1'],spread:Math.PI*2,speed:30,g:0,life:.7,size:10});
+  if(st.lit.length===5){st.formed=true;st.formedAt=now();save();remark('starsDone')}
+  else remark(st.lit.length===1?'starOne':'starSome');
+ }
+ function stoke(){
+  const hearth=scenery.hearth;
+  if(!scenery.fire){remark('fireOut');return}
+  st.stoke=now();st.stokes++;
+  burst(hearth.x,hearth.y+hearth.ry*.35,12,{chars:['*',"'",'.',',','*'],colors:['#ffd584','#f0a040','#fff1aa'],angle:-Math.PI/2,spread:1.1,speed:95,g:-20,life:1.3,jitter:hearth.rx*.8,size:Math.max(10,hearth.rx*.11)});
+  // The keeper's bubble sits right over the hearth on wide screens, so the fire is named only twice.
+  if(st.stokes===1)once('fireStoke');else if(st.stokes===3)once('fireRoar');
+ }
+ function fogCells(){
+  if(!st.fog)st.fog=new Float32Array(12*9).fill(1);
+  return st.fog;
+ }
+ function wipe(x,y){
+  const r=scenery.window,fog=fogCells(),cx=(x-r.x)/r.w*12,cy=(y-r.y)/r.h*9;let cleared=0;
+  for(let j=0;j<9;j++)for(let i=0;i<12;i++){const d=Math.hypot(i+.5-cx,(j+.5-cy)*1.2);if(d<1.7&&fog[j*12+i]>0){cleared+=fog[j*12+i];fog[j*12+i]=0}}
+  st.fogAt=now();
+  if(cleared>2)once('windowWipe');
+ }
+ const inWindow=(x,y)=>{const r=scenery?.window;return !!r&&x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h};
+ function pineAt(x,y,touch){
+  for(const p of scenery?.pines||[]){
+   const t=(y-(p.foot-p.high))/p.high;if(t<0||t>1.05)continue;
+   if(Math.abs(x-p.x)<p.span*(.15+.95*clamp(t))+touchPad(touch))return p;
+  }
+  return null;
+ }
+ function shakePine(p){
+  st.pineTaps++;
+  burst(p.x,p.foot-p.high*.72,16,{chars:['*','.',':','*'],colors:['#e8eef2','#c9d6dc'],angle:Math.PI/2,spread:.9,speed:40,g:260,life:1.3,jitter:p.span*.5,size:Math.max(10,p.high/22)});
+  if(st.pineTaps%3===0){st.owl={x:p.x,y:p.foot-p.high*.48,at:now(),size:Math.max(11,p.high/16)};remark('owl')}
+  else remark('pineSnow');
+ }
+ // Gingerbread cookies stroll along the cabin floor; two that meet dance a turn and walk back.
+ const cookieSize=()=>between(h*.024,13,24);
+ function cookies(){
+  if(!scenery?.indoor||!allowedScene())return [];
+  if(!st.cookies.length)for(let i=0;i<3;i++)st.cookies.push({x:w*(.18+.3*i),lane:i,dir:i%2?-1:1,speed:16+7*i,hop:-1,dance:-1,rest:0});
+  return st.cookies;
+ }
+ const allowedScene=()=>!!w&&!projector&&!screening&&scene!=='show';
+ const cookieY=c=>h*(.875+.026*c.lane);
+ function stepCookies(dt){
+  const list=cookies(),moving=playing&&!quiet.matches&&!compactSlow,t=now(),f=cookieSize();
+  for(const c of list){
+   if(!moving||t<c.rest||t-c.dance<1.6)continue;
+   c.x+=c.dir*c.speed*dt;
+   if(c.x<w*.04){c.x=w*.04;c.dir=1}else if(c.x>w*.96){c.x=w*.96;c.dir=-1}
+  }
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+   const a=list[i],b=list[j];
+   if(Math.abs(a.x-b.x)<f*2.2&&(b.x-a.x)*(a.dir-b.dir)>0&&t-a.dance>6&&t-b.dance>6){a.dance=b.dance=t;a.dir*=-1;b.dir*=-1}
+  }
+ }
+ function cookieAt(x,y,touch){
+  const f=cookieSize();
+  return cookies().find(c=>Math.abs(x-c.x)<f*1.3+touchPad(touch)&&Math.abs(y-(cookieY(c)-f))<f*1.7+touchPad(touch));
+ }
+ function drawCookie(c,f,t){
+  const hop=c.hop>=0&&t-c.hop<.6?Math.sin(Math.PI*(t-c.hop)/.6)*f*1.7:0;
+  const dancing=t-c.dance<1.6,turn=dancing?Math.sin((t-c.dance)*9)*.35:0;
+  const step=Math.floor((c.x/(f*.9)))%2,x=c.x,y=cookieY(c)-hop;
+  ctx.save();ctx.translate(x,y);if(turn)ctx.rotate(turn);
+  ctx.font='bold '+f+'px monospace';ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.fillStyle='#e6a868';ctx.fillText('(")',0,-f*1.9);
+  ctx.fillStyle='#d48a4c';ctx.fillText(hop||dancing?'\\:/':'/:\\',0,-f*.95);
+  ctx.fillStyle='#c27a40';ctx.fillText(step&&!hop?'| |':'/ \\',0,0);
+  ctx.restore();
+ }
+ return {
+  tree(cx,top,s){st.tree={cx,top,s}},
+  phase:()=>st.phase,
+  rabbit:()=>st.rabbit,
+  tilt(){if(st.wob<0||quiet.matches)return 0;const t=now()-st.wob;return t<.8?.11*Math.sin(t*18)*(1-t/.8):0},
+  light(){
+   const t=now(),wave=st.wave&&!quiet.matches?{x:st.wave.x,amount:Math.max(0,1-(t-st.wave.at)/1.1)}:null;
+   return {tint:st.tint,wave:wave&&wave.amount>0?wave:null,boost:st.stoke<0||quiet.matches?0:Math.max(0,1-(t-st.stoke)/1.8)};
+  },
+  key:()=>st.version,
+  // The cached backdrop repaints every frame only while the moon wobbles or the aurora answers a finger.
+  live(){const t=now();return st.wob>=0&&t-st.wob<.85||!!st.wave&&t-st.wave.at<1.15},
+  busy(){
+   const t=now();
+   return this.live()||st.streaks.length>0||st.motes.length>0||!!st.owl||st.formedAt&&t-st.formedAt<5||
+    (st.fog&&t-st.fogAt<14)||(!!scenery?.indoor&&playing&&!quiet.matches&&!compactSlow&&allowedScene());
+  },
+  moon(){
+   const m=scenery?.moon;if(!m||st.phase===4||compactDraw()&&compactSlow)return null;
+   const rect=canvas.getBoundingClientRect();return {x:rect.left+m.x,y:rect.top+m.y,r:m.r};
+  },
+  onSky(kind){if(!allowed())return;if(kind==='moonBump')bumpMoon();else if(kind==='moonPass')once('moonPass')},
+  // From the snow layer's own pointer handler, in page coordinates.
+  claim(px,py,touch){
+   if(!allowed()||!scenery?.indoor)return false;
+   const rect=canvas.getBoundingClientRect(),c=cookieAt(px-rect.left,py-rect.top,touch);
+   if(!c)return false;
+   c.hop=now();c.rest=now()+1.2;remark('cookieHop');return true;
+  },
+  // A tap on the canvas that no tree glyph took.
+  tap(x,y,touch){
+   if(!allowed()||!scenery||inTree(x,y))return false;
+   if(scenery.indoor){
+    const hh=scenery.hearth,bx=(x-hh.x)/hh.rx,by=(y-hh.y)/hh.ry;
+    // The firebox, the mantel and the chimney breast all count, since the keeper can cover the lower part.
+    if(Math.abs(bx)<1.15&&by>-3.4&&by<1.2){stoke();return true}
+    if(inWindow(x,y)){wipe(x,y);return true}
+    return false;
+   }
+   const m=scenery.moon;
+   if(m&&Math.hypot(x-m.x,y-m.y)<Math.max(m.r*1.15,touch?30:22)){setPhase();return true}
+   const s=stars(),star=s.findIndex(p=>Math.hypot(x-p.x,y-p.y)<(touch?26:18));
+   if(star>=0){lightStar(star);return true}
+   const p=pineAt(x,y,touch);
+   if(p){shakePine(p);return true}
+   if(scenery.skyline&&y<scenery.skyline(x)-6){wish(x,y);return true}
+   return false;
+  },
+  // Pointer movement over the scenery: a mouse hovering, or a finger that started off the tree.
+  hover(x,y,finger){
+   if(!allowed()||!scenery||inTree(x,y))return;
+   if(scenery.indoor){if(inWindow(x,y))wipe(x,y);return}
+   if(auroraOn()&&y>h*.04&&y<h*.43){
+    const t=now();if(!st.wave||t-st.wave.at>.05||Math.abs(st.wave.x-x)>8)st.wave={x,at:t};
+    if(finger)once('auroraWave');
+   }
+  },
+  drawBack(c){
+   if(!w||!scenery)return;
+   const t=now(),dt=Math.min(.05,t-(st.drawnAt||t));st.drawnAt=t;
+   c.save();c.textAlign='center';c.textBaseline='middle';
+   if(!scenery.indoor&&allowedScene()){
+    const s=stars(),lit=st.lit,big=w<600?13:16;
+    c.font='bold '+Math.round(big*.9)+'px monospace';
+    for(const [a,b] of edges){
+     if(!lit.includes(a)||!lit.includes(b))continue;
+     const A=s[a],B=s[b],n=Math.max(2,Math.floor(Math.hypot(B.x-A.x,B.y-A.y)/8));
+     c.fillStyle='rgba(255,225,161,.55)';
+     for(let k=1;k<n;k++)c.fillText('·',A.x+(B.x-A.x)*k/n,A.y+(B.y-A.y)*k/n);
+    }
+    s.forEach((p,i)=>{
+     const on=lit.includes(i),tw=quiet.matches?1:.6+.4*Math.sin(t*2.2+i*1.7);
+     c.globalAlpha=on?1:.55+.35*tw;c.font='bold '+(on?big+3:big)+'px monospace';
+     c.fillStyle=on?'#ffe1a1':'#c4d4da';c.fillText(on?'*':'+',p.x,p.y);
+    });
+    c.globalAlpha=1;
+    if(st.formedAt&&t-st.formedAt<5){
+     c.globalAlpha=Math.min(1,(t-st.formedAt)/.6)*(1-smooth((t-st.formedAt-3.8)/1.2));
+     c.font=(w<600?13:16)+'px Potato,sans-serif';c.fillStyle='#ffe1a1';c.fillText('트리자리',(s[3].x+s[4].x)/2,s[3].y+big*1.6);c.globalAlpha=1;
+    }
+   }
+   for(const sk of st.streaks){
+    const k=(t-sk.at)/1;if(k>=1)continue;
+    const head=quiet.matches?.5:k,ax=Math.cos(.42),ay=Math.sin(.42),size=w<600?15:19;
+    c.font='bold '+size+'px monospace';
+    ['*','=','=','~','~','-','-','.','.'].forEach((ch,i)=>{
+     c.globalAlpha=Math.max(0,(1-k*k)*(1-i*.1));c.fillStyle=i?'#f1ecd0':'#fff1c4';
+     c.fillText(ch,sk.x+ax*(head*170-i*size*.62),sk.y+ay*(head*170-i*size*.62));
+    });
+   }
+   c.globalAlpha=1;st.streaks=st.streaks.filter(sk=>t-sk.at<1);
+   for(const m of st.motes){
+    const age=t-m.at;m.vy+=m.g*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;
+    c.globalAlpha=Math.max(0,1-age/m.life);c.font='bold '+m.size+'px monospace';c.fillStyle=m.color;c.fillText(m.ch,m.x,m.y);
+   }
+   c.globalAlpha=1;st.motes=st.motes.filter(m=>t-m.at<m.life);
+   if(st.owl){
+    const age=t-st.owl.at;
+    if(age>5)st.owl=null;
+    else if(quiet.matches||age%2.2<1.95){c.globalAlpha=Math.min(1,age/.4)*(1-smooth((age-4.2)/.8));c.font='bold '+st.owl.size+'px monospace';c.fillStyle='#ffd584';c.fillText('o o',st.owl.x,st.owl.y);c.globalAlpha=1}
+   }
+   if(scenery.window){
+    // Twelve by nine fog cells in a tiny canvas, stretched with smoothing so the mist has soft edges.
+    const r=scenery.window,fog=fogCells();
+    if(!st.mist){st.mist=document.createElement('canvas');st.mist.width=14;st.mist.height=11;st.mistImage=st.mist.getContext('2d').createImageData(14,11)}
+    const data=st.mistImage.data;
+    for(let j=0;j<11;j++)for(let i=0;i<14;i++){
+     const k=(j*14+i)*4,ci=clamp((i-1)/11.99)*11.99|0,cj=clamp((j-1)/8.99)*8.99|0,v=i&&j&&i<13&&j<10?fog[cj*12+ci]:.5;
+     data[k]=206;data[k+1]=216;data[k+2]=224;data[k+3]=Math.round(255*.3*v);
+    }
+    for(let i=0;i<fog.length;i++)fog[i]=Math.min(1,fog[i]+dt*.07);
+    st.mist.getContext('2d').putImageData(st.mistImage,0,0);
+    const cw=r.w/12,chh=r.h/9;c.imageSmoothingEnabled=true;c.drawImage(st.mist,r.x-cw,r.y-chh,r.w+2*cw,r.h+2*chh);
+   }
+   if(scenery.indoor)stepCookies(dt);
+   c.restore();
+  },
+  drawFront(c){
+   if(!scenery?.indoor||!allowedScene())return;
+   const f=cookieSize(),t=now();
+   for(const k of cookies())drawCookie(k,f,t);
+  }
+ };
+})();
 let groundOrigin=0,portraitGround=false;
 function mobileGround(){
  portraitGround=matchMedia('(max-width:760px)').matches&&h>=w*.82;
@@ -5216,7 +5558,8 @@ let backdrop=null,backdropKey='',backdropAt=-Infinity;
 function paintBackdrop(c,cx,top,s,compact){
  c.fillStyle='#04070c';c.fillRect(0,0,w,h);
  c.drawImage(sky,0,0,w,h);
- if(!compact)WinterScenery.light(c,scenery,w,h,quiet.matches?0:clock);
+ WinterScenery.drawMoon(c,scenery?.moon,skyFx.phase(),skyFx.rabbit(),skyFx.tilt());
+ if(!compact)WinterScenery.light(c,scenery,w,h,quiet.matches?0:clock,skyFx.light());
  // Keep the dimming on the scenery plane, including animated fire and aurora.
  // The soft centre follows the tree through zoom, pan and message reveals.
  c.save();
@@ -5235,9 +5578,9 @@ function drawBackdrop(cx,top,s,compact){
  if(fire){paintBackdrop(ctx,cx,top,s,compact);return}
  if(!backdrop||backdrop.width!==canvas.width||backdrop.height!==canvas.height){
   backdrop=document.createElement('canvas');backdrop.width=canvas.width;backdrop.height=canvas.height;backdropKey=''}
- const key=[cx,top,s,compact,w,h].join(),now=performance.now();
+ const key=[cx,top,s,compact,w,h,skyFx.key()].join(),now=performance.now();
  const aurora=!compact&&scenery?.curtain&&!quiet.matches;
- if(key!==backdropKey||backdrop.sky!==sky||aurora&&now-backdropAt>200){
+ if(key!==backdropKey||backdrop.sky!==sky||aurora&&now-backdropAt>200||skyFx.live()){
   const b=backdrop.getContext('2d');b.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
   paintBackdrop(b,cx,top,s,compact);backdropKey=key;backdrop.sky=sky;backdropAt=now;
  }
@@ -5374,6 +5717,7 @@ function paint(){
  function ink(x,y,char,col){ctx.fillStyle=col;ctx.fillText(char,x,y)}
  const compact=compactDraw();
  drawBackdrop(cx,top,s,compact);
+ skyFx.tree(cx,top,s);skyFx.drawBack(ctx);
  if(!compact||!compactSlow)snowField?.flyby(ctx,canvas.getBoundingClientRect());
 
  let gaze=angle;
@@ -5636,6 +5980,7 @@ function paint(){
   ctx.save();ctx.globalAlpha=smooth(lead>1&&!quiet.matches?(t-.75)/.25:t);
   ctx.drawImage(glow('#ffe0a5'),point.x-span/2,point.y-span/2,span,span);ctx.restore();
  }
+ skyFx.drawFront(ctx);
  if(f>0&&letter)windLetter(letter,age,transform,first,s,wide);
 }
 const items=[];
@@ -5675,7 +6020,7 @@ function loop(now){
 
  for(const [id,at] of newLights)if(now/1000-at>=2.6){newLights.delete(id);redraw=true}
  for(const [key,at] of effects)if(nowSeconds()-at>2.6){effects.delete(key);redraw=true}
- if(redraw||!composing&&(branchFocus||birdVisit||arrival>=0||effects.size||newLights.size||hangRings.length)){redraw=false;paintWithBudget()}}
+ if(redraw||!composing&&(branchFocus||birdVisit||arrival>=0||effects.size||newLights.size||hangRings.length||skyFx.busy())){redraw=false;paintWithBudget()}}
  if(!composing&&!quiet.matches&&playing&&!document.hidden&&!bench.hidden&&view==='craft'&&step!=='tray'&&spinDrag===null&&now-lastTurntable>95){
   yaw+=.018;thumbnail(preview,model,pigment,yaw);lastTurntable=now;
  }
@@ -6350,6 +6695,10 @@ canvas.onpointerdown=e=>{
  gesture={x:e.clientX,y:e.clientY,last:e.clientX,lastY:e.clientY,drag:false,canMove:onScene||zoom>1};
 };
 canvas.onpointermove=e=>{
+ // A hovering mouse, or a finger that began away from the tree, brushes the aurora and the misted window.
+ if(!pointers.has(e.pointerId)?e.pointerType==='mouse'&&!e.buttons:gesture&&!gesture.canMove&&pointers.size===1){
+  const rect=canvas.getBoundingClientRect();skyFx.hover(e.clientX-rect.left,e.clientY-rect.top,e.pointerType==='touch');
+ }
  if(!pointers.has(e.pointerId))return;
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&pointers.size===2){setZoom(pinch.zoom*spread()/pinch.distance);return}
@@ -6364,7 +6713,9 @@ canvas.onpointermove=e=>{
 function releasePointer(e){
  if(!pointers.delete(e.pointerId))return;
  if(e.type==='pointerup'&&gesture&&!gesture.drag){
-  const rect=canvas.getBoundingClientRect();touchObject(pick(e.clientX-rect.left,e.clientY-rect.top));
+  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,hit=pick(x,y);
+  // A tap no tree glyph took goes to the scenery behind it (moon, sky, hearth, window, pines).
+  if(hit)touchObject(hit);else if(pointers.size===0&&skyFx.tap(x,y,e.pointerType==='touch'))redraw=true;
  }
  if(e.type==='pointerup'&&gesture?.drag&&gesture.canMove)remark(zoom>1?'pan':'turn');
  gesture=null;
@@ -6408,7 +6759,8 @@ function traceBranch(origin){
 snowField=window.openSnowWorkshop({groundDock:()=>!remote||keeperDock(),footsteps:{
  enabled:()=>!projector&&!screening&&bench.hidden&&preferences.backdrop!=='hearth'&&id('snow-tools').hidden,
  branch:traceBranch,preview:!remote
-},outdoor:()=>!projector&&(!!remote||scene!=='before')&&enabled('wildlife')&&preferences.backdrop!=='hearth',weather:snowLevel,quiet:()=>quiet.matches,paused:()=>!playing,renderProfile:()=>compactDraw()
+},sky:()=>({moon:skyFx.moon()}),onSky:kind=>skyFx.onSky(kind),claim:(x,y,touch)=>skyFx.claim(x,y,touch),
+outdoor:()=>!projector&&(!!remote||scene!=='before')&&enabled('wildlife')&&preferences.backdrop!=='hearth',weather:snowLevel,quiet:()=>quiet.matches,paused:()=>!playing,renderProfile:()=>compactDraw()
  ?{pixelRatio:1,flakeFactor:.66,frameMs:32,layoutMs:220,suspend:writerFocused(),flybyLayer:compactSlow}
  :{...desktopTier>=2?{pixelRatio:1,flakeFactor:desktopTier>=3?.66:.85,frameMs:desktopTier>=3?32:0}:desktopTier?{pixelRatio:1.5}:{},...deskHold()?{frameMs:32}:{}}});
 window.addEventListener('atelier:thaw',()=>{canopySnow=0;flakesOnBranches=[];redraw=true});
@@ -6538,7 +6890,7 @@ const dialogue={
  deer:'저기, 빨간 코 루돌프가 고삐만 달고 지나가요. 썰매를 번쩍 들어 루돌프 쪽으로 데려가 볼까요?',
  deerAlone:'저기, 빨간 코 루돌프가 고삐만 달고 지나가요. 썰매만 있으면 같이 날 수 있을 텐데요.',
  sledAsk:'썰매는 어떻게 만드냐고요? 먼저 3단 눈사람부터 만들어 볼까요?',
- sledAgain:'썰매는 루돌프가 타고 날아갔어요. 하나 더 만들어 볼까요? 이번에도 3단 눈사람부터예요.',
+ sledAgain:'썰매는 루돌프가 끌고 날아갔어요. 하나 더 만들면 그 뒤에 이어 붙일 수 있어요. 이번에도 3단 눈사람부터예요.',
  sledHave:'썰매는 벌써 눈밭에 있어요! 좌우로 쭉 밀어 보거나, 루돌프가 지나갈 때 번쩍 들어 보세요.',
  buildStart:'눈이 소복하게 쌓인 곳을 누른 채 옆으로 쓱 굴려 보세요. 동그란 눈덩이가 생겨요.',
  buildBall:'좋아요, 눈덩이가 생겼어요! 하나 더 굴려서 이 눈덩이 위에 살짝 올려 보세요.',
@@ -6548,6 +6900,36 @@ const dialogue={
  guideSled:'찾았다! 썰매가 눈사람 속에 숨어 있었네요. 루돌프가 다시 지나가면 썰매를 번쩍 들어 가까이 데려가 보세요.',
  snowMenu:'눈밭에서 무얼 하고 놀까요?',
  santa:'아, 이제야 둘이 만났네요. 오늘 밤엔 지붕 위에서 방울 소리가 나겠어요.',
+ train:'썰매가 한 대 더 붙었어요! 행렬이 점점 길어지네요.',
+ trainDone:'썰매 다섯 대 행렬 완성! 오늘 밤 하늘에서 제일 긴 행렬이에요.',
+ trainFull:'행렬이 벌써 꽉 찼어요. 썰매는 다섯 대까지 끌 수 있대요.',
+ deerTrain:'저기, 루돌프가 썰매를 끌고 와요. 눈밭 썰매를 번쩍 들어 맨 뒤에 붙여 볼까요?',
+ deerPoke:'루돌프가 신났나 봐요. 코가 반짝 빛났어요!',
+ moonPass:'방금 봤어요? 루돌프가 달 앞을 지나갔어요. 코만 빨갛게 빛나네요.',
+ moon0:'달이 다시 동그랗게 차올랐어요.',
+ moon1:'어, 달이 조금 기울었네요.',
+ moon2:'반쪽만 남았어요. 나머지는 어디 갔을까요?',
+ moon3:'손톱만큼 남았어요. 초승달이에요.',
+ moon4:'달이 잠깐 숨었어요. 한 번 더 누르면 돌아와요.',
+ moonBump:'콩! 썰매가 달에 부딪혀서 별가루가 떨어져요.',
+ moonBump2:'콩! 또 맞았어요. 달이 간지러운가 봐요.',
+ moonRabbit:'어? 달 속에 누가 있어요. 떡방아 찧던 토끼가 깼나 봐요.',
+ wish1:'별똥별이에요! 소원 빌었어요?',
+ wish2:'또 떨어졌어요. 오늘은 별이 잘 떨어지는 밤인가 봐요.',
+ wish3:'오늘 밤 별똥별은 여기까지예요. 소원은 세 개면 충분하죠?',
+ wishDone:'오늘 밤 별똥별은 다 떨어졌어요. 내일 밤에 또 만나요.',
+ auroraTint:'별똥별 대신 오로라 빛깔이 바뀌었어요. 누를 때마다 달라져요.',
+ auroraWave:'오로라가 손끝을 따라 일렁여요.',
+ starOne:'유난히 반짝이는 별이네요. 비슷한 별이 몇 개 더 있어요.',
+ starSome:'별을 하나 더 이었어요. 무슨 모양이 될까요?',
+ starsDone:'트리자리 완성! 오늘 밤 하늘에도 트리가 떴어요.',
+ fireStoke:'장작 하나 더! 불티가 톡톡 튀어요.',
+ fireRoar:'불이 활활 타올라요. 손이 따뜻해지죠?',
+ fireOut:'벽난로 불이 꺼져 있어요. 트리 주인이 설정에서 다시 지필 수 있어요.',
+ windowWipe:'창에 서린 김을 닦았어요. 바깥에 눈이 소복하네요.',
+ cookieHop:'쿠키가 깜짝 놀라 폴짝 뛰었어요!',
+ pineSnow:'털썩! 가지에 쌓였던 눈이 떨어졌어요.',
+ owl:'어? 나무 사이에서 누가 쳐다봐요. 부엉이였네요.',
  cookie:'가만히 들어 봐요. 저 상자 안에서 누가 발을 구르고 있어요.'
 };
 const ornamentLines=['유리 솔방울의 비늘마다 빛이 걸렸어요.','동그란 방울에 작은 눈꽃이 피었네요.','겨울 종이 까딱, 하고 인사하네요.','유리 고드름이 맑고 길쭉하게 반짝여요.','리본 팽이는 한 바퀴 돌 때가 제일 예뻐요.','조그만 등불 안에 따뜻한 불빛이 담겼네요.','벨벳 리본의 양쪽 끝자락이 살랑이네요.'];
@@ -6636,7 +7018,9 @@ function announceClue(key){
  if(wake)wakingUntil=performance.now()+5500;
  if(buildStep&&guideBuild(key))return;
  if(key==='full'){speak('');speak(dialogue.full,['clear'],true);return}
- if(!wake&&!['sled','santa','two','deer','cookie'].includes(key)){remark(key);return}
+ if(!wake&&!['sled','santa','train','trainDone','two','deer','deerTrain','cookie'].includes(key)){remark(key);return}
+ if(key==='deerTrain'&&(deerGreeted||performance.now()<wakingUntil))return;
+ if(key==='deerTrain')deerGreeted=true;
  if(key==='deer'){
   if(deerGreeted||performance.now()<wakingUntil)return;
   deerGreeted=true;
@@ -6644,7 +7028,7 @@ function announceClue(key){
   if(!hasSled()){speak(dialogue.deerAlone);lastClue='deer';afterLine(2400,()=>{if(lastClue==='deer')askSled()});return}
  }
  if(key==='cookie')cookieHeard=true;
- if(key==='santa')deerGreeted=false;
+ if(['santa','train','trainDone'].includes(key))deerGreeted=false;
  if(sledGuide&&key==='sled'){sledGuide=false;speak(dialogue.guideSled);lastClue=key;return}
  speak(dialogue[key]);
  lastClue=key;
