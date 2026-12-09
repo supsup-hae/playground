@@ -23,6 +23,30 @@
   for(const el of [craft,panel])new MutationObserver(sync).observe(el,{attributes:true,attributeFilter:['hidden','data-step']});
   sync();
  }
+ // The next-step button lives in a dock under the scrolling part of the window, so it is never pushed
+ // off screen on short phones. Whatever still overflows gets a faded edge and a "more below" chip.
+ const scroller=panel?.querySelector('.panel-scroll'),compose=panel?.querySelector('#compose');
+ if(panel&&scroller&&compose){
+  const dock=document.createElement('div');dock.className='lp-dock';
+  scroller.after(dock);dock.append(compose);
+  const more=document.createElement('button');more.type='button';more.className='lp-more';more.tabIndex=-1;
+  more.setAttribute('aria-hidden','true');more.innerHTML='<span>아래로 더 있어요</span><b>↓</b>';
+  more.onclick=()=>scroller.scrollBy({top:Math.max(80,scroller.clientHeight*.7),behavior:'smooth'});
+  panel.append(more);
+  let queued=0;
+  const check=()=>{queued=0;
+   dock.hidden=compose.hidden;
+   const left=scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop-(parseFloat(getComputedStyle(scroller).paddingBottom)||0);
+   const on=!panel.hidden&&left>16;panel.toggleAttribute('data-lp-more',on);
+   if(on)panel.style.setProperty('--lp-more-bottom',Math.max(0,panel.clientHeight-scroller.offsetTop-scroller.offsetHeight)+'px');
+  };
+  const later=()=>{if(!queued)queued=requestAnimationFrame(check)};
+  scroller.addEventListener('scroll',later,{passive:true});
+  new ResizeObserver(later).observe(scroller);
+  if(craft)new ResizeObserver(later).observe(craft);
+  new MutationObserver(later).observe(panel,{attributes:true,subtree:true,attributeFilter:['hidden','data-step']});
+  addEventListener('resize',later);check();
+ }
  // On phones the guest window stops above the keeper's speech bubble, wherever the bubble sits (it rises once the sled is found).
  const room=document.querySelector('#atelier-window'),bubble=document.querySelector('#speech');
  if(room&&bubble){

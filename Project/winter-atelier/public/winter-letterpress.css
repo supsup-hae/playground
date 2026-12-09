@@ -19,21 +19,21 @@ html[data-winter-ui="connecting"] .winter-action{
 }
 /* Primary on letter paper or the cream bubble: a red postage stamp. */
 html[data-shared] #console #publish,
-html[data-shared] #atelier-window #craft .primary,
+html[data-shared] #atelier-window :is(#craft,.lp-dock) .primary,
 html[data-shared] #speech #npc-letter{
  background:var(--lp-red)!important;color:var(--lp-paper-hi)!important;border:0!important;border-radius:6px!important;
  outline:1.5px dashed #fbf1dc99;outline-offset:-6px;box-shadow:0 3px 0 #4e1b1f!important;
  font:400 18px/1.2 Potato,system-ui,sans-serif!important;text-decoration:none!important;
  transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease
 }
-html[data-shared] #atelier-window #craft .primary .post-action-icon{color:inherit}
+html[data-shared] #atelier-window :is(#craft,.lp-dock) .primary .post-action-icon{color:inherit}
 :is(html[data-winter-ui="home"] .winter-story form button,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,html[data-winter-ui="connecting"] .winter-action):hover{background:#fff3d9!important}
-:is(html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary,html[data-shared] #speech #npc-letter):hover{background:var(--lp-red-hi)!important}
+:is(html[data-shared] #console #publish,html[data-shared] #atelier-window :is(#craft,.lp-dock) .primary,html[data-shared] #speech #npc-letter):hover{background:var(--lp-red-hi)!important}
 /* Pressing a stamp: it thuds down onto the paper. */
 :is(html[data-winter-ui="home"] .winter-story form button,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,html[data-winter-ui="connecting"] .winter-action):active{transform:rotate(-1.2deg) translateY(3px) scale(.96);box-shadow:0 1px 0 var(--lp-shade)!important}
-:is(html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary,html[data-shared] #speech #npc-letter):active{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 #4e1b1f!important}
-:is(html[data-winter-ui="home"] .winter-story form button,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,html[data-winter-ui="connecting"] .winter-action,html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary,html[data-shared] #speech #npc-letter):focus-visible{box-shadow:0 0 0 3px var(--lp-focus)!important}
-:is(html[data-shared] #console #publish,html[data-shared] #atelier-window #craft .primary):disabled{opacity:.55;transform:none}
+:is(html[data-shared] #console #publish,html[data-shared] #atelier-window :is(#craft,.lp-dock) .primary,html[data-shared] #speech #npc-letter):active{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 #4e1b1f!important}
+:is(html[data-winter-ui="home"] .winter-story form button,html[data-winter-ui]:is([data-winter-ui="account"],[data-winter-ui="create"]) button,html[data-winter-ui="connecting"] .winter-action,html[data-shared] #console #publish,html[data-shared] #atelier-window :is(#craft,.lp-dock) .primary,html[data-shared] #speech #npc-letter):focus-visible{box-shadow:0 0 0 3px var(--lp-focus)!important}
+:is(html[data-shared] #console #publish,html[data-shared] #atelier-window :is(#craft,.lp-dock) .primary):disabled{opacity:.55;transform:none}
 
 /* Secondary on a dark scene: a dark stamp with a cream perforation. */
 html[data-winter-ui="home"] main a[href="/account"],
@@ -189,4 +189,35 @@ html[data-shared] #atelier-window .panel-head .lp-steps li{min-height:36px;font-
  html[data-keyboard-open][data-shared] #atelier.hanging #atelier-window:has(#craft[data-step=write]) .panel-head{min-height:44px;padding:4px 6px 0 14px!important}
  html[data-keyboard-open][data-shared] #atelier.hanging #craft[data-step=write] :is(.return,#object,.journey-prompt){display:none!important}
  html[data-keyboard-open][data-shared] #atelier-window:has(#craft[data-step=write]) button.lp-report{display:none!important}
+}
+
+/* ---------- Guest window: the next step is always in reach ---------- */
+/* The next-step stamp sits in a dock under the scrolling part, so short phones never hide it. */
+html[data-shared] #atelier-window .lp-dock{flex:0 0 auto;padding:8px clamp(10px,1.5vw,24px) 2px;position:relative;z-index:1}
+html[data-shared] #atelier-window .lp-dock[hidden]{display:none}
+html[data-shared] #atelier-window .lp-dock #compose{margin:0;width:100%}
+/* Wide desks keep the stamp under the colour column, where it used to be. */
+@media (min-width:900px) and (min-height:520px){
+ html[data-shared] #atelier.hanging #atelier-window .lp-dock{
+  container-type:inline-size;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+  column-gap:clamp(14px,1.7vw,38px);padding:10px var(--desk-pad,24px) clamp(14px,1.6vw,30px)
+ }
+ html[data-shared] #atelier.hanging #atelier-window .lp-dock #compose{grid-column:2}
+ @container (max-width:390px){html[data-shared] #atelier.hanging #atelier-window .lp-dock #compose{grid-column:1/-1}}
+}
+/* When more of the window is below, its lower edge fades and a small chip points down. */
+html[data-shared] #atelier-window[data-lp-more] .panel-scroll{
+ -webkit-mask-image:linear-gradient(#000 calc(100% - 46px),#0000 100%);mask-image:linear-gradient(#000 calc(100% - 46px),#0000 100%)
+}
+html[data-shared] #atelier-window .lp-more{
+ position:absolute;left:50%;bottom:calc(var(--lp-more-bottom,0px) + 6px);transform:translateX(-50%);z-index:2;
+ display:none;align-items:center;gap:6px;min-height:30px;padding:3px 13px;margin:0;width:auto;
+ background:var(--lp-paper-hi);color:var(--lp-ink-soft);border:1px solid var(--lp-rule);border-radius:999px;
+ box-shadow:0 3px 10px #2b211833;font:400 13px/1 Potato,system-ui,sans-serif;white-space:nowrap;cursor:pointer
+}
+html[data-shared] #atelier-window[data-lp-more] .lp-more{display:flex}
+html[data-shared] #atelier-window .lp-more b{font:700 15px/1 system-ui,sans-serif;color:var(--lp-red)}
+@media(prefers-reduced-motion:no-preference){
+ html[data-shared] #atelier-window .lp-more b{animation:lp-nudge 1.3s ease-in-out infinite}
+ @keyframes lp-nudge{50%{transform:translateY(3px)}}
 }
