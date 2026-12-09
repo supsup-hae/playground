@@ -12,6 +12,8 @@ const probe=` window.snowProbe={
     balls:balls.map(({x,y,r,bed})=>({x,y,r,bed:!!bed})),
     sleds:sleds.map(s=>({u:s.u,v:s.v})),contour:Array.from({length:width+1},(_,x)=>surfaceY(floor,x))}),
    saved:()=>{saveSnow();return JSON.parse(localStorage.getItem(storageKey))},
+   limit:()=>Array.from(floor.capacity,(_,j)=>floorLimit(floor,j)),
+   pour:(x,mass)=>deposit(floor,x,mass),
   };
 `;
 const source=fs.readFileSync(input,'utf8');
@@ -140,6 +142,27 @@ function slopes(st){
     await p.close();
     console.log('PASS first bird, then '+(reduce?'static':'paired hop')+' footprints:',stem);
    }
+   // A tall saved hill is cut down on load, shed snow cannot climb past the ceiling, and the thaw button melts it all.
+   for(const reducedMotion of ['reduce','no-preference']){
+    const [hill,he]=await makePage(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion},{...base,dock:null,floor:Array(50).fill(260),balls:[{x:.3,r:14,u:.3}]});
+    const loaded=await hill.evaluate(()=>({s:snowProbe.read(),limit:snowProbe.limit()}));
+    assert.ok(loaded.s.contour.every(y=>loaded.s.h-y<=Math.max(...loaded.limit)+.5),'saved hill was not cut down');
+    await hill.evaluate(()=>{for(let i=0;i<40;i++)snowProbe.pour(195,400)});
+    const poured=await hill.evaluate(()=>({s:snowProbe.read(),limit:snowProbe.limit()}));
+    assert.ok(poured.s.h-Math.min(...poured.s.contour)<=Math.max(...poured.limit)+.5,'shed snow piled past the ceiling');
+    const melt=hill.locator('#snow-melt');
+    assert.equal(await melt.isVisible(),true);
+    const box=await melt.boundingBox();assert.ok(box.x+box.width>=375&&box.y<=20,'thaw button is not in the top-right corner');
+    await melt.tap();
+    await hill.waitForFunction(()=>snowProbe.read().total<.01,null,{timeout:5000});
+    const after=await hill.evaluate(()=>({s:snowProbe.read(),saved:snowProbe.saved()}));
+    assert.equal(after.s.balls.length,1,'the thaw removed a snowball');
+    assert.ok(after.saved.floor.every(v=>v===0),'melted snow came back after reload');
+    await hill.waitForTimeout(3000);
+    assert.ok((await hill.evaluate(()=>snowProbe.read().total))<.01,'fresh flakes piled up right after the thaw');
+    assert.deepEqual(he,[]);await hill.close();
+   }
+   console.log('PASS floor ceiling, saved hill cut, thaw button');
    const [replay,re]=await makePage(browser,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'},{...base,dock:null});
    await replay.locator('[data-scene="after"]').click();
    for(let i=0;i<2;i++){
