@@ -29,7 +29,11 @@
 #snow-melt:disabled{opacity:.62;cursor:default}
 @media(prefers-reduced-motion:no-preference){#snow-melt:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #b88f5c}#snow-melt.melting .melt-mark{animation:melt-glow .8s ease-in-out 2 alternate}@keyframes melt-glow{to{color:#f0a040;text-shadow:0 0 8px #ffd584}}}
 [data-shared] #atelier[data-role=manager] ~ #snow-melt{top:calc(max(14px,env(safe-area-inset-top)) + 54px)}
-[data-projector] #snow-melt,#atelier.show ~ #snow-melt,body.viewing #snow-melt{display:none}
+[data-projector] #snow-melt,#atelier.show ~ #snow-melt,body.viewing #snow-melt,body:has(#atelier-window:not([hidden])) #snow-melt{display:none}
+/* The owner's settings window never covers the keeper. On wide screens it opens on the left, where the hidden console was;
+   on phones it stops above the keeper and his bubble. The keeper stays on top either way. */
+@media(min-width:761px) and (min-height:461px){[data-shared] #atelier[data-role=manager]:not(.hanging) #atelier-window{left:var(--pad);right:auto}}
+@media(max-width:760px){[data-shared] #atelier[data-role=manager]:not(.hanging) #atelier-window{bottom:var(--keeper-clearance)!important;max-height:min(43dvh,calc(100dvh - var(--keeper-clearance) - 72px))!important}}
 @media (max-width:640px) {#snow-tools {padding:12px 14px}#snow-tools .snow-title{cursor:default}}
 
 #snow-tools .snow-scope {margin:2px 0 0;color:#afc2bb;font-size:13px}
@@ -3216,12 +3220,14 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   window.dispatchEvent(new CustomEvent('keeper:clue',{detail:'sled'}));
   spawnPowder(x,runnerY(x)-10,10);paint();
  }
+ // The thin layer the ground starts with on every visit.
+ function floorBase(pos){return 5.2+2.1*Math.sin(pos*12+.4)**2+1.0*Math.sin(pos*33+.65)**2}
  function makeBank(left,top,span,isFloor,previous){
   const length=Math.max(2,Math.ceil(span/cell)+1),depth=new Float32Array(length);
   for(let i=0;i<length;i++){
    const pos=i/(length-1);
    if(previous){const j=pos*(previous.depth.length-1),k=Math.floor(j);depth[i]=previous.depth[k]+(previous.depth[Math.ceil(j)]-previous.depth[k])*(j-k)}
-   else if(isFloor)depth[i]=5.2+2.1*Math.sin(pos*12+.4)**2+1.0*Math.sin(pos*33+.65)**2;
+   else if(isFloor)depth[i]=floorBase(pos);
   }
   // Broad wind pockets, smaller knuckles and thin lips at both ends.
   const seed=previous?.seed??(++bankSeed*61+Math.random()*29);
@@ -3436,11 +3442,11 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   return volume;
  }
  // Magic thaw: the piled snow sinks away with warm sparks rising from it. Snowmen and sleds stay put.
- let thaw=null,warmUntil=0;const sparks=[];
+ let thaw=null,resettle=false;const sparks=[];
  function melt(){
   if(thaw||!floor)return false;
   window.dispatchEvent(new CustomEvent('atelier:thaw'));
-  warmUntil=performance.now()+25000;
+  resettle=true;
   if(quiet()){
    floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
    alignResting();saveSnow();paint();onStatus('','melt');return true;
@@ -3449,6 +3455,17 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
  }
  function stepThaw(dt){
   for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.age+=dt;if(p.age>=p.life){sparks.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy*=.985}
+  // After a thaw, falling snow lays the ground's usual thin layer back down over about fifteen seconds.
+  // This runs even while the scene is still, so the ground looks the same as after a reload.
+  if(resettle&&!thaw&&floor){
+   const intensity=clamp(Number(weather())||0,0,1),n=floor.depth.length;let low=false;
+   if(intensity>0)for(let j=0;j<n;j++){
+    const goal=floorBase(j/(n-1)),depth=floor.depth[j];
+    if(depth<goal){floor.depth[j]=Math.min(goal,depth+goal*dt*(.35+intensity)/14);low=true}
+   }else low=true;
+   if(!low)resettle=false;
+   alignResting();
+  }
   if(!thaw)return;
   thaw.t+=dt;
   const k=clamp(thaw.t/thaw.dur,0,1),left=1-k*k*(3-2*k),ratio=thaw.left>0?left/thaw.left:0;thaw.left=left;
@@ -3513,7 +3530,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
    if(!bed&&f.y>=surfaceY(floor,f.x))bed=floor;
    if(bed){
     // Weather limits new snowfall. Snow already piled by hand keeps its height.
-    if(intensity>0&&performance.now()>=warmUntil)deposit(bed,f.x,((f.drift?1.6:1.15)+f.seed*.65)*(.60+intensity),.24+.76*intensity);
+    if(intensity>0)deposit(bed,f.x,((f.drift?1.6:1.15)+f.seed*.65)*(.60+intensity),.24+.76*intensity);
     flakes.splice(n,1);
    }
   }
@@ -4153,7 +4170,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   rest(b,bank);alignResting();paint();onStatus('',integrated?'perchFloor':'perch');return true;
  }
  function reset(){
-  flakes.length=balls.length=powder.length=sleds.length=0;drag=null;deer=null;track=null;finishTraces();passStart=skyClock+nextPass('first');floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
+  resettle=false;thaw=null;flakes.length=balls.length=powder.length=sleds.length=0;drag=null;deer=null;track=null;finishTraces();passStart=skyClock+nextPass('first');floor.depth.fill(0);for(const b of ledges)b.depth.fill(0);
   document.body.classList.remove('sled-found','sled-flown');saveSnow();
   onStatus('눈사람들과 작별하고 새하얀 눈밭을 펴 두었어요.','clearSnow');paint();
  }

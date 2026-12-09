@@ -59,6 +59,12 @@ html[data-shared]:not([data-projector]) #companion #gnome canvas{
  }
 }
 /* On a computer the keeper's bubble is wider than the keeper and grows to the left, its tail still pointing at the keeper. */
+/* Between the phone and computer layouts the keeper and his bubble share one row, so the row grows with the bubble
+   instead of squeezing it into the keeper's own column. */
+@media (min-width:761px) and (max-width:899px) and (min-height:521px){
+ html[data-shared]:not([data-projector]) #companion{width:auto;max-width:calc(100vw - 16px)}
+ html[data-shared]:not([data-projector]) #companion #speech{width:max-content;max-width:min(340px,calc(100vw - var(--keeper-width) - var(--keeper-right) - 22px));align-self:center}
+}
 @media (min-width:900px) and (min-height:521px){
  html[data-shared]:not([data-projector]) #companion{align-items:flex-end}
  html[data-shared]:not([data-projector]) #companion #speech{
