@@ -44,10 +44,12 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   }
  }
  function sledX(s){return clamp(s.u*width,23,width-23)}
- // Keep only the latest sled Rudolph flew away with; the page knows a sled only while one waits on the ground.
+ // Rudolph pulls up to five sleds as a train; the page knows a sled only while one waits on the ground.
+ const trainMax=5,trainInks=['#c15153','#4f8f6a','#5d7fc0','#c98a3d','#9a64b4'];
+ const flownCount=()=>sleds.reduce((n,s)=>n+(s.santa?1:0),0);
  function syncSleds(){
   const flown=sleds.filter(s=>s.santa);
-  for(const s of flown.slice(0,-1))sleds.splice(sleds.indexOf(s),1);
+  for(const s of flown.slice(0,-trainMax))sleds.splice(sleds.indexOf(s),1);
   track=sleds.some(s=>!s.santa)?dockBank()||null:null;
   document.body.classList.toggle('sled-found',sleds.some(s=>!s.santa));
  }
@@ -60,7 +62,7 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   ctx.fillStyle='#ffe0a2';ctx.fillText('|| ||',-1,-1);
   ctx.fillStyle='#d89e53';ctx.fillText('=====/)',0,3);ctx.restore();
  }
- const deerScale=()=>width>=1280?1.72:width>=761?1.48:1.32;
+ const deerScale=()=>width>=1280?1.72:width>=761?1.48:1.32,loopTime=1.3;
  const nextPass=(kind)=>kind==='first'?42+Math.random()*14:kind==='team'?68+Math.random()*24:91+Math.random()*30;
  let skyClock=0,passStart=nextPass('first'),deer=null,skyOpen=false;
  const deerSprites=new Map();
@@ -103,14 +105,26 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const scale=deerScale(),frame=quiet()?0:Math.floor(skyClock*8)%4;
   ctx.save();ctx.translate(deer.x-stage.left,deer.y-stage.top);
   ctx.scale(deer.dir*scale,scale);
+  // A poked Rudolph turns one loop in the air around a point above his back; the train follows.
+  const loop=deer.poked==null||quiet()?1:(skyClock-deer.poked)/loopTime;
+  if(loop<1){const turn=loop<.5?2*loop*loop:1-2*(1-loop)**2;ctx.translate(0,-30);ctx.rotate(-turn*Math.PI*2);ctx.translate(0,30)}
   if(deer.team){
    ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.fillStyle='#d4a462';ctx.fillText('~~~~~~',-58,-2);
-   ctx.fillStyle='#e87d72';ctx.fillText('/^',-85,-18);ctx.fillStyle='#f1dec0';ctx.fillText('o',-83,-13);
-   ctx.fillStyle='#c15153';ctx.fillText('(O)[###]',-93,-4);
-   ctx.fillStyle='#f3cd88';ctx.fillText('====/)',-93,4);
+   for(let i=0;i<deer.team;i++){
+    const ox=-i*80;
+    ctx.fillStyle='#d4a462';ctx.fillText('~~~~~~',-58+ox,-2);
+    if(i===0){ctx.fillStyle='#e87d72';ctx.fillText('/^',-85,-18);ctx.fillStyle='#f1dec0';ctx.fillText('o',-83,-13)}
+    ctx.fillStyle=trainInks[i%trainInks.length];ctx.fillText(i===0?'(O)[###]':'{%}[###]',-93+ox,-4);
+    ctx.fillStyle='#f3cd88';ctx.fillText('====/)',-93+ox,4);
+   }
   }
   ctx.drawImage(deerSprite(frame),-50,-36,102,61);
+  const flash=deer.poked==null?0:1-(skyClock-deer.poked)/1.4;
+  if(flash>0){
+   const glow=ctx.createRadialGradient(36,-13,0,36,-13,13);
+   glow.addColorStop(0,'rgba(255,214,204,'+flash+')');glow.addColorStop(.45,'rgba(255,109,98,'+(flash*.7)+')');glow.addColorStop(1,'rgba(255,109,98,0)');
+   ctx.fillStyle=glow;ctx.fillRect(23,-26,26,26);
+  }
   ctx.restore();
  }
  function advanceSky(dt){
@@ -118,13 +132,16 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(!skyOpen){skyOpen=true;passStart=skyClock+nextPass('first')}
   if(paused()&&!quiet())return;
   skyClock+=dt;
-  const team=sleds.some(s=>s.santa)&&!sleds.some(s=>!s.santa),duration=team?24:16;
-  if(!deer&&skyClock>=passStart)deer={start:skyClock,dir:Math.random()<.5?-1:1,team};
+  if(!deer&&skyClock>=passStart){
+   const team=flownCount(),waiting=sleds.some(s=>!s.santa)&&team<trainMax,room=Math.min(trainMax,team+(waiting?1:0));
+   // The margin leaves room for one more sled, so a sled joining mid-flight never makes the train jump.
+   deer={start:skyClock,dir:Math.random()<.5?-1:1,team,duration:team?24+2*(team-1):16,margin:room?126+80*(room-1):55,poked:null};
+  }
   if(!deer)return;
-  const t=(skyClock-deer.start)/duration;
-  if(t>=1){deer=null;passStart=skyClock+nextPass(team?'team':'solo');return}
+  const t=(skyClock-deer.start)/deer.duration;
+  if(t>=1){passStart=skyClock+nextPass(deer.team?'team':'solo');deer=null;return}
   const u=quiet()?.65:t;
-  const margin=deerScale()*(deer.team?126:55);
+  const margin=deerScale()*deer.margin;
   deer.x=deer.dir===1?-margin+u*(width+2*margin):width+margin-u*(width+2*margin);
   deer.y=height*((width<600?.32:.20)+.042*Math.sin(u*5+.6));
  }
@@ -738,6 +755,10 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   const obscured=ledges.some(b=>insideBody(b,x,y));
   const hit=!obscured&&[...balls].reverse().find(b=>Math.hypot(x-b.x,y-b.y)<b.r+(touch?12:4));
   if(overKeeper&&!hit)return;
+  if(!overKeeper&&!hit&&deer&&outdoor()&&Math.hypot(x-deer.x,y-deer.y)<deerScale()*(touch?40:32)){
+   if(deer.poked==null||skyClock-deer.poked>loopTime+.4){deer.poked=skyClock;onStatus('루돌프가 코를 반짝이며 한 바퀴 돌았어요.')}
+   e.preventDefault();e.stopImmediatePropagation();return;
+  }
   const sled=!overKeeper&&track&&!obscured&&!(hit&&Math.hypot(x-hit.x,y-hit.y)<hit.r)&&[...sleds].reverse().find(s=>!s.santa&&Math.abs(x-sledX(s))<25&&Math.abs(y-(s.y??runnerY(sledX(s)))+10)<(touch?20:13));
   if(sled){
    sled.v=0;drag={id:e.pointerId,sled,element:e.target,lastX:x,lastY:y,startY:y,lifted:sled.y!=null,offsetY:(sled.y??runnerY(sledX(sled)))-y,offsetX:sledX(sled)-x,at:e.timeStamp};
@@ -791,9 +812,13 @@ window.AtelierSnow = function AtelierSnow({surfaces=()=>[], outdoor=()=>true, we
   if(!drag||e.pointerId!==drag.id)return;
   if(drag.sled&&(quiet()||paused()||e.type==='pointercancel'||e.timeStamp-drag.at>120))drag.sled.v=0;
   if(drag.sled){
-   const s=drag.sled,canMerge=deer&&!deer.team&&outdoor()&&drag.lifted&&e.type!=='pointercancel';
-   if(canMerge&&Math.hypot(e.clientX-deer.x,e.clientY-deer.y)<44*deerScale()){
-    s.santa=true;s.y=null;deer.team=true;syncSleds();onStatus('루돌프가 썰매를 끌고 밤하늘로 날아올랐어요!');saveSnow();
+   const s=drag.sled,canMerge=deer&&outdoor()&&drag.lifted&&e.type!=='pointercancel',near=canMerge&&Math.hypot(e.clientX-deer.x,e.clientY-deer.y)<44*deerScale();
+   if(near&&flownCount()>=trainMax){
+    s.y=null;s.spin=0;onStatus('행렬이 벌써 꽉 찼어요. 썰매는 다섯 대까지예요.');
+   }else if(near){
+    sleds.splice(sleds.indexOf(s),1);sleds.push(s);
+    s.santa=true;s.y=null;syncSleds();deer.team=flownCount();
+    onStatus(deer.team===1?'루돌프가 썰매를 끌고 밤하늘로 날아올랐어요!':deer.team<trainMax?'썰매가 한 대 더 붙었어요!':'썰매 다섯 대 행렬 완성!');saveSnow();
    }else if(quiet()||paused()||e.type==='pointercancel'){s.y=null;s.spin=0}
    else if(drag.lifted){const vy=e.timeStamp-drag.at>120?0:s.vy||0;s.spinRate=Math.sign(s.v||1)*Math.min(9,Math.abs(s.v)/55);s.vy=vy}
    else if(drag.kick>160&&s.v&&e.timeStamp-drag.crestAt<180)launch(s,drag.kick*.72);
