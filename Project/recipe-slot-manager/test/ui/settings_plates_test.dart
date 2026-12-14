@@ -259,6 +259,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('색온도 모드에서 K 값을 못 읽었으면 WB 판 배지가 센다', (tester) async {
+    int unread() => tester
+        .widgetList<UnreadBadge>(find.byType(UnreadBadge))
+        .fold(0, (sum, b) => sum + b.count);
+
+    values = {...camera, 'whiteBalance': wbColorTemperature.toDouble()};
+    await pump(tester);
+    final withoutKelvin = unread();
+
+    values = {...values, 'colorTemperature': 5000};
+    await pump(tester);
+    expect(withoutKelvin - unread(), 1);
+  });
+
   testWidgets('모르는 WB 코드는 모드를 고르기 전까지만 보인다', (tester) async {
     values = {...camera}..remove('whiteBalance');
     tester.view
