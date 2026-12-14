@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:recipe_slot_manager/ble/ble_link.dart';
 import 'package:recipe_slot_manager/camera/android_ptp_transport.dart';
 import 'package:recipe_slot_manager/camera/camera_log.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -129,6 +130,7 @@ Future<void> _start(WidgetsBinding binding) async {
         library: library,
         photos: photos,
         placeLogger: placeLogger,
+        bluetooth: Platform.isAndroid ? ChannelBleLink() : null,
         headerActions: [
           SyncBar(
             sync: sync,

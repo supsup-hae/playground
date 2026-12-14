@@ -11,10 +11,17 @@ import 'package:recipe_slot_manager/design/screen_parts.dart';
 /// at a time pops up like a picked card, going round C1–C7. The guidance is a dim
 /// note, not boxed blocks; what to check opens only when asked.
 class WaitingSlots extends StatefulWidget {
-  const WaitingSlots({super.key});
+  const WaitingSlots({super.key, this.onBluetooth});
 
   /// Opens and closes the "if it does not connect" steps.
   static const helpKey = ValueKey('waiting-slots-help');
+
+  /// Reads the camera's settings backup over Bluetooth (phase 7a).
+  static const bluetoothKey = ValueKey('waiting-slots-bluetooth');
+
+  /// Shown only where Bluetooth reading exists (Android). It needs no USB:
+  /// with the cable in, the camera answers a Bluetooth backup busy.
+  final VoidCallback? onBluetooth;
 
   /// How long each card stays picked before the next one pops up.
   static const step = Duration(milliseconds: 450);
@@ -122,6 +129,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
         children: [
           _note(),
           _helpToggle(),
+          ?_bluetooth(),
           AnimatedSize(
             duration: AppMotion.of(context, AppMotion.fade),
             curve: AppMotion.ease,
@@ -170,6 +178,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
                 children: [
                   _note(),
                   _helpToggle(),
+                  ?_bluetooth(),
                   AnimatedSize(
                     duration: AppMotion.of(context, AppMotion.fade),
                     curve: AppMotion.ease,
@@ -197,15 +206,31 @@ class _WaitingSlotsState extends State<WaitingSlots>
     child: TextButton.icon(
       key: WaitingSlots.helpKey,
       onPressed: () => setState(() => _help = !_help),
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.textMuted,
-        padding: EdgeInsets.zero,
-        // Keeps the theme's font; only the size changes.
-        textStyle: DefaultTextStyle.of(context).style.copyWith(fontSize: 12),
-      ),
+      style: _quiet(),
       icon: Icon(_help ? AppIcons.caretDown : AppIcons.caretRight, size: 14),
       label: const Text('연결이 안 될 때'),
     ),
+  );
+
+  Widget? _bluetooth() => switch (widget.onBluetooth) {
+    null => null,
+    final onPressed => Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: WaitingSlots.bluetoothKey,
+        onPressed: onPressed,
+        style: _quiet(),
+        icon: const Icon(AppIcons.downloadSimple, size: 14),
+        label: const Text('블루투스로 백업 읽기'),
+      ),
+    ),
+  };
+
+  ButtonStyle _quiet() => TextButton.styleFrom(
+    foregroundColor: AppColors.textMuted,
+    padding: EdgeInsets.zero,
+    // Keeps the theme's font; only the size changes.
+    textStyle: DefaultTextStyle.of(context).style.copyWith(fontSize: 12),
   );
 
   /// The checks as dim lines under the toggle: no frame, no fill.

@@ -11,6 +11,7 @@ class MainActivity : FlutterActivity() {
     private var photoChannel: PhotoChannel? = null
     private var geocoderChannel: GeocoderChannel? = null
     private var locationChannel: LocationChannel? = null
+    private var bleChannel: BleChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,6 +37,10 @@ class MainActivity : FlutterActivity() {
         locationChannel = location
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LocationChannel.CHANNEL)
             .setMethodCallHandler(location)
+        val bleMethods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BleChannel.CHANNEL)
+        val ble = BleChannel(this, bleMethods)
+        bleChannel = ble
+        bleMethods.setMethodCallHandler(ble)
     }
 
     override fun onRequestPermissionsResult(
@@ -45,6 +50,7 @@ class MainActivity : FlutterActivity() {
     ) {
         if (photoChannel?.onPermissionResult(requestCode) == true) return
         if (locationChannel?.onPermissionResult(requestCode) == true) return
+        if (bleChannel?.onPermissionResult(requestCode) == true) return
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
@@ -66,6 +72,8 @@ class MainActivity : FlutterActivity() {
         geocoderChannel = null
         locationChannel?.dispose()
         locationChannel = null
+        bleChannel?.dispose()
+        bleChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

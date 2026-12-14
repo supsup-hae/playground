@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
 import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:flutter/services.dart';
+import 'package:recipe_slot_manager/ble/ble_link.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
 import 'package:recipe_slot_manager/design/brand_mark.dart';
@@ -93,6 +94,7 @@ class AppShell extends StatefulWidget {
     required this.library,
     required this.photos,
     this.placeLogger,
+    this.bluetooth,
     this.headerActions = const [],
     this.initialIndex = 0,
     this.landFromBoot = false,
@@ -113,6 +115,9 @@ class AppShell extends StatefulWidget {
 
   /// 세트를 카메라에 저장한 뒤 위치와 세트를 기록한다.
   final PlaceLogger? placeLogger;
+
+  /// Bluetooth backup reading on the camera tab (Android only).
+  final BleLink? bluetooth;
 
   /// 연결 버튼 앞에 놓을 버튼 (동기화 등).
   final List<Widget> headerActions;
@@ -260,6 +265,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
           session: widget.session,
           library: widget.library,
           placeLogger: widget.placeLogger,
+          bluetooth: widget.bluetooth,
         ),
         _ => PhotosPage(
           setup: widget.photos,

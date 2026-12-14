@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/ble/ble_backup.dart';
+import 'package:recipe_slot_manager/ble/ble_link.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
@@ -28,6 +30,7 @@ import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
+import 'package:recipe_slot_manager/ui/ble_backup_dialog.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/restore_dialog.dart';
@@ -43,10 +46,15 @@ class SlotsPage extends StatefulWidget {
     required this.session,
     required this.library,
     this.placeLogger,
+    this.bluetooth,
   });
 
   /// Records where a set was saved from the set row.
   final PlaceLogger? placeLogger;
+
+  /// Reads the settings backup over Bluetooth while no camera is on USB
+  /// (phase 7a). Null hides it; the app passes one on Android only.
+  final BleLink? bluetooth;
 
   /// A set in the row above the slots. Tests find it by set id.
   static ValueKey<String> loadoutKey(String id) => ValueKey('slot-set-$id');
@@ -649,7 +657,21 @@ class _SlotsPageState extends State<SlotsPage> {
   Widget _empty() {
     final model = _session.model;
     // No camera: the tab's own shape with blank slots (WaitScreen plan B).
-    if (model == null) return const WaitingSlots();
+    if (model == null) {
+      return WaitingSlots(
+        onBluetooth: switch (widget.bluetooth) {
+          null => null,
+          final link => () => showBleBackupDialog(
+            context,
+            BleBackupReader(
+              link,
+              directory: _session.backups.directory,
+              log: _session.log,
+            ),
+          ),
+        },
+      );
+    }
     final Widget? dial = _session.busy ? DialSpinLoader(model: model) : null;
     final Widget? below = switch (model) {
       _ when _session.busy => null,

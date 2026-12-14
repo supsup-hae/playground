@@ -21,12 +21,11 @@
 
 2026-12-04 다시 정함: 범위는 그대로 7a 이고, 사람이 `bluetooth-research.md` 의 "실기기 관찰 절차"로 관찰 기록을 뜨면 7a 를 시작한다.
 
+2026-12-14 사람이 "7-a 작업 시작"을 요청했다. 읽기 절차는 관찰 기록 대신 공개 자료(maam00/fujikit `docs/FUJIFILM-PROTOCOL.md` §3.5–3.6, daveroz/Fuji_Remote, 둘 다 MIT)로 정했다(`bluetooth-research.md` "다시 조사 (2026-12-14)"). 관찰 기록은 이제 7a 의 조건이 아니고, 실기기에서 안 될 때 원인을 찾는 데 쓴다. D1–D4 는 그대로다.
+
 ## 7a 범위
 
-착수 조건: 사용자가 관찰 기록과 백업 두 벌을 준비하면 구현한다.
-
-- 사전 조건(사용자): `docs/bluetooth-research.md` 의 관찰 절차로 XApp 백업·복원 기록과 백업 두 벌을 만든다. 기록은 저장소에 올리지 않는다
-- 관찰 기록으로 파일 서비스의 읽기 절차(파일 이름 쓰기 → 모드 → 조각 읽기)를 확정한 뒤 구현한다
+착수 조건: ~~사용자가 관찰 기록과 백업 두 벌을 준비하면 구현한다~~ → 공개 절차로 시작함(2026-12-14). 백업 두 벌은 7b 슬롯 위치 찾기에 쓴다.
 - 채널: `recipe_slot_manager/ble`(`BleChannel.kt`). `MainActivity.configureFlutterEngine` 에서 다른 채널과 같이 `MethodChannel` 로 등록하고, 권한 결과는 `onRequestPermissionsResult` 에서 넘긴다. 메서드:
   - `requestAccess` → bool (블루투스 연결·검색 권한)
   - `readBackup` → `{model, bytes}` (페어링·연결·파일 읽기를 한 번에). 오류 코드 `denied`·`disabled`·`notFound`·`notPaired`·`busy`·`protocol`
@@ -35,6 +34,27 @@
 - 화면: 사용자 설정 탭에 "블루투스로 백업 읽기"(Android). 받은 파일 이름과 크기를 로그에 남긴다
 - 도구: `tool/backup_diff.dart` — 두 `backup.dat` 의 다른 바이트 위치를 출력한다
 - 시험: 가짜 채널로 페어링 상태·읽기 조각 이어 붙이기·크기 검사
+
+## 진행 (2026-12-14)
+
+- [x] `BleChannel.kt`: 검색(제조사 0x04D8), OS 페어링(6자리 확인), 연결(MTU 517, 서비스 찾기 3번), 읽기·쓰기·알림 켜기/끄기. 한 번에 한 작업, 15초 제한
+- [x] `lib/ble/`: 채널(`ble_link.dart`), UUID 와 광고(`fuji_gatt.dart`), 조각·합계·파일 정보·zlib 풀기(`file_transfer.dart`), 흐름(`ble_backup.dart`)
+- [x] 저장: 백업 폴더에 `camera-<기종>-<UTC>.dat`(풀린 파일), 같은 이름이면 실패. 카메라별 식별 번호는 `backups/ble-cameras.json`
+- [x] 화면: 카메라 탭 "연결 안 됨"의 "블루투스로 백업 읽기"(Android). 진행 단계·받은 크기·결과를 창에 보이고 기록에 남긴다
+- [x] 도구: `tool/backup_diff.dart`
+- [x] 시험: 가짜 `BleLink` 로 성공·페어링·식별 번호 거부·없음·예전 방식·바쁨·답 없음·합계 틀림·덮어쓰기 막기
+- [ ] 실기기(Android + X-T5): `unverified.md` §12
+- [ ] Kotlin 컴파일: 클라우드 컨테이너에서 Maven Central 이 429 로 막혀 확인 못 함(아래 "구현 중 바뀐 점")
+
+### 구현 중 바뀐 점
+
+- 채널을 `readBackup` 한 번에 하지 않고, Kotlin 은 GATT 읽기·쓰기·알림만 맡고 절차는 Dart 가 한다(PTP 채널과 같은 나눔). 절차를 가짜 링크로 시험할 수 있다
+- 보안 방식(펌웨어 4.30 이후 X-T5) 만 한다. 예전 방식(4바이트 토큰) 카메라는 `notSecure` 로 펌웨어를 올리라고 알린다(Fuji_Remote 와 같은 선택)
+- 카메라에 알리는 앱 이름은 "Recipe Slot Manager" 다. XApp 이라고 하지 않는다
+- 식별 번호: 처음엔 카메라가 준 값의 넷째 바이트를 0x20 으로 바꿔 돌려주고, 그 값을 저장해 다음 연결에 쓴다. 카메라가 거부하면 카메라 값으로 다시 한 번 연결한다(Fuji_Remote)
+- 받은 파일은 zlib(78 9C)으로 오는 기종이 있어 풀어서 저장한다. `FUJIFILMX-BACKUP` 머리가 아니면 저장하지 않는다
+- 메뉴 자리: 계획은 "사용자 설정 탭"이었고, USB 가 꽂혀 있으면 카메라가 블루투스 백업에 "바쁨"으로 답하므로(fujikit) USB 연결 전 화면에만 둔다
+- 오류 코드에 `unsupported`(BLE 없음), `notSecure`, `noAnswer`, `exists` 를 더했다
 
 ## NOT Building (지금)
 - 블루투스 복원·슬롯 쓰기(7b)
