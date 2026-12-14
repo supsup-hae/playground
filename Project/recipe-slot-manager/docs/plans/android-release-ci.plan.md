@@ -10,7 +10,8 @@ D5 를 바꿈: release 키는 맥에서 만들어 비밀번호 관리자에 백�
 - [x] 4. 같은 태그 릴리스에 맥 앱도 붙인다(사람 요청). `macos` 작업이 `macos-latest` 에서 `flutter build macos --release` → `codesign --verify` → `.app` 과 응용 프로그램 폴더 바로가기를 담은 DMG(`hdiutil create -format UDZO`, 처음에는 zip 이었다가 사람 요청으로 바꿈) → Release 에 붙이기. 서명은 지금처럼 ad-hoc(`CODE_SIGN_IDENTITY = "-"`)이고 공증은 하지 않는다. 두 작업이 동시에 Release 를 만들 수 있어 `.github/scripts/attach-to-release.sh` 가 올리기 → 없으면 만들기 → 그사이 생겼으면 다시 올리기 순으로 한다
 - [x] 5. main 병합마다 자동 릴리스(사람 요청, 2026-12-04). `version` 작업이 버전을 정한다: 태그 푸시는 그 태그, main 푸시는 바뀐 파일에 앱 파일이 없으면 건너뛰고, 병합한 PR 라벨(`release:skip`·`release:minor`·`release:major`, 없으면 패치)로 최근 `v*` 태그에서 다음 번호를 골라 병합 커밋에 태그를 단다(이미 단 태그가 있으면 그것). `GITHUB_TOKEN` 으로 만든 태그는 워크플로를 다시 부르지 않아서 같은 실행에서 빌드·릴리스한다. `pubspec.yaml` 은 main 이 보호되어 있어 고쳐 올리지 않는다. 앱 파일 거르기를 `paths` 로 하지 않은 것은 같은 `push` 아래 태그 푸시까지 걸러질 수 있어서다
 - [x] 6. 저장소에 다른 프로젝트(`Project/winter-atelier`)가 들어와 레시피 앱 것으로 나눔(사람 요청, 2026-12-04): 워크플로 이름 `recipe-slot-manager-release.yml`, 태그 `recipe-v*`(이전 `v1.0.0` 에서 이어감), 라벨 `recipe-release:*`. 파일 이름을 바꾸면 실행 번호가 1 부터 다시 시작해 버전 코드에 100 을 더한다(`v1.0.0` 의 버전 코드는 3)
-- [ ] 7. 사람: 비밀값 올리기, 병합 뒤 첫 태그로 확인
+- [x] 7. 브라우저로 받은 맥 앱이 Gatekeeper("Apple은 … 확인할 수 없습니다")에 막힘(사람 확인, 2026-12-04). 공증(연 99달러) 대신 `tool/install-macos.sh` 를 더함(사람이 고름): `gh release download` 로 받은 파일에는 격리 표시가 붙지 않는다. SHA-256 확인, `/Applications` 에 덮어 깔기, 앱이 켜져 있으면 멈춤
+- [ ] 8. 사람: 비밀값 올리기, 병합 뒤 첫 태그로 확인
 
 ## 맥 앱 서명·공증 (하지 않음)
 
