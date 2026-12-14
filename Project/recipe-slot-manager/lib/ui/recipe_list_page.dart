@@ -1289,13 +1289,7 @@ class _FilmTile extends CustomPainter {
     for (var i = 0; i < count; i++) {
       final x = start + i * _pitch;
       for (final y in [_edge, size.height - _edge - _hole]) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(x, y, _hole, _hole),
-            const Radius.circular(0.5),
-          ),
-          holes,
-        );
+        canvas.drawRect(Rect.fromLTWH(x, y, _hole, _hole), holes);
       }
     }
   }

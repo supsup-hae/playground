@@ -421,8 +421,10 @@ class _WhiteBalancePlate extends StatelessWidget {
     // Only a slot's blank is a value that was not read (see SlotSection).
     final badge = onClear == null
         ? UnreadBadge(
-            UnreadBadge.countOf(const [
+            UnreadBadge.countOf([
               'whiteBalance',
+              // Kelvin is read only while the mode is colour temperature.
+              if (wb == wbColorTemperature) 'colorTemperature',
               'wbShiftRed',
               'wbShiftBlue',
             ], values),
@@ -593,7 +595,7 @@ class _UnknownMode extends StatelessWidget {
               '알 수 없는 값',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: AppColors.text),
+              style: TextStyle(fontSize: 12, color: AppColors.text),
             ),
           ),
           Text(

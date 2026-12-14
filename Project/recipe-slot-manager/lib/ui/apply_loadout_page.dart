@@ -231,7 +231,8 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
         AppSpacing.lg,
         0,
         AppSpacing.lg,
-        AppSpacing.lg + (underPlate ? 0 : ShutterBar.insetOf(context)),
+        // This context sits above ShutterPage's scope, so insetOf would give 0.
+        AppSpacing.lg + (underPlate ? 0 : ShutterBar.height),
       ),
       // Wide windows keep "now → set" within one glance, centred with the
       // shutter right under it (N1).
