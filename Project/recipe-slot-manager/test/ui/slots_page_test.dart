@@ -538,7 +538,10 @@ void main() {
     // not a mode the app knows.
     await connectAndRead(tester);
 
-    expect(find.textContaining('인식할 수 없는 설정값 (0x0001)'), findsWidgets);
+    expect(find.text('알 수 없는 값'), findsWidgets);
+    expect(find.text('0x0001'), findsWidgets);
+    // Plates with values the app could not name say how many (N4).
+    expect(find.textContaining('못 읽음'), findsWidgets);
   });
 
   testWidgets('카메라가 없으면 제목과 빈 슬롯 C1–C7을 보이고, 확인할 것은 눌러야 펼친다', (tester) async {

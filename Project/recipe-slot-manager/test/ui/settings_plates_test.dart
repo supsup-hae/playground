@@ -123,9 +123,9 @@ void main() {
     await pump(tester);
     // The mode in the list; the K scale carries the same official name and
     // only shows once the mode is picked.
-    expect(find.text('COLOR TEMPERATURE'), findsOneWidget);
+    expect(find.text('COLOR TEMP.'), findsOneWidget);
 
-    await pick(tester, 'COLOR TEMPERATURE');
+    await pick(tester, 'COLOR TEMP.');
 
     expect(values['whiteBalance'], wbColorTemperature);
     values = {...values, 'colorTemperature': 5500};
@@ -289,9 +289,9 @@ void main() {
       ),
     );
 
-    expect(find.text('인식할 수 없는 설정값 (0x8020)'), findsOneWidget);
+    expect(find.bySemanticsLabel('알 수 없는 값 (0x8020)'), findsOneWidget);
     await pick(tester, 'DAYLIGHT');
-    expect(find.text('인식할 수 없는 설정값 (0x8020)'), findsNothing);
+    expect(find.bySemanticsLabel('알 수 없는 값 (0x8020)'), findsNothing);
   });
 
   testWidgets('빈 값의 줄을 고르면 설정 단추 없이 바로 선택지가 보이고, 누르면 값이 정해진다', (tester) async {

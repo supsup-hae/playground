@@ -53,6 +53,11 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
   List<SlotSnapshot>? _current;
   Duration? _elapsed;
 
+  /// Off the phone layout the shutter sits right under the plate (N1),
+  /// offered on this slot instead of the page's bottom strip. Not disposed,
+  /// like [ShutterPage]'s: an offerer clears it a frame after it is gone.
+  final _plateSlot = ShutterSlot();
+
   CameraSession get _session => widget.session;
 
   @override
@@ -107,24 +112,29 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
             Expanded(
               child: ListenableBuilder(
                 listenable: Listenable.merge([_session, widget.library]),
-                builder: (context, _) => SaveOfferer(
-                  // Offered once C1–C7 are read to compare against.
-                  offer: _current == null
-                      ? null
-                      : SaveOffer(
-                          label: '카메라에 저장',
-                          onSave: _session.busy ? null : _write,
-                          busy: _session.busy,
-                          saved: 'C1–C7',
-                        ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _header(),
-                      Expanded(child: _body()),
-                    ],
-                  ),
-                ),
+                builder: (context, _) {
+                  final offerer = SaveOfferer(
+                    // Offered once C1–C7 are read to compare against.
+                    offer: _current == null
+                        ? null
+                        : SaveOffer(
+                            label: '카메라에 저장',
+                            onSave: _session.busy ? null : _write,
+                            busy: _session.busy,
+                            saved: 'C1–C7',
+                          ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _header(),
+                        Expanded(child: _body()),
+                      ],
+                    ),
+                  );
+                  return _underPlate(context)
+                      ? ShutterScope(slot: _plateSlot, child: offerer)
+                      : offerer;
+                },
               ),
             ),
           ],
@@ -132,6 +142,9 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       ),
     );
   }
+
+  /// The shutter goes right under the plate instead of the page's bottom.
+  bool _underPlate(BuildContext context) => !AppBreakpoints.isCompact(context);
 
   /// Title and set name, time taken, save (Figma 25:2).
   Widget _header() {
@@ -212,55 +225,65 @@ class _ApplyLoadoutPageState extends State<ApplyLoadoutPage> {
       for (final d in diffs)
         if (d.changing) 'C${d.current.slot}',
     ];
+    final underPlate = _underPlate(context);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.lg,
         0,
         AppSpacing.lg,
-        AppSpacing.lg,
+        AppSpacing.lg + (underPlate ? 0 : ShutterBar.insetOf(context)),
       ),
-      // Wide windows keep "now → set" within one glance.
+      // Wide windows keep "now → set" within one glance, centred with the
+      // shutter right under it (N1).
       child: Align(
-        alignment: Alignment.topLeft,
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _plateMaxWidth),
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: AppDecor.panel,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, diff) in diffs.indexed)
-                  // The rows come in as one wave the first time (B2-2);
-                  // a read again keeps them and only their words change.
-                  KeyedSubtree(
-                    key: ApplyLoadoutPage.slotKey(diff.current.slot),
-                    child: Reveal(
-                      index: i,
-                      child: _ApplyLine(diff: diff, first: i == 0),
-                    ),
-                  ),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: AppColors.divider)),
-                  ),
-                  child: Text(
-                    changed.isEmpty
-                        ? '바뀌는 슬롯 없음'
-                        : '바뀌는 슬롯 ${changed.length}개 · ${changed.join(', ')}',
-                    style: const TextStyle(fontSize: 14, color: AppColors.text),
-                  ),
-                ),
-              ],
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _plate(diffs, changed),
+              if (underPlate) ShutterBar(slot: _plateSlot),
+            ],
           ),
         ),
       ),
     );
   }
 
-  static const _plateMaxWidth = 880.0;
+  Widget _plate(List<SlotDiff> diffs, List<String> changed) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: AppDecor.panel,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, diff) in diffs.indexed)
+          // The rows come in as one wave the first time (B2-2);
+          // a read again keeps them and only their words change.
+          KeyedSubtree(
+            key: ApplyLoadoutPage.slotKey(diff.current.slot),
+            child: Reveal(
+              index: i,
+              child: _ApplyLine(diff: diff, first: i == 0),
+            ),
+          ),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.divider)),
+          ),
+          child: Text(
+            changed.isEmpty
+                ? '바뀌는 슬롯 없음'
+                : '바뀌는 슬롯 ${changed.length}개 · ${changed.join(', ')}',
+            style: const TextStyle(fontSize: 14, color: AppColors.text),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  static const _plateMaxWidth = 720.0;
 }
 
 /// 슬롯 하나의 카메라 값과 넣을 레시피, 그 사이에 바뀌는 것. 화면과 떨어진 순수 계산.

@@ -73,7 +73,62 @@ List<SlotChange> fieldChanges(
 
 /// What the screen shows for a camera code the app cannot name, so the code
 /// can be looked up (docs/unverified.md).
-String unknownCodeText(int raw) => '인식할 수 없는 설정값 (0x${propLabel(raw)})';
+String unknownCodeText(int raw) => '알 수 없는 값 (0x${propLabel(raw)})';
+
+/// `못 읽음 6` on a plate head: how many of its values the camera did not
+/// give or the app cannot name (N4). Nothing when all were read.
+class UnreadBadge extends StatelessWidget {
+  const UnreadBadge(this.count, {super.key});
+
+  final int count;
+
+  /// Values of [ids] with nothing read.
+  static int countOf(Iterable<String> ids, Map<String, double> values) =>
+      ids.where((id) => values[id] == null).length;
+
+  @override
+  Widget build(BuildContext context) => count == 0
+      ? const SizedBox.shrink()
+      : Text(
+          '못 읽음 $count',
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AppColors.chip,
+          ),
+        );
+}
+
+/// One line under an editor saying its value was not read, shrunk rather
+/// than broken mid-word, and the button that reads the camera again.
+class UnreadNote extends StatelessWidget {
+  const UnreadNote(this.text, {super.key, this.onReread});
+
+  final String text;
+  final VoidCallback? onReread;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: AppSpacing.sm,
+    children: [
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          maxLines: 1,
+          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+        ),
+      ),
+      if (onReread case final reread?)
+        OutlinedButton.icon(
+          onPressed: reread,
+          icon: const Icon(AppIcons.arrowsClockwise, size: 16),
+          label: const Text('다시 불러오기'),
+        ),
+    ],
+  );
+}
 
 /// 값의 필름 이름. 없으면 빈 글.
 String filmOf(Map<String, double> values) {
@@ -458,7 +513,11 @@ class SlotSection extends StatelessWidget {
     this.unknown = const {},
     this.rowHeight,
     this.fill = false,
+    this.onReread,
   });
+
+  /// Reads the camera again, offered under a value that was not read.
+  final VoidCallback? onReread;
 
   /// Height of a value row; null is the usual 40 (taller on phones). A
   /// recipe editor fitted to the window sets it between 32 and 40.
@@ -515,15 +574,27 @@ class SlotSection extends StatelessWidget {
                     horizontal: AppSpacing.md,
                   ),
                   decoration: const BoxDecoration(gradient: AppDecor.plate),
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: AppType.dialFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: AppColors.plateText,
-                    ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontFamily: AppType.dialFamily,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                            color: AppColors.plateText,
+                          ),
+                        ),
+                      ),
+                      // A recipe's blank keeps the camera's value; only a
+                      // slot's blank is a value that was not read.
+                      if (onClear == null)
+                        UnreadBadge(
+                          UnreadBadge.countOf(fields.map((f) => f.id), values),
+                        ),
+                    ],
                   ),
                 ),
                 _filling(
@@ -752,27 +823,32 @@ class SlotSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.sm,
       children: [
-        if (note != null)
-          Text(note, style: const TextStyle(color: AppColors.textMuted)),
         Align(
           alignment: Alignment.topCenter,
-          child: FieldValueEditor(
-            key: ValueKey('editor-${field.id}'),
-            field: field,
-            value: value,
-            resetValue: camera[field.id],
-            showLabel: false,
-            beside: narrow,
-            onChanged: (v) => onChanged(field, v),
-            // Tapping the picked value again keeps the camera's.
-            onCleared: clear == null || value == null
-                ? null
-                : () => clear(field),
+          // Dimmed while it holds nothing read; picking a value still works.
+          child: Opacity(
+            opacity: note == null ? 1 : _unreadOpacity,
+            child: FieldValueEditor(
+              key: ValueKey('editor-${field.id}'),
+              field: field,
+              value: value,
+              resetValue: camera[field.id],
+              showLabel: false,
+              beside: narrow,
+              onChanged: (v) => onChanged(field, v),
+              // Tapping the picked value again keeps the camera's.
+              onCleared: clear == null || value == null
+                  ? null
+                  : () => clear(field),
+            ),
           ),
         ),
+        if (note != null) UnreadNote(note, onReread: onReread),
       ],
     );
   }
+
+  static const _unreadOpacity = 0.35;
 }
 
 /// A value row with its editor under it. The editor folds open; the one it

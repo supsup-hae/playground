@@ -10,6 +10,7 @@ import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
 import 'package:recipe_slot_manager/camera/slot_snapshot.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/film_canister.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
@@ -551,7 +552,10 @@ class _RecipeListPageState extends State<RecipeListPage> {
                     ].where((t) => t.isNotEmpty).join(' · '),
                     slot: null,
                     selected: false,
-                    thumbnail: _thumbnail(setting.photos),
+                    thumbnail: _thumbnail(
+                      setting.photos,
+                      filmDefaultColor(setting.values),
+                    ),
                     trailing: AppIconButton(
                       label: '레시피로 저장',
                       onPressed: () =>
@@ -605,7 +609,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
       slot: slot,
       selected: wide ? recipe.id == selected : peeked,
       open: wide ? null : peeked,
-      thumbnail: _thumbnail(usage.photos),
+      thumbnail: _thumbnail(usage.photos, filmColor(recipe)),
       onTap: wide
           ? () => _view(context, recipe)
           : () => setState(() => _peekedId = peeked ? null : recipe.id),
@@ -651,8 +655,9 @@ class _RecipeListPageState extends State<RecipeListPage> {
     ),
   );
 
-  /// The newest photo shot with it, drawn small; a blank tile without one.
-  Widget _thumbnail(List<IndexedPhoto> shot) {
+  /// The newest photo shot with it, drawn small; without one, a piece of
+  /// film in the recipe's [color] (N5).
+  Widget _thumbnail(List<IndexedPhoto> shot, Color? color) {
     final photo = shot.firstOrNull;
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -660,7 +665,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
         width: 40,
         height: 28,
         child: photo == null
-            ? const ColoredBox(color: AppColors.surfaceRaised)
+            ? CustomPaint(painter: _FilmTile(color ?? AppColors.surfaceRaised))
             : PhotoThumbnail(photo: photo, thumbnails: photos.thumbnails),
       ),
     );
@@ -1264,4 +1269,37 @@ class _TagToggle extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A recipe's colour as a small piece of film: the colour with a row of
+/// sprocket holes along the top and the bottom, like the photo strip's.
+class _FilmTile extends CustomPainter {
+  const _FilmTile(this.color);
+
+  final Color color;
+
+  static const _hole = 3.0, _pitch = 6.0, _edge = 2.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = color);
+    final holes = Paint()..color = AppColors.recess.withValues(alpha: 0.55);
+    final count = ((size.width - _edge * 2) / _pitch).floor();
+    final start = (size.width - (count * _pitch - (_pitch - _hole))) / 2;
+    for (var i = 0; i < count; i++) {
+      final x = start + i * _pitch;
+      for (final y in [_edge, size.height - _edge - _hole]) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, y, _hole, _hole),
+            const Radius.circular(0.5),
+          ),
+          holes,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FilmTile old) => old.color != color;
 }

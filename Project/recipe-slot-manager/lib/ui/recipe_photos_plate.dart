@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion_icon.dart';
+import 'package:recipe_slot_manager/design/slot_dots.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/library/library_store.dart';
@@ -8,6 +10,7 @@ import 'package:recipe_slot_manager/photo/photo_query.dart';
 import 'package:recipe_slot_manager/photo/photo_source.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/photo_detail_page.dart';
+import 'package:recipe_slot_manager/ui/photo_sources_panel.dart';
 import 'package:recipe_slot_manager/ui/photo_thumbnail.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 import 'package:recipe_slot_manager/ui/recipe_photo_strip.dart';
@@ -77,6 +80,33 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
     );
   }
 
+  /// No photo shot with it: the empty part every screen uses (R3, N2),
+  /// with the folder picker only while no folder is set up.
+  Widget _empty() => ListenableBuilder(
+    listenable: widget.setup.store,
+    builder: (context, _) {
+      final store = widget.setup.store;
+      final noFolder = store.sources.isEmpty && store.photos.isEmpty;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+        child: Center(
+          child: EmptyState(
+            '사진 없음',
+            icon: AppIcons.images,
+            action: noFolder
+                ? FilledButton.icon(
+                    onPressed: () =>
+                        showPhotoSources(context, widget.setup, adding: true),
+                    icon: const MotionIcon(AppIcons.folderOpen),
+                    label: const Text('사진 폴더 고르기'),
+                  )
+                : null,
+          ),
+        ),
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final photos = widget.photos;
@@ -103,10 +133,7 @@ class _RecipePhotosPlateState extends State<RecipePhotosPlate> {
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
         child: photos.isEmpty
-            ? const Text(
-                '사진 없음',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-              )
+            ? _empty()
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.sm,
