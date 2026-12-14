@@ -45,6 +45,7 @@
 - [x] 시험: 가짜 `BleLink` 로 성공·페어링·식별 번호 거부·없음·예전 방식·바쁨·답 없음·합계 틀림·덮어쓰기 막기
 - [ ] 실기기(Android + X-T5): `unverified.md` §12
 - [x] Kotlin 컴파일: 클라우드 컨테이너에서 `flutter build apk --debug` 성공(Maven Central 429 로 다섯 번째에 됨), APK 안에 `BleChannel` 이 들어 있음
+- [ ] 화면 다듬기: 게시본 시안 T1 입구·T2 진행·T3 페어링·T4 끝남(`design/tools/bluetooth_flow.py`, 2026-12-14). 고르는 것은 `decisions.md`. 그만두기·블루투스 켜기·다시 단추는 지금 코드에 없어 고르면 새로 만든다
 
 ### 구현 중 바뀐 점
 

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:recipe_slot_manager/ble/ble_link.dart';
 import 'package:recipe_slot_manager/photo/account_sources.dart';
 import 'package:recipe_slot_manager/design/dial_spin_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,6 +136,7 @@ class TestApp {
     List<Widget> headerActions = const [],
     bool landFromBoot = false,
     Duration bootAt = DialSpinLoader.introEnd,
+    BleLink? bluetooth,
   }) async {
     useWindow(tester, size);
     await tester.pumpWidget(
@@ -146,6 +148,7 @@ class TestApp {
           library: library,
           photos: photos(),
           placeLogger: placeLogger,
+          bluetooth: bluetooth,
           initialIndex: index,
           headerActions: headerActions,
           landFromBoot: landFromBoot,

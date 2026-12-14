@@ -4,6 +4,7 @@
 @Tags(['capture'])
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -11,7 +12,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recipe_slot_manager/ble/fuji_gatt.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
+import 'package:recipe_slot_manager/ui/ble_backup_dialog.dart';
+import 'package:recipe_slot_manager/ui/waiting_slots.dart';
 import 'package:recipe_slot_manager/library/loadout.dart';
 import 'package:recipe_slot_manager/ui/apply_loadout_page.dart';
 import 'package:recipe_slot_manager/ui/recipe_editor_page.dart';
@@ -19,6 +23,7 @@ import 'package:recipe_slot_manager/ui/slots_page.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 
+import '../ble/fake_ble_link.dart';
 import '../support/test_app.dart';
 
 Future<void> _font(String family, List<String> paths) async {
@@ -236,4 +241,56 @@ void main() {
       );
     });
   }
+  // Bluetooth backup reading (phase 7a) on a phone: the entry on the
+  // waiting screen, then the dialog while it searches, after a failure
+  // and while it receives (Android only, so the phone size only).
+  const phone = Size(412, 900);
+  Future<void> openBluetooth(WidgetTester tester, FakeBleLink link) async {
+    await app.pumpShell(tester, index: 2, size: phone, bluetooth: link);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.byKey(WaitingSlots.bluetoothKey));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      if (find.byKey(BleBackupDialog.closeKey).evaluate().isNotEmpty) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('camera bluetooth 412', skip: _skip != null, (tester) async {
+    await app.pumpShell(
+      tester,
+      index: 2,
+      size: phone,
+      bluetooth: FakeBleLink(),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    await _shot(tester, 'bt-412-entry');
+    await openBluetooth(tester, _SlowLink());
+    await _shotAll(tester, 'bt-412-searching');
+  });
+
+  testWidgets('camera bluetooth failed 412', skip: _skip != null, (
+    tester,
+  ) async {
+    await openBluetooth(tester, FakeBleLink(adverts: []));
+    await _shotAll(tester, 'bt-412-failed');
+  });
+
+  testWidgets('camera bluetooth receiving 412', skip: _skip != null, (
+    tester,
+  ) async {
+    await openBluetooth(tester, FakeBleLink());
+    await _shotAll(tester, 'bt-412-receiving');
+  });
+}
+
+/// A camera that is never found: the dialog stays on its first step.
+class _SlowLink extends FakeBleLink {
+  @override
+  Future<List<FujiAdvert>> scan(Duration timeout) =>
+      Completer<List<FujiAdvert>>().future;
 }
