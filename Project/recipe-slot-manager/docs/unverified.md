@@ -45,7 +45,9 @@ Android 연결 실패 기록(2026-11-29, S26 울트라 + X-T5): "USB 응답 시�
 - [ ] WB **CUSTOM 1–3** 을 슬롯에 쓰고 읽기: 0x8008·0x8009·0x800A 는 libgphoto2 의 카메라 WB 속성 값이다. 슬롯 속성(D199)도 같은지 모른다
 - [ ] WB **WHITE PRIORITY** 의 슬롯 코드(D199). FilmKit·libgphoto2 표에 없다
 - [ ] DR **AUTO** 를 슬롯에 쓰고 읽기: 앱은 800 으로 쓴다. 근거는 DR 자동 RAF 의 현상 프로필(D185) 칸 6 이 800 이었던 것(`611bbfc`)과 FilmKit 의 같은 인코딩 설명. 슬롯(D190)에서 직접 읽은 적은 없다
-- [ ] **D RANGE PRIORITY** 의 슬롯 속성 자리(D18E–D1A5 중). libgphoto2 는 카메라 속성 0xD02E 만 적는다
+- [ ] **D RANGE PRIORITY** 의 슬롯 속성 자리(D18E–D1A5 중). libgphoto2 는 카메라 속성 0xD02E 만 적는다. fujikit 문서는 D191 이고, 0 이 아니면 DR·하이라이트·섀도 쓰기를 0x201C 로 거부한다고 적는다(X-H2 인용, 2026-12-14)
+- [ ] 그레인 **OFF**: 1 을 쓰면 6 이나 7 로 읽힌다는 보고가 있다(fujikit, X100VI 실기기). X-T5 는 6·7 을 쓰면 거부한다는 인용도 있다(helios). 그렇다면 앱은 그레인 끔 슬롯을 "알 수 없는 값"으로 보이고, 저장 뒤 "저장 확인 불일치", 백업 되돌리기에서 그레인 "거부"가 난다. X-T5 에서 그레인 끔으로 저장한 슬롯을 읽어 값을 본다
+- [ ] DR AUTO 슬롯이 0xFFFF 로 읽힌다는 보고(X100VI 1.32, fujikit 이 ctl0v0 인용). 위 800 과 다르다
 - [ ] 모노크롬 WC·MG 의 EXIF 태그(0x1049·0x104B)와 배율(흑백 사진이 없어 못 봄)
 - [ ] 화이트밸런스 영어 표기(Auto, Ambience Priority, Daylight, Shade, Fluorescent Light-1/2/3, Incandescent Light, Underwater, Color Temperature)가 X-T5 영문 메뉴와 같은가. 형광등 1·2·3 이 Daylight·Warm White·Cool White 순서인가
 - [ ] X-T5 한국어 메뉴 정식 명칭(한국어 매뉴얼을 찾지 못해 영문으로만 맞춤)

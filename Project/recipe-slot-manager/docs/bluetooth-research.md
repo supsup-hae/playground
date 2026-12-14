@@ -4,6 +4,19 @@
 
 조사일: 2026-10-23. 방법: 공개 저장소의 코드와 문서, 설치된 Community for Fuji 1.9.10 의 문자열과 번역 파일(실행·디컴파일·통신 관찰은 하지 않음).
 
+## 다시 조사 (2026-12-14)
+
+공개 저장소의 문서와 코드만 읽었다(실행·실기기 확인 없음). 바뀐 점:
+
+- **파일 받기·보내기 절차가 공개됐다.** [maam00/fujikit](https://github.com/maam00/fujikit)(MIT, 2026-11-30 공개, 2026-12-07 갱신)의 `docs/FUJIFILM-PROTOCOL.md` §3.6·3.7 에 블루투스 백업 받기와 복원 보내기의 특성 UUID, 120바이트 조각, 합계, 상태 값이 있다. 받은 파일은 zlib 로 묶여 있고(풀면 X100VI 는 70,524 바이트), 같은 파일을 USB(`GetObject(0)`)로도 받는다. X100VI 펌웨어 1.10 에서 받기와 "고치지 않은 파일 되돌려 보내기"를 실기기로 확인했다고 한다
+- **고친 파일을 블루투스로 보내는 것은 아직 실험이다.** fujikit 은 X100VI 에서 한 번 성공(C7 이름이 바뀜, 전원 껐다 켜기 확인 없음)했을 뿐이고 실제 쓰기는 막아 두었다. 고친 파일을 USB 로 보내는 것(`SendObjectInfo`·`SendObject`)은 X100VI 1.31 에서 확인했다고 한다
+- **X-T5 파일 형식 단서**: 슬롯은 파일의 마지막 0x400 블록 일곱 개, 이름은 블록 +`0x1CF`, 검사 합계는 `0xE8` 의 아래 16비트(렌즈 구역 제외, 상수 `0xF936` 더함). 출처는 helios(KyleOndy/dotfiles `nix/pkgs/helios`, MIT)를 fujikit 이 옮겨 적은 것이다. 슬롯 안 값마다의 위치는 X-T5 로 정리된 것이 없다
+- **X-T5 펌웨어 4.30 부터 블루투스가 보안 방식**(OS 페어링 + 6자리 번호 확인)으로 바뀌었다(fujikit, 후지 릴리스 노트 인용). 7a 를 하려면 이 방식의 페어링부터 구현해야 한다
+- **USB 를 꽂은 채로는** 블루투스 백업이 "바쁨"으로 답한다는 관찰이 있다(X100VI, 원인은 가설)
+- 다른 앱: Filmsim, Fuji Recipes 가 블루투스로 슬롯을 쓴다고 알린다(각 앱 소개 기준). [daveroz/Fuji_Remote](https://github.com/daveroz/Fuji_Remote)(Android, MIT, X100VI)는 블루투스 백업·복원은 하고, 슬롯 쓰기는 USB 로만 한다
+
+그래서 7a(블루투스로 백업 읽기)는 관찰 기록 없이도 공개 절차로 시작할 수 있다. 7b(블루투스로 슬롯 쓰기)는 X-T5 슬롯 안 값의 위치가 필요하므로 여전히 실기기 관찰(백업 두 벌 비교)이 먼저다. 백업 두 벌은 USB(`GetObject(0)`)로도 받을 수 있어, 아래 HCI 기록 절차 대신 앱에 "USB 로 설정 파일 받기"를 먼저 넣는 길도 있다.
+
 ## 후지 카메라의 블루투스가 하는 일
 
 | 기능 | 근거 |
@@ -54,3 +67,5 @@
 - [Fudge 1년 기록](https://danielc.dev/blog/fudge1/) — Wi-Fi PTP/IP
 - [zgrimz/fujifilm-ptp-reference](https://github.com/zgrimz/fujifilm-ptp-reference) — USB 슬롯 쓰기 참고서(무선은 범위 밖)
 - `docs/analysis.md` — Community for Fuji 구조 분석
+- [maam00/fujikit](https://github.com/maam00/fujikit) — 블루투스 백업·복원 절차, 설정 파일 형식, X-T5 단서(helios 인용)
+- [daveroz/Fuji_Remote](https://github.com/daveroz/Fuji_Remote) — Android 블루투스 백업·복원(X100VI)
