@@ -96,20 +96,8 @@ class _PhotosPageState extends State<PhotosPage> {
         ),
       );
 
-  void _openSources({bool adding = false}) => showAppSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    // 시트 안의 알림이 시트 뒤에 가리지 않도록 시트에 따로 메신저를 둔다.
-    builder: (context) => SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.8,
-      child: ScaffoldMessenger(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: PhotoSourcesPanel(setup: _setup, startAdding: adding),
-        ),
-      ),
-    ),
-  );
+  void _openSources({bool adding = false}) =>
+      showPhotoSources(context, _setup, adding: adding);
 
   @override
   void dispose() {

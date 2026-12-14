@@ -1056,6 +1056,7 @@ class _SlotsPageState extends State<SlotsPage> {
           unknown: unknownCodes(snapshot),
           onPick: (plate, id) => setState(() => _picked[plate] = id),
           onChanged: (field, value) => _setValue(snapshot, field, value),
+          onReread: _idle ? _readAll : null,
         ),
       ],
     );

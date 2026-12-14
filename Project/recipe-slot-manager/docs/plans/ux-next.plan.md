@@ -21,6 +21,19 @@ main(`a5c5ee8`)을 `test/capture` 로 1440×900 과 412×900 에서 찍어 레�
 
 ## 고른 뒤 할 일
 
-- [ ] N1–N6 고르기 (사람, `docs/decisions.md`)
-- [ ] 고른 것 앱 반영, 시험·캡처
+- [x] N1–N6 고르기 (사람): 2026-12-14 모두 권장안
+- [x] 앱 반영, 시험·캡처 (2026-12-14)
 - [ ] 확정한 화면 Figma 옮기기
+
+## 반영 (2026-12-14)
+
+- N1 `apply_loadout_page.dart`: 휴대폰 배치가 아니면 표 폭 720 을 가운데에 두고, 셔터(`ShutterBar`)를 페이지 아래 띠 대신 표 바로 아래에 둔다. 이 화면만의 `ShutterSlot` 을 `ShutterScope` 로 내려 저장 제안을 그쪽에 건다. 휴대폰은 아래 띠 그대로이고, 표 끝이 셔터에 가리지 않게 아래 여백을 둔다
+- N2 `recipe_photos_plate.dart`: 사진이 없으면 판 가운데에 `EmptyState('사진 없음')`(사진 아이콘 + 빗금). 사진 폴더도 사진도 없을 때만 [사진 폴더 고르기]로 폴더 고르기를 바로 연다. 사진 탭과 같은 시트를 쓰도록 `showPhotoSources` 를 `photo_sources_panel.dart` 로 옮겼다
+- N3 `import_page.dart`: 읽을 것이 없을 때(문자는 이미지 고르기 전, 사진 정보는 사진 고르기 전, 카메라는 읽기 전) 읽을 곳과 고르기 칸만 폭 760 가운데. 그 뒤에는 지금 배치(R4-B)이고 값 판은 `Reveal` 로 나타난다
+- N4 `slot_editor.dart`·`settings_plates.dart`·`slots_page.dart`:
+  - 카메라 탭 판(FILM·TONE·WHITE BALANCE) 머리 오른쪽에 `못 읽음 N`(`UnreadBadge`, 글자색 `AppColors.chip`). 레시피 편집처럼 빈 값이 "카메라 그대로"인 곳에는 없다
+  - 못 읽은 값의 편집기는 흐리게(0.35) 두고, 그 아래 한 줄(칸이 좁으면 글자를 줄임)과 [다시 불러오기]
+  - 모르는 코드 문구는 "알 수 없는 값 (0x…)". WB 는 목록 맨 위에 고른 줄 모양(빨간빛 바탕 + 빨간 테두리)의 "알 수 없는 값" 줄과 코드
+  - WB 목록의 COLOR TEMPERATURE 는 COLOR TEMP. 로
+- N5 `recipe_list_page.dart`: 사진이 없는 레시피·이름 없는 설정의 40×28 칸을 대표 색(`filmColor`, 이름 없는 설정은 필름 색)으로 칠하고 위아래에 필름 구멍 줄
+- N6 `loadout_list_page.dart`: 카메라에 저장한 적 없는 세트 카드는 아래 줄 왼쪽을 비운다(이전 "—")

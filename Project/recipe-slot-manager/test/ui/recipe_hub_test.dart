@@ -111,6 +111,8 @@ void main() {
 
     await pick(tester, '아직 안 찍은 레시피');
     expect(find.text('사진 없음'), findsOneWidget);
+    // Photos are indexed here, so no folder to pick is offered (N2).
+    expect(find.text('사진 폴더 고르기'), findsNothing);
 
     await pick(tester, '도쿄 밤');
     expect(find.text('2장'), findsOneWidget);

@@ -145,9 +145,10 @@ class _LoadoutListPageState extends State<LoadoutListPage> {
     });
   }
 
-  /// `시부야구   10. 26  21:40`. 장소 이름을 모르면 때만, 기록이 없으면 `—`.
-  String _lastText(PlaceLog? log) {
-    if (log == null) return '—';
+  /// `시부야구   10. 26  21:40`; the time alone when the place has no name.
+  /// Null when it was never saved to the camera: nothing shows (N6).
+  String? _lastText(PlaceLog? log) {
+    if (log == null) return null;
     final at = log.loggedAt.add(log.utcOffset);
     final time = formatMonthDayTime(at);
     final place = switch (log.location) {
@@ -617,8 +618,8 @@ class _LoadoutCard extends StatelessWidget {
   /// 지금 카메라 C1–C7 이 이 세트와 같은지.
   final bool onCamera;
 
-  /// 최근 카메라에 저장한 곳·때.
-  final String last;
+  /// Where and when it was last saved to the camera; null if never.
+  final String? last;
   final VoidCallback onEdit;
 
   /// Opens the compare screen; [onSave] writes to the camera after one
@@ -773,8 +774,9 @@ class _LoadoutCard extends StatelessWidget {
         // own so the buttons keep their room.
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final last = this.last;
             final time = Text(
-              last,
+              last ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -818,7 +820,7 @@ class _LoadoutCard extends StatelessWidget {
                 // The row has room for all of it, so the buttons keep
                 // to the right edge however wide the card is.
                 children: [
-                  Expanded(child: time),
+                  Expanded(child: last == null ? const SizedBox() : time),
                   ...buttons.take(2),
                   save,
                 ],
@@ -828,7 +830,7 @@ class _LoadoutCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.xs,
               children: [
-                time,
+                ?(last == null ? null : time),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   spacing: AppSpacing.sm,

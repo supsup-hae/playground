@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icon_button.dart';
 import 'package:recipe_slot_manager/design/state_icon.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/motion_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:recipe_slot_manager/camera/camera_session.dart';
@@ -143,6 +144,9 @@ class _ImportPageState extends State<ImportPage>
 
   /// Side by side from this width.
   static const _twoPanels = 820.0;
+
+  /// Width of the sources and pick area before anything is read (N3).
+  static const _pickWidth = 760.0;
 
   @override
   void initState() {
@@ -433,7 +437,21 @@ class _ImportPageState extends State<ImportPage>
     );
   }
 
+  /// Nothing picked or read yet: only the sources and the pick area show,
+  /// centred (N3); the value plates come once there is something to read.
+  bool get _nothingYet => switch (_source) {
+    ImportSource.cameraSlot => _slots == null && !_readingCamera,
+    ImportSource.exif => _photo == null,
+    ImportSource.text => _ocr == _Ocr.empty,
+  };
+
   Widget _body() {
+    final picking = _nothingYet;
+    Widget column(List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.md,
+      children: children,
+    );
     return ListView(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -444,24 +462,36 @@ class _ImportPageState extends State<ImportPage>
       children: [
         const ScreenHeader('레시피 가져오기'),
         const SizedBox(height: AppSpacing.md),
-        SourceCards(source: _source, onPick: _pickSource),
-        const SizedBox(height: AppSpacing.md),
-        LayoutBuilder(
-          builder: (context, constraints) => constraints.maxWidth >= _twoPanels
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: AppSpacing.md,
-                  children: [
-                    Expanded(child: _origin()),
-                    Expanded(child: _target()),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.md,
-                  children: [_origin(), _target()],
-                ),
-        ),
+        if (picking)
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _pickWidth),
+              child: column([
+                SourceCards(source: _source, onPick: _pickSource),
+                _origin(),
+              ]),
+            ),
+          )
+        else ...[
+          SourceCards(source: _source, onPick: _pickSource),
+          const SizedBox(height: AppSpacing.md),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // The plates come in once there is something to read.
+              final target = Reveal(child: _target());
+              return constraints.maxWidth >= _twoPanels
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.md,
+                      children: [
+                        Expanded(child: _origin()),
+                        Expanded(child: target),
+                      ],
+                    )
+                  : column([_origin(), target]);
+            },
+          ),
+        ],
       ],
     );
   }

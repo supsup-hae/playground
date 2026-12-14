@@ -15,7 +15,29 @@ import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/photos_setup.dart';
 
-/// 사진 출처 등록, 새 사진 읽기, 색인 요약. 사진 탭의 "출처" 시트에 보인다.
+/// Opens [PhotoSourcesPanel] in a sheet; with [adding] the folder picker
+/// opens at once (from an empty screen, where that is the only thing to do).
+Future<void> showPhotoSources(
+  BuildContext context,
+  PhotosSetup setup, {
+  bool adding = false,
+}) => showAppSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  // A messenger of its own, so notices in the sheet are not hidden behind it.
+  builder: (context) => SizedBox(
+    height: MediaQuery.sizeOf(context).height * 0.8,
+    child: ScaffoldMessenger(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: PhotoSourcesPanel(setup: setup, startAdding: adding),
+      ),
+    ),
+  ),
+);
+
+/// Adds photo folders, reads new photos and sums up the index; the sheet
+/// behind the photos tab's folder button.
 class PhotoSourcesPanel extends StatefulWidget {
   const PhotoSourcesPanel({
     super.key,

@@ -9,6 +9,7 @@ import 'package:recipe_slot_manager/design/field_editor.dart';
 import 'package:recipe_slot_manager/design/knob_selector.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
+import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
 import 'package:recipe_slot_manager/ui/slot_editor.dart';
 
@@ -29,7 +30,11 @@ class SettingsPlates extends StatelessWidget {
     this.unknown = const {},
     this.fit = false,
     this.bottomInset = 0,
+    this.onReread,
   });
+
+  /// See [SlotSection.onReread].
+  final VoidCallback? onReread;
 
   /// With [fit]: room kept free under the plates (the save shutter); when
   /// the plates do not fit, they scroll into it instead.
@@ -114,6 +119,7 @@ class SettingsPlates extends StatelessWidget {
       unknown: unknown,
       rowHeight: rowHeight,
       fill: fill,
+      onReread: onReread,
     );
   }
 
@@ -366,7 +372,16 @@ class _WhiteBalancePlate extends StatelessWidget {
     for (final (code, name)
         in (fieldById['whiteBalance']! as ChoiceField).pickable(wb?.toDouble()))
       if (!_fluorescent.skip(1).contains(code))
-        (code, code == _fluorescent.first ? 'FLUORESCENT LIGHT' : name),
+        (
+          code,
+          code == _fluorescent.first
+              ? 'FLUORESCENT LIGHT'
+              // Cut off in the list otherwise; the same short name as the
+              // plate rows use (N4).
+              : code == wbColorTemperature
+              ? 'COLOR TEMP.'
+              : name,
+        ),
   ];
 
   void _set(String id, double value) => onChanged(fieldById[id]!, value);
@@ -398,10 +413,19 @@ class _WhiteBalancePlate extends StatelessWidget {
       onChanged: (v) => _set('whiteBalance', v.toDouble()),
       onUnpick: onClear == null ? null : _clearAll,
     );
+    // The camera's mode the app cannot name stands at the top of the list,
+    // where the picked mode would show (N4).
     final unknownNote = unknownMode != null && wb == null
-        ? Text(
-            unknownCodeText(unknownMode!),
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+        ? _UnknownMode(unknownMode!)
+        : null;
+    // Only a slot's blank is a value that was not read (see SlotSection).
+    final badge = onClear == null
+        ? UnreadBadge(
+            UnreadBadge.countOf(const [
+              'whiteBalance',
+              'wbShiftRed',
+              'wbShiftBlue',
+            ], values),
           )
         : null;
     final fl = KnobSelector<int>(
@@ -440,6 +464,7 @@ class _WhiteBalancePlate extends StatelessWidget {
       // the grid takes the height left on the right.
       return PlateCard(
         title: 'WHITE BALANCE',
+        trailing: badge,
         fill: true,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -452,8 +477,8 @@ class _WhiteBalancePlate extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.sm,
                   children: [
-                    Expanded(child: modeList),
                     ?unknownNote,
+                    Expanded(child: modeList),
                     ?kelvin,
                     fl,
                   ],
@@ -488,11 +513,12 @@ class _WhiteBalancePlate extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,
-        children: [modeList, ?unknownNote, fl],
+        children: [?unknownNote, modeList, fl],
       ),
     );
     return PlateCard(
       title: 'WHITE BALANCE',
+      trailing: badge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -538,6 +564,49 @@ class _WhiteBalancePlate extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The mode the camera holds that the app cannot name, as a picked row:
+/// `알 수 없는 값` with its code beside it, to be looked up.
+class _UnknownMode extends StatelessWidget {
+  const _UnknownMode(this.raw);
+
+  final int raw;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: unknownCodeText(raw),
+    excludeSemantics: true,
+    child: Container(
+      height: AppBreakpoints.tapHeight(context, 30),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.selectedTint,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.accent),
+      ),
+      child: Row(
+        spacing: AppSpacing.sm,
+        children: [
+          const Expanded(
+            child: Text(
+              '알 수 없는 값',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: AppColors.text),
+            ),
+          ),
+          Text(
+            '0x${propLabel(raw)}',
+            style: AppType.numeric.copyWith(
+              fontSize: 12,
+              color: AppColors.textDim,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// WB shift: a 19×19 dot grid (−9…+9 each way) where across is R and up is
