@@ -134,7 +134,7 @@ When 장소를 옮기거나 특정 장면을 만나면, I want to 그 상황에 
 | 4 | 가져오기 | 카메라 슬롯 가져오기, JPEG EXIF 추출, OCR | complete (macOS 실기기·실제 사진 확인. Android 글자 인식·모노 WC·MG 미확인) | with 5 | 2 | [plans/phase-4-import.plan.md](plans/phase-4-import.plan.md) |
 | 5 | RAW 미리보기 | RAF 업로드 → 카메라 내부 현상 → 좌우 비교 | removed (2026-11-21 코드 삭제. JPEG 로만 찍어 쓰지 않음. macOS·X-T5 실기기 확인 기록은 계획 파일에 남김) | with 4 | 2 | [plans/phase-5-raw-preview.plan.md](plans/phase-5-raw-preview.plan.md) |
 | 6 | 블루투스 조사 | 본인 카메라와 공식 앱의 BLE 통신 관찰, 슬롯 쓰기 가능 여부 판단 | in-progress (공개 자료 조사 완료, 실기기 관찰 대기): 부분 가능 | with 2–5 | 1 | [bluetooth-research.md](bluetooth-research.md) |
-| 7 | 블루투스 연결 | 6단계 결과가 가능으로 나오면 구현 | in-progress (7a 백업 읽기 구현, 2026-12-14. 실기기·Kotlin 컴파일 미확인) | - | 3, 6 | [plans/phase-7-bluetooth.plan.md](plans/phase-7-bluetooth.plan.md) |
+| 7 | 블루투스 연결 | 6단계 결과가 가능으로 나오면 구현 | in-progress (7a 백업 읽기 구현, 2026-12-14. 디버그 APK 빌드됨, 실기기 미확인) | - | 3, 6 | [plans/phase-7-bluetooth.plan.md](plans/phase-7-bluetooth.plan.md) |
 
 ### Phase Details
 

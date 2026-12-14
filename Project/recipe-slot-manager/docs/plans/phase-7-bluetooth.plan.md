@@ -44,7 +44,7 @@
 - [x] 도구: `tool/backup_diff.dart`
 - [x] 시험: 가짜 `BleLink` 로 성공·페어링·식별 번호 거부·없음·예전 방식·바쁨·답 없음·합계 틀림·덮어쓰기 막기
 - [ ] 실기기(Android + X-T5): `unverified.md` §12
-- [ ] Kotlin 컴파일: 클라우드 컨테이너에서 Maven Central 이 429 로 막혀 확인 못 함(아래 "구현 중 바뀐 점")
+- [x] Kotlin 컴파일: 클라우드 컨테이너에서 `flutter build apk --debug` 성공(Maven Central 429 로 다섯 번째에 됨), APK 안에 `BleChannel` 이 들어 있음
 
 ### 구현 중 바뀐 점
 
