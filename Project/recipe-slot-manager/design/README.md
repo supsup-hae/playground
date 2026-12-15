@@ -28,6 +28,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `tools/wide_figma.py` | 정한 넓은 창 A1–A4 화면 넷(카메라·세트 펼친 카드·사진 곁 칸 360·세트 편집 값 판 520, 1440×900, 고른 탭 채운 아이콘)을 Figma 로 옮길 `WideFigma.dc.html` 로 만든다. 탭 아이콘은 `assets/fonts` 의 Phosphor 글꼴에서 잘라 쓰므로 fontTools 가 필요하다(`pip install fonttools`). `python3 tools/wide_figma.py <폴더>` 뒤 `node tools/export_static.js <폴더> <출력> 1440 WideFigma.dc.html` |
 | `tools/pending_choices.py` | 남은 결정 보드(`PendMotion` B2 이어지는 전환·`PendLabels` C3 판 제목 글씨·`PendParts` C4 레시피 고르기 칸·`PendSpacing` E1 간격 32). `--index` 를 주면 게시본 `canvas.json` 에 "⓪ 남은 결정" 페이지와 보드·메모를 더한다. `python3 tools/pending_choices.py <게시본 작업 폴더> --index` |
 | `tools/ux_next.py` | 다음 UI/UX 제안 보드(`UxWide` N1 세트 비교 배치·N2 빈 사진 판·N3 가져오기 읽기 전, `UxDetail` N4 못 읽은 값·N5 빈 목록 칸·N6 세트 카드 "—"). 지금 모습은 캡처를 잘라 `ux/` 에 둔다. `--index` 를 주면 "⓪ 다음 UI/UX 제안" 페이지와 보드·메모를 더하고 그 페이지로 연다. `python3 tools/ux_next.py <게시본 작업 폴더>/project <캡처 폴더> --index` |
+| `tools/bluetooth_motion.py` | 블루투스 백업 움직임 보드(`BtMotion`): T2 안 A 를 [받기]부터 닫기까지 재생. 상황(처음·두 번째부터·바쁨·못 찾음), 속도, 받는 중(A 빛 흐름·B 필름 감기)·단계 사이(A 연결선·B 체크만) 안을 고르고, 순간별 시간·곡선을 함께 보인다. `bt/` 캡처를 쓴다. `--index` 를 주면 블루투스 페이지 맨 앞에 두고 나머지 보드를 옮긴다. `python3 tools/bluetooth_motion.py <게시본 작업 폴더>/project --index` |
 | `tools/bluetooth_flow.py` | 블루투스 백업 화면 제안 보드(`BtEntry` T1 입구·T2 진행(눌러 보기), `BtEnd` T3 페어링·T4 끝남과 실패별 단추). 지금 모습은 휴대폰 캡처(`camera bluetooth*`, 412×900)를 잘라 `bt/` 에 둔다. `--index` 를 주면 "⓪ 블루투스 백업 화면 제안" 페이지와 보드·메모를 더하고 그 페이지로 연다. `python3 tools/bluetooth_flow.py <게시본 작업 폴더>/project <캡처 폴더> --index` |
 | `tools/recipe_view.py`·`drive_sync.py` | 레시피 넓은 창 보드(`RecipeView`), 드라이브 사진 폴더 보드(`DriveSync`). `python3 tools/drive_sync.py <게시본 작업 폴더>` |
 | `tools/figma_componentize.js` | Figma 화면 프레임의 되풀이되는 칸을 디자인 시스템 부품 인스턴스로 바꾸는 `use_figma` 코드 |
@@ -94,6 +95,7 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `WideChoices` | 정할 것 A(2026-12-03, `docs/decisions.md`): A1 위쪽 한 줄·세트 화면 두 안·사진 고른 사진 칸, A2 세트 편집 값 판 520 과 사진 판, A3 맥 카메라 탭 슬롯 카드, A4 고른 탭 채운 아이콘. 게시본 ⓪ 정할 것 A 페이지에만 | — |
 | `WideRefine` | 정할 것 A 다듬은 안(2026-12-03): 카메라 탭 한 줄 머리·슬롯 카드·점 줄·왼쪽 아래 "C1–C7 전체" 칸, 점 움직임 네 상태, 세트 선반 + 넓게 펼친 카드. 게시본 ⓪ 정할 것 A 페이지에만 | — |
 | `UxWide`·`UxDetail` | 다음 UI/UX 제안 N1–N6(2026-12-14, `docs/plans/ux-next.plan.md`): 지금 캡처와 안을 나란히. 게시본 ⓪ 다음 UI/UX 제안 페이지에만 | — |
+| `BtMotion` | 블루투스 백업 움직임(2026-12-15): T2 안 A 를 재생해 보는 보드. 게시본 ⓪ 블루투스 백업 화면 제안 페이지에만 | — |
 | `BtEntry`·`BtEnd` | 블루투스 백업(7a) 화면 제안 T1–T4(2026-12-14, `docs/plans/phase-7-bluetooth.plan.md`): 지금 캡처와 안을 나란히. 게시본 ⓪ 블루투스 백업 화면 제안 페이지에만 | — |
 | (Figma 에만 있음) | 넓은 창 정한 화면(2026-12-04, A1–A4): 카메라 한 줄 머리·슬롯 카드·점 줄, 세트 펼친 카드, 사진 고른 사진 칸 360, 세트 편집 값 판 520 | [카메라](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=234-2394) · [세트 목록](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=235-2394) · [사진](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=236-2394) · [세트 편집](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=237-2394) |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
