@@ -5333,7 +5333,7 @@ function glow(tone){
  const c=sprite.getContext('2d'),g=c.createRadialGradient(24,24,0,24,24,24);
  g.addColorStop(0,tone+'77');g.addColorStop(.32,tone+'32');g.addColorStop(1,tone+'00');c.fillStyle=g;c.fillRect(0,0,48,48);halos.set(tone,sprite);return sprite
 }
-const driftTime=2.8;
+const driftTime=2;
 const hangingMeshes=new Map();
 function hangingMesh(type){
  if(hangingMeshes.has(type))return hangingMeshes.get(type);
@@ -5349,7 +5349,7 @@ function hangingMesh(type){
  hangingMeshes.set(type,points);
  return points;
 }
-const readingTime=text=>Math.max(5.5,2.5+[...text].length*.15);
+const readingTime=text=>Math.max(4,2+[...text].length*.1);
 let lettering;
 const LETTER_FONT='Potato,system-ui,sans-serif';
 let letterFontLoaded=false;
@@ -5533,7 +5533,7 @@ function writeLetter(L,elapsed){
  if(tip){const span=Math.max(12,L.pen*6);ctx.drawImage(glow('#ffe0a5'),tip.x-span/2,tip.y-span/2,span,span)}
 }
 function windLetter(item,age,transform,anchor,scale,wide){
- const hold=readingTime(item.text),back=driftTime+hold;
+ const hold=showHold,back=driftTime+hold;
  if(age<0||age>=2*driftTime+hold)return;
  const L=letterLayout(item,wide),home=transform(anchor);
  ctx.save();
@@ -5726,7 +5726,7 @@ function settingsShift(){
 }
 function paint(){
  if(!w)return;ctx.font=dy+'px Potato,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
- const age=letterClock-start,letter=scene==='show'&&screening&&host&&items[active]?.text?items[active]:null,hold=letter?readingTime(letter.text):0,
+ const age=letterClock-start,letter=scene==='show'&&screening&&host&&items[active]?.text&&showHold>0?items[active]:null,hold=letter?showHold:0,
  f=letter&&!letter.hidden?smooth(age/driftTime)-smooth((age-driftTime-hold)/driftTime):0,wide=w>580;
  let cx=w*(.5-(wide?.195:0)*f)+panX*(1-f),sceneZoom=1+(zoom-1)*(1-f),top=groundOrigin*(1-f)+h*.095*f+panY*(1-f)+(1-sceneZoom)*size*.5-(wide?0:h*.044*f),s=size*sceneZoom*(1-(wide?0:.18)*f);
  if(root.classList.contains('hanging')){
@@ -5989,7 +5989,7 @@ function paint(){
  ctx.globalAlpha=1;
  drawPerchedBird(transform,s);
  if(letter&&first&&age<0){
-  const lead=projector?liveCue?.lead??2.4:cueLead,t=clamp(1+age/lead);
+  const lead=cueLead,t=clamp(1+age/lead);
   const path=[{x:0,y:-.032,z:0},{x:0,y:(first.path?.[0]??first).y,z:0},...(first.path||[first])];
   if(lead>1&&!quiet.matches){
    const points=path.map(transform),lengths=points.slice(1).map((pt,i)=>Math.hypot(pt.x-points[i].x,pt.y-points[i].y));
@@ -6008,64 +6008,67 @@ function paint(){
 const items=[];
 try{const saved=remote?[]:JSON.parse(localStorage.getItem('keeper-study-letters')||'[]');if(Array.isArray(saved))items.push(...saved.filter(i=>i&&typeof i.text==='string'&&typeof i.name==='string'&&Number.isInteger(i.model)&&patterns[i.model]&&Object.values(pigments).includes(i.color)))}catch{}
 if(remote)items.push(...remote.items);
-let letterClock=0,cueLead=2.4,turn=null,queuedCue=null;
-// Seconds one letter holds the screen, counted exactly like winter.cue on the server:
-// the turn toward its ornament (lead), flying out and home, reading, and a short rest.
-const LETTER_REST=2,cueLength=(item,lead)=>lead+2*driftTime+readingTime(item.text)+LETTER_REST;
+let letterClock=0,cueLead=2.4,showHold=0;
+// Seconds one letter holds the screen, counted exactly like winter.cue on the server (db/006-letter-pace.sql):
+// the ornament's glow (lead), flying out and home, reading, and a short rest.
+const LETTER_REST=.5,cueLength=(item,lead)=>lead+2*driftTime+readingTime(item.text)+LETTER_REST;
 function cue(index){
- active=index;const item=items[index];
+ active=index;const item=items[index];showHold=readingTime(item.text);
  cueLead=1.15;start=letterClock+cueLead;nextLetter=start+2*driftTime+readingTime(item.text)+LETTER_REST;
- // Lay the letter out now, while the tree turns, so its first frame on screen does not stall.
+ // Lay the letter out now, so its first frame on screen does not stall.
  if(item.text&&w)letterLayout(item,w>580);
 }
 let active=-1,arrival=-1,nextLetter=9,flightIndex=-1;
-// The ornament the tree turns toward next, and the seconds left until its letter flies out.
-// Once the current letter is folded home the tree starts turning to the next one, so the turn
-// fills the rest of the cycle instead of whipping round in the last second.
-function upcoming(){
- const item=items[active];if(!item?.text)return null;
- const age=letterClock-start;
- if(age<0)return {item,left:-age};
- if(age<driftTime+readingTime(item.text)+LETTER_FLY+.4)return null;
- let next,left;
- if(projector){
-  if(!liveCue)return null;
-  next=items.find(row=>row.id===(queuedCue?.current??liveCue.next));left=cueLength(item,liveCue.lead)-liveCue.lead-age+.95;
+// The projector plays the server's programme a fixed few seconds late. Every poll (about every 2.2 s) tells when the
+// server's current letter began, so by the time the screen reaches a letter it already knows when the letter starts
+// and when the next one takes over: each letter is shown from its glow to its flight home, once, in the server's order,
+// and nothing has to be guessed or skipped when an answer arrives.
+const SCREEN_DELAY=4;
+const programme=[];let shownSeq=-1,shownAge=-Infinity,showPaused=false;
+function noteStage(stage,rtt){
+ const now=performance.now()/1000,live=stage.status==='live';
+ // The answer was written about half a round trip ago.
+ const began=now-Math.min(rtt,3000)/2000-stage.elapsed;
+ let part=programme.find(p=>p.seq===stage.seq);
+ if(!part||part.current!==stage.current){
+  if(part)programme.splice(programme.indexOf(part),1);
+  // Joining in the middle of a letter: begin it from its glow rather than halfway through its flight.
+  part={seq:stage.seq,current:stage.current,lead:stage.lead,began:programme.length?began:Math.max(began,now-SCREEN_DELAY),pause:null};
+  // A guessed letter after this one is dropped; the server's own answer replaces it.
+  for(let k=programme.length-1;k>=0;k--)if(programme[k].seq>part.seq&&programme[k].guess)programme.splice(k,1);
+  programme.push(part);programme.sort((a,b)=>a.seq-b.seq);
  }else{
-  if(!Number.isFinite(nextLetter))return null;
-  let index=active;do{index=(index+1)%items.length}while(items[index].hidden&&index!==active);
-  next=items[index];left=nextLetter-letterClock+1.15;
+  if(!live)part.pause??=stage.elapsed;
+  else if(part.pause!==null){part.pause=null;part.began=began}
+  // Round trips differ a little; ease toward each estimate so the letter never jumps.
+  else part.began+=Math.max(-.05,Math.min(.05,began-part.began));
+  part.guess=false;
  }
- return next&&!next.hidden?{item:next,left}:null;
+ part.next=stage.next;
 }
-function turnTree(){
- const goal=upcoming();
- if(!goal){turn=null;return false}
- if(turn?.id!==goal.item.id){
-  const a=anchorOf(goal.item),delta=-Math.atan2(a.x,a.z)-angle;
-  turn={id:goal.item.id,from:angle,delta:Math.atan2(Math.sin(delta),Math.cos(delta)),total:Math.max(.001,goal.left),p:0};
+function followProgramme(){
+ const at=performance.now()/1000-SCREEN_DELAY;
+ let i=-1;for(let k=0;k<programme.length;k++)if(programme[k].began<=at)i=k;
+ if(i<0){if(!programme.length){active=-1;return}i=0}
+ let part=programme[i],item=items.find(row=>row.id===part.current);
+ // No answer yet about the letter after this one (a slow or failed poll): follow the server's order on time.
+ if(item?.text&&!programme[i+1]&&part.pause===null&&at>=part.began+cueLength(item,part.lead)){
+  const order=items.filter(row=>!row.hidden),k=order.findIndex(row=>row.id===part.next);
+  if(k>=0){programme.push({seq:part.seq+1,current:part.next,next:order[(k+1)%order.length].id,lead:.95,began:part.began+cueLength(item,part.lead),pause:null,guess:true});return followProgramme()}
  }
- // Never turn backwards when a server answer moves the moment a little.
- turn.p=Math.max(turn.p,clamp(1-goal.left/turn.total));
- angle=turn.from+turn.delta*smooth(turn.p);
- return true;
-}
-// The screen moves on to the next letter on time by itself, the same way the server counts,
-// instead of waiting up to one poll for the server to say so.
-function advanceCue(now){
- for(let guard=0;guard<3&&liveCue?.status==='live';guard++){
-  const item=items.find(row=>row.id===liveCue.current);if(!item?.text)return;
-  const elapsed=liveCue.elapsed+(now-cueSync)/1000,length=cueLength(item,liveCue.lead);
-  if(elapsed<length)return;
-  // A letter the server has already moved to goes next; otherwise the one after this in the server's order.
-  if(queuedCue){liveCue={...queuedCue,status:'live',elapsed:Math.min(.1,elapsed-length)};queuedCue=null}
-  else{
-   const order=items.filter(row=>!row.hidden),at=order.findIndex(row=>row.id===liveCue.next);if(at<0)return;
-   liveCue={...liveCue,seq:liveCue.seq+1,current:liveCue.next,next:order[(at+1)%order.length].id,lead:.95,elapsed:Math.min(.1,elapsed-length),ahead:true};
-  }
-  cueSync=now;active=items.findIndex(row=>row.id===liveCue.current);
-  const coming=items[active];if(coming?.text&&w)letterLayout(coming,w>580);
- }
+ if(i>1)programme.splice(0,i-1);
+ let age=at-part.began-part.lead;
+ showPaused=part.pause!==null&&age>=part.pause-part.lead;
+ if(part.pause!==null)age=Math.min(age,part.pause-part.lead);
+ if(shownSeq===part.seq)age=Math.max(age,shownAge);
+ shownSeq=part.seq;shownAge=age;
+ const after=programme[programme.indexOf(part)+1];
+ showHold=item?.text?readingTime(item.text):0;
+ // The owner chose another letter (or hid this one): fold it early so it is home before the next one lights up.
+ if(after&&item?.text){const room=after.began-part.began-part.lead-2*driftTime-LETTER_REST;if(room<showHold)showHold=room>=LETTER_FLY?room:-Infinity}
+ const index=items.findIndex(row=>row.id===part.current);
+ if(index!==active&&index>=0&&items[index].text&&w)letterLayout(items[index],w>580);
+ active=index;cueLead=part.lead;start=0;letterClock=age;
 }
 function store(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 function enter(){arrival=quiet.matches?-1:performance.now();redraw=true}
@@ -6082,12 +6085,11 @@ function loop(now){
   const elapsed=Math.min(.1,dt);clock+=elapsed;
   const snowfall=snowLevel(),snowTarget=.15+.85*snowfall;
   if(canopySnow<snowTarget)canopySnow=Math.min(snowTarget,canopySnow+elapsed*snowfall/32);
- }if(projector&&liveCue){advanceCue(performance.now());letterClock=liveCue.elapsed+(liveCue.status==='paused'?0:(performance.now()-cueSync)/1000);start=liveCue.lead}
+ }if(projector&&remote?.published)followProgramme();
  else if(screening)letterClock+=Math.min(.1,dt);
  if(!projector&&screening&&items.some(i=>!i.hidden)&&letterClock>=nextLetter){let index=active;do{index=(index+1)%items.length}while(items[index].hidden);cue(index)}
- const age=letterClock-start;
- if(screening&&!quiet.matches&&turnTree());
- else if(playing&&!carry&&!held&&(!compactDraw()||!compactSlow)&&liveCue?.status!=='paused'&&(!screening||!items[active]?.text||age>2*driftTime+readingTime(items[active].text)))angle+=Math.min(.1,dt)*.14;
+ // The tree keeps turning slowly the whole time, letters or not; each letter leaves from and returns to its ornament wherever it is.
+ if(playing&&!carry&&!held&&(!compactDraw()||!compactSlow)&&!(projector?showPaused:liveCue?.status==='paused'))angle+=Math.min(.1,dt)*.14;
  if((!compactDraw()||!compactSlow||screening)&&!held)redraw=true}
 
  for(const [id,at] of newLights)if(now/1000-at>=2.6){newLights.delete(id);redraw=true}
@@ -6347,41 +6349,9 @@ async function readState(){
  if(changed||publishedNow)roleUI();
  if(consoleReady&&host&&!projector)renderConsole();
 }
-// The screen keeps its own clock and plays every letter from the start: the ornament lights up, the letter flies out
-// and unfolds, is written, folds and flies home. Polls arrive every couple of seconds, so a letter the server has just
-// moved to is begun from its first moment (a little behind the server) instead of joined halfway through its flight.
 function syncProjector(stage,rtt=0){
  if(scene!=='show'){setScene('show');arrival=-1}
- const now=performance.now(),live=stage.status==='live';
- // The answer was written about half a round trip ago.
- const fresh={...stage,elapsed:stage.elapsed+(live?Math.min(rtt,3000)/2000:0)};
- const begin=()=>{
-  liveCue={...fresh,elapsed:0};cueSync=now;letterClock=0;start=fresh.lead;queuedCue=null;redraw=true;
-  active=items.findIndex(row=>row.id===fresh.current);
-  if(active>=0&&items[active].text&&w)letterLayout(items[active],w>580);
- };
- if(!liveCue||!items.some(row=>row.id===liveCue.current))return begin();
- const local=liveCue.elapsed+(liveCue.status==='live'?(now-cueSync)/1000:0);
- // Same letter: keep the running clock, follow pause and resume, and ease toward the server by at most 0.05 s per answer.
- if(fresh.seq===liveCue.seq&&fresh.current===liveCue.current){
-  const ease=live&&liveCue.status==='live'?Math.max(-.05,Math.min(.05,fresh.elapsed-local)):0;
-  liveCue={...fresh,elapsed:local+ease};cueSync=now;queuedCue=null;
-  active=items.findIndex(row=>row.id===liveCue.current);redraw=true;return;
- }
- // This screen moved on a moment before the server wrote its answer.
- if(liveCue.ahead&&fresh.seq===liveCue.seq-1&&fresh.next===liveCue.current){active=items.findIndex(row=>row.id===liveCue.current);return}
- // The server moved to another letter. While this letter is still out, let it fold home first; the new one follows.
- const item=items.find(row=>row.id===liveCue.current),age=local-liveCue.lead;
- const back=item?.text?driftTime+readingTime(item.text):0,out=item&&!item.hidden&&item.text&&age>=0&&age<back+LETTER_FLY;
- if(fresh.current===liveCue.next||out){
-  queuedCue=fresh;
-  // The owner chose another letter (or hid one): fold this one now rather than read it to the end.
-  if(fresh.current!==liveCue.next&&age<back){liveCue={...liveCue,elapsed:liveCue.lead+back};cueSync=now;letterClock=liveCue.elapsed}
-  if(!live&&liveCue.status==='live'){liveCue={...liveCue,elapsed:local,status:'paused'};cueSync=now}
-  else if(live&&liveCue.status!=='live'){liveCue={...liveCue,status:'live'};cueSync=now}
-  redraw=true;return;
- }
- begin();
+ liveCue=stage;noteStage(stage,rtt);redraw=true;
 }
 function beginFirstLight(){syncProjector(remote.stage)}
 function roleUI(){
