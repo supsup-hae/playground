@@ -172,7 +172,7 @@ body{{margin:0;background:#0E0D0C;word-break:keep-all;overflow-wrap:break-word;-
 .chip{{appearance:none;border:1px solid #2F2D2B;background:{C['bg']};color:#C9C7C2;border-radius:9px;min-height:44px;font:600 13px -apple-system,'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;text-align:start;transition:transform 120ms}}
 .chip:active{{transform:scale(.98)}}
 .chip.on{{background:{C['chip']};border-color:{C['chip']};color:#fff}}
-.chip.rec::after{{content:'권장';margin-left:auto;font-size:11px;color:{C['accent']}}}
+.chip.rec::after{{content:'확정';margin-left:auto;font-size:12px;color:{C['accent']}}}
 .chip.on.rec::after{{color:#FFD9D2}}
 .chip:focus-visible,.play:focus-visible{{outline:2px solid {C['accent']};outline-offset:2px}}
 .play{{appearance:none;border:0;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#F1EFEA,#DCD9D2);color:{C['plateText']};font:700 14px -apple-system,'Noto Sans KR',sans-serif;cursor:pointer}}

@@ -46,6 +46,7 @@
 - [ ] 실기기(Android + X-T5): `unverified.md` §12
 - [x] Kotlin 컴파일: 클라우드 컨테이너에서 `flutter build apk --debug` 성공(Maven Central 429 로 다섯 번째에 됨), APK 안에 `BleChannel` 이 들어 있음
 - [ ] 화면 다듬기: 게시본 시안 T1 입구·T2 진행·T3 페어링·T4 끝남(`design/tools/bluetooth_flow.py`, 2026-12-14). 고르는 것은 `decisions.md`. 그만두기·블루투스 켜기·다시 단추는 지금 코드에 없어 고르면 새로 만든다
+  - 움직임 확정(2026-12-16, 게시본 `BtMotion`, `design/tools/bluetooth_motion.py`): 받는 중은 A 빛 흐름(받기 줄 아래로 빛이 흐름), 단계 사이는 A 연결선이 다음 단계까지 차오름. 나머지 움직임은 보드의 "순간별 움직임" 표를 따른다. T2 안 A 를 고를 때 함께 만든다
 
 ### 구현 중 바뀐 점
 
