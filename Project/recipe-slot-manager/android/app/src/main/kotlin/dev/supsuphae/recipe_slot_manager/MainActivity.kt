@@ -57,6 +57,7 @@ class MainActivity : FlutterActivity() {
     @Deprecated("FlutterActivity still forwards this callback instead of the Activity Result API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (photoChannel?.onActivityResult(requestCode, resultCode, data) == true) return
+        if (bleChannel?.onActivityResult(requestCode) == true) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:recipe_slot_manager/design/app_icons.dart';
+import 'package:recipe_slot_manager/design/motion.dart';
 import 'package:recipe_slot_manager/design/plate_card.dart';
 import 'package:recipe_slot_manager/design/tokens.dart';
 import 'package:recipe_slot_manager/design/screen_parts.dart';
@@ -11,7 +12,7 @@ import 'package:recipe_slot_manager/design/screen_parts.dart';
 /// at a time pops up like a picked card, going round C1–C7. The guidance is a dim
 /// note, not boxed blocks; what to check opens only when asked.
 class WaitingSlots extends StatefulWidget {
-  const WaitingSlots({super.key, this.onBluetooth});
+  const WaitingSlots({super.key, this.onBluetooth, this.bluetoothNote});
 
   /// Opens and closes the "if it does not connect" steps.
   static const helpKey = ValueKey('waiting-slots-help');
@@ -22,6 +23,12 @@ class WaitingSlots extends StatefulWidget {
   /// Shown only where Bluetooth reading exists (Android). It needs no USB:
   /// with the cable in, the camera answers a Bluetooth backup busy.
   final VoidCallback? onBluetooth;
+
+  /// The second line of the Bluetooth card: the last backup received, or
+  /// null for what it can and cannot do.
+  final String? bluetoothNote;
+
+  static const bluetoothHint = '설정 백업만 · 슬롯 바꾸기는 USB 로';
 
   /// How long each card stays picked before the next one pops up.
   static const step = Duration(milliseconds: 450);
@@ -129,13 +136,13 @@ class _WaitingSlotsState extends State<WaitingSlots>
         children: [
           _note(),
           _helpToggle(),
-          ?_bluetooth(),
           AnimatedSize(
             duration: AppMotion.of(context, AppMotion.fade),
             curve: AppMotion.ease,
             alignment: Alignment.topLeft,
             child: _help ? _steps() : const SizedBox(width: double.infinity),
           ),
+          ?_bluetooth(),
           const SizedBox(height: AppSpacing.md),
           const ExcludeSemantics(child: _GhostPlates()),
         ],
@@ -178,7 +185,6 @@ class _WaitingSlotsState extends State<WaitingSlots>
                 children: [
                   _note(),
                   _helpToggle(),
-                  ?_bluetooth(),
                   AnimatedSize(
                     duration: AppMotion.of(context, AppMotion.fade),
                     curve: AppMotion.ease,
@@ -187,6 +193,7 @@ class _WaitingSlotsState extends State<WaitingSlots>
                         ? _steps()
                         : const SizedBox(width: double.infinity),
                   ),
+                  ?_bluetooth(),
                   const SizedBox(height: AppSpacing.sm),
                   for (var slot = 0; slot < _slots; slot++) ...[
                     _blankCard(slot),
@@ -212,16 +219,66 @@ class _WaitingSlotsState extends State<WaitingSlots>
     ),
   );
 
+  /// The Bluetooth entry above the slot cards (decided T1 A, 2026-12-16):
+  /// what it does and, once a backup came in, when and how big the last
+  /// one was. Only here, with no USB camera: with the cable in, the camera
+  /// answers a Bluetooth backup busy.
   Widget? _bluetooth() => switch (widget.onBluetooth) {
     null => null,
-    final onPressed => Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        key: WaitingSlots.bluetoothKey,
-        onPressed: onPressed,
-        style: _quiet(),
-        icon: const Icon(AppIcons.downloadSimple, size: 14),
-        label: const Text('블루투스로 백업 읽기'),
+    final onPressed => Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.sm),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64),
+        padding: const EdgeInsets.fromLTRB(
+          14,
+          AppSpacing.sm,
+          AppSpacing.sm,
+          AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.line),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          spacing: AppSpacing.md,
+          children: [
+            const Icon(
+              AppIcons.bluetooth,
+              size: 22,
+              color: AppColors.textMuted,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                spacing: 2,
+                children: [
+                  const Text(
+                    '블루투스로 백업 받기',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  RollSwitcher(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      widget.bluetoothNote ?? WaitingSlots.bluetoothHint,
+                      key: ValueKey(widget.bluetoothNote),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _dim,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            OutlinedButton(
+              key: WaitingSlots.bluetoothKey,
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+              child: const Text('받기'),
+            ),
+          ],
+        ),
       ),
     ),
   };

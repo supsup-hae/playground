@@ -109,8 +109,28 @@ class FakeBleLink implements BleLink {
   @override
   Future<bool> requestAccess() async => access;
 
+  /// Answers [requestEnable].
+  bool enableResult = true;
+  var enableRequests = 0;
+  var settingsOpened = 0;
+
   @override
-  Future<List<FujiAdvert>> scan(Duration timeout) async => adverts;
+  Future<bool> requestEnable() async {
+    enableRequests++;
+    return enableResult;
+  }
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+
+  /// Thrown by [scan] when set (Bluetooth off, and so on).
+  BleException? scanError;
+
+  @override
+  Future<List<FujiAdvert>> scan(Duration timeout) async {
+    if (scanError case final error?) throw error;
+    return adverts;
+  }
 
   @override
   Future<bool> isBonded(String address) async => bonded;

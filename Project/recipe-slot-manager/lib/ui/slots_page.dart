@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -30,7 +31,7 @@ import 'package:recipe_slot_manager/ptp/ptp_codes.dart';
 import 'package:recipe_slot_manager/recipe/recipe.dart';
 import 'package:recipe_slot_manager/recipe/recipe_codec.dart';
 import 'package:recipe_slot_manager/recipe/recipe_fields.dart';
-import 'package:recipe_slot_manager/ui/ble_backup_dialog.dart';
+import 'package:recipe_slot_manager/ui/ble_backup_sheet.dart';
 import 'package:recipe_slot_manager/ui/formats.dart';
 import 'package:recipe_slot_manager/ui/loadout_editor_page.dart';
 import 'package:recipe_slot_manager/ui/restore_dialog.dart';
@@ -47,6 +48,7 @@ class SlotsPage extends StatefulWidget {
     required this.library,
     this.placeLogger,
     this.bluetooth,
+    this.bluetoothCamera,
   });
 
   /// Records where a set was saved from the set row.
@@ -55,6 +57,9 @@ class SlotsPage extends StatefulWidget {
   /// Reads the settings backup over Bluetooth while no camera is on USB
   /// (phase 7a). Null hides it; the app passes one on Android only.
   final BleLink? bluetooth;
+
+  /// The camera's name while the Bluetooth link is open, for the camera bar.
+  final ValueNotifier<String?>? bluetoothCamera;
 
   /// A set in the row above the slots. Tests find it by set id.
   static ValueKey<String> loadoutKey(String id) => ValueKey('slot-set-$id');
@@ -173,6 +178,37 @@ class _SlotsPageState extends State<SlotsPage> {
     super.initState();
     _session.addListener(_adoptRead);
     _adoptRead();
+    if (widget.bluetooth != null) unawaited(_loadLastBle());
+  }
+
+  /// The Bluetooth card's second line: when the last backup came in and
+  /// how big it is.
+  String? _lastBle;
+
+  Future<void> _loadLastBle() async {
+    final file = await latestBleBackup(_session.backups.directory);
+    if (file == null) return;
+    final at = await file.lastModified();
+    final size = await file.length();
+    final now = DateTime.now();
+    final day = DateUtils.isSameDay(at, now) ? '오늘' : '${at.month}월 ${at.day}일';
+    if (!mounted) return;
+    setState(
+      () => _lastBle = '마지막 $day ${formatTime(at)} · ${formatBytes(size)}',
+    );
+  }
+
+  Future<void> _readBluetooth(BleLink link) async {
+    await showBleBackupSheet(
+      context,
+      BleBackupReader(
+        link,
+        directory: _session.backups.directory,
+        log: _session.log,
+      ),
+      camera: widget.bluetoothCamera,
+    );
+    await _loadLastBle();
   }
 
   @override
@@ -661,15 +697,9 @@ class _SlotsPageState extends State<SlotsPage> {
       return WaitingSlots(
         onBluetooth: switch (widget.bluetooth) {
           null => null,
-          final link => () => showBleBackupDialog(
-            context,
-            BleBackupReader(
-              link,
-              directory: _session.backups.directory,
-              log: _session.log,
-            ),
-          ),
+          final link => () => unawaited(_readBluetooth(link)),
         },
+        bluetoothNote: _lastBle,
       );
     }
     final Widget? dial = _session.busy ? DialSpinLoader(model: model) : null;

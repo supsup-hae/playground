@@ -29,6 +29,13 @@ class BleException implements Exception {
 abstract interface class BleLink {
   Future<bool> requestAccess();
 
+  /// Asks the system to turn Bluetooth on; true once it is on.
+  Future<bool> requestEnable();
+
+  /// Opens this app's page in the system settings, where a permission the
+  /// user refused for good can still be allowed.
+  Future<void> openSettings();
+
   /// Fujifilm cameras heard within [timeout].
   Future<List<FujiAdvert>> scan(Duration timeout);
 
@@ -126,6 +133,13 @@ class ChannelBleLink implements BleLink {
   @override
   Future<bool> requestAccess() async =>
       await _invoke<bool>('requestAccess') ?? false;
+
+  @override
+  Future<bool> requestEnable() async =>
+      await _invoke<bool>('requestEnable') ?? false;
+
+  @override
+  Future<void> openSettings() => _invoke<void>('openSettings');
 
   @override
   Future<List<FujiAdvert>> scan(Duration timeout) async {

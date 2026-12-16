@@ -132,6 +132,9 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   /// tab's head ([BarInset]); measured, the first guesses keep the head
   /// from jumping much.
   final _barLeft = ValueNotifier(260.0);
+
+  /// The camera's name while a Bluetooth backup read holds the link.
+  final _bluetoothCamera = ValueNotifier<String?>(null);
   final _barRight = ValueNotifier(120.0);
 
   late var _index = widget.initialIndex;
@@ -188,6 +191,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _bluetoothCamera.dispose();
     _turn.dispose();
     _land.dispose();
     _barLeft.dispose();
@@ -266,6 +270,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
           library: widget.library,
           placeLogger: widget.placeLogger,
           bluetooth: widget.bluetooth,
+          bluetoothCamera: _bluetoothCamera,
         ),
         _ => PhotosPage(
           setup: widget.photos,
@@ -287,6 +292,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
       markKey: _markKey,
       hideMark: _landing,
       part: part,
+      bluetooth: _bluetoothCamera,
       onStateTap: compact ? () => setState(() => _logShown = !_logShown) : null,
     );
     Widget end(CameraBarPart part, ValueNotifier<double> width) => SizedBox(
@@ -599,9 +605,15 @@ class CameraBar extends StatelessWidget {
     this.hideMark = false,
     this.onStateTap,
     this.part = CameraBarPart.all,
+    this.bluetooth,
   });
 
   final CameraBarPart part;
+
+  /// The camera's name while a Bluetooth backup read holds the link: the
+  /// dot breathes and the note says "블루투스", never "연결됨" (that means
+  /// the USB connection slots can be written over).
+  final ValueListenable<String?>? bluetooth;
 
   /// The camera's name gives way past this in the shared row.
   static const maxNameWidth = 160.0;
@@ -625,17 +637,21 @@ class CameraBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: session,
+      listenable: Listenable.merge([session, ?bluetooth]),
       builder: (context, _) {
         final connecting = session.busy && !session.connected;
         final lost = session.connected || connecting ? null : session.lost;
+        final viaBluetooth = session.connected || connecting
+            ? null
+            : bluetooth?.value;
         final (state, color) = switch ((session.connected, connecting, lost)) {
           (true, _, _) => ('연결됨', AppColors.success),
           (_, true, _) => ('연결 중', AppColors.text),
+          _ when viaBluetooth != null => ('블루투스', AppColors.text),
           (_, _, _?) => ('연결 끊김', AppColors.accent),
           _ => ('카메라 없음', AppColors.faint),
         };
-        final camera = session.model ?? lost?.model;
+        final camera = viaBluetooth ?? session.model ?? lost?.model;
         final note = connecting ? '연결 중' : lost?.reason ?? '';
         final mark = [
           if (showMark) ...[
@@ -668,7 +684,7 @@ class CameraBar extends StatelessWidget {
                     key: dotKey,
                     label: state,
                     color: color,
-                    pulse: connecting,
+                    pulse: connecting || viaBluetooth != null,
                     log: session.log,
                   ),
                 ),
@@ -677,20 +693,36 @@ class CameraBar extends StatelessWidget {
           ),
         );
         // The camera's name rolls in when it connects or drops.
+        final label = Text(
+          camera ?? '카메라 없음',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: camera == null ? null : AppType.dialFamily,
+            fontSize: camera == null ? 14 : 16,
+            fontWeight: FontWeight.w700,
+            color: camera == null ? AppColors.textMuted : AppColors.text,
+          ),
+        );
         final name = RollSwitcher(
           alignment: Alignment.centerLeft,
-          child: Text(
-            camera ?? '카메라 없음',
-            key: ValueKey(camera),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: camera == null ? null : AppType.dialFamily,
-              fontSize: camera == null ? 14 : 16,
-              fontWeight: FontWeight.w700,
-              color: camera == null ? AppColors.textMuted : AppColors.text,
-            ),
-          ),
+          child: viaBluetooth == null
+              ? KeyedSubtree(key: ValueKey(camera), child: label)
+              : Row(
+                  key: ValueKey(('bluetooth', camera)),
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Flexible(child: label),
+                    const Text(
+                      '블루투스',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
         );
         final buttons = Row(
           mainAxisSize: MainAxisSize.min,
@@ -762,7 +794,9 @@ class CameraBar extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               // More room than the note, so "카메라 없음" is not cut short
               // on a phone.
-              Flexible(flex: 3, child: name),
+              // With Bluetooth the name carries its tag, so it takes the
+              // room the lone connect button does not need.
+              Flexible(flex: viaBluetooth == null ? 3 : 6, child: name),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
@@ -778,7 +812,7 @@ class CameraBar extends StatelessWidget {
               // With large text the buttons scroll sideways instead of
               // overflowing.
               Flexible(
-                flex: 6,
+                flex: viaBluetooth == null ? 6 : 3,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: SingleChildScrollView(

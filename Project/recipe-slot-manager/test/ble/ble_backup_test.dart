@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -235,4 +236,65 @@ void main() {
     expect((await failure(reader(FakeBleLink()).read())).code, 'exists');
     expect(first.readAsBytesSync(), [9]);
   });
+
+  test('찾은 카메라 이름을 알린다', () async {
+    final names = <String>[];
+    await reader(FakeBleLink()).read(onFound: names.add);
+    expect(names, ['X-T5_1234']);
+  });
+
+  test('찾는 중에 그만두면 cancelled 로 끝나고 연결하지 않는다', () async {
+    final link = _HeldScan();
+    final r = reader(link);
+    final run = failure(r.read());
+    await Future<void>.delayed(Duration.zero);
+    r.cancel();
+    link.gate.complete();
+    expect((await run).code, 'cancelled');
+    expect(link.connects, 0);
+  });
+
+  test('받는 중에 그만두면 카메라에 실패를 알리고 cancelled', () async {
+    final link = FakeBleLink();
+    final r = reader(link);
+    final error = await failure(
+      r.read(
+        onStep: (step, {received}) {
+          if (step == BleStep.receiving) r.cancel();
+        },
+      ),
+    );
+    expect(error.code, 'cancelled');
+    expect([
+      for (final (name, value) in link.writes)
+        if (name == 'Transfer result') FileTransfer.u16(value),
+    ], contains(FileTransfer.resultFail));
+    expect(
+      dir.listSync().whereType<File>().where((f) => f.path.endsWith('.dat')),
+      isEmpty,
+    );
+  });
+
+  test('마지막으로 받은 백업 파일을 찾는다', () async {
+    expect(await latestBleBackup(Directory(p.join(dir.path, 'none'))), isNull);
+    File(p.join(dir.path, 'slots-X-T5.json')).writeAsStringSync('{}');
+    final old = File(p.join(dir.path, 'camera-X-T5-20261201-000000.dat'))
+      ..writeAsBytesSync([1]);
+    old.setLastModifiedSync(DateTime(2026, 12, 1));
+    final newer = File(p.join(dir.path, 'camera-X-T5-20261214-093005.dat'))
+      ..writeAsBytesSync([1, 2]);
+    newer.setLastModifiedSync(DateTime(2026, 12, 14));
+    expect((await latestBleBackup(dir))?.path, newer.path);
+  });
+}
+
+/// Scans until [gate] opens.
+class _HeldScan extends FakeBleLink {
+  final gate = Completer<void>();
+
+  @override
+  Future<List<FujiAdvert>> scan(Duration timeout) async {
+    await gate.future;
+    return super.scan(timeout);
+  }
 }

@@ -95,8 +95,8 @@ Recipe Slot Manager 화면 시안과, 시안을 브라우저에서 열어 스크
 | `WideChoices` | 정할 것 A(2026-12-03, `docs/decisions.md`): A1 위쪽 한 줄·세트 화면 두 안·사진 고른 사진 칸, A2 세트 편집 값 판 520 과 사진 판, A3 맥 카메라 탭 슬롯 카드, A4 고른 탭 채운 아이콘. 게시본 ⓪ 정할 것 A 페이지에만 | — |
 | `WideRefine` | 정할 것 A 다듬은 안(2026-12-03): 카메라 탭 한 줄 머리·슬롯 카드·점 줄·왼쪽 아래 "C1–C7 전체" 칸, 점 움직임 네 상태, 세트 선반 + 넓게 펼친 카드. 게시본 ⓪ 정할 것 A 페이지에만 | — |
 | `UxWide`·`UxDetail` | 다음 UI/UX 제안 N1–N6(2026-12-14, `docs/plans/ux-next.plan.md`): 지금 캡처와 안을 나란히. 게시본 ⓪ 다음 UI/UX 제안 페이지에만 | — |
-| `BtMotion` | 블루투스 백업 움직임(2026-12-15): T2 안 A 를 재생해 보는 보드. 게시본 ⓪ 블루투스 백업 화면 제안 페이지에만 | — |
-| `BtEntry`·`BtEnd` | 블루투스 백업(7a) 화면 제안 T1–T4(2026-12-14, `docs/plans/phase-7-bluetooth.plan.md`): 지금 캡처와 안을 나란히. 게시본 ⓪ 블루투스 백업 화면 제안 페이지에만 | — |
+| `BtMotion` | 블루투스 백업 움직임(2026-12-15, A·A 확정·앱 반영 2026-12-16): T2 안 A 를 재생해 보는 보드. 게시본 ⓪ 블루투스 백업 화면 제안 페이지에만 | — |
+| `BtEntry`·`BtEnd` | 블루투스 백업(7a) 화면 제안 T1–T4(2026-12-14, T1 A·T2 A·T3·T4 확정·앱 반영 2026-12-16, `docs/plans/phase-7-bluetooth.plan.md`): 지금 캡처와 안을 나란히. 게시본 ⓪ 블루투스 백업 화면 제안 페이지에만 | — |
 | (Figma 에만 있음) | 넓은 창 정한 화면(2026-12-04, A1–A4): 카메라 한 줄 머리·슬롯 카드·점 줄, 세트 펼친 카드, 사진 고른 사진 칸 360, 세트 편집 값 판 520 | [카메라](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=234-2394) · [세트 목록](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=235-2394) · [사진](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=236-2394) · [세트 편집](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=237-2394) |
 | (Figma 에만 있음) | 카메라에 저장 · 저장할 곳 고르기 | [프레임](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=119-3770) |
 | (Figma 에만 있음) | 촬영 단추 블록(`Shutter Strip`, 높이 104, 위 투명 → 아래 바탕색. 모바일 프레임에서는 하단 탐색을 숨김), PREVIEW 판의 전후 비교선(`Before After`, 2026-11-21 앱에서 삭제). 사용자 설정·레시피·세트 편집·가져오기 프레임(데스크톱·태블릿·모바일) 안에 있다. 촬영 단추 띠와 하단 탐색은 고정 자식이라 스크롤해도 아래에 남는다 | [사용자 설정](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=23-2) · [레시피](https://www.figma.com/design/e822HT1jJWk7yKyVgqPuto?node-id=28-2) |

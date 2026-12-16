@@ -50,6 +50,7 @@ class BleChannel(
     companion object {
         const val CHANNEL = "recipe_slot_manager/ble"
         private const val REQUEST_CODE = 4032
+        private const val ENABLE_CODE = 4033
         private const val TAG = "RSM-BLE"
 
         /** Bluetooth SIG company id in Fujifilm's manufacturer data. */
@@ -65,6 +66,7 @@ class BleChannel(
         (activity.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager?)?.adapter
 
     private var pendingAccess: MethodChannel.Result? = null
+    private var pendingEnable: MethodChannel.Result? = null
     private var gatt: BluetoothGatt? = null
 
     /** The one GATT operation waiting for its callback. */
@@ -76,6 +78,8 @@ class BleChannel(
         when (call.method) {
             "requestAccess" -> requestAccess(result)
             "state" -> result.success(state())
+            "requestEnable" -> requestEnable(result)
+            "openSettings" -> openSettings(result)
             "scan" -> scan(call.argument<Int>("timeoutMs") ?: 6000, result)
             "bonded" -> result.success(device(call)?.bondState == BluetoothDevice.BOND_BONDED)
             "bond" -> bond(call, result)
@@ -118,6 +122,48 @@ class BleChannel(
         pendingAccess?.success(granted())
         pendingAccess = null
         return true
+    }
+
+    /** Asks Android to turn Bluetooth on (its own dialog); true once it is on. */
+    @Suppress("DEPRECATION")
+    private fun requestEnable(result: MethodChannel.Result) {
+        when (state()) {
+            "unsupported" -> return result.error("unsupported", "이 휴대폰은 블루투스 LE 를 쓸 수 없습니다", null)
+            "on" -> return result.success(true)
+        }
+        if (Build.VERSION.SDK_INT >= 31 && !granted()) {
+            return result.error("denied", "블루투스 권한이 없습니다", null)
+        }
+        if (pendingEnable != null) return result.error("busy", "블루투스 켜기 요청이 진행 중입니다", null)
+        pendingEnable = result
+        try {
+            activity.startActivityForResult(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), ENABLE_CODE)
+        } catch (e: Exception) {
+            pendingEnable = null
+            result.error("disabled", "블루투스를 켜는 창을 열지 못했습니다", null)
+        }
+    }
+
+    /** [MainActivity.onActivityResult] hands it over; true if it was this channel's. */
+    fun onActivityResult(requestCode: Int): Boolean {
+        if (requestCode != ENABLE_CODE) return false
+        pendingEnable?.success(state() == "on")
+        pendingEnable = null
+        return true
+    }
+
+    /** Opens this app's page in Android settings, where a refused permission can be allowed. */
+    private fun openSettings(result: MethodChannel.Result) {
+        val intent = Intent(
+            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            android.net.Uri.fromParts("package", activity.packageName, null),
+        )
+        try {
+            activity.startActivity(intent)
+            result.success(true)
+        } catch (e: Exception) {
+            result.success(false)
+        }
     }
 
     private fun state(): String = when {

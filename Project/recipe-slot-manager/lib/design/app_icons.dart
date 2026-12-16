@@ -17,6 +17,7 @@ abstract final class AppIcons {
   static const arrowRight = IconData(0xe06c, fontFamily: _family);
   static const arrowsClockwise = IconData(0xe094, fontFamily: _family);
   static const arrowsLeftRight = IconData(0xe0a0, fontFamily: _family);
+  static const bluetooth = IconData(0xe0da, fontFamily: _family);
   static const bookmarkSimple = IconData(0xe0ea, fontFamily: _family);
   static const calendarBlank = IconData(0xe10a, fontFamily: _family);
   static const camera = IconData(0xe10e, fontFamily: _family);

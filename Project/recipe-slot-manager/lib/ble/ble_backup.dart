@@ -14,7 +14,7 @@ enum BleStep { searching, connecting, pairing, registering, waiting, receiving }
 
 /// Why reading the backup over Bluetooth stopped. [code]: `denied`,
 /// `disabled`, `unsupported`, `notFound`, `notSecure`, `notPaired`, `busy`,
-/// `noAnswer`, `protocol`, `exists`.
+/// `noAnswer`, `protocol`, `exists`, `cancelled`.
 class BleBackupError implements Exception {
   const BleBackupError(this.code, this.message);
 
@@ -41,6 +41,24 @@ class BleBackupResult {
 
   /// Bytes the camera sent (packed).
   final int wireSize;
+}
+
+/// The newest settings file [BleBackupReader] kept in [directory], or null.
+Future<File?> latestBleBackup(Directory directory) async {
+  if (!await directory.exists()) return null;
+  File? newest;
+  DateTime? newestAt;
+  await for (final entry in directory.list()) {
+    if (entry is! File) continue;
+    final name = p.basename(entry.path);
+    if (!name.startsWith('camera-') || !name.endsWith('.dat')) continue;
+    final at = await entry.lastModified();
+    if (newestAt == null || at.isAfter(newestAt)) {
+      newest = entry;
+      newestAt = at;
+    }
+  }
+  return newest;
 }
 
 /// How long each wait lasts. Tests shorten them.
@@ -108,18 +126,47 @@ class BleBackupReader {
 
   File get _cameras => File(p.join(directory.path, 'ble-cameras.json'));
 
+  var _cancelled = false;
+  BleStep? _at;
+
+  /// Stops the running [read] at its next step; it then throws
+  /// `cancelled`. Before the transfer the link is closed at once; during it
+  /// the reader first tells the camera to drop the file, so the camera does
+  /// not stay busy for the next try.
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    log.add('블루투스: 그만둠');
+    final at = _at;
+    if (at == null || at.index < BleStep.waiting.index) {
+      unawaited(_quietly(link.disconnect));
+    }
+  }
+
+  static const _cancel = BleBackupError('cancelled', '그만뒀습니다');
+
   Future<BleBackupResult> read({
     void Function(BleStep step, {int? received})? onStep,
+    void Function(String camera)? onFound,
   }) async {
-    void step(BleStep s, {int? received}) =>
-        onStep?.call(s, received: received);
+    _cancelled = false;
+    _at = null;
+    void step(BleStep s, {int? received}) {
+      if (_cancelled) throw _cancel;
+      _at = s;
+      onStep?.call(s, received: received);
+    }
+
     try {
       if (!await link.requestAccess()) {
         throw const BleBackupError('denied', '블루투스 권한이 없습니다');
       }
       step(BleStep.searching);
-      final camera = _pick(await link.scan(timings.scan));
+      final found = await link.scan(timings.scan);
+      if (_cancelled) throw _cancel;
+      final camera = _pick(found);
       log.add('블루투스: ${camera.label} 찾음');
+      onFound?.call(camera.label);
       final stored = (await _loadIds())[camera.address];
       try {
         return await _session(camera, stored, step);
@@ -129,7 +176,11 @@ class BleBackupReader {
         return await _session(camera, null, step);
       }
     } on BleException catch (e) {
+      if (_cancelled) throw _cancel;
       throw _fromLink(e);
+    } on BleBackupError {
+      if (_cancelled) throw _cancel;
+      rethrow;
     }
   }
 
