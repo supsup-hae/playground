@@ -99,7 +99,7 @@ function drawKeeper(doll,fine){
   // Each letter has its own time from the start, so a busy frame that delays the timer catches up instead of slowing the line.
   const due=[];let t=0;for(const c of letters){due.push(t);t+=/[.!?…]/.test(c.textContent)?105:/[,~]/.test(c.textContent)?60:18}
   let t0=0;
-  const step=()=>{const now=performance.now()-t0;while(i<letters.length&&due[i]<=now)letters[i++].classList.add('on');if(i>=letters.length){finish();return}
+  const step=()=>{const now=performance.now()-t0;window.winterSound?.voice();while(i<letters.length&&due[i]<=now)letters[i++].classList.add('on');if(i>=letters.length){finish();return}
    typeTimer=setTimeout(step,Math.max(0,due[i]-now))};
   // Measure in the keeper's own letters: wait for the font on the first line of a visit.
   const go=()=>{if(shown.isConnected&&typeRest===finish){layout();t0=performance.now();step()}};

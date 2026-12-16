@@ -4477,9 +4477,13 @@ let compactSlow=false,overBudget=0;
 const desktopTiers=[{ratio:2,gap:.0145,slow:24,cell:4},{ratio:1.5,gap:.0145,slow:24,cell:4},{ratio:1,gap:.0145,slow:24,cell:6},{ratio:1,gap:.032,slow:42,cell:6,guestGap:.045}];
 const paintBudget=20;
 let desktopTier=0,frameGaps=[],paintCosts=[],overCost=0,tierAt=performance.now();
-// Guests and the host on a computer see the slow-turning tree at about 30 fps; the projector keeps the full rate.
+// Guests and the host on a computer see the slow-turning tree at about 30 fps; the projector starts at the full rate.
 // Painting every other display frame leaves the main thread free for clicks, the keeper and the letter desk.
-const treeGap=()=>Math.max(desktopTiers[desktopTier].gap,projector?0:desktopTiers[desktopTier].guestGap||.030);
+// A projector whose paints do not fit a 60 fps frame moves to an even 30 fps first: uneven 16/33 ms frames read as stutter
+// on a big screen, and halving the rate keeps the canvas size and leaf detail, so nothing is resized mid-show.
+let projectorHalf=false;
+const projectorBudget=11;
+const treeGap=()=>Math.max(desktopTiers[desktopTier].gap,projector?(projectorHalf?.030:0):desktopTiers[desktopTier].guestGap||.030);
 const tierRatio=tier=>Math.min(devicePixelRatio||1,desktopTiers[tier].ratio);
 function governDesktop(now,gap){
  if(compactDraw()||document.hidden||!playing||desktopTier>=desktopTiers.length-1){frameGaps.length=paintCosts.length=0;return}
@@ -4487,8 +4491,11 @@ function governDesktop(now,gap){
  frameGaps.push(gap);if(frameGaps.length<12||now-tierAt<1500)return;
  const median=frameGaps.sort((a,b)=>a-b)[frameGaps.length>>1];frameGaps.length=0;
  const cost=paintCosts.length>=8?paintCosts.sort((a,b)=>a-b)[paintCosts.length>>1]:0;paintCosts.length=0;
- overCost=cost>paintBudget?overCost+1:0;
- if(median>Math.max(desktopTiers[desktopTier].slow,treeGap()*1000+12)||overCost>=2){overCost=0;
+ const fullRate=projector&&!projectorHalf;
+ overCost=cost>(fullRate?projectorBudget:paintBudget)?overCost+1:0;
+ const late=median>Math.max(desktopTiers[desktopTier].slow,treeGap()*1000+12);
+ if(fullRate&&(late||overCost>=2)){projectorHalf=true;overCost=0;tierAt=now;document.documentElement.dataset.projectorPace='30';return}
+ if(late||overCost>=2){overCost=0;
   do desktopTier++;while(desktopTier<2&&tierRatio(desktopTier)===tierRatio(desktopTier-1));
   tierAt=now;document.documentElement.dataset.renderTier=desktopTier;resize();snowField?.refresh?.();redraw=true}
 }
@@ -4720,11 +4727,13 @@ function touchObject(key){
    branchSnowFell=true;
    const rect=canvas.getBoundingClientRect();
    snowField.shed(flakesOnBranches.map(p=>({x:rect.left+p.x,y:rect.top+p.y,mass:p.mass})));
-   canopySnow*=.12;flakesOnBranches=[];remark('shakeSnow');
-  }else remark('shake');
- }
+   canopySnow*=.12;flakesOnBranches=[];remark('shakeSnow');touchSound('shed');
+  }else{remark('shake');touchSound('tree')}
+ }else touchSound(key.startsWith('box:')?(selectedGift?(parcels.get(key).kind==='music'?'music':'gift'):'close'):key.startsWith('item:')?'ornament':key.startsWith('bead:')?'bead':{bear:'bear',train:'train','prop:candle':'candle','prop:candy':'cocoa','prop:wreath':'tree','light-circuit':'lights'}[key]);
  redraw=true;
 }
+// Touch sounds live in /winter-sound.js; it stays silent on the projector and when the guest turned sound off.
+function touchSound(key){if(key)window.winterSound?.play(key)}
 // Scenery that answers a touch: the moon, the sky, the aurora, the hearth, the window, the near pines and the
 // indoor cookies. A tap reaches the scenery only when no button, snow, sled, Rudolph or tree glyph took it, and never
 // inside the tree's own outline, so the older games keep their places. Effects are drawn on top of the cached
@@ -4884,7 +4893,7 @@ const skyFx=(()=>{
    const m=scenery?.moon;if(!m||st.phase===4||compactDraw()&&compactSlow)return null;
    const rect=canvas.getBoundingClientRect();return {x:rect.left+m.x,y:rect.top+m.y,r:m.r};
   },
-  onSky(kind){if(!allowed())return;if(kind==='moonBump')bumpMoon();else if(kind==='moonPass')once('moonPass')},
+  onSky(kind){if(!allowed())return;if(kind==='moonBump'){bumpMoon();touchSound('moon')}else if(kind==='moonPass')once('moonPass')},
   // From the snow layer's own pointer handler, in page coordinates.
   claim(px,py,touch){
    if(!allowed()||!scenery?.indoor)return false;
@@ -4898,17 +4907,17 @@ const skyFx=(()=>{
    if(scenery.indoor){
     const hh=scenery.hearth,bx=(x-hh.x)/hh.rx,by=(y-hh.y)/hh.ry;
     // The firebox, the mantel and the chimney breast all count, since the keeper can cover the lower part.
-    if(Math.abs(bx)<1.15&&by>-3.4&&by<1.2){stoke();return true}
+    if(Math.abs(bx)<1.15&&by>-3.4&&by<1.2){stoke();touchSound('fire');return true}
     if(inWindow(x,y)){wipe(x,y);return true}
     return false;
    }
    const m=scenery.moon;
-   if(m&&Math.hypot(x-m.x,y-m.y)<Math.max(m.r*1.15,touch?30:22)){setPhase();return true}
+   if(m&&Math.hypot(x-m.x,y-m.y)<Math.max(m.r*1.15,touch?30:22)){setPhase();touchSound('moon');return true}
    const s=stars(),star=s.findIndex(p=>Math.hypot(x-p.x,y-p.y)<(touch?26:18));
-   if(star>=0){lightStar(star);return true}
+   if(star>=0){lightStar(star);touchSound('bead');return true}
    const p=pineAt(x,y,touch);
-   if(p){shakePine(p);return true}
-   if(scenery.skyline&&y<scenery.skyline(x)-6){wish(x,y);return true}
+   if(p){shakePine(p);touchSound('tree');return true}
+   if(scenery.skyline&&y<scenery.skyline(x)-6){wish(x,y);touchSound('moon');return true}
    return false;
   },
   // Pointer movement over the scenery: a mouse hovering, or a finger that started off the tree.
@@ -6625,7 +6634,7 @@ async function sendLetter(e){
   button('#craft form').reset();readyToPost=false;
  }
  const submittedScene=scene;
- const acknowledge=()=>{if(scene===submittedScene&&scene!=='show')speak('저 가지에 불이 하나 더 켜졌어요.')};
+ const acknowledge=()=>{touchSound('hang');if(scene===submittedScene&&scene!=='show')speak('저 가지에 불이 하나 더 켜졌어요.')};
  count();arrival=-1;submit.disabled=false;
  const a=anchorOf(item),delta=-Math.atan2(a.x,a.z)-angle;
  branchFocus={id:item.id,at:performance.now(),turn:Math.atan2(Math.sin(delta),Math.cos(delta))};
@@ -7055,7 +7064,7 @@ function typeLine(el,text,box){
  // Each letter has its own time from the start, so a busy frame that delays the timer catches up instead of slowing the line.
  const due=[];let t=0;for(const c of letters){due.push(t);t+=/[.!?…]/.test(c.textContent)?105:/[,~]/.test(c.textContent)?60:18}
  let t0=0;
- const step=()=>{const now=performance.now()-t0;while(i<letters.length&&due[i]<=now)letters[i++].classList.add('on');if(i>=letters.length){finish();return}
+ const step=()=>{const now=performance.now()-t0;window.winterSound?.voice();while(i<letters.length&&due[i]<=now)letters[i++].classList.add('on');if(i>=letters.length){finish();return}
   typeTimer=setTimeout(step,Math.max(0,due[i]-now))};
  // Measure in the keeper's own letters: wait for the font on the very first line of a visit.
  const go=()=>{
