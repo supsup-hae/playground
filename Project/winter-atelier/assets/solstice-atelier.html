@@ -5980,7 +5980,7 @@ function paint(){
  ctx.globalAlpha=1;
  drawPerchedBird(transform,s);
  if(letter&&first&&age<0){
-  const lead=liveCue?.lead??2.4,t=clamp(1+age/lead);
+  const lead=projector?liveCue?.lead??2.4:cueLead,t=clamp(1+age/lead);
   const path=[{x:0,y:-.032,z:0},{x:0,y:(first.path?.[0]??first).y,z:0},...(first.path||[first])];
   if(lead>1&&!quiet.matches){
    const points=path.map(transform),lengths=points.slice(1).map((pt,i)=>Math.hypot(pt.x-points[i].x,pt.y-points[i].y));
@@ -5999,15 +5999,61 @@ function paint(){
 const items=[];
 try{const saved=remote?[]:JSON.parse(localStorage.getItem('keeper-study-letters')||'[]');if(Array.isArray(saved))items.push(...saved.filter(i=>i&&typeof i.text==='string'&&typeof i.name==='string'&&Number.isInteger(i.model)&&patterns[i.model]&&Object.values(pigments).includes(i.color)))}catch{}
 if(remote)items.push(...remote.items);
-let letterClock=0,turnStart=0,turnDelta=0;
+let letterClock=0,cueLead=2.4,turn=null;
+// Seconds one letter holds the screen, counted exactly like winter.cue on the server:
+// the turn toward its ornament (lead), flying out and home, reading, and a short rest.
+const LETTER_REST=2,cueLength=(item,lead)=>lead+2*driftTime+readingTime(item.text)+LETTER_REST;
 function cue(index){
- active=index;const item=items[index],a=anchorOf(item);turnStart=angle;
- const delta=-Math.atan2(a.x,a.z)-angle;turnDelta=Math.atan2(Math.sin(delta),Math.cos(delta));
- start=letterClock+1.15;nextLetter=start+2*driftTime+readingTime(item.text)+5;
+ active=index;const item=items[index];
+ cueLead=1.15;start=letterClock+cueLead;nextLetter=start+2*driftTime+readingTime(item.text)+LETTER_REST;
  // Lay the letter out now, while the tree turns, so its first frame on screen does not stall.
  if(item.text&&w)letterLayout(item,w>580);
 }
 let active=-1,arrival=-1,nextLetter=9,flightIndex=-1;
+// The ornament the tree turns toward next, and the seconds left until its letter flies out.
+// Once the current letter is folded home the tree starts turning to the next one, so the turn
+// fills the rest of the cycle instead of whipping round in the last second.
+function upcoming(){
+ const item=items[active];if(!item?.text)return null;
+ const age=letterClock-start;
+ if(age<0)return {item,left:-age};
+ if(age<driftTime+readingTime(item.text)+LETTER_FLY+.4)return null;
+ let next,left;
+ if(projector){
+  if(!liveCue)return null;
+  next=items.find(row=>row.id===liveCue.next);left=cueLength(item,liveCue.lead)-liveCue.lead-age+.95;
+ }else{
+  if(!Number.isFinite(nextLetter))return null;
+  let index=active;do{index=(index+1)%items.length}while(items[index].hidden&&index!==active);
+  next=items[index];left=nextLetter-letterClock+1.15;
+ }
+ return next&&!next.hidden?{item:next,left}:null;
+}
+function turnTree(){
+ const goal=upcoming();
+ if(!goal){turn=null;return false}
+ if(turn?.id!==goal.item.id){
+  const a=anchorOf(goal.item),delta=-Math.atan2(a.x,a.z)-angle;
+  turn={id:goal.item.id,from:angle,delta:Math.atan2(Math.sin(delta),Math.cos(delta)),total:Math.max(.001,goal.left),p:0};
+ }
+ // Never turn backwards when a server answer moves the moment a little.
+ turn.p=Math.max(turn.p,clamp(1-goal.left/turn.total));
+ angle=turn.from+turn.delta*smooth(turn.p);
+ return true;
+}
+// The screen moves on to the next letter on time by itself, the same way the server counts,
+// instead of waiting up to one poll for the server to say so.
+function advanceCue(now){
+ for(let guard=0;guard<3&&liveCue?.status==='live';guard++){
+  const item=items.find(row=>row.id===liveCue.current);if(!item?.text)return;
+  const elapsed=liveCue.elapsed+(now-cueSync)/1000,length=cueLength(item,liveCue.lead);
+  if(elapsed<length)return;
+  const order=items.filter(row=>!row.hidden),at=order.findIndex(row=>row.id===liveCue.next);if(at<0)return;
+  liveCue={...liveCue,seq:liveCue.seq+1,current:liveCue.next,next:order[(at+1)%order.length].id,lead:.95,elapsed:elapsed-length,ahead:true};
+  cueSync=now;active=items.findIndex(row=>row.id===liveCue.current);
+  if(order[at].text&&w)letterLayout(order[at],w>580);
+ }
+}
 function store(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 function enter(){arrival=quiet.matches?-1:performance.now();redraw=true}
 function label(){button('[data-p]').textContent=playing?'움직임 멈춤':'움직임 켜기'}
@@ -6023,11 +6069,11 @@ function loop(now){
   const elapsed=Math.min(.1,dt);clock+=elapsed;
   const snowfall=snowLevel(),snowTarget=.15+.85*snowfall;
   if(canopySnow<snowTarget)canopySnow=Math.min(snowTarget,canopySnow+elapsed*snowfall/32);
- }if(projector&&liveCue){letterClock=liveCue.elapsed+(liveCue.status==='paused'?0:(performance.now()-cueSync)/1000);start=liveCue.lead}
+ }if(projector&&liveCue){advanceCue(performance.now());letterClock=liveCue.elapsed+(liveCue.status==='paused'?0:(performance.now()-cueSync)/1000);start=liveCue.lead}
  else if(screening)letterClock+=Math.min(.1,dt);
  if(!projector&&screening&&items.some(i=>!i.hidden)&&letterClock>=nextLetter){let index=active;do{index=(index+1)%items.length}while(items[index].hidden);cue(index)}
  const age=letterClock-start;
- if(screening&&items[active]&&age<0&&!quiet.matches)angle=turnStart+turnDelta*smooth(1+age/(liveCue?.lead||2.4));
+ if(screening&&!quiet.matches&&turnTree());
  else if(playing&&!carry&&!held&&(!compactDraw()||!compactSlow)&&liveCue?.status!=='paused'&&(!screening||!items[active]?.text||age>2*driftTime+readingTime(items[active].text)))angle+=Math.min(.1,dt)*.14;
  if((!compactDraw()||!compactSlow||screening)&&!held)redraw=true}
 
@@ -6266,7 +6312,7 @@ function refresh(){
  const next=readQueue.then(readState);readQueue=next.catch(()=>{});return next;
 }
 async function readState(){
- const response=await fetch('state',{cache:'no-store'});if(!response.ok){
+ const sent=performance.now(),response=await fetch('state',{cache:'no-store'});if(!response.ok){
   if(projector&&[401,403,404,410].includes(response.status)){items.length=0;active=-1;liveCue=null;remote.published=false;button('.await-light').hidden=false;button('.await-light h1').textContent=response.status===403?'상영 링크가 새로 바뀌었어요':'오늘 밤의 편지 읽기가 끝났어요';redraw=true;paint()}
   throw Error('state');
  }
@@ -6283,20 +6329,29 @@ async function readState(){
   for(const item of items)if(!priorIds.has(item.id)){newLights.set(item.id,nowSeconds());hangRings.push({id:item.id,at:performance.now()})}
   count();if(changedSettings)resize();else{makeRoom(items.reduce((n,row)=>Math.max(n,(row.idx??0)+1),items.length));redraw=true}if(view==='archive')shelf();
  }
- if(projector&&state.published)syncProjector(state.stage);
+ if(projector&&state.published)syncProjector(state.stage,performance.now()-sent);
  else if(publishedNow&&!screening)scene='after';
  if(changed||publishedNow)roleUI();
  if(consoleReady&&host&&!projector)renderConsole();
 }
-function syncProjector(stage){
+function syncProjector(stage,rtt=0){
  if(scene!=='show'){setScene('show');arrival=-1}
- const changed=!liveCue||stage.seq!==liveCue.seq||stage.current!==liveCue.current;
- active=items.findIndex(row=>row.id===stage.current);
- if(changed&&active>=0){
-  const a=anchorOf(items[active]),delta=-Math.atan2(a.x,a.z)-angle;
-  turnStart=angle;turnDelta=Math.atan2(Math.sin(delta),Math.cos(delta));
+ const now=performance.now(),live=stage.status==='live';
+ // The answer was written about half a round trip ago.
+ const fresh={...stage,elapsed:stage.elapsed+(live?Math.min(rtt,3000)/2000:0)};
+ if(live&&liveCue?.status==='live'){
+  const local=liveCue.elapsed+(now-cueSync)/1000;
+  // Same letter: keep the running clock so the letter never jumps back; ease toward the server a little per poll.
+  if(fresh.seq===liveCue.seq&&fresh.current===liveCue.current&&Math.abs(fresh.elapsed-local)<1.5){
+   liveCue={...fresh,elapsed:local+Math.max(-.05,Math.min(.05,fresh.elapsed-local))};cueSync=now;
+   active=items.findIndex(row=>row.id===liveCue.current);redraw=true;return;
+  }
+  // This screen moved on a moment before the server wrote its answer.
+  if(liveCue.ahead&&fresh.seq===liveCue.seq-1&&fresh.next===liveCue.current){active=items.findIndex(row=>row.id===liveCue.current);return}
  }
- liveCue=stage;cueSync=performance.now();letterClock=stage.elapsed;start=stage.lead;redraw=true;
+ liveCue=fresh;cueSync=now;letterClock=fresh.elapsed;start=fresh.lead;redraw=true;
+ active=items.findIndex(row=>row.id===fresh.current);
+ if(active>=0&&items[active].text&&w)letterLayout(items[active],w>580);
 }
 function beginFirstLight(){syncProjector(remote.stage)}
 function roleUI(){
@@ -6397,7 +6452,7 @@ function setupConsole(){
   const id=remote.published?remote.stage.current:standbyId;
   const ix=items.findIndex(i=>i.id===id&&!i.hidden);
   setScene('show');const target=ix>=0?ix:items.findIndex(i=>!i.hidden);
-  if(target>=0){cue(target);start=letterClock+2.4;nextLetter=Infinity;arrival=-1}
+  if(target>=0){cue(target);cueLead=2.4;start=letterClock+cueLead;nextLetter=Infinity;arrival=-1}
  };
  button('#next-cue').onclick=async()=>{
   if(!remote.published){const rows=items.filter(i=>!i.hidden);let i=rows.findIndex(r=>r.id===standbyId);standbyId=rows[(Math.max(i,0)+1)%rows.length]?.id;renderConsole();return}
