@@ -279,7 +279,7 @@ html[data-look] #atelier.show .caption{border:0;background:transparent;box-shado
 #projector-link{pointer-events:auto;color:#efdcb8;text-decoration:none;padding:8px}
 .await-light{position:fixed;inset:0;z-index:99;display:grid;align-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 72%,#223b35,#080f17 65%);text-align:center;padding:24px;color:#ede3ca}.await-light h1{font-size:clamp(32px,6vw,84px);font-weight:normal;margin:12px}
 .projector :is(header,.tabs,.caption,.bench,.toast){display:none!important}
-#invite{max-width:min(390px,92vw);color:#f0e7d2;background:#192825;border:1px solid #8f8f72;border-radius:16px;padding:24px}#invite::backdrop{background:#07100eb8}.invite-close{float:right;font:24px system-ui}#invite-qr svg{display:block;margin:12px auto;width:min(190px,64vw);height:auto}#invite-url{width:100%;margin:5px 0 16px}#invite a{color:#f1d59b}#copy-invite,#join-cta{background:#ebd2a4;color:#35291b;padding:10px 16px;border-radius:9px;min-height:44px}#join-cta{pointer-events:auto}#atelier.guest-pending .caption:not(:has([hidden])){max-width:90vw}
+#invite{max-width:min(520px,94vw);color:#f0e7d2;background:#192825;border:1px solid #8f8f72;border-radius:16px;padding:24px}#invite::backdrop{background:#07100eb8}.invite-close{float:right;font:24px system-ui}#invite-qr svg{display:block;margin:12px auto;width:clamp(190px,min(84vw,100dvh - 360px),440px);height:auto}#invite-url{width:100%;margin:5px 0 16px}#invite a{color:#f1d59b}#copy-invite,#join-cta{background:#ebd2a4;color:#35291b;padding:10px 16px;border-radius:9px;min-height:44px}#join-cta{pointer-events:auto}#atelier.guest-pending .caption:not(:has([hidden])){max-width:90vw}
 #atelier[data-role=member] header small,#atelier[data-role=manager] header small{display:inline;color:#c6d6c7}
 @media(max-width:760px){#atelier[data-role=manager]>header{align-items:flex-start}#atelier[data-role=manager]>header>div:last-child{flex-wrap:wrap;justify-content:flex-end;max-width:64%}#atelier[data-role=manager] .caption{top:135px}}
 </style><main id="atelier" data-flow="jewel"><header><div><b>그날 밤에 만나요</b><small>트리 꾸미기</small></div><div><a id="projector-link" href="?projector=1" target="_blank" rel="noopener" hidden>상영 화면 열기 ↗</a><button id="share" hidden>초대 QR</button> <button id="publish" hidden>첫 점등</button> <button id="show">상영 화면</button></div></header><aside id="console" aria-label="편지 읽기 진행" hidden><span class="state" id="stage-status" role="status">준비 중</span><h2>걸린 편지</h2>
@@ -6008,7 +6008,7 @@ function paint(){
 const items=[];
 try{const saved=remote?[]:JSON.parse(localStorage.getItem('keeper-study-letters')||'[]');if(Array.isArray(saved))items.push(...saved.filter(i=>i&&typeof i.text==='string'&&typeof i.name==='string'&&Number.isInteger(i.model)&&patterns[i.model]&&Object.values(pigments).includes(i.color)))}catch{}
 if(remote)items.push(...remote.items);
-let letterClock=0,cueLead=2.4,turn=null;
+let letterClock=0,cueLead=2.4,turn=null,queuedCue=null;
 // Seconds one letter holds the screen, counted exactly like winter.cue on the server:
 // the turn toward its ornament (lead), flying out and home, reading, and a short rest.
 const LETTER_REST=2,cueLength=(item,lead)=>lead+2*driftTime+readingTime(item.text)+LETTER_REST;
@@ -6030,7 +6030,7 @@ function upcoming(){
  let next,left;
  if(projector){
   if(!liveCue)return null;
-  next=items.find(row=>row.id===liveCue.next);left=cueLength(item,liveCue.lead)-liveCue.lead-age+.95;
+  next=items.find(row=>row.id===(queuedCue?.current??liveCue.next));left=cueLength(item,liveCue.lead)-liveCue.lead-age+.95;
  }else{
   if(!Number.isFinite(nextLetter))return null;
   let index=active;do{index=(index+1)%items.length}while(items[index].hidden&&index!==active);
@@ -6057,10 +6057,14 @@ function advanceCue(now){
   const item=items.find(row=>row.id===liveCue.current);if(!item?.text)return;
   const elapsed=liveCue.elapsed+(now-cueSync)/1000,length=cueLength(item,liveCue.lead);
   if(elapsed<length)return;
-  const order=items.filter(row=>!row.hidden),at=order.findIndex(row=>row.id===liveCue.next);if(at<0)return;
-  liveCue={...liveCue,seq:liveCue.seq+1,current:liveCue.next,next:order[(at+1)%order.length].id,lead:.95,elapsed:elapsed-length,ahead:true};
+  // A letter the server has already moved to goes next; otherwise the one after this in the server's order.
+  if(queuedCue){liveCue={...queuedCue,status:'live',elapsed:Math.min(.1,elapsed-length)};queuedCue=null}
+  else{
+   const order=items.filter(row=>!row.hidden),at=order.findIndex(row=>row.id===liveCue.next);if(at<0)return;
+   liveCue={...liveCue,seq:liveCue.seq+1,current:liveCue.next,next:order[(at+1)%order.length].id,lead:.95,elapsed:Math.min(.1,elapsed-length),ahead:true};
+  }
   cueSync=now;active=items.findIndex(row=>row.id===liveCue.current);
-  if(order[at].text&&w)letterLayout(order[at],w>580);
+  const coming=items[active];if(coming?.text&&w)letterLayout(coming,w>580);
  }
 }
 function store(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
@@ -6343,24 +6347,41 @@ async function readState(){
  if(changed||publishedNow)roleUI();
  if(consoleReady&&host&&!projector)renderConsole();
 }
+// The screen keeps its own clock and plays every letter from the start: the ornament lights up, the letter flies out
+// and unfolds, is written, folds and flies home. Polls arrive every couple of seconds, so a letter the server has just
+// moved to is begun from its first moment (a little behind the server) instead of joined halfway through its flight.
 function syncProjector(stage,rtt=0){
  if(scene!=='show'){setScene('show');arrival=-1}
  const now=performance.now(),live=stage.status==='live';
  // The answer was written about half a round trip ago.
  const fresh={...stage,elapsed:stage.elapsed+(live?Math.min(rtt,3000)/2000:0)};
- if(live&&liveCue?.status==='live'){
-  const local=liveCue.elapsed+(now-cueSync)/1000;
-  // Same letter: keep the running clock so the letter never jumps back; ease toward the server a little per poll.
-  if(fresh.seq===liveCue.seq&&fresh.current===liveCue.current&&Math.abs(fresh.elapsed-local)<1.5){
-   liveCue={...fresh,elapsed:local+Math.max(-.05,Math.min(.05,fresh.elapsed-local))};cueSync=now;
-   active=items.findIndex(row=>row.id===liveCue.current);redraw=true;return;
-  }
-  // This screen moved on a moment before the server wrote its answer.
-  if(liveCue.ahead&&fresh.seq===liveCue.seq-1&&fresh.next===liveCue.current){active=items.findIndex(row=>row.id===liveCue.current);return}
+ const begin=()=>{
+  liveCue={...fresh,elapsed:0};cueSync=now;letterClock=0;start=fresh.lead;queuedCue=null;redraw=true;
+  active=items.findIndex(row=>row.id===fresh.current);
+  if(active>=0&&items[active].text&&w)letterLayout(items[active],w>580);
+ };
+ if(!liveCue||!items.some(row=>row.id===liveCue.current))return begin();
+ const local=liveCue.elapsed+(liveCue.status==='live'?(now-cueSync)/1000:0);
+ // Same letter: keep the running clock, follow pause and resume, and ease toward the server by at most 0.05 s per answer.
+ if(fresh.seq===liveCue.seq&&fresh.current===liveCue.current){
+  const ease=live&&liveCue.status==='live'?Math.max(-.05,Math.min(.05,fresh.elapsed-local)):0;
+  liveCue={...fresh,elapsed:local+ease};cueSync=now;queuedCue=null;
+  active=items.findIndex(row=>row.id===liveCue.current);redraw=true;return;
  }
- liveCue=fresh;cueSync=now;letterClock=fresh.elapsed;start=fresh.lead;redraw=true;
- active=items.findIndex(row=>row.id===fresh.current);
- if(active>=0&&items[active].text&&w)letterLayout(items[active],w>580);
+ // This screen moved on a moment before the server wrote its answer.
+ if(liveCue.ahead&&fresh.seq===liveCue.seq-1&&fresh.next===liveCue.current){active=items.findIndex(row=>row.id===liveCue.current);return}
+ // The server moved to another letter. While this letter is still out, let it fold home first; the new one follows.
+ const item=items.find(row=>row.id===liveCue.current),age=local-liveCue.lead;
+ const back=item?.text?driftTime+readingTime(item.text):0,out=item&&!item.hidden&&item.text&&age>=0&&age<back+LETTER_FLY;
+ if(fresh.current===liveCue.next||out){
+  queuedCue=fresh;
+  // The owner chose another letter (or hid one): fold this one now rather than read it to the end.
+  if(fresh.current!==liveCue.next&&age<back){liveCue={...liveCue,elapsed:liveCue.lead+back};cueSync=now;letterClock=liveCue.elapsed}
+  if(!live&&liveCue.status==='live'){liveCue={...liveCue,elapsed:local,status:'paused'};cueSync=now}
+  else if(live&&liveCue.status!=='live'){liveCue={...liveCue,status:'live'};cueSync=now}
+  redraw=true;return;
+ }
+ begin();
 }
 function beginFirstLight(){syncProjector(remote.stage)}
 function roleUI(){
